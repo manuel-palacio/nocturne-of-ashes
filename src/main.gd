@@ -175,9 +175,8 @@ func _ready() -> void:
 	_conversation.failed.connect(reload_checkpoint, CONNECT_DEFERRED)
 	room_started.connect(func() -> void: _conversation.play_opening(opening_enabled))
 	_travel.setup(input, _party, _encounter, hud, enter_room)
-	_hints.setup(_party, _encounter, hud, func() -> bool:
-		return (is_title_open() or is_talking() or hud.is_controls_open() or hud.is_closing_open()
-				or hud.is_fallen_shown()), keep_flag)
+	_hints.setup(_party, _encounter, hud, _is_screen_taken, keep_flag)
+	hud.bind_fight(input, _party, _encounter, _is_screen_taken)
 	if boot == Boot.STORY and store == null:
 		store = SaveStore.new()
 	if state == null:
@@ -314,6 +313,13 @@ func is_talking() -> bool:
 
 func is_title_open() -> bool:
 	return _title != null and _title.is_open()
+
+
+## Whether something holds the screen over the room: the title, a conversation, the controls or closing
+## card, or the fall prompt. The hints wait and the fight's reading aids hide meanwhile.
+func _is_screen_taken() -> bool:
+	return (is_title_open() or is_talking() or hud.is_controls_open() or hud.is_closing_open()
+			or hud.is_fallen_shown())
 
 
 ## Whether the closing card, saying the story rests here, is open.

@@ -76,6 +76,7 @@ var _fallen_at: int = 0
 @onready var _controls_button: Button = %ControlsButton
 @onready var _controls_card: ControlsCard = %ControlsCard
 @onready var _closing_card: ClosingCard = %ClosingCard
+@onready var _fight_marks: FightMarks = %FightMarks
 
 
 func _ready() -> void:
@@ -128,6 +129,28 @@ func bind_state(state: GameState) -> void:
 	if state != null:
 		state.conscience_changed.connect(_on_conscience_changed)
 	_show_conscience()
+
+
+## Draws the reading aids over the fight of `encounter` and `party`'s members, through `input`, as
+## `FightMarks` describes; they hide while `covered`, called with no arguments, answers true.
+func bind_fight(input: PlayerInput, party: Party, encounter: Encounter, covered: Callable) -> void:
+	_fight_marks.setup(input, party, encounter, covered, taken_rects)
+
+
+func fight_marks() -> FightMarks:
+	return _fight_marks
+
+
+## Fills `into` with the rects of the HUD's lasting parts, in the HUD's coordinates: the party panels,
+## the Rite bar's buttons, the `?` button and the Alma readout. Nothing of the fight is drawn over them.
+func taken_rects(into: Array[Rect2]) -> void:
+	for panel: PartyMemberPanel in _panels:
+		into.append(panel.get_global_rect())
+	for button: GiftButton in _gift_buttons:
+		into.append(button.get_global_rect())
+	into.append(_controls_button.get_global_rect())
+	if _conscience_label.visible:
+		into.append(_conscience_label.get_global_rect())
 
 
 ## Shows the conversations `runner` runs in the dialogue box.
