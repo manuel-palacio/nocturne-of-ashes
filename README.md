@@ -136,7 +136,8 @@ let it run dry and the Fury takes the member and chooses whom they drink from. W
 the west door is a way out once no enemy is upon Álvar; the guard is whole again on the party's
 return. From Álvar's second fall in the vault the guard comes back tired: each fall takes a fifth of
 its strength, its health and the weight of its blows alike, down to two fifths, a floor at which even
-a party with no Blood gets through; a tired guard's bars show the health it has lost. Leaving by the
+a party with no Blood gets through; a tired guard's bars show the strength it has lost in grey beyond
+a notch, and its red, what it has left, reads as any other's: Álvar may drink from it at half of the red. Leaving by the
 door does not undo the falls (only clearing the room or a new game does), and nothing of it is saved. Back after a fall, a notice says
 the guard is tiring; back through the door, that it has closed ranks and tires.
 Íñigo, in the Fragua, says what the Blood, the Rites, the Fury and the Silence are; the fight teaches

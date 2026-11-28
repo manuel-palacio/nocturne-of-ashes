@@ -235,8 +235,9 @@ func test_the_count_is_not_saved() -> void:
 	assert_eq(main.state.to_dict().keys(), saved_before.keys(), "no new field in the state")
 
 
-## The player sees that a tired guard is weaker than before: unstruck, its bar shows, part empty
-## (its health against its tuned maximum), where a fresh guard's whole men show none.
+## The player sees that a tired guard is weaker than before: unstruck, its bar shows, with the share
+## lost to tiredness in grey (its tuned maximum is the bar's width), where a fresh guard's whole men show
+## none.
 func test_a_tired_guard_shows_its_lost_health_over_its_head() -> void:
 	await _boot()
 	await wait_process_frames(2)

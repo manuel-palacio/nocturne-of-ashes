@@ -259,21 +259,36 @@ func test_the_aids_hide_at_the_fall_prompt() -> void:
 	assert_eq(marks.hover_text(), "")
 
 
-func test_a_tired_guards_bar_shows_part_empty_before_any_blow() -> void:
+## A tired guard enters whole at its tired strength: its bar shows the share lost to tiredness in grey,
+## beyond a notch, and its red full up to the notch. It is not wounded, so it is not marked and shows no
+## drop; it can be drunk from once its red is down to half of the red's own span, as for any guard.
+func test_a_tired_guards_bar_shows_the_lost_share_in_grey_and_its_red_full() -> void:
 	var tired: Unit = (load("res://scenes/units/crusader.tscn") as PackedScene).instantiate()
-	tired.tire(0.6)
+	tired.tire(0.4)
 	main.enemies[0].get_parent().add_child(tired)
 	main.enemies.append(tired)
 	await _bring(tired, Vector3(2, 0, -1))
+	main.player.stats.spend_blood(10)
+	await wait_process_frames(1)
 	assert_eq(tired.stats.health, tired.stats.max_health, "unstruck")
-	assert_true(marks.has_bar(tired), "yet its bar shows")
-	assert_almost_eq(marks.bar_share(tired), float(tired.stats.health) / tired.full_health(), 0.001)
-	assert_almost_eq(marks.bar_share(tired), 0.6, 0.02, "part empty: against its maximum as tuned")
+	assert_true(marks.has_bar(tired), "its bar shows")
+	assert_almost_eq(marks.lost_share(tired), 1.0 - float(tired.stats.max_health) / tired.full_health(), 0.001)
+	assert_almost_eq(marks.lost_share(tired), 0.6, 0.02, "the lost share, in grey")
+	assert_almost_eq(marks.bar_share(tired), 1.0, 0.001, "red full to the notch")
+	assert_false(tired.has_feed_mark(), "whole at its tired strength: not marked")
+	assert_eq(marks.drop_of(tired), FightMarks.Drop.NONE, "and no drop")
+	tired.take_hit(ceili(tired.stats.max_health * 0.5))
+	await wait_physics_frames(2)
+	await wait_process_frames(1)
+	assert_lte(marks.bar_share(tired), 0.5, "the red at half its span")
+	assert_true(tired.has_feed_mark(), "marked")
+	assert_eq(marks.drop_of(tired), FightMarks.Drop.PULSING, "and the drop, as before")
 	var fresh: Unit = _crusader()
 	fresh.take_hit(10)
 	await wait_process_frames(1)
+	assert_almost_eq(marks.lost_share(fresh), 0.0, 0.001, "an untired crusader's bar has no grey")
 	assert_almost_eq(marks.bar_share(fresh), float(fresh.stats.health) / fresh.stats.max_health, 0.001,
-			"a fresh crusader's against its own maximum")
+			"and its red against its own maximum, as before")
 
 
 func test_nine_fighters_cost_under_a_millisecond_a_frame() -> void:

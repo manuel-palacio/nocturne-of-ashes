@@ -37,6 +37,11 @@ const PARTY_RED: Color = Color(0.72, 0.1, 0.07)
 ## The empty part of a bar, and its thin frame: dark for a crusader, the chevron's gold for a
 ## sergeant, pale bone for a party member.
 const BAR_BACK: Color = Color(0.1, 0.03, 0.03, 0.85)
+## The share of a tired guard's bar it lost to tiredness, not to blows: flat dark grey, beyond a pale
+## notch across the bar where its red's span ends.
+const LOST_GREY: Color = Color(0.2, 0.2, 0.2, 0.92)
+const NOTCH_COLOUR: Color = Color(0.9, 0.88, 0.8, 0.95)
+const NOTCH_WIDTH: float = 1.5
 const ENEMY_FRAME: Color = Color(0.03, 0.02, 0.02, 0.95)
 const SERGEANT_FRAME: Color = MarkShapes.CHEVRON_COLOUR
 const PARTY_FRAME: Color = Color(0.9, 0.88, 0.8, 0.95)
@@ -129,6 +134,8 @@ class Mark:
 	var bar_shown: bool = false
 	var whole: Rect2 = Rect2()
 	var share: float = 1.0
+	## The share of the bar's width lost to tiredness, drawn grey at its right end; 0 for none.
+	var lost: float = 0.0
 	var drop: Drop = Drop.NONE
 	## For a draining drop, the share of it still full.
 	var drop_full: float = 1.0
@@ -290,11 +297,19 @@ func mark_rect(unit: Unit) -> Rect2:
 	return mark.whole if mark != null else Rect2()
 
 
-## How full `unit`'s bar is drawn, from 0 to 1: its health against its maximum as tuned, so a tired
-## guard's shows part empty before any blow; 0 without a bar.
+## How full the red of `unit`'s bar is, from 0 to 1, against its red's own span: its health against
+## its maximum now, a tired guard's against its tired maximum (as the feed gate reads it); 0 without a
+## bar.
 func bar_share(unit: Unit) -> float:
 	var mark: Mark = _mark_of(unit)
 	return mark.share if mark != null and mark.bar_shown else 0.0
+
+
+## The share of `unit`'s bar, at its right end, drawn grey beyond a notch for the strength a tired guard
+## lost to tiredness: its maximum as tuned is the bar's whole width. 0 for an untired unit or no bar.
+func lost_share(unit: Unit) -> float:
+	var mark: Mark = _mark_of(unit)
+	return mark.lost if mark != null and mark.bar_shown else 0.0
 
 
 func bar_colour(unit: Unit) -> Color:
@@ -465,10 +480,12 @@ func _add(unit: Unit, enemy: bool, camera: Camera3D, width: float) -> void:
 	mark.enemy = enemy
 	mark.sergeant = figure.y > 0.0
 	mark.head = camera.unproject_position(top)
-	# Against its maximum as tuned: a tired guard's bar shows part empty, as it is weaker than before.
+	# The bar's width is its maximum as tuned; a tired guard's lost share is grey at its end, and its red
+	# fills against what it has left, as the feed gate reads it.
 	var health: int = unit.stats.health
 	var full: int = unit.full_health()
-	mark.share = float(health) / full
+	mark.share = float(health) / unit.stats.max_health
+	mark.lost = 1.0 - float(unit.stats.max_health) / full
 	mark.bar_shown = health < full
 	var stilled: bool = unit.is_stunned() and not unit.has_effect(Feeder.FED_ON)
 	mark.word = _word_for(unit, stilled)
@@ -837,10 +854,16 @@ func _draw() -> void:
 		var mark: Mark = _pool[i]
 		if mark.drawn and mark.bar_shown:
 			var inner: Rect2 = mark.bar.grow(-mark.frame)
+			var span: float = inner.size.x * (1.0 - mark.lost)
 			draw_rect(mark.bar, _frame_colour(mark))
 			draw_rect(inner, BAR_BACK)
-			draw_rect(Rect2(inner.position, Vector2(inner.size.x * mark.share, inner.size.y)),
+			draw_rect(Rect2(inner.position, Vector2(span * mark.share, inner.size.y)),
 					ENEMY_RED if mark.enemy else PARTY_RED)
+			if mark.lost > 0.0:
+				var notch: float = inner.position.x + span
+				draw_rect(Rect2(notch, inner.position.y, inner.end.x - notch, inner.size.y), LOST_GREY)
+				draw_line(Vector2(notch, mark.bar.position.y - 1.0), Vector2(notch, mark.bar.end.y + 1.0),
+						NOTCH_COLOUR, NOTCH_WIDTH)
 	for i: int in _count:
 		var mark: Mark = _pool[i]
 		if mark.drawn and mark.head.y - mark.stem_start.y > 1.0:
