@@ -119,6 +119,30 @@ Each ruling taken while the plan was built: what changed, and why.
   got through after three falls both with Blood and from a dry start, at 60% of the guard's strength,
   in 2.3 and 1.9 minutes in all; the last fight lasted 46–48 s and took Álvar down to about a third of
   his health: a fight, not a guard that falls in a blow or two.
+- **The fix wave after the final review:**
+  - *The Rite label's dash.* "Baleful Eye — Sergeant" (Spanish "Ojo Funesto — Sargento"), through a
+    translated pattern: the arrow it had is in none of the shipped fonts and showed as a box on the
+    web. A test now checks every character a player can read, in both languages (label patterns
+    filled with sample names, and every string written in `src/`), against the font that draws it;
+    it found nothing else missing, so the font subset is unchanged.
+  - *The label over the HUD says what the click there does.* Over a party panel, "<name> — select"
+    (or the Rite waiting, on that member); over a Rite button, the Rite's name; over the `?` button,
+    nothing; never what lies behind. Decided in one place, `Hud.clickable_at()`, which also tells
+    `PlayerInput` that the mouse there is not over the world, so the 3D use ring does not light a
+    person or door behind a panel either. No mouse filter changed; clicks do what they did.
+  - *A tired guard's bar.* Its full width is still the tuned maximum, but the share lost to tiredness
+    is flat grey beyond a pale notch and the red fills against the tired maximum, as the feed gate
+    reads it: a fresh tired guard shows red to the notch, is not marked and has no drop. This replaces
+    the part-empty red bar above.
+  - *`Unit.tire()` derives from the tuned numbers on every call*, so calling it again replaces the
+    share rather than compounding it.
+  - *Size floors count pixels as seen* (the screen's scale factor divided out) and clamp below half
+    size instead of switching off; the words under bars and the sergeants' names never fall under
+    11 px as seen.
+  - *The hovered figure has its own mark.* Its bar and stem show even when whole, its frame and stem
+    in the ring's colour, the stem wider; the feet ring is thinner and drawn under every mark.
+  - *A draining drop is hollow and still*: a pale outline with the Blood left in it in dark red, never
+    the feed drop's solid pale or its pulse.
 
 ### The tiring guard, as built
 
@@ -131,9 +155,14 @@ Each ruling taken while the plan was built: what changed, and why.
 ## Carried forward
 
 - In the crush, party and enemy bars differ by their frame and stem colour only (both fills are red);
-  back-row bars are nudged well above the knot and their long stems cross other figures; at 800 × 500
-  the chevron is small and a sergeant reads mostly by his gold frame; a whole crusader shows nothing,
-  so in a fresh fight only the sergeants are marked.
+  back-row stems cross other figures; a whole crusader shows nothing until struck or hovered, so in a
+  fresh fight only the sergeants are marked.
+- A tired crusader's blow is coarse: 3 becomes 2, 2, then 1 at the floor, by rounding.
+- The closing card, once its delay is over, is dismissed by a quick Space, which a player may press
+  to pause.
+- The feed hint can arrive after the marked crusader it is about is dead (it is also due after a
+  first feed, which kills him).
+- The tiring notice says that the guard has changed, not how (its health and its blow).
 - In Firefox the page starts in about 13 s against a 15 s bar; it failed once at 15.8 s while this
   milestone was built (13.0 s on the next run).
 - Feeds on the two sergeants still decide each win.
