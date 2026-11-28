@@ -44,6 +44,17 @@ const PARTY_FRAME: Color = Color(0.9, 0.88, 0.8, 0.95)
 const CHEVRON_SIZE: Vector2 = Vector2(12.0, 11.0)
 ## The drop's height beside a bar, and the seconds one pulse takes.
 const DROP_HEIGHT: float = 16.0
+## The least each is drawn on the real screen, in the window's own pixels, however small the window
+## makes the interface (it scales as a whole): the chevron's and the drop's height, a bar's height, and
+## the thickness of a sergeant's gold frame. So a sergeant can be told from a still frame at 800 × 500.
+const CHEVRON_MIN_REAL: float = 14.0
+const DROP_MIN_REAL: float = 14.0
+const BAR_MIN_REAL: float = 4.0
+const SERGEANT_FRAME_REAL: float = 2.0
+## The floors hold down to a window that draws the interface at half its size (a small phone held
+## sideways). A window smaller still is no screen to read a fight from (the 100 × 100 of a run without a
+## display is one): there the marks keep their base size rather than swamp the figures.
+const MAX_PER_REAL: float = 2.0
 const PULSE_TIME: float = 1.1
 ## A sergeant's name shows while the pointer is this near his bar, in pixels.
 const NAME_NEAR: float = 60.0
@@ -113,6 +124,8 @@ class Mark:
 	var drop_full: float = 1.0
 	var drop_rect: Rect2 = Rect2()
 	var chevron: Rect2 = Rect2()
+	## The bar's frame thickness.
+	var frame: float = 1.0
 	## The word under the bar and the name over it, translated; empty for none.
 	var word: String = ""
 	var word_at: Vector2 = Vector2.ZERO
@@ -160,6 +173,8 @@ var _ring: PackedVector2Array = PackedVector2Array()
 ## Time spent placing and drawing the marks, for the cost test.
 var _cost_usec: int = 0
 var _cost_frames: int = 0
+## This control's pixels to one real pixel on screen, this frame.
+var _per_real: float = 1.0
 
 
 func _ready() -> void:
@@ -243,6 +258,18 @@ func bar_colour(unit: Unit) -> Color:
 func has_chevron(unit: Unit) -> bool:
 	var mark: Mark = _mark_of(unit)
 	return mark != null and mark.sergeant
+
+
+## The rect of `unit`'s chevron; empty for none.
+func chevron_rect(unit: Unit) -> Rect2:
+	var mark: Mark = _mark_of(unit)
+	return mark.chevron if mark != null and mark.sergeant else Rect2()
+
+
+## The thickness of the frame of `unit`'s bar, in this control's pixels; 0 without a bar.
+func frame_width(unit: Unit) -> float:
+	var mark: Mark = _mark_of(unit)
+	return mark.frame if mark != null and mark.bar_shown else 0.0
 
 
 ## The name shown over `unit`'s bar, translated; empty when none.
@@ -337,6 +364,7 @@ func _place() -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if not _showing or camera == null:
 		return
+	_per_real = _per_real_pixel()
 	_taken_rects.clear()
 	if _taken.is_valid():
 		_taken.call(_taken_rects)
@@ -381,7 +409,12 @@ func _add(unit: Unit, enemy: bool, camera: Camera3D, width: float) -> void:
 	if enemy:
 		mark.drop = _drop_for(unit, mark)
 	var bar_width: float = width * (SERGEANT_WIDTH if mark.sergeant else 1.0)
-	var bar_height: float = clampf(BAR_SIZE.y * width / BAR_SIZE.x, 4.0, 7.0)
+	var bar_height: float = maxf(clampf(BAR_SIZE.y * width / BAR_SIZE.x, 4.0, 7.0), BAR_MIN_REAL * _per_real)
+	mark.frame = 1.0
+	if mark.sergeant:
+		# The gold frame thicker, the bar taller by as much, so its fill keeps its height.
+		mark.frame = maxf(1.0, SERGEANT_FRAME_REAL * _per_real)
+		bar_height += 2.0 * (mark.frame - 1.0)
 	mark.bar = Rect2(mark.head.x - bar_width / 2.0, mark.head.y - BAR_ABOVE - bar_height, bar_width, bar_height)
 	mark.name = ""
 	if mark.sergeant and (stilled or unit == _ring_unit or _pointer_near(mark.bar)):
@@ -400,12 +433,14 @@ func _lay_out(mark: Mark) -> void:
 	mark.chevron = Rect2()
 	if mark.sergeant:
 		# At the bar's left end; a whole sergeant, with no bar, shows the chevron alone where it would be.
-		var left: float = mark.bar.position.x - SPACE - CHEVRON_SIZE.x if mark.bar_shown else mark.bar.get_center().x - CHEVRON_SIZE.x / 2.0
-		mark.chevron = Rect2(left, middle - CHEVRON_SIZE.y / 2.0, CHEVRON_SIZE.x, CHEVRON_SIZE.y)
+		var chevron: Vector2 = CHEVRON_SIZE * maxf(1.0, CHEVRON_MIN_REAL * _per_real / CHEVRON_SIZE.y)
+		var left: float = mark.bar.position.x - SPACE - chevron.x if mark.bar_shown else mark.bar.get_center().x - chevron.x / 2.0
+		mark.chevron = Rect2(left, middle - chevron.y / 2.0, chevron.x, chevron.y)
 		mark.whole = mark.chevron if not mark.bar_shown else mark.whole.merge(mark.chevron)
 	if mark.drop != Drop.NONE:
-		var drop_width: float = DROP_HEIGHT * MarkShapes.DROP_ASPECT
-		mark.drop_rect = Rect2(mark.bar.end.x + SPACE, middle - DROP_HEIGHT / 2.0, drop_width, DROP_HEIGHT)
+		var drop_height: float = maxf(DROP_HEIGHT, DROP_MIN_REAL * _per_real)
+		var drop_width: float = drop_height * MarkShapes.DROP_ASPECT
+		mark.drop_rect = Rect2(mark.bar.end.x + SPACE, middle - drop_height / 2.0, drop_width, drop_height)
 		mark.whole = mark.whole.merge(mark.drop_rect)
 	if not mark.word.is_empty():
 		var size: Vector2 = _font.get_string_size(mark.word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_SIZE)
@@ -487,6 +522,15 @@ func _on_taken(box: Rect2) -> bool:
 		if rect.intersects(box):
 			return true
 	return false
+
+
+## How many of this control's pixels make one real pixel on screen: above 1 when the window is smaller
+## than the interface's base size, which then scales down as a whole.
+func _per_real_pixel() -> float:
+	var scale: float = get_global_transform_with_canvas().get_scale().y * get_viewport().get_final_transform().get_scale().y
+	if scale <= 0.0 or 1.0 / scale > MAX_PER_REAL:
+		return 1.0
+	return maxf(1.0 / scale, 1.0)
 
 
 ## The size of the view this control covers.
@@ -610,20 +654,21 @@ func _draw() -> void:
 		if not mark.drawn:
 			continue
 		if mark.bar_shown:
-			var inner: Rect2 = mark.bar.grow(-1.0)
+			var inner: Rect2 = mark.bar.grow(-mark.frame)
 			draw_rect(mark.bar, _frame_colour(mark))
 			draw_rect(inner, BAR_BACK)
 			draw_rect(Rect2(inner.position, Vector2(inner.size.x * mark.share, inner.size.y)),
 					ENEMY_RED if mark.enemy else PARTY_RED)
 		if mark.sergeant:
 			MarkShapes.draw_chevron(self, mark.chevron)
+		var drop_height: float = mark.drop_rect.size.y
 		match mark.drop:
 			Drop.SHOWN:
-				MarkShapes.draw_drop(self, mark.drop_rect.get_center(), DROP_HEIGHT)
+				MarkShapes.draw_drop(self, mark.drop_rect.get_center(), drop_height)
 			Drop.PULSING:
-				MarkShapes.draw_drop(self, mark.drop_rect.get_center(), DROP_HEIGHT * (1.0 + 0.12 * pulse), 1.0, pulse)
+				MarkShapes.draw_drop(self, mark.drop_rect.get_center(), drop_height * (1.0 + 0.12 * pulse), 1.0, pulse)
 			Drop.DRAINING:
-				MarkShapes.draw_drop(self, mark.drop_rect.get_center(), DROP_HEIGHT, mark.drop_full)
+				MarkShapes.draw_drop(self, mark.drop_rect.get_center(), drop_height, mark.drop_full)
 		if not mark.word.is_empty():
 			draw_string_outline(_font, mark.word_at, mark.word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_SIZE, 4, TEXT_OUTLINE)
 			draw_string(_font, mark.word_at, mark.word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_SIZE, TEXT_COLOUR)

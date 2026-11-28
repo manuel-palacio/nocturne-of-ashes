@@ -11,7 +11,11 @@ var main: Main
 var marks: FightMarks
 
 
+var _window_size: Vector2i
+
+
 func before_each() -> void:
+	_window_size = get_tree().root.size
 	main = add_child_autoqfree(MAIN.instantiate())
 	await wait_physics_frames(3)
 	marks = main.hud.fight_marks()
@@ -20,6 +24,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	TranslationServer.set_locale("en")
+	get_tree().root.size = _window_size
 
 
 func _camera() -> Camera3D:
@@ -302,6 +307,35 @@ func test_a_sergeants_bar_is_wider_and_carries_the_chevron() -> void:
 	assert_almost_eq(marks.bar_rect(sergeant).size.x, marks.bar_rect(crusader).size.x * FightMarks.SERGEANT_WIDTH, 0.5)
 	assert_true(marks.has_chevron(sergeant))
 	assert_false(marks.has_chevron(crusader))
+
+
+## Real pixels on screen per pixel of the interface, which scales as a whole with the window.
+func _real_scale() -> float:
+	return float(marks.get_window().size.x) / marks.get_viewport_rect().size.x
+
+
+func test_the_sergeants_marks_the_drop_and_the_bars_keep_a_floor_on_the_real_screen() -> void:
+	var sergeant: Unit = _sergeant()
+	var foe: Unit = _crusader()
+	await _bring(sergeant, Vector3(-0.5, 0, -1.5))
+	await _bring(foe, Vector3(2, 0, -1))
+	sergeant.take_hit(100)
+	Arena.weaken(foe, 0.15)
+	await wait_physics_frames(2)
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(800, 500)]:
+		get_tree().root.size = size
+		await wait_process_frames(2)
+		var scale: float = _real_scale()
+		var what: String = "at %s (%.3f real px each)" % [size, scale]
+		assert_gte(marks.chevron_rect(sergeant).size.y * scale, 13.9, "the chevron %s" % what)
+		assert_gte(marks.frame_width(sergeant) * scale, 1.99, "the sergeant's frame %s" % what)
+		assert_true(marks.drop_of(foe) != FightMarks.Drop.NONE, what)
+		assert_gte(marks.drop_rect(foe).size.y * scale, 13.9, "the drop %s" % what)
+		for unit: Unit in [sergeant, foe]:
+			assert_gte(marks.bar_rect(unit).size.y * scale, 3.99, "%s's bar %s" % [unit.name, what])
+		var inner: float = marks.bar_rect(sergeant).size.y - 2.0 * marks.frame_width(sergeant)
+		assert_gte(inner * scale, 2.0, "the sergeant's fill still shows inside its frame %s" % what)
+	assert_lt(_real_scale(), 0.7, "800 × 500 draws the interface smaller")
 
 
 func test_a_whole_sergeant_shows_his_chevron_alone() -> void:
