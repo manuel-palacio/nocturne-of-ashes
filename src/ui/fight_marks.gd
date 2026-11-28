@@ -654,7 +654,57 @@ func _point_on_hud() -> void:
 		if gift != null:
 			_hover_text = tr(gift.display_name)
 	if not _hover_text.is_empty():
-		_hover_box = _label_place(at, _text_size(_hover_text, LABEL_SIZE) + LABEL_PADDING * 2.0)
+		_hover_box = _label_beside(part.get_global_rect(), at, _text_size(_hover_text, LABEL_SIZE) + LABEL_PADDING * 2.0)
+
+
+## Where a label of `size` goes for the pointer at `at` over the HUD's part `rect`, which would hide it
+## if it were drawn by the pointer: beside the part, right, left, above or below it, level with the
+## pointer, past any other part of the HUD in the way; the first that stays in the view and off the
+## HUD, else the first in the view.
+func _label_beside(rect: Rect2, at: Vector2, size: Vector2) -> Rect2:
+	var view := Rect2(Vector2.ZERO, _view_size())
+	var fallback := Rect2()
+	var directions: Array[Vector2] = [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]
+	for direction: Vector2 in directions:
+		var box := Rect2(at - size / 2.0, size)
+		if direction.x > 0.0:
+			box.position.x = rect.end.x + SPACE
+		elif direction.x < 0.0:
+			box.position.x = rect.position.x - SPACE - size.x
+		elif direction.y < 0.0:
+			box.position.y = rect.position.y - SPACE - size.y
+		else:
+			box.position.y = rect.end.y + SPACE
+		# Past the parts in its way, in the same direction, a few at most.
+		for step: int in 4:
+			var hit: Rect2 = _taken_at(box)
+			if not hit.has_area():
+				break
+			if direction.x > 0.0:
+				box.position.x = hit.end.x + SPACE
+			elif direction.x < 0.0:
+				box.position.x = hit.position.x - SPACE - size.x
+			elif direction.y < 0.0:
+				box.position.y = hit.position.y - SPACE - size.y
+			else:
+				box.position.y = hit.end.y + SPACE
+		box.position.x = clampf(box.position.x, 0.0, maxf(view.size.x - size.x, 0.0))
+		box.position.y = clampf(box.position.y, 0.0, maxf(view.size.y - size.y, 0.0))
+		if not view.encloses(box):
+			continue
+		if not _on_taken(box):
+			return box
+		if not fallback.has_area():
+			fallback = box
+	return fallback if fallback.has_area() else Rect2(at + LABEL_OFFSET, size)
+
+
+## The first of the HUD's parts on show that `box` overlaps; empty for none.
+func _taken_at(box: Rect2) -> Rect2:
+	for rect: Rect2 in _taken_rects:
+		if rect.intersects(box):
+			return rect
+	return Rect2()
 
 
 ## "Rite — target" for the controlled unit's Gift at `index` on `target`.

@@ -690,6 +690,16 @@ func _put_body_at(unit: Unit, screen: Vector2) -> void:
 	await wait_process_frames(1)
 
 
+## The pointer's label lies in the view and on none of the HUD's parts, which would hide it.
+func _assert_label_off_the_hud() -> void:
+	var label: Rect2 = marks.hover_rect()
+	assert_true(marks.get_viewport_rect().encloses(label), "the label %s in the view" % label)
+	var taken: Array[Rect2] = []
+	main.hud.taken_rects(taken)
+	for rect: Rect2 in taken:
+		assert_false(label.intersects(rect), "the label %s on %s" % [label, rect])
+
+
 func test_over_a_panel_the_label_names_its_member_to_select_never_what_lies_behind() -> void:
 	var panel: PartyMemberPanel = main.hud.panels()[1]
 	var at: Vector2 = panel.get_global_rect().get_center()
@@ -699,6 +709,7 @@ func test_over_a_panel_the_label_names_its_member_to_select_never_what_lies_behi
 	assert_eq(main.input.intent_at(at).action, ClickIntent.Action.ATTACK, "a click in the world there would attack")
 	await _move_mouse_over_hud(at)
 	assert_eq(marks.hover_text(), "Zahra — select", "what the click on the panel does")
+	_assert_label_off_the_hud()
 	assert_null(marks.ring_unit(), "no ring at the foe's feet")
 	assert_false(main.input.is_pointing(), "the mouse is on the HUD, not the world")
 	var click := InputEventMouseButton.new()
@@ -733,6 +744,7 @@ func test_over_a_rite_button_the_label_names_the_rite_and_over_the_controls_butt
 	await _put_body_at(foe, at)
 	await _move_mouse_over_hud(at)
 	assert_eq(marks.hover_text(), "Iron Sinew", "the Rite the button uses")
+	_assert_label_off_the_hud()
 	assert_null(marks.ring_unit())
 	var corner: Vector2 = main.hud.find_child("ControlsButton").get_global_rect().get_center()
 	await _put_body_at(foe, corner)
