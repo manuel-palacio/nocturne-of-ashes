@@ -16,6 +16,11 @@ var _window_size: Vector2i
 
 func before_each() -> void:
 	_window_size = get_tree().root.size
+	# A window as wide as the interface and square, on a screen of one device pixel per CSS pixel: the
+	# marks at their base sizes, and the view these tests place the figures in (as tall as the
+	# interface is wide: the view of the run without a display, but drawn at full size), whatever
+	# window the run has.
+	get_tree().root.size = Vector2i(1280, 1280)
 	main = add_child_autoqfree(MAIN.instantiate())
 	await wait_physics_frames(3)
 	marks = main.hud.fight_marks()
@@ -324,24 +329,41 @@ func test_a_sergeants_bar_is_wider_and_carries_the_chevron() -> void:
 	assert_false(marks.has_chevron(crusader))
 
 
-## Real pixels on screen per pixel of the interface, which scales as a whole with the window.
-func _real_scale() -> float:
-	return float(marks.get_window().size.x) / marks.get_viewport_rect().size.x
+## Pixels as the eye sees them (CSS pixels, on the web) per pixel of the interface, which scales as a
+## whole with the window: the window's device pixels over the interface's, over the screen's device
+## pixels per CSS pixel.
+func _seen_scale() -> float:
+	return float(marks.get_window().size.x) / marks.get_viewport_rect().size.x / maxf(marks.screen_scale, 1.0)
 
 
-func test_the_sergeants_marks_the_drop_and_the_bars_keep_a_floor_on_the_real_screen() -> void:
+## Sets the window to `size` device pixels on a screen of `screen_scale` device pixels per CSS pixel.
+func _window(size: Vector2i, screen_scale: float) -> void:
+	marks.screen_scale = screen_scale
+	get_tree().root.size = size
+	await wait_process_frames(2)
+
+
+func test_the_sergeants_marks_the_drop_the_bars_and_words_keep_a_floor_as_seen() -> void:
 	var sergeant: Unit = _sergeant()
 	var foe: Unit = _crusader()
-	await _bring(sergeant, Vector3(-0.5, 0, -1.5))
+	# Clear of the party panels at 800 × 500 with his name and the word drawn round his bar.
+	await _bring(sergeant, Vector3(0.4, 0, -1.5))
 	await _bring(foe, Vector3(2, 0, -1))
 	sergeant.take_hit(100)
+	var stun := StatusEffect.new()
+	stun.id = &"baleful_eye"
+	stun.stuns = true
+	stun.duration = 30.0
+	sergeant.add_effect(stun)
 	Arena.weaken(foe, 0.15)
 	await wait_physics_frames(2)
-	for size: Vector2i in [Vector2i(1280, 720), Vector2i(800, 500)]:
-		get_tree().root.size = size
-		await wait_process_frames(2)
-		var scale: float = _real_scale()
-		var what: String = "at %s (%.3f real px each)" % [size, scale]
+	# 1280 × 720 and 800 × 500 on a screen of one device pixel per CSS pixel and on one of two.
+	var windows: Array[Array] = [[Vector2i(1280, 720), 1.0], [Vector2i(800, 500), 1.0],
+			[Vector2i(2560, 1440), 2.0], [Vector2i(1600, 1000), 2.0]]
+	for window: Array in windows:
+		await _window(window[0], window[1])
+		var scale: float = _seen_scale()
+		var what: String = "at %s on a %.0f× screen (%.3f seen px each)" % [window[0], window[1], scale]
 		assert_gte(marks.chevron_rect(sergeant).size.y * scale, 13.9, "the chevron %s" % what)
 		assert_gte(marks.frame_width(sergeant) * scale, 1.99, "the sergeant's frame %s" % what)
 		assert_true(marks.drop_of(foe) != FightMarks.Drop.NONE, what)
@@ -350,7 +372,27 @@ func test_the_sergeants_marks_the_drop_and_the_bars_keep_a_floor_on_the_real_scr
 			assert_gte(marks.bar_rect(unit).size.y * scale, 3.99, "%s's bar %s" % [unit.name, what])
 		var inner: float = marks.bar_rect(sergeant).size.y - 2.0 * marks.frame_width(sergeant)
 		assert_gte(inner * scale, 2.0, "the sergeant's fill still shows inside its frame %s" % what)
-	assert_lt(_real_scale(), 0.7, "800 × 500 draws the interface smaller")
+		assert_eq(marks.word(sergeant), "Stilled")
+		assert_eq(marks.shown_name(sergeant), "Sergeant")
+		assert_gte(marks.word_font_size() * scale, 10.9, "the word under his bar %s" % what)
+		assert_gte(marks.name_font_size() * scale, 10.9, "his name %s" % what)
+	await _window(Vector2i(800, 500), 1.0)
+	assert_lt(_seen_scale(), 0.7, "800 × 500 draws the interface smaller")
+
+
+## In a window smaller than half the interface's size, the floors stop growing at what they are at half
+## size (`FightMarks.MAX_PER_REAL`), rather than falling back to the base sizes.
+func test_below_half_size_the_floors_clamp_rather_than_switch_off() -> void:
+	var sergeant: Unit = _sergeant()
+	await _bring(sergeant, Vector3(-0.5, 0, -1.5))
+	sergeant.take_hit(100)
+	await _window(Vector2i(640, 360), 1.0)
+	var at_half: float = marks.chevron_rect(sergeant).size.y
+	var drop_frame: float = marks.frame_width(sergeant)
+	assert_almost_eq(at_half, FightMarks.CHEVRON_MIN_REAL * FightMarks.MAX_PER_REAL, 0.5, "at half size")
+	await _window(Vector2i(400, 225), 1.0)
+	assert_almost_eq(marks.chevron_rect(sergeant).size.y, at_half, 0.01, "smaller still: as at half")
+	assert_almost_eq(marks.frame_width(sergeant), drop_frame, 0.01)
 
 
 func test_a_whole_sergeant_shows_his_chevron_alone() -> void:

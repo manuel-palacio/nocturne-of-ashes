@@ -49,16 +49,19 @@ const PARTY_FRAME: Color = Color(0.9, 0.88, 0.8, 0.95)
 const CHEVRON_SIZE: Vector2 = Vector2(12.0, 11.0)
 ## The drop's height beside a bar, and the seconds one pulse takes.
 const DROP_HEIGHT: float = 16.0
-## The least each is drawn on the real screen, in the window's own pixels, however small the window
-## makes the interface (it scales as a whole): the chevron's and the drop's height, a bar's height, and
-## the thickness of a sergeant's gold frame. So a sergeant can be told from a still frame at 800 × 500.
+## The least each is drawn as the eye sees it, in pixels as seen (CSS pixels on the web: the window's
+## device pixels over the screen's scale factor), however small the window makes the interface (it
+## scales as a whole): the chevron's and the drop's height, a bar's height, the thickness of a
+## sergeant's gold frame, and the font size of the words under the bars and the names over them. So a
+## sergeant can be told from a still frame at 800 × 500, on any screen.
 const CHEVRON_MIN_REAL: float = 14.0
 const DROP_MIN_REAL: float = 14.0
 const BAR_MIN_REAL: float = 4.0
 const SERGEANT_FRAME_REAL: float = 2.0
-## The floors hold down to a window that draws the interface at half its size (a small phone held
-## sideways). A window smaller still is no screen to read a fight from (the 100 × 100 of a run without a
-## display is one): there the marks keep their base size rather than swamp the figures.
+const TEXT_MIN_REAL: float = 11.0
+## The floors grow down to a window that draws the interface at half its size as seen (a small phone
+## held sideways), and stay at that in a window smaller still (the 100 × 100 of a run without a display
+## is one), rather than swamp the figures.
 const MAX_PER_REAL: float = 2.0
 const PULSE_TIME: float = 1.1
 ## A sergeant's name shows while the pointer is this near his bar, in pixels.
@@ -171,6 +174,10 @@ class Mark:
 		name_at.x += by
 
 
+## The screen's device pixels per CSS pixel (the browser's `devicePixelRatio`); 0 reads it from the
+## display. Set by the tests to stand for another screen.
+var screen_scale: float = 0.0
+
 var _input: PlayerInput
 var _party: Party
 var _encounter: Encounter
@@ -205,8 +212,11 @@ var _cost_frames: int = 0
 ## Whether the mouse is over the world this frame, and where.
 var _pointing: bool = false
 var _pointer: Vector2 = Vector2.ZERO
-## This control's pixels to one real pixel on screen, this frame.
+## This control's pixels to one pixel as seen on screen, this frame, between 1 and `MAX_PER_REAL`.
 var _per_real: float = 1.0
+## The font sizes of the words under the bars and the names over them this frame, with their floors.
+var _word_size: int = WORD_SIZE
+var _name_size: int = NAME_SIZE
 ## The sizes of the texts drawn, by font size and text, kept until the language changes.
 var _sizes: Dictionary[int, Dictionary] = {}
 ## Of each unit seen, what does not change: its height (x) and whether it is a sergeant (y, 1 or 0).
@@ -378,6 +388,15 @@ func is_drawn_over(point: Vector2) -> bool:
 	return false
 
 
+## The font sizes of the words under the bars and of the names over them this frame.
+func word_font_size() -> int:
+	return _word_size
+
+
+func name_font_size() -> int:
+	return _name_size
+
+
 ## Starts the cost count afresh.
 func reset_cost() -> void:
 	_cost_usec = 0
@@ -427,6 +446,8 @@ func _place() -> void:
 	if not _showing or camera == null:
 		return
 	_per_real = _per_real_pixel()
+	_word_size = maxi(WORD_SIZE, ceili(TEXT_MIN_REAL * _per_real))
+	_name_size = maxi(NAME_SIZE, ceili(TEXT_MIN_REAL * _per_real))
 	_pointing = _input.is_pointing()
 	_pointer = _input.pointer_position()
 	_taken_rects.clear()
@@ -527,14 +548,14 @@ func _lay_out(mark: Mark) -> void:
 		mark.drop_rect = Rect2(mark.bar.end.x + SPACE, middle - drop_height / 2.0, drop_width, drop_height)
 		mark.whole = mark.whole.merge(mark.drop_rect)
 	if not mark.word.is_empty():
-		var size: Vector2 = _text_size(mark.word, WORD_SIZE)
-		mark.word_at = Vector2(mark.bar.get_center().x - size.x / 2.0, mark.bar.end.y + 1.0 + _font.get_ascent(WORD_SIZE))
+		var size: Vector2 = _text_size(mark.word, _word_size)
+		mark.word_at = Vector2(mark.bar.get_center().x - size.x / 2.0, mark.bar.end.y + 1.0 + _font.get_ascent(_word_size))
 		mark.word_bottom = mark.bar.end.y + 1.0 + size.y
 		mark.whole = mark.whole.merge(Rect2(mark.word_at.x, mark.bar.end.y + 1.0, size.x, size.y))
 	if not mark.name.is_empty():
-		var size: Vector2 = _text_size(mark.name, NAME_SIZE)
+		var size: Vector2 = _text_size(mark.name, _name_size)
 		var top: float = mark.bar.position.y - 1.0 - size.y
-		mark.name_at = Vector2(mark.bar.get_center().x - size.x / 2.0, top + _font.get_ascent(NAME_SIZE))
+		mark.name_at = Vector2(mark.bar.get_center().x - size.x / 2.0, top + _font.get_ascent(_name_size))
 		mark.whole = mark.whole.merge(Rect2(mark.name_at.x, top, size.x, size.y))
 
 
@@ -639,13 +660,15 @@ func _on_taken(box: Rect2) -> bool:
 	return false
 
 
-## How many of this control's pixels make one real pixel on screen: above 1 when the window is smaller
-## than the interface's base size, which then scales down as a whole.
+## How many of this control's pixels make one pixel as seen on screen: above 1 when the window, counted
+## in pixels as seen, is smaller than the interface's base size, which then scales down as a whole;
+## never under 1 nor over `MAX_PER_REAL`.
 func _per_real_pixel() -> float:
 	var scale: float = get_global_transform_with_canvas().get_scale().y * get_viewport().get_final_transform().get_scale().y
-	if scale <= 0.0 or 1.0 / scale > MAX_PER_REAL:
+	if scale <= 0.0:
 		return 1.0
-	return maxf(1.0 / scale, 1.0)
+	var screen: float = screen_scale if screen_scale > 0.0 else DisplayServer.screen_get_scale()
+	return clampf(maxf(screen, 1.0) / scale, 1.0, MAX_PER_REAL)
 
 
 ## The size of `text` drawn at `font_size`, measured once.
@@ -888,11 +911,11 @@ func _draw() -> void:
 			Drop.DRAINING:
 				MarkShapes.draw_drop(self, mark.drop_rect.get_center(), drop_height, mark.drop_full)
 		if not mark.word.is_empty():
-			draw_string_outline(_font, mark.word_at, mark.word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_SIZE, 4, TEXT_OUTLINE)
-			draw_string(_font, mark.word_at, mark.word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_SIZE, TEXT_COLOUR)
+			draw_string_outline(_font, mark.word_at, mark.word, HORIZONTAL_ALIGNMENT_LEFT, -1, _word_size, 4, TEXT_OUTLINE)
+			draw_string(_font, mark.word_at, mark.word, HORIZONTAL_ALIGNMENT_LEFT, -1, _word_size, TEXT_COLOUR)
 		if not mark.name.is_empty():
-			draw_string_outline(_font, mark.name_at, mark.name, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE, 4, TEXT_OUTLINE)
-			draw_string(_font, mark.name_at, mark.name, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE, NAME_COLOUR)
+			draw_string_outline(_font, mark.name_at, mark.name, HORIZONTAL_ALIGNMENT_LEFT, -1, _name_size, 4, TEXT_OUTLINE)
+			draw_string(_font, mark.name_at, mark.name, HORIZONTAL_ALIGNMENT_LEFT, -1, _name_size, NAME_COLOUR)
 	_draw_pointer()
 	_cost_usec += Time.get_ticks_usec() - started
 
