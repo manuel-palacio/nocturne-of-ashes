@@ -228,6 +228,13 @@ func mark_rect(unit: Unit) -> Rect2:
 	return mark.whole if mark != null else Rect2()
 
 
+## How full `unit`'s bar is drawn, from 0 to 1: its health against its maximum as tuned, so a tired
+## guard's shows part empty before any blow; 0 without a bar.
+func bar_share(unit: Unit) -> float:
+	var mark: Mark = _mark_of(unit)
+	return mark.share if mark != null and mark.bar_shown else 0.0
+
+
 func bar_colour(unit: Unit) -> Color:
 	var mark: Mark = _mark_of(unit)
 	return ENEMY_RED if mark != null and mark.enemy else PARTY_RED

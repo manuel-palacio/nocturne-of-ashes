@@ -240,6 +240,37 @@ func test_the_aids_hide_in_a_conversation() -> void:
 	assert_false(marks.is_showing())
 
 
+func test_the_aids_hide_at_the_fall_prompt() -> void:
+	var foe: Unit = _crusader()
+	foe.take_hit(30)
+	await wait_process_frames(1)
+	assert_true(marks.is_showing())
+	main.set_paused(false)
+	main.player.take_hit(Arena.LETHAL)
+	await wait_process_frames(2)
+	assert_true(main.hud.is_fallen_shown(), "Álvar fell: the prompt is up")
+	assert_false(marks.is_showing())
+	assert_false(marks.has_bar(foe))
+	assert_eq(marks.hover_text(), "")
+
+
+func test_a_tired_guards_bar_shows_part_empty_before_any_blow() -> void:
+	var tired: Unit = (load("res://scenes/units/crusader.tscn") as PackedScene).instantiate()
+	tired.tire(0.6)
+	main.enemies[0].get_parent().add_child(tired)
+	main.enemies.append(tired)
+	await _bring(tired, Vector3(2, 0, -1))
+	assert_eq(tired.stats.health, tired.stats.max_health, "unstruck")
+	assert_true(marks.has_bar(tired), "yet its bar shows")
+	assert_almost_eq(marks.bar_share(tired), float(tired.stats.health) / tired.full_health(), 0.001)
+	assert_almost_eq(marks.bar_share(tired), 0.6, 0.02, "part empty: against its maximum as tuned")
+	var fresh: Unit = _crusader()
+	fresh.take_hit(10)
+	await wait_process_frames(1)
+	assert_almost_eq(marks.bar_share(fresh), float(fresh.stats.health) / fresh.stats.max_health, 0.001,
+			"a fresh crusader's against its own maximum")
+
+
 func test_nine_fighters_cost_under_a_millisecond_a_frame() -> void:
 	var everyone: Array[Unit] = []
 	everyone.append_array(main.party)
