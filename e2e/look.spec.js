@@ -222,7 +222,7 @@ test.describe('the frames for the owner', () => {
     const s = await state(page);
     console.log(`the crush: ${s.enemies} enemies standing; the pointer's label: "${s.hover}"`);
     await page.screenshot({ path: frame('crush') });
-    expect(s.hover).not.toBe('');
+    expect(s.hover).toBe('Sergeant — attack');
     expect(errors).toEqual([]);
   });
 
