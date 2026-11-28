@@ -139,9 +139,26 @@ func bind_state(state: GameState) -> void:
 
 
 ## Draws the reading aids over the fight of `encounter` and `party`'s members, through `input`, as
-## `FightMarks` describes; they hide while `covered`, called with no arguments, answers true.
+## `FightMarks` describes; they hide while `covered`, called with no arguments, answers true. Tells
+## `input` where the HUD takes clicks (`clickable_at()`), so that the mouse there is not over the world.
 func bind_fight(input: PlayerInput, party: Party, encounter: Encounter, covered: Callable) -> void:
-	_fight_marks.setup(input, party, encounter, covered, taken_rects)
+	input.over_hud = func(point: Vector2) -> bool: return clickable_at(point) != null
+	_fight_marks.setup(input, party, encounter, covered, taken_rects, clickable_at)
+
+
+## The part of the HUD on show that takes a left click at `point`, in the HUD's coordinates: a party
+## panel, a Gift button or the `?` button; null where a click goes on to the world. The one place that
+## says where the mouse is on the HUD, for the pointer's label and for `PlayerInput`.
+func clickable_at(point: Vector2) -> Control:
+	for panel: PartyMemberPanel in _panels:
+		if panel.is_visible_in_tree() and panel.get_global_rect().has_point(point):
+			return panel
+	for button: GiftButton in _gift_buttons:
+		if button.is_visible_in_tree() and button.get_global_rect().has_point(point):
+			return button
+	if _controls_button.is_visible_in_tree() and _controls_button.get_global_rect().has_point(point):
+		return _controls_button
+	return null
 
 
 func fight_marks() -> FightMarks:

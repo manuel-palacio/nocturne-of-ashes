@@ -41,6 +41,11 @@ func _process(_delta: float) -> void:
 	_refresh()
 
 
+## The Gift the button uses; null before `bind()`.
+func gift() -> Gift:
+	return _user.gift(_index) if _user != null else null
+
+
 ## Shows the Gift at `index` of `user`. A button is bound once; the HUD makes new buttons for a new selection.
 func bind(user: GiftUser, index: int) -> void:
 	_user = user

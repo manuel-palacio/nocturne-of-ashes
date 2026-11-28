@@ -71,3 +71,45 @@ func test_nothing_shows_while_the_title_is_up() -> void:
 	assert_true(main.is_title_open())
 	assert_false(_marks().is_showing())
 	assert_eq(_marks().hover_text(), "")
+
+
+## Moves `thing` over the floor until the point a click picks it by is drawn at `screen`.
+func _put_at(thing: Interactable, screen: Vector2) -> void:
+	var camera: Camera3D = main.rig.camera()
+	var aim: Vector2 = screen
+	for i: int in 4:
+		var ground: Variant = Picker.ground_at(camera, aim)
+		if ground == null:
+			return
+		thing.global_position = ground
+		aim += screen - camera.unproject_position(thing.global_position + Vector3.UP * 0.9)
+	await wait_physics_frames(2)
+	await wait_process_frames(1)
+
+
+## A real motion of the mouse to `at`, through the viewport, where the HUD sees it first.
+func _move_mouse(at: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	main.get_viewport().push_input(motion, true)
+	await wait_process_frames(2)
+
+
+func test_over_a_panel_a_person_or_a_door_behind_it_is_not_named_nor_ringed() -> void:
+	main = Story.boot(self)
+	await wait_physics_frames(3)
+	var at: Vector2 = main.hud.panels()[0].get_global_rect().get_center()
+	for label: String in ["Íñigo", "StairDoor"]:
+		var thing: Interactable = _thing(label)
+		await _put_at(thing, at)
+		var camera: Camera3D = main.rig.camera()
+		assert_eq(Picker.interactable_at(camera, at), thing, "%s lies behind Álvar's panel" % label)
+		assert_eq(main.input.intent_at(at).action, ClickIntent.Action.USE, "a click in the world there would use it")
+		assert_gt(Vector2(thing.global_position.x - main.player.global_position.x,
+				thing.global_position.z - main.player.global_position.z).length(), PlayerInput.NEAR_USE,
+				"too far from Álvar for its ring to show as the nearest")
+		await _move_mouse(at)
+		assert_eq(_marks().hover_text(), "Brother Álvar — select", "what a click on the panel does, not %s" % label)
+		assert_false(thing.has_use_mark(), "%s's use ring is not lit" % label)
+		await _move_mouse(Vector2(5, 5) + main.get_viewport().get_visible_rect().size * Vector2(0.6, 0.6))

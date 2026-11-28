@@ -169,6 +169,7 @@ var _party: Party
 var _encounter: Encounter
 var _covered: Callable = Callable()
 var _taken: Callable = Callable()
+var _clickable_at: Callable = Callable()
 
 ## The marks of this frame: the first `_count` of `_pool`.
 var _pool: Array[Mark] = []
@@ -241,13 +242,17 @@ func _show_texts() -> void:
 
 ## Follows the fight of `encounter` and the members of `party` through `input` (its camera, its pointer
 ## and its picking). `covered` answers, with no arguments, whether the screen is taken and the aids
-## hide; `taken`, called with an `Array[Rect2]` to fill, gives the HUD's rects nothing is drawn over.
-func setup(input: PlayerInput, party: Party, encounter: Encounter, covered: Callable, taken: Callable) -> void:
+## hide; `taken`, called with an `Array[Rect2]` to fill, gives the HUD's rects nothing is drawn over;
+## `clickable_at`, called with a point, the part of the HUD that takes a click there, or null
+## (`Hud.clickable_at()`).
+func setup(input: PlayerInput, party: Party, encounter: Encounter, covered: Callable, taken: Callable,
+		clickable_at: Callable = Callable()) -> void:
 	_input = input
 	_party = party
 	_encounter = encounter
 	_covered = covered
 	_taken = taken
+	_clickable_at = clickable_at
 
 
 func _process(_delta: float) -> void:
@@ -517,9 +522,12 @@ func _lay_out(mark: Mark) -> void:
 
 
 ## Finds what a click at the pointer would do and words the label for it; rings the fighter it acts
-## on. Fighters are named only in a fight, people and doors always.
+## on. Fighters are named only in a fight, people and doors always. Over a part of the HUD that takes
+## clicks, the label says what the click there does, never what lies behind it: a panel's member to
+## select (or the Rite waiting, on them), a Gift button's Rite, nothing for the `?` button.
 func _point(camera: Camera3D) -> void:
 	if not _input.is_pointing():
+		_point_on_hud()
 		return
 	var at: Vector2 = _input.pointer_position()
 	var intent: ClickIntent = _input.intent_at(at)
@@ -527,8 +535,7 @@ func _point(camera: Camera3D) -> void:
 	match intent.action:
 		ClickIntent.Action.RITE:
 			if intent.rite_lands:
-				var gifts := _input.unit.get_node_or_null(^"Gifts") as GiftUser
-				_hover_text = tr(RITE_TEXT) % [tr(gifts.gift(intent.gift_index).display_name), tr(intent.unit.display_name)]
+				_hover_text = _rite_text(intent.gift_index, intent.unit)
 				target = intent.unit
 		ClickIntent.Action.ATTACK:
 			_hover_text = tr(ATTACK_TEXT) % tr(intent.unit.display_name)
@@ -552,6 +559,36 @@ func _point(camera: Camera3D) -> void:
 		var feet: Vector3 = target.global_position + Vector3.UP * FloorRing.LIFT
 		for i: int in RING_POINTS + 1:
 			_ring[i] = camera.unproject_position(feet + Vector3(_circle[i].x, 0.0, _circle[i].y) * RING_RADIUS)
+
+
+## The label over the part of the HUD under the mouse, if it takes clicks.
+func _point_on_hud() -> void:
+	if not _input.is_mouse_in() or not _clickable_at.is_valid():
+		return
+	var at: Vector2 = _input.mouse_position()
+	var part: Control = _clickable_at.call(at)
+	if part is PartyMemberPanel:
+		var member: Unit = (part as PartyMemberPanel).unit()
+		if not is_instance_valid(member):
+			return
+		var intent: ClickIntent = _input.member_intent(member)
+		match intent.action:
+			ClickIntent.Action.RITE:
+				_hover_text = _rite_text(intent.gift_index, member)
+			ClickIntent.Action.SELECT:
+				_hover_text = tr(SELECT_TEXT) % tr(member.display_name)
+	elif part is GiftButton:
+		var gift: Gift = (part as GiftButton).gift()
+		if gift != null:
+			_hover_text = tr(gift.display_name)
+	if not _hover_text.is_empty():
+		_hover_box = _label_place(at, _text_size(_hover_text, LABEL_SIZE) + LABEL_PADDING * 2.0)
+
+
+## "Rite — target" for the controlled unit's Gift at `index` on `target`.
+func _rite_text(index: int, target: Unit) -> String:
+	var gifts := _input.unit.get_node_or_null(^"Gifts") as GiftUser
+	return tr(RITE_TEXT) % [tr(gifts.gift(index).display_name), tr(target.display_name)]
 
 
 ## Where a label of `size` goes by the pointer at `at`: below and right of it, else on another side

@@ -556,13 +556,68 @@ func test_over_two_overlapping_enemies_the_label_names_the_one_the_click_picks()
 	assert_eq(marks.ring_unit(), main.player.attack_target(), "label, ring and click agree")
 
 
-func test_nothing_is_named_over_a_hud_panel() -> void:
+## Moves `unit` over the floor until a point on its body, where a click picks it, is drawn at `screen`,
+## as near as the floor allows.
+func _put_body_at(unit: Unit, screen: Vector2) -> void:
+	var aim: Vector2 = screen
+	for i: int in 4:
+		var ground: Variant = Picker.ground_at(_camera(), aim)
+		if ground == null:
+			return
+		unit.global_position = ground
+		aim += screen - _body(unit)
+	await wait_physics_frames(2)
+	await wait_process_frames(1)
+
+
+func test_over_a_panel_the_label_names_its_member_to_select_never_what_lies_behind() -> void:
+	var panel: PartyMemberPanel = main.hud.panels()[1]
+	var at: Vector2 = panel.get_global_rect().get_center()
 	var foe: Unit = _crusader()
-	await _bring(foe, Vector3(2, 0, -1))
-	await _move_mouse(_body(foe))
-	assert_ne(marks.hover_text(), "")
-	await _move_mouse_over_hud(main.hud.panels()[1].get_global_rect().get_center())
-	assert_eq(marks.hover_text(), "")
+	await _put_body_at(foe, at)
+	assert_eq(Picker.unit_at(_camera(), at), foe, "the foe lies behind the panel")
+	assert_eq(main.input.intent_at(at).action, ClickIntent.Action.ATTACK, "a click in the world there would attack")
+	await _move_mouse_over_hud(at)
+	assert_eq(marks.hover_text(), "Zahra — select", "what the click on the panel does")
+	assert_null(marks.ring_unit(), "no ring at the foe's feet")
+	assert_false(main.input.is_pointing(), "the mouse is on the HUD, not the world")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = at
+	click.global_position = at
+	click.pressed = true
+	main.hud.get_viewport().push_input(click, true)
+	var release: InputEventMouseButton = click.duplicate()
+	release.pressed = false
+	main.hud.get_viewport().push_input(release, true)
+	await wait_process_frames(2)
+	assert_eq(main.selected, main.party[1], "and the click selects her")
+	assert_ne(main.player.attack_target(), foe, "not the foe behind")
+
+
+func test_over_a_panel_with_a_rite_waiting_the_label_names_the_rite_on_its_member() -> void:
+	var zahra: Unit = main.party[1]
+	main.select(zahra)
+	await wait_process_frames(1)
+	main.input.press_gift(0)
+	assert_eq(main.input.targeting_gift(), 0, "Mend Flesh waits for its target")
+	var at: Vector2 = main.hud.panels()[0].get_global_rect().get_center()
+	await _move_mouse_over_hud(at)
+	assert_eq(marks.hover_text(), "Mend Flesh — Brother Álvar")
+
+
+func test_over_a_rite_button_the_label_names_the_rite_and_over_the_controls_button_nothing() -> void:
+	var button: GiftButton = main.hud.gift_buttons()[0]
+	var foe: Unit = _crusader()
+	var at: Vector2 = button.get_global_rect().get_center()
+	await _put_body_at(foe, at)
+	await _move_mouse_over_hud(at)
+	assert_eq(marks.hover_text(), "Iron Sinew", "the Rite the button uses")
+	assert_null(marks.ring_unit())
+	var corner: Vector2 = main.hud.find_child("ControlsButton").get_global_rect().get_center()
+	await _put_body_at(foe, corner)
+	await _move_mouse_over_hud(corner)
+	assert_eq(marks.hover_text(), "", "the ? button: nothing")
 	assert_null(marks.ring_unit())
 
 

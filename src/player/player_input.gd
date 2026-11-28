@@ -62,6 +62,11 @@ var clicks_wait_for_keys: bool = OS.has_feature("web")
 ## card covers the game (the controls card). Unlike `enabled` it leaves the use ring as it was.
 var suspended: bool = false
 
+## Answers, for a point in the viewport, whether a part of the HUD that takes clicks is there (set by
+## the HUD): the mouse over one is not over the world, so nothing behind it is pointed at or ringed.
+## What a click does is left as it was: the HUD takes its own clicks.
+var over_hud: Callable = Callable()
+
 ## The index of the Gift waiting for a click on its target, or −1.
 var _targeting: int = -1
 ## Clicks held to the end of their frame (`clicks_wait_for_keys`), in the order they came.
@@ -72,6 +77,9 @@ var _taken_in_frame: Dictionary = {}  # StringName -> int
 ## Where the mouse is over the world, while it is.
 var _pointer: Vector2 = Vector2.ZERO
 var _pointing: bool = false
+## Where the mouse last moved in the window, over the world or the HUD, and whether it is in the window.
+var _mouse: Vector2 = Vector2.ZERO
+var _mouse_in: bool = false
 ## The interactable whose ring is lit, and the one that was nearest the leader.
 var _lit: Interactable
 var _nearest: Interactable
@@ -86,6 +94,7 @@ var _marks_stale: bool = true
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_MOUSE_EXIT:
 		_pointing = false
+		_mouse_in = false
 
 
 ## Takes a key's press of one of `KEY_ACTIONS` as it arrives, in its order among the frame's clicks:
@@ -132,8 +141,11 @@ func _act(action: StringName) -> void:
 
 # Every motion first counts as off the world; it comes back in `_unhandled_input` unless the HUD took it.
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
+	var motion := event as InputEventMouseMotion
+	if motion != null:
 		_pointing = false
+		_mouse = motion.position
+		_mouse_in = true
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -143,7 +155,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var motion := event as InputEventMouseMotion
 	if motion != null:
-		point_at(motion.position)
+		# Over a part of the HUD that lets motion through (a panel, a Gift button): not over the world.
+		if not (over_hud.is_valid() and over_hud.call(motion.position)):
+			point_at(motion.position)
 		return
 	var button := event as InputEventMouseButton
 	if button == null or not button.pressed:
@@ -293,6 +307,16 @@ func pointer_position() -> Vector2:
 	return _pointer
 
 
+## Whether the mouse is in the window, over the world or the HUD, while input is on.
+func is_mouse_in() -> bool:
+	return _mouse_in and enabled
+
+
+## Where the mouse last moved in the window, in the viewport's coordinates.
+func mouse_position() -> Vector2:
+	return _mouse
+
+
 ## Whether a click in the world is taken now: input on and the controlled unit alive.
 func _takes_clicks() -> bool:
 	return enabled and not suspended and unit != null and unit.is_alive()
@@ -336,9 +360,28 @@ func press_member(member: Unit) -> void:
 	if not enabled or suspended:
 		return
 	_close_stale_targeting()
-	if _targeting >= 0 and _use_targeted_on(member):
+	if member_intent(member).action == ClickIntent.Action.RITE:
+		_use_targeted_on(member)
 		return
 	select_requested.emit(member)
+
+
+## What pressing `member` outside the world (`press_member()`) would do now; it changes nothing: the
+## Rite waiting, when it is ready and can be used on them, else selecting them; nothing while input is
+## off.
+func member_intent(member: Unit) -> ClickIntent:
+	var intent := ClickIntent.new()
+	if not enabled or suspended:
+		return intent
+	intent.unit = member
+	var gifts: GiftUser = _gifts()
+	if _targeting >= 0 and gifts != null and gifts.can_use(_targeting, member):
+		intent.action = ClickIntent.Action.RITE
+		intent.gift_index = _targeting
+		intent.rite_lands = true
+	else:
+		intent.action = ClickIntent.Action.SELECT
+	return intent
 
 
 ## Uses the Gift being targeted on `target` and closes targeting, if the Gift can be used on it.
