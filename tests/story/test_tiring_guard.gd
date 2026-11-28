@@ -60,6 +60,29 @@ func _all(percent: int) -> Array[int]:
 	return all
 
 
+## `Unit.tire()` derives from the tuned numbers each time: called twice, the second share replaces the
+## first rather than compounding it, and the tuned maximum is kept.
+func test_tiring_twice_derives_again_from_the_tuned_numbers() -> void:
+	var tuned: Unit = Encounter.CRUSADER.instantiate()
+	var tuned_blow: int = (tuned.get_node(^"Melee") as MeleeAttack).damage
+	var tuned_health: int = tuned.stats.max_health
+	tuned.free()
+	var unit: Unit = Encounter.CRUSADER.instantiate()
+	unit.tire(0.6)
+	unit.tire(0.6)
+	assert_eq(unit.stats.max_health, maxi(roundi(tuned_health * 0.6), 1), "the same share twice: once")
+	assert_eq((unit.get_node(^"Melee") as MeleeAttack).damage, maxi(roundi(tuned_blow * 0.6), 1))
+	assert_eq(unit.full_health(), tuned_health, "the tuned maximum kept")
+	unit.tire(0.8)
+	assert_eq(unit.stats.max_health, maxi(roundi(tuned_health * 0.8), 1), "another share: from the tuned")
+	assert_eq((unit.get_node(^"Melee") as MeleeAttack).damage, maxi(roundi(tuned_blow * 0.8), 1))
+	assert_eq(unit.full_health(), tuned_health)
+	unit.tire(1.0)
+	assert_eq(unit.stats.max_health, tuned_health, "a share of 1: as tuned")
+	assert_eq((unit.get_node(^"Melee") as MeleeAttack).damage, tuned_blow)
+	unit.free()
+
+
 func test_the_first_fall_leaves_the_guard_whole() -> void:
 	await _boot()
 	assert_eq(_guard_shares(), _all(100))
