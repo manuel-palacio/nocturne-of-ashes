@@ -303,7 +303,7 @@ func hover_rect() -> Rect2:
 
 ## The unit whose feet the pointer's ring marks, or null.
 func ring_unit() -> Unit:
-	return _ring_unit
+	return _ring_unit if is_instance_valid(_ring_unit) else null
 
 
 ## The drawn mark of `unit`, or null.
@@ -622,8 +622,10 @@ func _draw() -> void:
 
 
 func _draw_pointer() -> void:
-	if _ring_unit != null:
-		var colour: Color = RING_ENEMY if _input.unit != null and _input.unit.is_hostile_to(_ring_unit) else RING_FRIEND
+	# The unit picked this frame may have been freed since, as a room's enemies are on leaving it.
+	if is_instance_valid(_ring_unit):
+		var hostile: bool = is_instance_valid(_input.unit) and _input.unit.is_hostile_to(_ring_unit)
+		var colour: Color = RING_ENEMY if hostile else RING_FRIEND
 		draw_polyline(_ring, TEXT_OUTLINE, 4.0, true)
 		draw_polyline(_ring, colour, 2.0, true)
 	if _hover_text.is_empty():

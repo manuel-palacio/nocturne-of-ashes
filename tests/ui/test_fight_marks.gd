@@ -387,6 +387,24 @@ func test_the_label_names_an_enemy_to_attack_and_the_click_attacks_it() -> void:
 	assert_eq(main.player.attack_target(), foe)
 
 
+func test_a_hovered_unit_freed_between_the_pick_and_the_draw_is_not_read() -> void:
+	var foe: Unit = _crusader()
+	await _bring(foe, Vector3(2, 0, -1))
+	await _move_mouse(_body(foe))
+	assert_eq(marks.ring_unit(), foe)
+	# Gone after this frame's pick, before its draw (the `draw` signal comes before `_draw()`), as when a
+	# room's enemies are freed.
+	var gone := func() -> void:
+		main.enemies.erase(foe)
+		foe.free()
+	marks.draw.connect(gone, CONNECT_ONE_SHOT)
+	marks.queue_redraw()
+	await wait_process_frames(2)
+	assert_false(is_instance_valid(foe))
+	assert_null(marks.ring_unit())
+	assert_engine_error_count(0)
+
+
 func test_the_label_says_feed_on_a_marked_enemy_when_short_of_blood() -> void:
 	var foe: Unit = _crusader()
 	await _bring(foe, Vector3(2, 0, -1))
