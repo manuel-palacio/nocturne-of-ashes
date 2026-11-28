@@ -81,16 +81,24 @@ func test_a_struck_enemy_gets_a_bar_ten_pixels_over_its_head() -> void:
 
 func test_the_bar_follows_a_camera_turn_within_a_frame() -> void:
 	var foe: Unit = _crusader()
-	await _bring(foe, Vector3(2, 0, -1))
+	# Well off the focus, so a frame's turn moves its head by several pixels.
+	await _bring(foe, Vector3(3, 0, -1))
 	foe.take_hit(30)
 	await wait_process_frames(1)
-	# The rig holds still once turned (no target to follow), so the camera is where the turn put it.
+	# Turned as the player turns it: a held key, read in `PlayerInput._process()`. The rig holds still
+	# otherwise (no target to follow), so the camera is where the turn put it.
 	main.rig.target = null
-	main.rig.rotate_by(0.6)
-	await wait_process_frames(1)
-	var bar: Rect2 = marks.bar_rect(foe)
-	var want: Vector2 = _head(foe) - Vector2(0, FightMarks.BAR_ABOVE)
-	assert_lt(Vector2(bar.get_center().x, bar.end.y).distance_to(want), 6.0)
+	assert_gt(marks.process_priority, main.input.process_priority, "placed after the turn, by priority")
+	assert_gt(marks.process_priority, main.rig.process_priority)
+	var turned_from: float = main.rig.rotation.y
+	Input.action_press(&"camera_right")
+	for frame: int in 3:
+		await wait_process_frames(1)
+		var bar: Rect2 = marks.bar_rect(foe)
+		var want: Vector2 = _head(foe) - Vector2(0, FightMarks.BAR_ABOVE)
+		assert_lt(Vector2(bar.get_center().x, bar.end.y).distance_to(want), 0.5, "frame %d of the turn" % frame)
+	Input.action_release(&"camera_right")
+	assert_ne(main.rig.rotation.y, turned_from, "the key turned the camera")
 
 
 func test_the_bar_grows_and_shrinks_gently_with_the_zoom_within_its_bounds() -> void:

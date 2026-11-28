@@ -63,6 +63,11 @@ const STEM_WIDTH: float = 1.5
 const STEM_OUTLINE: float = 3.5
 const STEM_DOT: float = 2.5
 
+## Processed after every node at the default priority (0), the camera rig and `PlayerInput` among them,
+## whose key turn moves the camera in its `_process()`: the marks are placed from where the camera is
+## this frame, whatever the order of the nodes in the tree.
+const PROCESS_AFTER_CAMERA: int = 100
+
 ## The words under the bars: as the party panels say them, and the stun of a Rite.
 const FEEDING_TEXT: String = "Feeding"
 const FURY_TEXT: String = "The Fury"
@@ -158,6 +163,7 @@ var _cost_frames: int = 0
 
 
 func _ready() -> void:
+	process_priority = PROCESS_AFTER_CAMERA
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	focus_mode = Control.FOCUS_NONE
 	_font = get_theme_font(&"font", &"Label")
