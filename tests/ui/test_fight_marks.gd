@@ -493,6 +493,29 @@ func test_a_feeding_member_and_the_enemy_drunk_from_are_marked() -> void:
 	assert_eq(marks.drop_of(foe), FightMarks.Drop.DRAINING)
 
 
+## The drop of an enemy being drunk from is not the feed drop, even early in the drain while nearly all
+## of it is left: the feed drop is solid and pale (and pulses when a click would feed), the draining one
+## hollow, a pale outline with the Blood left in it in dark red, falling, and it never pulses.
+func test_a_draining_drop_is_hollow_and_still_unlike_the_feed_drop() -> void:
+	var foe: Unit = _crusader()
+	await _bring(foe, Vector3(0.9, 0, -0.6))
+	Arena.weaken(foe, 0.15)
+	main.player.stats.spend_blood(30)
+	await wait_physics_frames(2)
+	await wait_process_frames(1)
+	assert_eq(marks.drop_of(foe), FightMarks.Drop.PULSING, "before: a click would feed")
+	assert_eq(marks.drop_look(foe), MarkShapes.DropLook.FULL, "the feed drop: solid and pale")
+	main.player.order_feed(foe)
+	main.set_paused(false)
+	await wait_until(func() -> bool: return main.player.is_feeding(), 3.0)
+	main.set_paused(true)
+	await wait_process_frames(1)
+	assert_eq(marks.drop_of(foe), FightMarks.Drop.DRAINING, "being drunk from")
+	assert_gt(main.player.feed_left(), 0.8, "early in the drain: nearly all left")
+	assert_eq(marks.drop_look(foe), MarkShapes.DropLook.DRAINING, "yet hollow, draining")
+	assert_false(marks.drop_pulses(foe), "and still")
+
+
 func test_a_member_in_the_fury_is_marked() -> void:
 	main.set_paused(false)
 	main.party[1].stats.spend_blood(55)

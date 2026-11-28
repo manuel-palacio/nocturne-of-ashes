@@ -5,7 +5,7 @@ extends Control
 ## - a sergeant's bar wider, with a chevron at its left end (the chevron alone while he is whole), and
 ##   his name over it while the pointer is near him or he is stilled;
 ## - beside the bar of an enemy one can drink from, the feed mark's drop, larger, pulsing while a click
-##   on him would feed; on an enemy being drunk from, a drop that drains;
+##   on him would feed; on an enemy being drunk from, a hollow drop, still, its Blood falling;
 ## - under the bar, a word for a fighter who is feeding, stilled or in the Fury;
 ## - by the pointer, a label naming what a left click there would act on and what it would do, and a
 ##   ring at the feet of the fighter it would act on. Both come from `PlayerInput.intent_at()`, the
@@ -368,6 +368,22 @@ func word(unit: Unit) -> String:
 func drop_of(unit: Unit) -> Drop:
 	var mark: Mark = _mark_of(unit)
 	return mark.drop if mark != null else Drop.NONE
+
+
+## How the drop beside `unit`'s bar is drawn: the feed mark's full drop (shown or pulsing), or hollow and
+## draining while a party member drinks from him; NONE for none.
+func drop_look(unit: Unit) -> MarkShapes.DropLook:
+	match drop_of(unit):
+		Drop.SHOWN, Drop.PULSING:
+			return MarkShapes.DropLook.FULL
+		Drop.DRAINING:
+			return MarkShapes.DropLook.DRAINING
+	return MarkShapes.DropLook.NONE
+
+
+## Whether the drop beside `unit`'s bar pulses: only the feed drop, while a click on him would feed.
+func drop_pulses(unit: Unit) -> bool:
+	return drop_of(unit) == Drop.PULSING
 
 
 ## The rect of the drop beside `unit`'s bar; empty when none.
@@ -929,7 +945,7 @@ func _draw() -> void:
 			Drop.PULSING:
 				MarkShapes.draw_drop(self, mark.drop_rect.get_center(), drop_height * (1.0 + 0.12 * pulse), 1.0, pulse)
 			Drop.DRAINING:
-				MarkShapes.draw_drop(self, mark.drop_rect.get_center(), drop_height, mark.drop_full)
+				MarkShapes.draw_draining_drop(self, mark.drop_rect.get_center(), drop_height, mark.drop_full)
 		if not mark.word.is_empty():
 			draw_string_outline(_font, mark.word_at, mark.word, HORIZONTAL_ALIGNMENT_LEFT, -1, _word_size, 4, TEXT_OUTLINE)
 			draw_string(_font, mark.word_at, mark.word, HORIZONTAL_ALIGNMENT_LEFT, -1, _word_size, TEXT_COLOUR)

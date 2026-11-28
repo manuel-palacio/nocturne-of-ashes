@@ -7,6 +7,8 @@ extends RefCounted
 const DROP_COLOUR: Color = Color(0.98, 0.93, 0.9)
 const DROP_OUTLINE: Color = Color(0.12, 0.0, 0.02)
 const DROP_EMPTY: Color = Color(0.25, 0.05, 0.06, 0.9)
+## The Blood left in a draining drop: dark red, not the feed drop's pale.
+const DROP_BLOOD: Color = Color(0.72, 0.08, 0.06)
 ## The chevron's colour, the panels' gold, and its outline.
 const CHEVRON_COLOUR: Color = Color(0.95, 0.76, 0.4)
 const CHEVRON_OUTLINE: Color = Color(0.05, 0.03, 0.02)
@@ -17,8 +19,9 @@ const EMPTIED_LINE: float = 1.6
 const EMPTIED_EDGE: float = 3.6
 
 ## How a drop is drawn: the full drop says "can be drunk from" (beside a foe), the emptied one, an
-## outline only, says "short of Blood" (beside a party member's name).
-enum DropLook { NONE, FULL, EMPTIED }
+## outline only, says "short of Blood" (beside a party member's name), the draining one, an outline
+## with the Blood left in it in dark red, says "being drunk from" (beside a foe).
+enum DropLook { NONE, FULL, EMPTIED, DRAINING }
 
 static var _drop: PackedVector2Array
 
@@ -63,8 +66,19 @@ static func draw_drop(canvas: CanvasItem, centre: Vector2, height: float, full: 
 ## Draws an emptied drop `height` pixels tall centred at `centre` on `canvas`: its pale outline only,
 ## edged dark so that it reads over any ground, and nothing inside.
 static func draw_emptied_drop(canvas: CanvasItem, centre: Vector2, height: float) -> void:
+	draw_draining_drop(canvas, centre, height, 0.0)
+
+
+## Draws the emptied drop's outline, `height` pixels tall at `centre` on `canvas`, holding Blood in dark
+## red up to `left` of its height (0 for none): hollow, never the feed drop's pale fill.
+static func draw_draining_drop(canvas: CanvasItem, centre: Vector2, height: float, left: float) -> void:
 	var outline: PackedVector2Array = drop_outline()
 	canvas.draw_set_transform(centre, 0.0, Vector2(height, height))
+	if left > 0.0:
+		var level: float = 0.5 - minf(left, 1.0)
+		for part: PackedVector2Array in Geometry2D.intersect_polygons(outline, PackedVector2Array([
+				Vector2(-1.0, level), Vector2(1.0, level), Vector2(1.0, 1.0), Vector2(-1.0, 1.0)])):
+			canvas.draw_colored_polygon(part, DROP_BLOOD)
 	for layer: int in 2:
 		var colour: Color = DROP_OUTLINE if layer == 0 else DROP_COLOUR
 		var width: float = (EMPTIED_EDGE if layer == 0 else EMPTIED_LINE) / height
