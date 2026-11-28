@@ -119,6 +119,12 @@ const RING_RADIUS: float = 0.5
 const RING_POINTS: int = 24
 const RING_ENEMY: Color = Color(0.98, 0.62, 0.42)
 const RING_FRIEND: Color = Color(0.9, 0.88, 0.8)
+## The ring's line and its dark outline, thin: it is drawn under every mark, and the hovered figure's
+## own mark (its bar shown even when whole, its frame and stem in the ring's colour, the stem wider)
+## says whose feet it is at.
+const RING_WIDTH: float = 1.5
+const RING_OUTLINE: float = 3.0
+const HOVERED_STEM_WIDTH: float = 2.5
 
 ## What a mark shows beside its bar.
 enum Drop { NONE, SHOWN, PULSING, DRAINING }
@@ -128,6 +134,8 @@ enum Drop { NONE, SHOWN, PULSING, DRAINING }
 class Mark:
 	var unit: Unit
 	var enemy: bool = false
+	## Whether the pointer's label acts on this fighter: the one with the ring at its feet.
+	var hovered: bool = false
 	var sergeant: bool = false
 	## Where the head is on screen.
 	var head: Vector2 = Vector2.ZERO
@@ -422,6 +430,14 @@ func hover_rect() -> Rect2:
 	return _hover_box if not _hover_text.is_empty() else Rect2()
 
 
+## The unit whose mark is drawn as the hovered one (the ring's), or null.
+func hovered_unit() -> Unit:
+	for i: int in _count:
+		if _pool[i].drawn and _pool[i].hovered and is_instance_valid(_pool[i].unit):
+			return _pool[i].unit
+	return null
+
+
 ## The unit whose feet the pointer's ring marks, or null.
 func ring_unit() -> Unit:
 	return _ring_unit if is_instance_valid(_ring_unit) else null
@@ -507,7 +523,9 @@ func _add(unit: Unit, enemy: bool, camera: Camera3D, width: float) -> void:
 	var full: int = unit.full_health()
 	mark.share = float(health) / unit.stats.max_health
 	mark.lost = 1.0 - float(unit.stats.max_health) / full
-	mark.bar_shown = health < full
+	mark.hovered = unit == _ring_unit
+	# The hovered figure's bar shows even when whole, so the label's target has its own mark.
+	mark.bar_shown = health < full or mark.hovered
 	var stilled: bool = unit.is_stunned() and not unit.has_effect(Feeder.FED_ON)
 	mark.word = _word_for(unit, stilled)
 	mark.drop = Drop.NONE
@@ -871,6 +889,7 @@ static func _pulse() -> float:
 func _draw() -> void:
 	var started: int = Time.get_ticks_usec()
 	var pulse: float = _pulse()
+	_draw_ring()
 	# The bars first, then the stems over them, outlined dark so that one passing over another's bar
 	# still reads, then what goes round the bars.
 	for i: int in _count:
@@ -878,7 +897,7 @@ func _draw() -> void:
 		if mark.drawn and mark.bar_shown:
 			var inner: Rect2 = mark.bar.grow(-mark.frame)
 			var span: float = inner.size.x * (1.0 - mark.lost)
-			draw_rect(mark.bar, _frame_colour(mark))
+			draw_rect(mark.bar, _ring_colour() if mark.hovered else _frame_colour(mark))
 			draw_rect(inner, BAR_BACK)
 			draw_rect(Rect2(inner.position, Vector2(span * mark.share, inner.size.y)),
 					ENEMY_RED if mark.enemy else PARTY_RED)
@@ -890,11 +909,12 @@ func _draw() -> void:
 	for i: int in _count:
 		var mark: Mark = _pool[i]
 		if mark.drawn and mark.head.y - mark.stem_start.y > 1.0:
-			var colour: Color = _stem_colour(mark)
+			var colour: Color = _ring_colour() if mark.hovered else _stem_colour(mark)
+			var width: float = HOVERED_STEM_WIDTH if mark.hovered else STEM_WIDTH
 			var dot := Rect2(mark.head - Vector2.ONE * STEM_DOT, Vector2.ONE * STEM_DOT * 2.0)
-			draw_line(mark.stem_start, mark.head, TEXT_OUTLINE, STEM_OUTLINE)
+			draw_line(mark.stem_start, mark.head, TEXT_OUTLINE, width + STEM_OUTLINE - STEM_WIDTH)
 			draw_rect(dot.grow(1.0), TEXT_OUTLINE)
-			draw_line(mark.stem_start, mark.head, colour, STEM_WIDTH)
+			draw_line(mark.stem_start, mark.head, colour, width)
 			draw_rect(dot, colour)
 	for i: int in _count:
 		var mark: Mark = _pool[i]
@@ -920,13 +940,22 @@ func _draw() -> void:
 	_cost_usec += Time.get_ticks_usec() - started
 
 
-func _draw_pointer() -> void:
+## The ring at the feet of the fighter a click would act on, under every mark.
+func _draw_ring() -> void:
 	# The unit picked this frame may have been freed since, as a room's enemies are on leaving it.
 	if is_instance_valid(_ring_unit):
-		var hostile: bool = is_instance_valid(_input.unit) and _input.unit.is_hostile_to(_ring_unit)
-		var colour: Color = RING_ENEMY if hostile else RING_FRIEND
-		draw_polyline(_ring, TEXT_OUTLINE, 4.0, true)
-		draw_polyline(_ring, colour, 2.0, true)
+		draw_polyline(_ring, TEXT_OUTLINE, RING_OUTLINE, true)
+		draw_polyline(_ring, _ring_colour(), RING_WIDTH, true)
+
+
+## The ring's colour: warm for a foe of the controlled unit, bone for a friend.
+func _ring_colour() -> Color:
+	var hostile: bool = (is_instance_valid(_ring_unit) and is_instance_valid(_input.unit)
+			and _input.unit.is_hostile_to(_ring_unit))
+	return RING_ENEMY if hostile else RING_FRIEND
+
+
+func _draw_pointer() -> void:
 	if _hover_text.is_empty():
 		return
 	draw_rect(_hover_box, LABEL_BACK)

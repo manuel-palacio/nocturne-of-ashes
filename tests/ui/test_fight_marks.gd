@@ -541,6 +541,46 @@ func test_the_label_names_an_enemy_to_attack_and_the_click_attacks_it() -> void:
 	assert_eq(main.player.attack_target(), foe)
 
 
+func test_hovering_a_whole_enemy_shows_its_bar_tied_to_it() -> void:
+	var foe: Unit = _crusader()
+	await _bring(foe, Vector3(2, 0, -1))
+	assert_false(marks.has_bar(foe), "whole: no bar")
+	await _move_mouse(_body(foe))
+	assert_eq(marks.ring_unit(), foe)
+	assert_true(marks.has_bar(foe), "hovered: its bar shows")
+	assert_eq(marks.hovered_unit(), foe, "its mark is the hovered one")
+	assert_lt(marks.stem_end(foe).distance_to(_head(foe)), 1.0, "its stem ends on its head")
+	await _move_mouse(Vector2(5, 700))
+	assert_false(marks.has_bar(foe), "the pointer gone: whole, no bar again")
+	assert_null(marks.hovered_unit())
+
+
+func test_the_hovered_mark_is_the_picked_figures_own_in_a_row_behind_another() -> void:
+	var front: Unit = _of_kind("Crusader")[0]
+	var back: Unit = _of_kind("Crusader")[1]
+	var sergeant: Unit = _sergeant()
+	await _bring(front, Vector3(1, 0, -1))
+	var away: Vector3 = -_camera().global_basis.z
+	away.y = 0.0
+	await _bring(back, Vector3(1, 0, -1) + away.normalized() * 0.6)
+	await _bring(sergeant, Vector3(1, 0, -1) - away.normalized() * 0.4)
+	var stun := StatusEffect.new()
+	stun.id = &"baleful_eye"
+	stun.stuns = true
+	stun.duration = 5.0
+	sergeant.add_effect(stun)
+	# On the back figure's head, over the front figures' marks.
+	var at: Vector2 = _camera().unproject_position(back.global_position + Vector3.UP * 1.6)
+	await _move_mouse(at)
+	var picked: Unit = Picker.unit_at(_camera(), at)
+	assert_not_null(picked)
+	assert_eq(marks.ring_unit(), picked)
+	assert_eq(marks.hovered_unit(), picked)
+	assert_true(marks.has_bar(picked))
+	assert_lt(marks.stem_end(marks.hovered_unit()).distance_to(_head(picked)), 1.0,
+			"the hovered mark's stem ends on the picked figure's head")
+
+
 func test_a_hovered_unit_freed_between_the_pick_and_the_draw_is_not_read() -> void:
 	var foe: Unit = _crusader()
 	await _bring(foe, Vector3(2, 0, -1))
