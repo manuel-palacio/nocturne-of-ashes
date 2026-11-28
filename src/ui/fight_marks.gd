@@ -359,8 +359,9 @@ func _add(unit: Unit, enemy: bool, camera: Camera3D, width: float) -> void:
 	mark.enemy = enemy
 	mark.sergeant = enemy and Encounter.is_sergeant(unit)
 	mark.head = camera.unproject_position(top)
-	mark.share = float(unit.stats.health) / unit.stats.max_health
-	mark.bar_shown = unit.stats.health < unit.stats.max_health
+	# Against its maximum as tuned: a tired guard's bar shows part empty, as it is weaker than before.
+	mark.share = float(unit.stats.health) / unit.full_health()
+	mark.bar_shown = unit.stats.health < unit.full_health()
 	var stilled: bool = unit.is_stunned() and not unit.has_effect(Feeder.FED_ON)
 	mark.word = _word_for(unit, stilled)
 	mark.drop = Drop.NONE

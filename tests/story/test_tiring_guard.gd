@@ -209,3 +209,20 @@ func test_the_count_is_not_saved() -> void:
 	assert_eq(main.store.load_state().to_dict(), saved_before, "the save is the vault's entry, as it was")
 	assert_eq(main.state.to_dict().keys(), saved_before.keys(), "no new field in the state")
 
+
+## The player sees that a tired guard is weaker than before: unstruck, its bar shows, part empty
+## (its health against its tuned maximum), where a fresh guard's whole men show none.
+func test_a_tired_guard_shows_its_lost_health_over_its_head() -> void:
+	await _boot()
+	await wait_process_frames(2)
+	var marks: FightMarks = main.hud.fight_marks()
+	assert_eq(main.enemies.filter(func(enemy: Unit) -> bool: return marks.has_bar(enemy)).size(), 0,
+			"a fresh guard's whole men show no bar")
+	for fall: int in 2:
+		await _fall_and_get_up()
+	await wait_process_frames(2)
+	for enemy: Unit in main.enemies:
+		assert_eq(enemy.full_health(), roundi(enemy.stats.max_health / main.guard_strength()),
+				"its maximum as tuned")
+	assert_gt(main.enemies.filter(func(enemy: Unit) -> bool: return marks.has_bar(enemy)).size(), 0,
+			"a tired guard's men in view show their bars")
