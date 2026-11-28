@@ -25,6 +25,8 @@ signal controls_toggled(open: bool)
 ## The closing card opened (`open` true) or closed.
 signal closing_toggled(open: bool)
 
+## Pixels kept clear round the words of the paused line, a notice or a hint.
+const TEXT_MARGIN: float = 6.0
 const PANEL: PackedScene = preload("res://scenes/ui/party_member_panel.tscn")
 const GIFT_BUTTON: PackedScene = preload("res://scenes/ui/gift_button.tscn")
 
@@ -77,6 +79,9 @@ var _fallen_at: int = 0
 @onready var _controls_card: ControlsCard = %ControlsCard
 @onready var _closing_card: ClosingCard = %ClosingCard
 @onready var _fight_marks: FightMarks = %FightMarks
+## Where the words of the paused line, the notice and the hint are drawn, in that order.
+@onready var _words: Array[ShownWords] = [ShownWords.new(_paused_label, TEXT_MARGIN),
+		ShownWords.new(_notice_label, TEXT_MARGIN), ShownWords.new(_hint_label, TEXT_MARGIN)]
 
 
 func _ready() -> void:
@@ -143,8 +148,9 @@ func fight_marks() -> FightMarks:
 	return _fight_marks
 
 
-## Fills `into` with the rects of the HUD's lasting parts, in the HUD's coordinates: the party panels,
-## the Rite bar's buttons, the `?` button and the Alma readout. Nothing of the fight is drawn over them.
+## Fills `into` with the rects of the HUD's parts on show, in the HUD's coordinates: the party panels,
+## the Rite bar's buttons, the `?` button, the Alma readout, and the words of the paused line, a notice
+## or a hint. Nothing of the fight is drawn over them.
 func taken_rects(into: Array[Rect2]) -> void:
 	for panel: PartyMemberPanel in _panels:
 		into.append(panel.get_global_rect())
@@ -153,6 +159,19 @@ func taken_rects(into: Array[Rect2]) -> void:
 	into.append(_controls_button.get_global_rect())
 	if _conscience_label.visible:
 		into.append(_conscience_label.get_global_rect())
+	for words: ShownWords in _words:
+		if words.label.visible:
+			into.append(words.rect())
+
+
+## Where the paused line's words are drawn; empty while it is hidden.
+func paused_text_rect() -> Rect2:
+	return _words[0].rect() if _paused_label.visible else Rect2()
+
+
+## Where the hint's words are drawn; empty while no hint shows.
+func hint_text_rect() -> Rect2:
+	return _words[2].rect() if _hint_label.visible else Rect2()
 
 
 ## Shows the conversations `runner` runs in the dialogue box.

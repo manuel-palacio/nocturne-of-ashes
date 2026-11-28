@@ -296,6 +296,11 @@ func hover_text() -> String:
 	return _hover_text
 
 
+## Where the pointer's label is drawn; empty when there is none.
+func hover_rect() -> Rect2:
+	return _hover_box if not _hover_text.is_empty() else Rect2()
+
+
 ## The unit whose feet the pointer's ring marks, or null.
 func ring_unit() -> Unit:
 	return _ring_unit
@@ -319,12 +324,12 @@ func _place() -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if not _showing or camera == null:
 		return
-	_point(camera)
-	if not _fight_on:
-		return
 	_taken_rects.clear()
 	if _taken.is_valid():
 		_taken.call(_taken_rects)
+	_point(camera)
+	if not _fight_on:
+		return
 	var width: float = _bar_width()
 	for member: Unit in _party.members:
 		_add(member, false, camera, width)
@@ -335,10 +340,8 @@ func _place() -> void:
 		var mark: Mark = _pool[i]
 		var under: float = mark.word_bottom if not mark.word.is_empty() else mark.bar.end.y
 		mark.stem_start = Vector2(mark.bar.get_center().x, under)
-		for rect: Rect2 in _taken_rects:
-			if rect.intersects(mark.whole):
-				mark.drawn = false
-				break
+		if _on_taken(mark.whole):
+			mark.drawn = false
 
 
 ## Adds the mark of `unit`, if it has one (alive, in front of the camera, and hurt or with a word, a
@@ -432,20 +435,44 @@ func _point(camera: Camera3D) -> void:
 		return
 	if _hover_text.is_empty():
 		return
-	var size: Vector2 = _font.get_string_size(_hover_text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE) + LABEL_PADDING * 2.0
-	var place: Vector2 = at + LABEL_OFFSET
-	var view: Vector2 = _view_size()
-	if place.x + size.x > view.x:
-		place.x = at.x - LABEL_OFFSET.x - size.x
-	if place.y + size.y > view.y:
-		place.y = at.y - LABEL_OFFSET.y - size.y
-	_hover_box = Rect2(place, size)
+	_hover_box = _label_place(at, _font.get_string_size(_hover_text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE) + LABEL_PADDING * 2.0)
 	if target != null:
 		_ring_unit = target
 		var feet: Vector3 = target.global_position + Vector3.UP * FloorRing.LIFT
 		for i: int in RING_POINTS + 1:
 			var a: float = TAU * i / RING_POINTS
 			_ring[i] = camera.unproject_position(feet + Vector3(cos(a), 0.0, sin(a)) * RING_RADIUS)
+
+
+## Where a label of `size` goes by the pointer at `at`: below and right of it, else on another side
+## of it, the first that stays in the view and off the HUD's parts on show; if none does, the first in
+## the view.
+func _label_place(at: Vector2, size: Vector2) -> Rect2:
+	var view := Rect2(Vector2.ZERO, _view_size())
+	var fallback := Rect2(at + LABEL_OFFSET, size)
+	var in_view: bool = false
+	for side: int in 4:
+		var place: Vector2 = at + LABEL_OFFSET
+		if side & 1:
+			place.x = at.x - LABEL_OFFSET.x - size.x
+		if side & 2:
+			place.y = at.y - LABEL_OFFSET.y - size.y
+		var box := Rect2(place, size)
+		if not view.encloses(box):
+			continue
+		if not _on_taken(box):
+			return box
+		if not in_view:
+			fallback = box
+			in_view = true
+	return fallback
+
+
+func _on_taken(box: Rect2) -> bool:
+	for rect: Rect2 in _taken_rects:
+		if rect.intersects(box):
+			return true
+	return false
 
 
 ## The size of the view this control covers.

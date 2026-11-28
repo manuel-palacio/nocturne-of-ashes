@@ -95,7 +95,8 @@ func test_the_bar_follows_a_camera_turn_within_a_frame() -> void:
 
 func test_the_bar_grows_and_shrinks_gently_with_the_zoom_within_its_bounds() -> void:
 	var foe: Unit = _crusader()
-	await _bring(foe, Vector3(1, 0, -1))
+	# Nearer the camera than Álvar, so that close up the bar is still below the paused line.
+	await _bring(foe, Vector3(1, 0, 1))
 	foe.take_hit(30)
 	for i: int in 12:
 		main.rig.zoom_by(-1)
@@ -503,6 +504,21 @@ func test_a_panel_in_trouble_still_selects_its_member_when_clicked() -> void:
 	assert_eq(main.player.current_order(), Unit.Order.NONE, "and gave no order in the world")
 
 
+## Moves `unit` over the floor until the bottom middle of its bar would be at `screen`, as near as the
+## floor allows; returns where it is drawn then.
+func _put_bar_at(unit: Unit, screen: Vector2) -> void:
+	var want: Vector2 = screen + Vector2(0, FightMarks.BAR_ABOVE)
+	var aim: Vector2 = want
+	for i: int in 4:
+		var ground: Variant = Picker.ground_at(_camera(), aim)
+		if ground == null:
+			return
+		unit.global_position = ground
+		aim += want - _head(unit)
+	await wait_physics_frames(1)
+	await wait_process_frames(1)
+
+
 func test_every_bar_hangs_on_a_stem_down_to_its_own_head() -> void:
 	var everyone: Array[Unit] = []
 	everyone.append_array(main.party)
@@ -532,3 +548,42 @@ func test_a_whole_sergeants_chevron_hangs_on_a_stem_too() -> void:
 	await _bring(sergeant, Vector3(-2, 0, -1))
 	assert_lt(marks.stem_end(sergeant).distance_to(_head(sergeant)), 1.0)
 
+
+func test_no_mark_is_drawn_over_the_paused_line_or_a_hint() -> void:
+	assert_true(main.is_paused())
+	var taken: Array[Rect2] = []
+	main.hud.taken_rects(taken)
+	var paused: Rect2 = main.hud.paused_text_rect()
+	assert_true(paused.has_area(), "the paused line is up")
+	assert_lt(paused.size.x, marks.get_viewport_rect().size.x * 0.6, "its words, not its whole band")
+	assert_true(taken.has(paused), "kept clear")
+	main.hud.show_hint("Space pauses the fight: give your orders, then let it run.")
+	await wait_process_frames(1)
+	var hint: Rect2 = main.hud.hint_text_rect()
+	assert_true(hint.has_area())
+	taken.clear()
+	main.hud.taken_rects(taken)
+	assert_true(taken.has(hint), "the hint kept clear")
+	var foe: Unit = _crusader()
+	foe.take_hit(30)
+	await _put_bar_at(foe, hint.get_center())
+	assert_true(hint.has_point(_head(foe) - Vector2(0, FightMarks.BAR_ABOVE + 2.0)), "the bar would fall on the hint")
+	assert_false(marks.has_bar(foe), "so it is not drawn there")
+	main.hud.hide_notice()
+	await wait_process_frames(1)
+	assert_true(marks.has_bar(foe), "and comes back with the hint gone")
+
+
+func test_the_pointers_label_keeps_off_the_rite_bar() -> void:
+	var foe: Unit = _crusader()
+	var button: Rect2 = main.hud.gift_buttons()[0].get_global_rect()
+	# A foe whose body stands just over the Rite bar, so the label by the pointer would fall on it.
+	await _put_bar_at(foe, button.get_center() - Vector2(0, 140))
+	var at: Vector2 = _body(foe)
+	await _move_mouse(at)
+	assert_eq(marks.hover_text(), "Crusader — attack")
+	var label: Rect2 = marks.hover_rect()
+	var taken: Array[Rect2] = []
+	main.hud.taken_rects(taken)
+	for rect: Rect2 in taken:
+		assert_false(label.intersects(rect), "the label %s on %s" % [label, rect])
