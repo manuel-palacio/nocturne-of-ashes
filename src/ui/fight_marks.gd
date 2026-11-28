@@ -93,7 +93,9 @@ const FURY_TEXT: String = "The Fury"
 const STILLED_TEXT: String = "Stilled"
 
 ## The pointer's label: what a click would do to what it names. A Rite and its target are written
-## "Rite → target" in every language.
+## "Rite — target", with the dash the other labels use (the shipped fonts have no arrow), the same in
+## both languages.
+const RITE_TEXT: String = "%s — %s"
 const ATTACK_TEXT: String = "%s — attack"
 const FEED_TEXT: String = "%s — feed"
 const SELECT_TEXT: String = "%s — select"
@@ -526,7 +528,7 @@ func _point(camera: Camera3D) -> void:
 		ClickIntent.Action.RITE:
 			if intent.rite_lands:
 				var gifts := _input.unit.get_node_or_null(^"Gifts") as GiftUser
-				_hover_text = "%s → %s" % [tr(gifts.gift(intent.gift_index).display_name), tr(intent.unit.display_name)]
+				_hover_text = tr(RITE_TEXT) % [tr(gifts.gift(intent.gift_index).display_name), tr(intent.unit.display_name)]
 				target = intent.unit
 		ClickIntent.Action.ATTACK:
 			_hover_text = tr(ATTACK_TEXT) % tr(intent.unit.display_name)

@@ -19,8 +19,8 @@ const SPEAKER_CONTEXT: String = "dialogue"
 ## feature names, locale codes, the portraits' keys and developer errors.
 const NOT_TEXT: Array[String] = ["ENTRY_PREFIX", "ENEMY_PREFIX", "OPENING_CUE", "_ONLY_HOOKS",
 	"TEMP_SUFFIX", "PROBE_SUFFIX", "PUBLIC_FEATURE", "SUPPORTED", "BY_NAME", "SPEAKERS"]
-## Texts that read the same in Spanish: names, "Alma" and "No".
-const SAME_IN_BOTH: Array[String] = ["Alma", "No", "Malakor", "Zahra", "Gonzalo", "Íñigo", "Álvar"]
+## Texts that read the same in Spanish: names, "Alma", "No", and the pattern of a Rite and its target.
+const SAME_IN_BOTH: Array[String] = ["Alma", "No", "Malakor", "Zahra", "Gonzalo", "Íñigo", "Álvar", "%s — %s"]
 ## Exported properties of scenes and resources whose text reaches `tr()` in code.
 const TEXT_PROPERTIES: Array[String] = ["display_name", "locked_text", "later_text"]
 ## Node properties the engine translates by itself while the node's automatic translation is on.
@@ -239,3 +239,62 @@ func test_every_speaker_has_a_portrait_key() -> void:
 	for path: String in _dialogue_files():
 		for speaker: String in (load(path) as DialogueResource).character_names:
 			assert_true(Portraits.SPEAKERS.has(speaker), speaker)
+
+
+## Every text a player can read, in both languages, each with where it is: the interface's texts and
+## their Spanish, the conversations' texts and theirs, each label pattern filled with sample names, and
+## every other string written in `src/` (texts made in code, as a label's pattern, are not all
+## constants given to `tr()`).
+func _shown_texts() -> Dictionary:
+	var texts: Dictionary = {}
+	for pair: Array in [[_interface_texts(), INTERFACE], [_dialogue_texts(), DIALOGUE]]:
+		var catalogue: Dictionary = _catalogue(pair[1])
+		for key: String in pair[0]:
+			var english: String = key.get_slice(char(4), key.get_slice_count(char(4)) - 1)
+			for text: String in [english, String(catalogue.get(key, ""))]:
+				texts[text] = pair[0][key]
+				if "%s" in text:
+					texts[text.replace("%s", "Álvar Íñigo Zahra")] = "%s (filled)" % pair[0][key]
+	var literal := RegEx.create_from_string("(?<![&\\w])\"((?:[^\"\\\\]|\\\\.)*)\"")
+	for path: String in _scripts("res://src"):
+		var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
+		for index: int in lines.size():
+			var code: String = lines[index]
+			if code.strip_edges().begins_with("#"):
+				continue
+			for found: RegExMatch in literal.search_all(code):
+				texts[found.get_string(1).c_unescape()] = "%s:%d" % [path, index + 1]
+	return texts
+
+
+## The characters of `text` that `font` cannot draw, each once, with its code point.
+static func _lacking(font: Font, text: String) -> Array[String]:
+	var lacking: Array[String] = []
+	for i: int in text.length():
+		var code: int = text.unicode_at(i)
+		var shown: String = "%s U+%04X" % [char(code), code]
+		if code >= 0x20 and not font.has_char(code) and not shown in lacking:
+			lacking.append(shown)
+	return lacking
+
+
+## The web build has no system font to fall back on: a character the shipped font lacks is a box. Every
+## text is drawn in Alegreya, at the theme's two weights (its medium for text, its bold for names and
+## headings, either of which may draw any text); the game's name only, in Pirata One.
+func test_every_shown_character_is_in_the_font_that_draws_it() -> void:
+	var theme: Theme = load("res://resources/ui/theme.tres")
+	var text_fonts: Array[Font] = [theme.default_font, theme.get_font(&"font", &"HeaderLabel")]
+	assert_ne(text_fonts[0], text_fonts[1], "the two weights")
+	var missing: Array[String] = []
+	var texts: Dictionary = _shown_texts()
+	for text: String in texts:
+		for font: Font in text_fonts:
+			var lacking: Array[String] = _lacking(font, text)
+			if not lacking.is_empty():
+				missing.append("%s: %s in %s" % [texts[text], ", ".join(lacking), font.resource_path.get_file()])
+	for text: String in SHOWN_AS_WRITTEN:
+		var lacking: Array[String] = _lacking(theme.get_font(&"font", &"TitleLabel"), text)
+		if not lacking.is_empty():
+			missing.append("the title: %s" % ", ".join(lacking))
+	assert_gt(texts.size(), 300, "the texts were found")
+	assert_eq(missing, [] as Array[String], "characters the fonts lack:\n" + "\n".join(missing))

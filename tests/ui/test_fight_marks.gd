@@ -531,7 +531,7 @@ func test_the_label_names_the_rite_waiting_for_its_target() -> void:
 	main.input.press_gift(1)
 	assert_eq(main.input.targeting_gift(), 1)
 	await _move_mouse(_body(foe))
-	assert_eq(marks.hover_text(), "Baleful Eye → Sergeant")
+	assert_eq(marks.hover_text(), "Baleful Eye — Sergeant")
 	main.input.click_at(_body(foe))
 	assert_true(foe.is_stunned(), "the click cast it")
 
@@ -572,6 +572,9 @@ func test_the_label_is_in_spanish() -> void:
 	Language.apply("es")
 	await _move_mouse(_body(foe))
 	assert_eq(marks.hover_text(), "Sargento — atacar")
+	main.input.press_gift(1)
+	await _move_mouse(_body(foe))
+	assert_eq(marks.hover_text(), "Ojo Funesto — Sargento", "the Rite's label, with the dash")
 
 
 func test_a_panel_pulses_while_its_member_is_under_a_third_of_health_in_a_fight() -> void:

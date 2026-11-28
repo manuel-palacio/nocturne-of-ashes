@@ -51,6 +51,10 @@ msgid "Stilled"
 msgstr "Paralizado"
 
 # The pointer's label in a fight and by people and doors
+# A Rite and its target: the same in both languages.
+msgid "%s — %s"
+msgstr "%s — %s"
+
 msgid "%s — attack"
 msgstr "%s — atacar"
 
