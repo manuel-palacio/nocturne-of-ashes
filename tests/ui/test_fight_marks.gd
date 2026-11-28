@@ -665,13 +665,99 @@ func test_every_bar_hangs_on_a_stem_down_to_its_own_head() -> void:
 	for unit: Unit in everyone:
 		var bar: Rect2 = marks.bar_rect(unit)
 		var head: Vector2 = _head(unit)
-		assert_almost_eq(bar.get_center().x, head.x, 1.0, "%s's bar is centred over its head" % unit.name)
 		assert_lt(marks.stem_end(unit).distance_to(head), 1.0, "%s's stem ends on its head" % unit.name)
-		assert_almost_eq(marks.stem_start(unit).x, bar.get_center().x, 0.5, unit.name)
+		assert_between(marks.stem_start(unit).x, bar.position.x, bar.end.x, "%s's stem leaves its own bar" % unit.name)
 		assert_gte(marks.stem_start(unit).y, bar.end.y, "%s's stem starts under its bar" % unit.name)
-		if head.y - bar.end.y > FightMarks.BAR_ABOVE + 2.0:
+		# Nudged up, or sideways off the middle of its head.
+		if head.y - bar.end.y > FightMarks.BAR_ABOVE + 2.0 or absf(bar.get_center().x - head.x) > 1.0:
 			nudged += 1
-	assert_gt(nudged, 0, "in this crowd some bars were nudged up, and their stems tell whose they are")
+	assert_gt(nudged, 0, "in this crowd some marks were nudged, and their stems tell whose they are")
+
+
+## Puts all nine within a metre of Álvar, a tight three by three with him in the middle, each struck so
+## each has a bar; two crusaders weak enough to drink from, so their marks carry drops, and a sergeant
+## stilled, so his carries his name and a word.
+func _knot() -> Array[Unit]:
+	var everyone: Array[Unit] = []
+	everyone.append_array(main.party)
+	everyone.append_array(main.enemies)
+	everyone.erase(main.player)
+	everyone.insert(4, main.player)
+	for k: int in everyone.size():
+		var unit: Unit = everyone[k]
+		if unit != main.player:
+			unit.global_position = main.player.global_position + Vector3((k % 3) - 1, 0, (k / 3) - 1) * 0.15
+		unit.take_hit(10)
+	for crusader: Unit in _of_kind("Crusader").slice(0, 2):
+		Arena.weaken(crusader, 0.15)
+	var stun := StatusEffect.new()
+	stun.id = &"baleful_eye"
+	stun.stuns = true
+	stun.duration = 5.0
+	_sergeant().add_effect(stun)
+	# Drawn back as far as the camera goes, where the figures crowd closest on screen.
+	for i: int in 12:
+		main.rig.zoom_by(1)
+	main.rig.snap_to_target()
+	await wait_physics_frames(2)
+	await wait_process_frames(1)
+	return everyone
+
+
+## Whether some of the segment from `a` to `b` lies outside every rect of `rects`.
+func _partly_outside(a: Vector2, b: Vector2, rects: Array[Rect2]) -> bool:
+	for step: int in 21:
+		var point: Vector2 = a.lerp(b, step / 20.0)
+		if not rects.any(func(rect: Rect2) -> bool: return rect.has_point(point)):
+			return true
+	return false
+
+
+func test_nine_in_a_knot_rise_at_most_48_px_and_each_stem_stays_its_own() -> void:
+	var everyone: Array[Unit] = await _knot()
+	for unit: Unit in everyone:
+		assert_true(marks.has_bar(unit), unit.name)
+		var bar: Rect2 = marks.bar_rect(unit)
+		var head: Vector2 = _head(unit)
+		var natural: float = head.y - FightMarks.BAR_ABOVE
+		assert_lte(natural - bar.end.y, FightMarks.MAX_RISE + 0.5, "%s no more than 48 px above its place" % unit.name)
+		assert_lt(marks.stem_end(unit).distance_to(head), 1.0, "%s's stem ends on its own head" % unit.name)
+		var others: Array[Rect2] = []
+		for other: Unit in everyone:
+			if other != unit:
+				others.append(marks.bar_rect(other))
+		if marks.stem_start(unit).distance_to(head) > 1.0:
+			assert_true(_partly_outside(marks.stem_start(unit), head, others),
+					"%s's stem is not hidden by another's bar" % unit.name)
+
+
+func test_in_a_knot_marks_overlap_by_a_third_of_their_height_at_most() -> void:
+	var everyone: Array[Unit] = await _knot()
+	for i: int in everyone.size():
+		for j: int in range(i + 1, everyone.size()):
+			var a: Rect2 = marks.mark_rect(everyone[i])
+			var b: Rect2 = marks.mark_rect(everyone[j])
+			var shared: Rect2 = a.intersection(b)
+			assert_lte(shared.size.y, minf(a.size.y, b.size.y) / 3.0 + 0.5,
+					"%s and %s" % [everyone[i].name, everyone[j].name])
+
+
+func test_a_mark_goes_sideways_when_that_keeps_it_nearer_its_head() -> void:
+	# Two crusaders side by side, a little apart: their bars would just overlap at the ends; one moves
+	# a few pixels sideways rather than climbing a bar's height plus.
+	var a: Unit = _of_kind("Crusader")[0]
+	var b: Unit = _of_kind("Crusader")[1]
+	await _bring(a, Vector3(1, 0, -1.5))
+	await _bring(b, Vector3(1.27, 0, -1.5))
+	a.take_hit(30)
+	b.take_hit(30)
+	await wait_process_frames(1)
+	var bar_a: Rect2 = marks.bar_rect(a)
+	var bar_b: Rect2 = marks.bar_rect(b)
+	assert_lt(absf(_head(a).x - _head(b).x), bar_a.size.x, "their bars would overlap in place")
+	assert_false(marks.mark_rect(a).intersects(marks.mark_rect(b)))
+	for unit: Unit in [a, b]:
+		assert_almost_eq(marks.bar_rect(unit).end.y, _head(unit).y - FightMarks.BAR_ABOVE, 0.5, "%s kept its height" % unit.name)
 
 
 func test_a_whole_sergeants_chevron_hangs_on_a_stem_too() -> void:

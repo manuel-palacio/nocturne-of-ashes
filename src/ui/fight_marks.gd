@@ -12,10 +12,10 @@ extends Control
 ##   decision the click itself carries out, so they cannot disagree with it. Out of a fight the label
 ##   still names people and doors (their own use ring marks them); over the HUD there is none.
 ## They are placed every frame from the units' places through the camera, after the camera has moved,
-## so they follow its turns and zoom; marks that would overlap are nudged apart upward so each can be
-## read, each bar kept centred over its fighter and hung on a thin stem down to the head, so that in a
-## crowd a nudged bar still shows whose it is; and any that would fall under a party panel, the Rite bar or another part of the HUD is not
-## drawn there. They read the units and change nothing; they catch no click and take no focus. They
+## so they follow its turns and zoom; marks that would overlap are nudged apart, sideways or up and
+## not far (`_nudge()`), so each can be read, each hung on a thin stem down to its fighter's head, drawn
+## over the bars, so that in a crowd a nudged bar still shows whose it is; and any that would fall
+## under a party panel, the Rite bar or another part of the HUD is not drawn there. They read the units and change nothing; they catch no click and take no focus. They
 ## stay on through the pause, when the player reads the fight, and hide while `setup()`'s `covered`
 ## says the screen is taken (a conversation, a card, the title, the fall).
 
@@ -67,6 +67,12 @@ const TEXT_OUTLINE: Color = Color(0.0, 0.0, 0.0)
 ## Pixels kept between two nudged marks, and between a bar and what is beside it.
 const GAP: float = 1.0
 const SPACE: float = 3.0
+## How far a mark is nudged at most from its natural place over its head, up or to either side, in
+## pixels. Past that it stays and may overlap another, by at most `OVERLAP_ALLOWED` of the height of the
+## smaller of the two, rather than climb ever higher in a crowd.
+const MAX_RISE: float = 48.0
+const MAX_SIDE: float = 48.0
+const OVERLAP_ALLOWED: float = 1.0 / 3.0
 ## The stem from a bar down to its fighter's head: its width, its outline's, and half the square dot on
 ## the head.
 ## Bone for the party, gold for a sergeant, red for a crusader, as the bars' frames and fill.
@@ -74,6 +80,8 @@ const STEM_WIDTH: float = 1.5
 const STEM_OUTLINE: float = 3.5
 const STEM_DOT: float = 2.5
 
+## How many units' heights `_figures` keeps at most: a party and a few rooms' enemies.
+const FIGURES_KEPT: int = 32
 ## Processed after every node at the default priority (0), the camera rig and `PlayerInput` among them,
 ## whose key turn moves the camera in its `_process()`: the marks are placed from where the camera is
 ## this frame, whatever the order of the nodes in the tree.
@@ -145,6 +153,14 @@ class Mark:
 		word_bottom += by
 		name_at.y += by
 
+	func shift_sideways(by: float) -> void:
+		bar.position.x += by
+		whole.position.x += by
+		drop_rect.position.x += by
+		chevron.position.x += by
+		word_at.x += by
+		name_at.x += by
+
 
 var _input: PlayerInput
 var _party: Party
@@ -157,8 +173,9 @@ var _pool: Array[Mark] = []
 var _count: int = 0
 var _fight_on: bool = false
 var _showing: bool = false
-## The HUD's own rects this frame, where nothing is drawn.
+## The HUD's own rects this frame, where nothing is drawn, and those of them near the marks.
 var _taken_rects: Array[Rect2] = []
+var _near_rects: Array[Rect2] = []
 ## The words, translated, kept until the language changes.
 var _feeding: String = ""
 var _fury: String = ""
@@ -170,11 +187,30 @@ var _hover_text: String = ""
 var _hover_box: Rect2 = Rect2()
 var _ring_unit: Unit
 var _ring: PackedVector2Array = PackedVector2Array()
+## The ring's points on a circle of radius 1: (cos, sin) of each angle.
+var _circle: PackedVector2Array = PackedVector2Array()
 ## Time spent placing and drawing the marks, for the cost test.
 var _cost_usec: int = 0
 var _cost_frames: int = 0
+## Whether the mouse is over the world this frame, and where.
+var _pointing: bool = false
+var _pointer: Vector2 = Vector2.ZERO
 ## This control's pixels to one real pixel on screen, this frame.
 var _per_real: float = 1.0
+## The sizes of the texts drawn, by font size and text, kept until the language changes.
+var _sizes: Dictionary[int, Dictionary] = {}
+## Of each unit seen, what does not change: its height (x) and whether it is a sergeant (y, 1 or 0).
+## Forgotten when no fight is on, or once it holds more than `FIGURES_KEPT`.
+var _figures: Dictionary[Unit, Vector2] = {}
+## The marks' wholes as `_nudge()` has placed them, in its order, edge by edge; and the spans of
+## distance `_move_least()` finds forbidden going up, left and right.
+var _placed_x0: PackedFloat32Array = PackedFloat32Array()
+var _placed_y0: PackedFloat32Array = PackedFloat32Array()
+var _placed_x1: PackedFloat32Array = PackedFloat32Array()
+var _placed_y1: PackedFloat32Array = PackedFloat32Array()
+var _up_spans: PackedVector2Array = PackedVector2Array()
+var _left_spans: PackedVector2Array = PackedVector2Array()
+var _right_spans: PackedVector2Array = PackedVector2Array()
 
 
 func _ready() -> void:
@@ -183,6 +219,9 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_NONE
 	_font = get_theme_font(&"font", &"Label")
 	_ring.resize(RING_POINTS + 1)
+	_circle.resize(RING_POINTS + 1)
+	for i: int in RING_POINTS + 1:
+		_circle[i] = Vector2.from_angle(TAU * i / RING_POINTS)
 	_show_texts()
 
 
@@ -192,6 +231,7 @@ func _notification(what: int) -> void:
 
 
 func _show_texts() -> void:
+	_sizes.clear()
 	_feeding = tr(FEEDING_TEXT)
 	_fury = tr(FURY_TEXT)
 	_stilled = tr(STILLED_TEXT)
@@ -365,24 +405,37 @@ func _place() -> void:
 	if not _showing or camera == null:
 		return
 	_per_real = _per_real_pixel()
+	_pointing = _input.is_pointing()
+	_pointer = _input.pointer_position()
 	_taken_rects.clear()
 	if _taken.is_valid():
 		_taken.call(_taken_rects)
 	_point(camera)
 	if not _fight_on:
+		_figures.clear()
 		return
+	if _figures.size() > FIGURES_KEPT:
+		# Rooms left with their fight on: the freed enemies' entries go.
+		_figures.clear()
 	var width: float = _bar_width()
 	for member: Unit in _party.members:
 		_add(member, false, camera, width)
 	for enemy: Unit in _encounter.enemies:
 		_add(enemy, true, camera, width)
 	_nudge()
+	# Only the HUD's parts near the marks need be looked at for each.
+	var all: Rect2 = _pool[0].whole if _count > 0 else Rect2()
+	for i: int in range(1, _count):
+		all = all.merge(_pool[i].whole)
+	_near_rects.clear()
+	for rect: Rect2 in _taken_rects:
+		if rect.intersects(all):
+			_near_rects.append(rect)
 	for i: int in _count:
 		var mark: Mark = _pool[i]
-		var under: float = mark.word_bottom if not mark.word.is_empty() else mark.bar.end.y
-		mark.stem_start = Vector2(mark.bar.get_center().x, under)
-		if _on_taken(mark.whole):
+		if _near_rects.any(mark.whole.intersects):
 			mark.drawn = false
+		_place_stem(mark)
 
 
 ## Adds the mark of `unit`, if it has one (alive, in front of the camera, and hurt or with a word, a
@@ -390,7 +443,12 @@ func _place() -> void:
 func _add(unit: Unit, enemy: bool, camera: Camera3D, width: float) -> void:
 	if not is_instance_valid(unit) or not unit.is_alive():
 		return
-	var top: Vector3 = unit.global_position + Vector3.UP * _height_of(unit)
+	var known: Variant = _figures.get(unit)
+	if known == null:
+		known = Vector2(_height_of(unit), 1.0 if enemy and Encounter.is_sergeant(unit) else 0.0)
+		_figures[unit] = known
+	var figure: Vector2 = known
+	var top: Vector3 = unit.global_position + Vector3.UP * figure.x
 	if camera.is_position_behind(top):
 		return
 	if _count == _pool.size():
@@ -398,11 +456,13 @@ func _add(unit: Unit, enemy: bool, camera: Camera3D, width: float) -> void:
 	var mark: Mark = _pool[_count]
 	mark.unit = unit
 	mark.enemy = enemy
-	mark.sergeant = enemy and Encounter.is_sergeant(unit)
+	mark.sergeant = figure.y > 0.0
 	mark.head = camera.unproject_position(top)
 	# Against its maximum as tuned: a tired guard's bar shows part empty, as it is weaker than before.
-	mark.share = float(unit.stats.health) / unit.full_health()
-	mark.bar_shown = unit.stats.health < unit.full_health()
+	var health: int = unit.stats.health
+	var full: int = unit.full_health()
+	mark.share = float(health) / full
+	mark.bar_shown = health < full
 	var stilled: bool = unit.is_stunned() and not unit.has_effect(Feeder.FED_ON)
 	mark.word = _word_for(unit, stilled)
 	mark.drop = Drop.NONE
@@ -443,12 +503,12 @@ func _lay_out(mark: Mark) -> void:
 		mark.drop_rect = Rect2(mark.bar.end.x + SPACE, middle - drop_height / 2.0, drop_width, drop_height)
 		mark.whole = mark.whole.merge(mark.drop_rect)
 	if not mark.word.is_empty():
-		var size: Vector2 = _font.get_string_size(mark.word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_SIZE)
+		var size: Vector2 = _text_size(mark.word, WORD_SIZE)
 		mark.word_at = Vector2(mark.bar.get_center().x - size.x / 2.0, mark.bar.end.y + 1.0 + _font.get_ascent(WORD_SIZE))
 		mark.word_bottom = mark.bar.end.y + 1.0 + size.y
 		mark.whole = mark.whole.merge(Rect2(mark.word_at.x, mark.bar.end.y + 1.0, size.x, size.y))
 	if not mark.name.is_empty():
-		var size: Vector2 = _font.get_string_size(mark.name, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE)
+		var size: Vector2 = _text_size(mark.name, NAME_SIZE)
 		var top: float = mark.bar.position.y - 1.0 - size.y
 		mark.name_at = Vector2(mark.bar.get_center().x - size.x / 2.0, top + _font.get_ascent(NAME_SIZE))
 		mark.whole = mark.whole.merge(Rect2(mark.name_at.x, top, size.x, size.y))
@@ -484,13 +544,12 @@ func _point(camera: Camera3D) -> void:
 		return
 	if _hover_text.is_empty():
 		return
-	_hover_box = _label_place(at, _font.get_string_size(_hover_text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE) + LABEL_PADDING * 2.0)
+	_hover_box = _label_place(at, _text_size(_hover_text, LABEL_SIZE) + LABEL_PADDING * 2.0)
 	if target != null:
 		_ring_unit = target
 		var feet: Vector3 = target.global_position + Vector3.UP * FloorRing.LIFT
 		for i: int in RING_POINTS + 1:
-			var a: float = TAU * i / RING_POINTS
-			_ring[i] = camera.unproject_position(feet + Vector3(cos(a), 0.0, sin(a)) * RING_RADIUS)
+			_ring[i] = camera.unproject_position(feet + Vector3(_circle[i].x, 0.0, _circle[i].y) * RING_RADIUS)
 
 
 ## Where a label of `size` goes by the pointer at `at`: below and right of it, else on another side
@@ -531,6 +590,18 @@ func _per_real_pixel() -> float:
 	if scale <= 0.0 or 1.0 / scale > MAX_PER_REAL:
 		return 1.0
 	return maxf(1.0 / scale, 1.0)
+
+
+## The size of `text` drawn at `font_size`, measured once.
+func _text_size(text: String, font_size: int) -> Vector2:
+	var known: Dictionary = _sizes.get(font_size, {})
+	if known.is_empty():
+		_sizes[font_size] = known
+	var size: Variant = known.get(text)
+	if size == null:
+		size = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+		known[text] = size
+	return size
 
 
 ## The size of the view this control covers.
@@ -575,15 +646,18 @@ func _drop_for(enemy: Unit, mark: Mark) -> Drop:
 
 ## Whether the mouse is over the world within `NAME_NEAR` of `rect`.
 func _pointer_near(rect: Rect2) -> bool:
-	if not _input.is_pointing():
+	if not _pointing:
 		return false
-	var at: Vector2 = _input.pointer_position()
+	var at: Vector2 = _pointer
 	var nearest := Vector2(clampf(at.x, rect.position.x, rect.end.x), clampf(at.y, rect.position.y, rect.end.y))
 	return at.distance_to(nearest) <= NAME_NEAR
 
 
-## Moves marks up, the nearest the camera (lowest on screen) keeping its place, until none overlaps
-## another.
+## Moves marks apart, the nearest the camera (lowest on screen) keeping its place: each other one that
+## overlaps one already placed goes sideways or up, whichever keeps it nearer its head, by up to
+## `MAX_SIDE` or `MAX_RISE`. Where neither clears it, it goes as little as lets it overlap no mark by
+## more than `OVERLAP_ALLOWED` of their heights: up, sideways, or sideways from `MAX_RISE` up; failing
+## all, it rises `MAX_RISE` and stops there.
 func _nudge() -> void:
 	# Insertion sort by head height, lowest on screen first: few marks, and no allocation.
 	for i: int in range(1, _count):
@@ -593,17 +667,96 @@ func _nudge() -> void:
 			_pool[j + 1] = _pool[j]
 			j -= 1
 		_pool[j + 1] = mark
-	for i: int in range(1, _count):
+	_placed_x0.resize(_count)
+	_placed_y0.resize(_count)
+	_placed_x1.resize(_count)
+	_placed_y1.resize(_count)
+	for i: int in _count:
 		var mark: Mark = _pool[i]
-		for _round: int in _count:
-			var moved: bool = false
-			for j: int in i:
-				var other: Rect2 = _pool[j].whole
-				if mark.whole.intersects(other):
-					mark.shift(other.position.y - GAP - mark.whole.end.y)
-					moved = true
-			if not moved:
-				break
+		if i > 0 and _hits(mark.whole, i):
+			if not _move_least(mark, i, false, false) and not _move_least(mark, i, true, false):
+				mark.shift(-MAX_RISE)
+				_move_least(mark, i, true, true)
+		_placed_x0[i] = mark.whole.position.x
+		_placed_y0[i] = mark.whole.position.y
+		_placed_x1[i] = mark.whole.end.x
+		_placed_y1[i] = mark.whole.end.y
+
+
+## Whether `rect` overlaps any of the first `placed` marks.
+func _hits(rect: Rect2, placed: int) -> bool:
+	var x0: float = rect.position.x
+	var y0: float = rect.position.y
+	var x1: float = rect.end.x
+	var y1: float = rect.end.y
+	for j: int in placed:
+		if x0 < _placed_x1[j] and x1 > _placed_x0[j] and y0 < _placed_y1[j] and y1 > _placed_y0[j]:
+			return true
+	return false
+
+
+## Moves `mark` the least of up, left and right that clears it of the first `placed` marks, within
+## `MAX_RISE` of its natural place and `MAX_SIDE` either side; sideways where that is no further; only
+## sideways once `risen` (by `MAX_RISE`). With `loose`, clear enough is overlapping none by more than
+## `OVERLAP_ALLOWED` of the height of the smaller of the two. Whether one did.
+## Each mark in the way forbids a span of distances in each direction, those at which the two would
+## overlap; the move is the least distance in none of them.
+func _move_least(mark: Mark, placed: int, loose: bool, risen: bool) -> bool:
+	var x0: float = mark.whole.position.x
+	var y0: float = mark.whole.position.y
+	var x1: float = mark.whole.end.x
+	var y1: float = mark.whole.end.y
+	var height: float = y1 - y0
+	_up_spans.clear()
+	_left_spans.clear()
+	_right_spans.clear()
+	for j: int in placed:
+		var ox0: float = _placed_x0[j]
+		var oy0: float = _placed_y0[j]
+		var ox1: float = _placed_x1[j]
+		var oy1: float = _placed_y1[j]
+		var allowed: float = minf(height, oy1 - oy0) * OVERLAP_ALLOWED if loose else 0.0
+		if not risen and x0 < ox1 and x1 > ox0:
+			_up_spans.append(Vector2(y0 - oy1 + allowed, y1 - oy0 - allowed + GAP))
+		if minf(y1, oy1) - maxf(y0, oy0) > allowed:
+			_left_spans.append(Vector2(x0 - ox1, x1 - ox0 + GAP))
+			_right_spans.append(Vector2(ox0 - x1, ox1 - x0 + GAP))
+	# Each looked for only as far as the nearer of those already found.
+	var up: float = INF if risen else _least_free(_up_spans, MAX_RISE)
+	var left: float = _least_free(_left_spans, minf(MAX_SIDE, up))
+	var right: float = _least_free(_right_spans, minf(MAX_SIDE, minf(up, left)))
+	var side: float = minf(left, right)
+	if side == INF and up == INF:
+		return false
+	if side <= up:
+		mark.shift_sideways(-left if left <= right else right)
+	else:
+		mark.shift(-up)
+	return true
+
+
+## The least distance from 0 up that lies in none of the open `spans` (each from x to y); INF once it is
+## past `limit`.
+static func _least_free(spans: PackedVector2Array, limit: float) -> float:
+	var moved: float = 0.0
+	var again: bool = true
+	while again:
+		again = false
+		for span: Vector2 in spans:
+			if span.x < moved and span.y > moved:
+				moved = span.y
+				again = true
+		if moved > limit:
+			return INF
+	return moved
+
+
+## Places the stem of `mark` from under its bar (or the word under it) down to its head: straight down
+## where the bar is over the head, else from the end of the bar nearest the head. Drawn over every bar
+## and outlined dark, a stem that crosses another's bar still reads as going past it to its own head.
+static func _place_stem(mark: Mark) -> void:
+	var under: float = mark.word_bottom if not mark.word.is_empty() else mark.bar.end.y
+	mark.stem_start = Vector2(clampf(mark.head.x, mark.bar.position.x + 2.0, mark.bar.end.x - 2.0), under)
 
 
 ## The base bar width for the camera's zoom.
@@ -639,7 +792,16 @@ static func _pulse() -> float:
 func _draw() -> void:
 	var started: int = Time.get_ticks_usec()
 	var pulse: float = _pulse()
-	# The stems first, so that none crosses a bar.
+	# The bars first, then the stems over them, outlined dark so that one passing over another's bar
+	# still reads, then what goes round the bars.
+	for i: int in _count:
+		var mark: Mark = _pool[i]
+		if mark.drawn and mark.bar_shown:
+			var inner: Rect2 = mark.bar.grow(-mark.frame)
+			draw_rect(mark.bar, _frame_colour(mark))
+			draw_rect(inner, BAR_BACK)
+			draw_rect(Rect2(inner.position, Vector2(inner.size.x * mark.share, inner.size.y)),
+					ENEMY_RED if mark.enemy else PARTY_RED)
 	for i: int in _count:
 		var mark: Mark = _pool[i]
 		if mark.drawn and mark.head.y - mark.stem_start.y > 1.0:
@@ -653,12 +815,6 @@ func _draw() -> void:
 		var mark: Mark = _pool[i]
 		if not mark.drawn:
 			continue
-		if mark.bar_shown:
-			var inner: Rect2 = mark.bar.grow(-mark.frame)
-			draw_rect(mark.bar, _frame_colour(mark))
-			draw_rect(inner, BAR_BACK)
-			draw_rect(Rect2(inner.position, Vector2(inner.size.x * mark.share, inner.size.y)),
-					ENEMY_RED if mark.enemy else PARTY_RED)
 		if mark.sergeant:
 			MarkShapes.draw_chevron(self, mark.chevron)
 		var drop_height: float = mark.drop_rect.size.y
