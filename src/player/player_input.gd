@@ -220,35 +220,95 @@ func cancel_targeting() -> void:
 func click_at(screen_position: Vector2) -> void:
 	if not enabled or suspended or unit == null or not unit.is_alive():
 		return
+	_close_stale_targeting()
+	var intent: ClickIntent = intent_at(screen_position)
+	match intent.action:
+		ClickIntent.Action.RITE:
+			_use_targeted_on(intent.unit)
+		ClickIntent.Action.FEED:
+			unit.order_feed(intent.unit)
+		ClickIntent.Action.ATTACK:
+			if unit.can_feed_on(intent.unit):
+				notice_requested.emit(FULL_BLOOD_TEXT, [unit.display_name])
+			if unit.current_order() != Unit.Order.ATTACK or unit.attack_target() != intent.unit:
+				unit.order_attack(intent.unit)
+		ClickIntent.Action.SELECT:
+			select_requested.emit(intent.unit)
+		ClickIntent.Action.USE:
+			intent.user.order_interact(intent.thing)
+		ClickIntent.Action.MOVE:
+			unit.order_move(intent.ground)
+
+
+## What a left click at `screen_position` would do now, as `click_at()` describes it, found by the same
+## picks; it changes nothing. A Rite whose targeting has gone stale (no longer ready) counts as closed,
+## as `click_at()` closes it first.
+func intent_at(screen_position: Vector2) -> ClickIntent:
+	var intent := ClickIntent.new()
+	if not enabled or suspended or unit == null or not unit.is_alive() or rig == null:
+		return intent
 	var cam: Camera3D = rig.camera()
 	var other: Unit = Picker.unit_at(cam, screen_position)
-	_close_stale_targeting()
-	if _targeting >= 0:
-		_use_targeted_on(other)
-		return
+	var gifts: GiftUser = _gifts()
+	if _targeting >= 0 and gifts != null and gifts.is_ready(_targeting):
+		intent.action = ClickIntent.Action.RITE
+		intent.unit = other
+		intent.gift_index = _targeting
+		intent.rite_lands = other != null and gifts.can_use(_targeting, other)
+		return intent
 	if other == unit:
-		return
+		return intent
 	if other != null and other.is_alive():
-		var short: bool = unit.stats.blood < unit.stats.max_blood or unit.stats.health < unit.stats.max_health
-		if unit.can_feed_on(other) and short:
-			unit.order_feed(other)
-		elif unit.is_hostile_to(other):
-			if unit.can_feed_on(other):
-				notice_requested.emit(FULL_BLOOD_TEXT, [unit.display_name])
-			if unit.current_order() != Unit.Order.ATTACK or unit.attack_target() != other:
-				unit.order_attack(other)
-		else:
-			select_requested.emit(other)
-		return
+		intent.unit = other
+		intent.action = _action_on(other)
+		return intent
 	var thing: Interactable = Picker.interactable_at(cam, screen_position)
 	if thing != null:
+		intent.thing = thing
 		var user: Unit = leader if thing.leader_only else unit
 		if user != null and user.is_alive() and thing.can_be_used_by(user):
-			user.order_interact(thing)
-		return
+			intent.action = ClickIntent.Action.USE
+			intent.user = user
+		return intent
 	var on_ground: Variant = Picker.ground_at(cam, screen_position)
 	if on_ground != null:
-		unit.order_move(on_ground)
+		intent.action = ClickIntent.Action.MOVE
+		intent.ground = on_ground
+	return intent
+
+
+## Whether a click landing on `other` would feed on it now, as `intent_at()` decides: input on, no Rite
+## waiting, the controlled unit able to feed on it and short of Blood or of health.
+func would_feed_on(other: Unit) -> bool:
+	if not enabled or suspended or unit == null or not unit.is_alive() or other == null or other == unit:
+		return false
+	if not other.is_alive():
+		return false
+	var gifts: GiftUser = _gifts()
+	if _targeting >= 0 and gifts != null and gifts.is_ready(_targeting):
+		return false
+	return _action_on(other) == ClickIntent.Action.FEED
+
+
+## Whether the mouse is over the world (not off the window, not over the HUD) while input is on.
+func is_pointing() -> bool:
+	return _pointing
+
+
+## Where the mouse was last over the world, in the viewport's coordinates.
+func pointer_position() -> Vector2:
+	return _pointer
+
+
+## What a plain click (no Rite waiting) on `other`, a living unit that is not the controlled one, does:
+## feeds when the unit can and is short of Blood or of health, attacks a hostile, selects a friend.
+func _action_on(other: Unit) -> ClickIntent.Action:
+	var short: bool = unit.stats.blood < unit.stats.max_blood or unit.stats.health < unit.stats.max_health
+	if unit.can_feed_on(other) and short:
+		return ClickIntent.Action.FEED
+	if unit.is_hostile_to(other):
+		return ClickIntent.Action.ATTACK
+	return ClickIntent.Action.SELECT
 
 
 ## The mouse is over `screen_position`: what lies under it there is marked if usable, from now on
