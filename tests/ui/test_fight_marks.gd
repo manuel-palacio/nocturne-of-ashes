@@ -247,3 +247,104 @@ func test_nine_fighters_cost_under_a_millisecond_a_frame() -> void:
 	gut.p("the fight marks with nine fighters: %.3f ms a frame over %d frames" % [each, marks.frames_measured()])
 	assert_gt(marks.frames_measured(), 590)
 	assert_lt(each, 1.0)
+
+
+func test_a_sergeants_bar_is_wider_and_carries_the_chevron() -> void:
+	var sergeant: Unit = _sergeant()
+	var crusader: Unit = _crusader()
+	await _bring(sergeant, Vector3(-2, 0, -1))
+	await _bring(crusader, Vector3(2, 0, -1))
+	sergeant.take_hit(100)
+	crusader.take_hit(30)
+	await wait_process_frames(1)
+	assert_almost_eq(marks.bar_rect(sergeant).size.x, marks.bar_rect(crusader).size.x * FightMarks.SERGEANT_WIDTH, 0.5)
+	assert_true(marks.has_chevron(sergeant))
+	assert_false(marks.has_chevron(crusader))
+
+
+func test_a_sergeants_name_shows_while_the_pointer_is_near_or_he_is_stilled() -> void:
+	var sergeant: Unit = _sergeant()
+	await _bring(sergeant, Vector3(-2, 0, -1))
+	sergeant.take_hit(100)
+	main.input.point_at(Vector2(5, 700))
+	await wait_process_frames(1)
+	assert_eq(marks.shown_name(sergeant), "", "the pointer far off")
+	main.input.point_at(marks.bar_rect(sergeant).get_center() + Vector2(FightMarks.NAME_NEAR - 10, 0))
+	await wait_process_frames(1)
+	assert_eq(marks.shown_name(sergeant), "Sergeant", "the pointer near his bar")
+	main.input.point_at(Vector2(5, 700))
+	var stun := StatusEffect.new()
+	stun.id = &"baleful_eye"
+	stun.stuns = true
+	stun.duration = 5.0
+	sergeant.add_effect(stun)
+	await wait_process_frames(1)
+	assert_eq(marks.shown_name(sergeant), "Sergeant", "stilled")
+	assert_eq(marks.word(sergeant), "Stilled")
+	assert_eq(marks.shown_name(_crusader()), "", "a crusader shows no name")
+
+
+func test_the_drop_shows_with_the_feed_mark_and_pulses_when_a_click_would_feed() -> void:
+	var foe: Unit = _crusader()
+	await _bring(foe, Vector3(1.5, 0, -1.5))
+	foe.take_hit(10)
+	await wait_physics_frames(2)
+	await wait_process_frames(1)
+	assert_false(foe.has_feed_mark())
+	assert_eq(marks.drop_of(foe), FightMarks.Drop.NONE, "no mark, no drop")
+	Arena.weaken(foe, 0.15)
+	await wait_physics_frames(2)
+	await wait_process_frames(1)
+	assert_true(foe.has_feed_mark())
+	main.player.stats.gain_blood(main.player.stats.max_blood)
+	await wait_process_frames(1)
+	assert_eq(main.player.stats.blood, main.player.stats.max_blood)
+	assert_eq(main.player.stats.health, main.player.stats.max_health)
+	assert_eq(marks.drop_of(foe), FightMarks.Drop.SHOWN, "Blood and health full: a click attacks")
+	assert_almost_eq(marks.drop_rect(foe).size.y, FightMarks.DROP_HEIGHT, 0.1)
+	main.input.click_at(_body(foe))
+	assert_eq(main.player.attack_target(), foe, "and attacks it does")
+	main.player.stats.spend_blood(10)
+	await wait_process_frames(1)
+	assert_eq(marks.drop_of(foe), FightMarks.Drop.PULSING, "short of Blood: a click feeds")
+	main.input.click_at(_body(foe))
+	assert_eq(main.player.feed_target(), foe, "and feeds it does")
+
+
+func test_a_feeding_member_and_the_enemy_drunk_from_are_marked() -> void:
+	var foe: Unit = _crusader()
+	await _bring(foe, Vector3(0.9, 0, -0.6))
+	Arena.weaken(foe, 0.15)
+	main.player.stats.spend_blood(30)
+	await wait_physics_frames(2)
+	main.player.order_feed(foe)
+	main.set_paused(false)
+	await wait_until(func() -> bool: return main.player.is_feeding(), 3.0)
+	await wait_physics_frames(10)
+	main.set_paused(true)
+	await wait_process_frames(1)
+	assert_eq(marks.word(main.player), "Feeding")
+	assert_eq(marks.drop_of(foe), FightMarks.Drop.DRAINING)
+
+
+func test_a_member_in_the_fury_is_marked() -> void:
+	main.set_paused(false)
+	main.party[1].stats.spend_blood(55)
+	await wait_physics_frames(2)
+	await wait_process_frames(1)
+	assert_true(main.party[1].is_in_fury())
+	assert_eq(marks.word(main.party[1]), "The Fury")
+
+
+func test_the_words_are_in_spanish() -> void:
+	var sergeant: Unit = _sergeant()
+	await _bring(sergeant, Vector3(-2, 0, -1))
+	var stun := StatusEffect.new()
+	stun.id = &"baleful_eye"
+	stun.stuns = true
+	stun.duration = 5.0
+	sergeant.add_effect(stun)
+	Language.apply("es")
+	await wait_process_frames(2)
+	assert_eq(marks.word(sergeant), "Paralizado")
+	assert_eq(marks.shown_name(sergeant), "Sargento")

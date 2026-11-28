@@ -60,6 +60,13 @@ func is_drinking() -> bool:
 	return _active and _drinking
 
 
+## The share of the drinking time still to go while drinking, from 1 down to 0; 0 otherwise.
+func drink_left() -> float:
+	if not is_drinking() or _unit.feed_time <= 0.0:
+		return 0.0
+	return clampf(_time_left / _unit.feed_time, 0.0, 1.0)
+
+
 ## Starts drinking from the target, which is held stunned until the feed ends. A target already held
 ## by another feed breaks this one.
 func start_drinking() -> void:

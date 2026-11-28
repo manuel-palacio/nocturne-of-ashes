@@ -191,6 +191,11 @@ func is_feeding() -> bool:
 	return _feeder.is_drinking()
 
 
+## While drinking, the share of the feed still to go, from 1 down to 0; 0 otherwise.
+func feed_left() -> float:
+	return _feeder.drink_left()
+
+
 func is_in_fury() -> bool:
 	return _fury.is_active()
 

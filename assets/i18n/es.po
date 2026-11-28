@@ -47,6 +47,9 @@ msgstr "La Furia"
 msgid "Feeding"
 msgstr "Alimentándose"
 
+msgid "Stilled"
+msgstr "Paralizado"
+
 # Unit names
 msgid "Brother Álvar"
 msgstr "Hermano Álvar"
