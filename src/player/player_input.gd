@@ -245,22 +245,22 @@ func click_at(screen_position: Vector2) -> void:
 ## as `click_at()` closes it first.
 func intent_at(screen_position: Vector2) -> ClickIntent:
 	var intent := ClickIntent.new()
-	if not enabled or suspended or unit == null or not unit.is_alive() or rig == null:
+	if rig == null or not _takes_clicks():
 		return intent
 	var cam: Camera3D = rig.camera()
 	var other: Unit = Picker.unit_at(cam, screen_position)
-	var gifts: GiftUser = _gifts()
-	if _targeting >= 0 and gifts != null and gifts.is_ready(_targeting):
-		intent.action = ClickIntent.Action.RITE
+	var action: ClickIntent.Action = _click_on(other)
+	if action == ClickIntent.Action.RITE:
+		intent.action = action
 		intent.unit = other
 		intent.gift_index = _targeting
-		intent.rite_lands = other != null and gifts.can_use(_targeting, other)
+		intent.rite_lands = other != null and _gifts().can_use(_targeting, other)
 		return intent
 	if other == unit:
 		return intent
-	if other != null and other.is_alive():
+	if action != ClickIntent.Action.NONE:
 		intent.unit = other
-		intent.action = _action_on(other)
+		intent.action = action
 		return intent
 	var thing: Interactable = Picker.interactable_at(cam, screen_position)
 	if thing != null:
@@ -277,17 +277,10 @@ func intent_at(screen_position: Vector2) -> ClickIntent:
 	return intent
 
 
-## Whether a click landing on `other` would feed on it now, as `intent_at()` decides: input on, no Rite
-## waiting, the controlled unit able to feed on it and short of Blood or of health.
+## Whether a click landing on `other` would feed on it now, as `intent_at()` decides: the same gates,
+## through `_click_on()`.
 func would_feed_on(other: Unit) -> bool:
-	if not enabled or suspended or unit == null or not unit.is_alive() or other == null or other == unit:
-		return false
-	if not other.is_alive():
-		return false
-	var gifts: GiftUser = _gifts()
-	if _targeting >= 0 and gifts != null and gifts.is_ready(_targeting):
-		return false
-	return _action_on(other) == ClickIntent.Action.FEED
+	return _takes_clicks() and _click_on(other) == ClickIntent.Action.FEED
 
 
 ## Whether the mouse is over the world (not off the window, not over the HUD) while input is on.
@@ -298,6 +291,24 @@ func is_pointing() -> bool:
 ## Where the mouse was last over the world, in the viewport's coordinates.
 func pointer_position() -> Vector2:
 	return _pointer
+
+
+## Whether a click in the world is taken now: input on and the controlled unit alive.
+func _takes_clicks() -> bool:
+	return enabled and not suspended and unit != null and unit.is_alive()
+
+
+## What a click landing on `other` (null for none) does as far as the unit there decides it, for both
+## `intent_at()` and `would_feed_on()`, so the two cannot drift apart: the Rite while one waits for its
+## target and is ready; nothing on the controlled unit itself, on none or on a fallen one (the click
+## then falls through to what lies behind); else `_action_on()`. Call only while `_takes_clicks()`.
+func _click_on(other: Unit) -> ClickIntent.Action:
+	var gifts: GiftUser = _gifts()
+	if _targeting >= 0 and gifts != null and gifts.is_ready(_targeting):
+		return ClickIntent.Action.RITE
+	if other == null or other == unit or not other.is_alive():
+		return ClickIntent.Action.NONE
+	return _action_on(other)
 
 
 ## What a plain click (no Rite waiting) on `other`, a living unit that is not the controlled one, does:

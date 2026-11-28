@@ -323,6 +323,30 @@ func test_the_drop_shows_with_the_feed_mark_and_pulses_when_a_click_would_feed()
 	assert_eq(main.player.feed_target(), foe, "and feeds it does")
 
 
+func test_the_drop_pulses_exactly_when_the_click_would_feed() -> void:
+	var foe: Unit = _crusader()
+	await _bring(foe, Vector3(1.5, 0, -1.5))
+	Arena.weaken(foe, 0.15)
+	await wait_physics_frames(2)
+	var at: Vector2 = _body(foe)
+	var feeds := func() -> bool: return main.input.intent_at(at).action == ClickIntent.Action.FEED
+	var cases: Array[String] = ["short of Blood", "a Rite waiting", "Blood and health full"]
+	for case: String in cases:
+		match case:
+			"short of Blood":
+				main.player.stats.spend_blood(10)
+			"a Rite waiting":
+				main.input.press_gift(1)
+				assert_eq(main.input.targeting_gift(), 1)
+			"Blood and health full":
+				main.input.cancel_targeting()
+				main.player.stats.gain_blood(main.player.stats.max_blood)
+		await wait_process_frames(1)
+		assert_eq(main.input.would_feed_on(foe), feeds.call(), case)
+		assert_eq(marks.drop_of(foe) == FightMarks.Drop.PULSING, feeds.call(), case)
+	assert_false(feeds.call(), "full: the last case attacks")
+
+
 func test_a_feeding_member_and_the_enemy_drunk_from_are_marked() -> void:
 	var foe: Unit = _crusader()
 	await _bring(foe, Vector3(0.9, 0, -0.6))
