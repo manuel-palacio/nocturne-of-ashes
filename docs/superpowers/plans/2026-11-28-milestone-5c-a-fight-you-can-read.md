@@ -72,3 +72,78 @@
 ### After the last task: put it online
 
 Once the final review's fixes are in and the suites are green, the controller runs `ops/deploy-fly.sh`, checks the live site (a fight shows health over heads and the hover label, in English and Spanish), and reports with the frames.
+
+---
+
+## Amendments made while building
+
+Each ruling taken while the plan was built: what changed, and why.
+
+- **Bars on stems.** Each bar hangs on a thin stem down to a small square on its own fighter's head
+  (bone for the party, gold for a sergeant, red for a crusader). In the crush a bar nudged up out of
+  another's way floated over someone else's head; the stem says whose it is.
+- **One feed mark, drawn in the interface.** The 3D drop over a marked enemy's head was removed for
+  the 2D one beside its bar: the two side by side read as two marks. Three visual tests that asserted
+  the 3D drop now assert the 2D one and that no 3D drop hangs on the figure.
+- **What a click would do is a question one can ask.** `PlayerInput.intent_at()` returns the click's
+  decision without acting; `click_at()` carries out exactly that decision. The pointer's label and
+  ring read it, so label and click cannot disagree. The aids are also kept off the words of the paused
+  line, a notice and a hint, and the label takes the first side of the pointer that is in view and off
+  the HUD.
+- **The guard tires in its arm as well.** A guard tired by Álvar's falls strikes more weakly by the
+  same share as its health is lowered (`Unit.tire()`, at room entry; blows rounded, never under 1); the
+  sergeants' and crusaders' own numbers are unchanged, and a first attempt is untouched.
+- **The floor and the step.** From the second fall each fall takes a fifth of the guard's strength
+  (80%, 60%, then 40%), down to a floor of 40%, reached at the fourth fall (was 15% at the seventh).
+  The floor is the highest, in steps of 5% from 60%, at which the spam clicker at the floor cleared at
+  least 9 of 10 with Blood (row H) and from a dry start (row I) in both ten-run passes:
+
+  | floor | row H | row I |
+  |---|---|---|
+  | 60% | 10 / 10 | 4 / 4 |
+  | 55% | 10 / 10 | 3 / 4 |
+  | 50% | 10 / 10 | 3 / 7 |
+  | 45% | 10 / 10 | 7 / 9 |
+  | 40% | 10 / 10 (won in 31.6 / 31.0 s) | 10 / 10 (30.0 / 29.3 s) |
+
+  When the guard lost health alone, the dry spam clicker cleared 0 of 10 at 50% and needed 15%.
+  Rows H and I now hold 9 of 10. Of the two steps tried, 15% and 20%, both brought a spam clicker
+  through by his fourth fall and a dry one by his fifth in every one of ten played sequences (fall,
+  get up, play again, until he clears); 20% was taken as the steeper: falls before the win 2–4 with
+  Blood (mean 2.7, against 3.1 at 15%) and 2–4 dry (mean 3.4, against 4.3), winning fights at 80% and
+  60% lasting 38–61 s.
+- **A tired guard's bar shows what it has lost.** Its bar is read against its tuned maximum, so an
+  unstruck tired enemy shows a part-empty bar: the player sees the guard is weaker than before.
+- Rows A–G, played again at ten runs, gave the very lines of milestone 5b's first pass.
+- **In the browser, at a person's pace,** a spam clicker (the nearest enemy every 1.2 s, nothing else)
+  got through after three falls both with Blood and from a dry start, at 60% of the guard's strength,
+  in 2.3 and 1.9 minutes in all; the last fight lasted 46–48 s and took Álvar down to about a third of
+  his health: a fight, not a guard that falls in a blow or two.
+
+### The tiring guard, as built
+
+| | |
+|---|---|
+| The tiring guard | from the second fall in a room: 80%, 60%, then 40% of its health and of its blow; kept through a door, forgotten when the room is cleared or on a new game; not saved |
+| Crusader, tired to 40% | 48 health; 1 a blow every 1.4 s |
+| Sergeant, tired to 40% | 480 health; 6 a blow every 3.0 s |
+
+## Carried forward
+
+- In the crush, party and enemy bars differ by their frame and stem colour only (both fills are red);
+  back-row bars are nudged well above the knot and their long stems cross other figures; at 800 × 500
+  the chevron is small and a sergeant reads mostly by his gold frame; a whole crusader shows nothing,
+  so in a fresh fight only the sergeants are marked.
+- In Firefox the page starts in about 13 s against a 15 s bar; it failed once at 15.8 s while this
+  milestone was built (13.0 s on the next run).
+- Feeds on the two sergeants still decide each win.
+- Blood is never scarce at 80 a feed, so the Fury is rare: no Fury in any row of the table.
+- A second click on another enemy breaks a feed in progress.
+- A companion taken by the Fury attacks the nearest living unit, the party included.
+- An intermittent report of two orphans at the end of the balance file run alone, seen again once
+  (a ten-run pass run without `ops/test.sh`), never on demand; unexplained. Players are not affected.
+- The unit suite takes about 13 minutes, about 3 of them the balance file.
+- Kiting (leading enemies round the room) is untested.
+- Three of the slice's five story beats (the burning quarter, the escort, the last lock's boss) are
+  not built.
+- There is no sound.
