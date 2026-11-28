@@ -7,8 +7,10 @@ var main: Main
 
 
 func after_each() -> void:
-	TranslationServer.set_locale("en")
 	Story.finish(main)
+	Language.apply("en")
+	# What the HUD rebuilt in English frees what it built in Spanish.
+	await wait_physics_frames(2)
 
 
 func _marks() -> FightMarks:
