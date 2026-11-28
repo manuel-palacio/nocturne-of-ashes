@@ -566,6 +566,22 @@ func test_a_panel_shows_a_drop_while_its_member_is_short_of_blood() -> void:
 	assert_true(panel.is_short_of_blood())
 
 
+func test_a_panels_drop_for_short_of_blood_is_emptied_not_the_feed_drop() -> void:
+	var panel: PartyMemberPanel = main.hud.panels()[2]
+	var gonzalo: Unit = main.party[2]
+	assert_eq(panel.blood_drop(), MarkShapes.DropLook.NONE)
+	gonzalo.stats.spend_blood(gonzalo.stats.blood - int(gonzalo.stats.max_blood / 3.0) + 1)
+	await wait_process_frames(2)
+	assert_eq(panel.blood_drop(), MarkShapes.DropLook.EMPTIED, "short of Blood: an emptied drop")
+	var foe: Unit = _crusader()
+	await _bring(foe, Vector3(1.5, 0, -1.5))
+	Arena.weaken(foe, 0.15)
+	await wait_physics_frames(2)
+	await wait_process_frames(1)
+	# Drawn with `MarkShapes.draw_drop()`, full.
+	assert_has([FightMarks.Drop.SHOWN, FightMarks.Drop.PULSING], marks.drop_of(foe), "can be drunk from: the full drop")
+
+
 func test_a_panel_in_trouble_still_selects_its_member_when_clicked() -> void:
 	var panel: PartyMemberPanel = main.hud.panels()[1]
 	Arena.weaken(main.party[1], 0.2)

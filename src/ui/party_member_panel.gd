@@ -5,8 +5,9 @@ extends PanelContainer
 ## left click asks to select the member. The left button is consumed; the right button and the wheel
 ## pass through to the world. Text and bars are written only when what they show changes.
 ## A member in trouble shows it on the panel: its frame pulses red while the member is under a third
-## of health in a fight (`in_fight`, set by the HUD), and a small drop shows by the name while the
-## member is short of Blood (under a third).
+## of health in a fight (`in_fight`, set by the HUD), and a small emptied drop (an outline only) shows
+## by the name while the member is short of Blood (under a third): not the full drop beside a foe,
+## which says he can be drunk from.
 
 ## The panel was clicked; the click is consumed, so it gives no order in the world.
 signal pressed(unit: Unit)
@@ -57,6 +58,11 @@ func is_in_trouble() -> bool:
 			and _unit.stats.health < _unit.stats.max_health * TROUBLE_SHARE)
 
 
+## The drop shown by the name: emptied while the member is short of Blood, else none.
+func blood_drop() -> MarkShapes.DropLook:
+	return MarkShapes.DropLook.EMPTIED if is_short_of_blood() else MarkShapes.DropLook.NONE
+
+
 ## Whether the member is under `TROUBLE_SHARE` of Blood: a drop shows by the name.
 func is_short_of_blood() -> bool:
 	return (is_instance_valid(_unit) and _unit.is_alive()
@@ -70,7 +76,7 @@ func _draw() -> void:
 		var glow: float = 0.7 + 0.3 * cos(TAU * t)
 		draw_rect(Rect2(Vector2.ONE * ALARM_WIDTH / 2.0, size - Vector2.ONE * ALARM_WIDTH), Color(ALARM_COLOUR, glow), false, ALARM_WIDTH)
 	if is_short_of_blood():
-		MarkShapes.draw_drop(self, Vector2(size.x - 14.0, 18.0), DROP_HEIGHT)
+		MarkShapes.draw_emptied_drop(self, Vector2(size.x - 14.0, 18.0), DROP_HEIGHT)
 
 
 func _gui_input(event: InputEvent) -> void:
