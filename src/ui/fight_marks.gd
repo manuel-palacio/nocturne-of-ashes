@@ -2,8 +2,8 @@ class_name FightMarks
 extends Control
 ## The reading aids drawn over a fight, in the HUD, while the room has a fight on (living enemies):
 ## - a health bar over each hurt fighter, enemies and party alike;
-## - a sergeant's bar wider, with a chevron at its left end, and his name over it while the pointer is
-##   near him or he is stilled;
+## - a sergeant's bar wider, with a chevron at its left end (the chevron alone while he is whole), and
+##   his name over it while the pointer is near him or he is stilled;
 ## - beside the bar of an enemy one can drink from, the feed mark's drop, larger, pulsing while a click
 ##   on him would feed; on an enemy being drunk from, a drop that drains;
 ## - under the bar, a word for a fighter who is feeding, stilled or in the Fury;
@@ -218,7 +218,7 @@ func bar_colour(unit: Unit) -> Color:
 
 func has_chevron(unit: Unit) -> bool:
 	var mark: Mark = _mark_of(unit)
-	return mark != null and mark.bar_shown and mark.sergeant
+	return mark != null and mark.sergeant
 
 
 ## The name shown over `unit`'s bar, translated; empty when none.
@@ -344,7 +344,7 @@ func _add(unit: Unit, enemy: bool, camera: Camera3D, width: float) -> void:
 	mark.name = ""
 	if mark.sergeant and (stilled or unit == _ring_unit or _pointer_near(mark.bar)):
 		mark.name = tr(unit.display_name)
-	if not mark.bar_shown and mark.word.is_empty() and mark.name.is_empty() and mark.drop == Drop.NONE:
+	if not mark.bar_shown and not mark.sergeant and mark.word.is_empty() and mark.name.is_empty() and mark.drop == Drop.NONE:
 		return
 	_count += 1
 	mark.drawn = true
@@ -356,9 +356,11 @@ func _lay_out(mark: Mark) -> void:
 	var middle: float = mark.bar.get_center().y
 	mark.whole = mark.bar
 	mark.chevron = Rect2()
-	if mark.sergeant and mark.bar_shown:
-		mark.chevron = Rect2(mark.bar.position.x - SPACE - CHEVRON_SIZE.x, middle - CHEVRON_SIZE.y / 2.0, CHEVRON_SIZE.x, CHEVRON_SIZE.y)
-		mark.whole = mark.whole.merge(mark.chevron)
+	if mark.sergeant:
+		# At the bar's left end; a whole sergeant, with no bar, shows the chevron alone where it would be.
+		var left: float = mark.bar.position.x - SPACE - CHEVRON_SIZE.x if mark.bar_shown else mark.bar.get_center().x - CHEVRON_SIZE.x / 2.0
+		mark.chevron = Rect2(left, middle - CHEVRON_SIZE.y / 2.0, CHEVRON_SIZE.x, CHEVRON_SIZE.y)
+		mark.whole = mark.chevron if not mark.bar_shown else mark.whole.merge(mark.chevron)
 	if mark.drop != Drop.NONE:
 		var drop_width: float = DROP_HEIGHT * MarkShapes.DROP_ASPECT
 		mark.drop_rect = Rect2(mark.bar.end.x + SPACE, middle - DROP_HEIGHT / 2.0, drop_width, DROP_HEIGHT)
@@ -530,8 +532,8 @@ func _draw() -> void:
 			draw_rect(inner, BAR_BACK)
 			draw_rect(Rect2(inner.position, Vector2(inner.size.x * mark.share, inner.size.y)),
 					ENEMY_RED if mark.enemy else PARTY_RED)
-			if mark.sergeant:
-				MarkShapes.draw_chevron(self, mark.chevron)
+		if mark.sergeant:
+			MarkShapes.draw_chevron(self, mark.chevron)
 		match mark.drop:
 			Drop.SHOWN:
 				MarkShapes.draw_drop(self, mark.drop_rect.get_center(), DROP_HEIGHT)

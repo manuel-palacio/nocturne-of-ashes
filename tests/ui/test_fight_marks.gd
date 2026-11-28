@@ -264,6 +264,15 @@ func test_a_sergeants_bar_is_wider_and_carries_the_chevron() -> void:
 	assert_false(marks.has_chevron(crusader))
 
 
+func test_a_whole_sergeant_shows_his_chevron_alone() -> void:
+	var sergeant: Unit = _sergeant()
+	await _bring(sergeant, Vector3(-2, 0, -1))
+	assert_false(marks.has_bar(sergeant), "whole: no bar")
+	assert_true(marks.has_chevron(sergeant), "but the chevron")
+	assert_true(marks.mark_rect(sergeant).has_point(Vector2(_head(sergeant).x, marks.mark_rect(sergeant).get_center().y)), "over his head")
+	assert_eq(marks.mark_rect(_crusader()), Rect2(), "a whole crusader shows nothing")
+
+
 func test_a_sergeants_name_shows_while_the_pointer_is_near_or_he_is_stilled() -> void:
 	var sergeant: Unit = _sergeant()
 	await _bring(sergeant, Vector3(-2, 0, -1))
