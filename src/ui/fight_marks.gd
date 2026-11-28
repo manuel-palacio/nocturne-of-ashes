@@ -13,7 +13,8 @@ extends Control
 ##   still names people and doors (their own use ring marks them); over the HUD there is none.
 ## They are placed every frame from the units' places through the camera, after the camera has moved,
 ## so they follow its turns and zoom; marks that would overlap are nudged apart upward so each can be
-## read, and any that would fall under a party panel, the Rite bar or another part of the HUD is not
+## read, each bar kept centred over its fighter and hung on a thin stem down to the head, so that in a
+## crowd a nudged bar still shows whose it is; and any that would fall under a party panel, the Rite bar or another part of the HUD is not
 ## drawn there. They read the units and change nothing; they catch no click and take no focus. They
 ## stay on through the pause, when the player reads the fight, and hide while `setup()`'s `covered`
 ## says the screen is taken (a conversation, a card, the title, the fall).
@@ -55,6 +56,12 @@ const TEXT_OUTLINE: Color = Color(0.0, 0.0, 0.0)
 ## Pixels kept between two nudged marks, and between a bar and what is beside it.
 const GAP: float = 1.0
 const SPACE: float = 3.0
+## The stem from a bar down to its fighter's head: its width, its outline's, and half the square dot on
+## the head.
+## Bone for the party, gold for a sergeant, red for a crusader, as the bars' frames and fill.
+const STEM_WIDTH: float = 1.5
+const STEM_OUTLINE: float = 3.5
+const STEM_DOT: float = 2.5
 
 ## The words under the bars: as the party panels say them, and the stun of a Rite.
 const FEEDING_TEXT: String = "Feeding"
@@ -104,8 +111,11 @@ class Mark:
 	## The word under the bar and the name over it, translated; empty for none.
 	var word: String = ""
 	var word_at: Vector2 = Vector2.ZERO
+	var word_bottom: float = 0.0
 	var name: String = ""
 	var name_at: Vector2 = Vector2.ZERO
+	## The stem from under the bar (or its word) down to the head; drawn when it has length.
+	var stem_start: Vector2 = Vector2.ZERO
 	var drawn: bool = false
 
 	func shift(by: float) -> void:
@@ -114,6 +124,7 @@ class Mark:
 		drop_rect.position.y += by
 		chevron.position.y += by
 		word_at.y += by
+		word_bottom += by
 		name_at.y += by
 
 
@@ -245,6 +256,18 @@ func drop_rect(unit: Unit) -> Rect2:
 	return mark.drop_rect if mark != null and mark.drop != Drop.NONE else Rect2()
 
 
+## Where the stem of `unit`'s mark leaves it (under its bar, or under the word below the bar), and
+## where it ends, on the head; both zero when nothing is drawn for `unit`.
+func stem_start(unit: Unit) -> Vector2:
+	var mark: Mark = _mark_of(unit)
+	return mark.stem_start if mark != null else Vector2.ZERO
+
+
+func stem_end(unit: Unit) -> Vector2:
+	var mark: Mark = _mark_of(unit)
+	return mark.head if mark != null else Vector2.ZERO
+
+
 ## Whether any mark is drawn over `point`.
 func is_drawn_over(point: Vector2) -> bool:
 	for i: int in _count:
@@ -310,6 +333,8 @@ func _place() -> void:
 	_nudge()
 	for i: int in _count:
 		var mark: Mark = _pool[i]
+		var under: float = mark.word_bottom if not mark.word.is_empty() else mark.bar.end.y
+		mark.stem_start = Vector2(mark.bar.get_center().x, under)
 		for rect: Rect2 in _taken_rects:
 			if rect.intersects(mark.whole):
 				mark.drawn = false
@@ -368,6 +393,7 @@ func _lay_out(mark: Mark) -> void:
 	if not mark.word.is_empty():
 		var size: Vector2 = _font.get_string_size(mark.word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_SIZE)
 		mark.word_at = Vector2(mark.bar.get_center().x - size.x / 2.0, mark.bar.end.y + 1.0 + _font.get_ascent(WORD_SIZE))
+		mark.word_bottom = mark.bar.end.y + 1.0 + size.y
 		mark.whole = mark.whole.merge(Rect2(mark.word_at.x, mark.bar.end.y + 1.0, size.x, size.y))
 	if not mark.name.is_empty():
 		var size: Vector2 = _font.get_string_size(mark.name, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE)
@@ -507,6 +533,12 @@ static func _height_of(unit: Unit) -> float:
 	return visual.dress.height if visual != null and visual.dress != null else 1.8
 
 
+static func _stem_colour(mark: Mark) -> Color:
+	if not mark.enemy:
+		return PARTY_FRAME
+	return SERGEANT_FRAME if mark.sergeant else ENEMY_RED
+
+
 static func _frame_colour(mark: Mark) -> Color:
 	if not mark.enemy:
 		return PARTY_FRAME
@@ -522,6 +554,16 @@ static func _pulse() -> float:
 func _draw() -> void:
 	var started: int = Time.get_ticks_usec()
 	var pulse: float = _pulse()
+	# The stems first, so that none crosses a bar.
+	for i: int in _count:
+		var mark: Mark = _pool[i]
+		if mark.drawn and mark.head.y - mark.stem_start.y > 1.0:
+			var colour: Color = _stem_colour(mark)
+			var dot := Rect2(mark.head - Vector2.ONE * STEM_DOT, Vector2.ONE * STEM_DOT * 2.0)
+			draw_line(mark.stem_start, mark.head, TEXT_OUTLINE, STEM_OUTLINE)
+			draw_rect(dot.grow(1.0), TEXT_OUTLINE)
+			draw_line(mark.stem_start, mark.head, colour, STEM_WIDTH)
+			draw_rect(dot, colour)
 	for i: int in _count:
 		var mark: Mark = _pool[i]
 		if not mark.drawn:

@@ -501,3 +501,34 @@ func test_a_panel_in_trouble_still_selects_its_member_when_clicked() -> void:
 	await wait_process_frames(2)
 	assert_eq(main.selected, main.party[1])
 	assert_eq(main.player.current_order(), Unit.Order.NONE, "and gave no order in the world")
+
+
+func test_every_bar_hangs_on_a_stem_down_to_its_own_head() -> void:
+	var everyone: Array[Unit] = []
+	everyone.append_array(main.party)
+	everyone.append_array(main.enemies)
+	for i: int in everyone.size():
+		var unit: Unit = everyone[i]
+		if unit != main.player:
+			unit.global_position = main.player.global_position + Vector3(fmod(i * 0.7, 2.0) - 1.0, 0, -0.5 * (i % 3))
+		unit.take_hit(10)
+	await wait_physics_frames(2)
+	await wait_process_frames(1)
+	var nudged: int = 0
+	for unit: Unit in everyone:
+		var bar: Rect2 = marks.bar_rect(unit)
+		var head: Vector2 = _head(unit)
+		assert_almost_eq(bar.get_center().x, head.x, 1.0, "%s's bar is centred over its head" % unit.name)
+		assert_lt(marks.stem_end(unit).distance_to(head), 1.0, "%s's stem ends on its head" % unit.name)
+		assert_almost_eq(marks.stem_start(unit).x, bar.get_center().x, 0.5, unit.name)
+		assert_gte(marks.stem_start(unit).y, bar.end.y, "%s's stem starts under its bar" % unit.name)
+		if head.y - bar.end.y > FightMarks.BAR_ABOVE + 2.0:
+			nudged += 1
+	assert_gt(nudged, 0, "in this crowd some bars were nudged up, and their stems tell whose they are")
+
+
+func test_a_whole_sergeants_chevron_hangs_on_a_stem_too() -> void:
+	var sergeant: Unit = _sergeant()
+	await _bring(sergeant, Vector3(-2, 0, -1))
+	assert_lt(marks.stem_end(sergeant).distance_to(_head(sergeant)), 1.0)
+
