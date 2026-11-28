@@ -356,8 +356,8 @@ func enemies_alive() -> int:
 
 
 ## The share of its tuned strength, health and blow alike (`Unit.tire()`), the guard of the current room
-## comes back with after Álvar's falls there: whole for the first `TIRING_FROM_FALL` − 1 falls, then `TIRING_STEP` of it less for each,
-## never below `TIRING_FLOOR`.
+## comes back with after Álvar's falls there: whole for the first `TIRING_FROM_FALL` − 1 falls, then
+## `TIRING_STEP` of it less for each, never below `TIRING_FLOOR`.
 func guard_strength() -> float:
 	var falls: int = _falls.get(room.room_id, 0) if room != null else 0
 	if falls < TIRING_FROM_FALL:
