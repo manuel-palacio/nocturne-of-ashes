@@ -89,7 +89,7 @@ func _fight(start: VaultFight.Start, kind: VaultFight.Kind, seed_value: int, tir
 	main = Story.boot(self, VaultFight.state_for(start))
 	await wait_physics_frames(3)
 	if tired:
-		while main.guard_health() > Main.TIRING_FLOOR:
+		while main.guard_strength() > Main.TIRING_FLOOR:
 			main.player.take_hit(Arena.LETHAL)
 			await wait_physics_frames(1)
 			main.reload_checkpoint()

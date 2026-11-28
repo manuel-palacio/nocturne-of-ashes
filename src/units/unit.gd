@@ -57,6 +57,8 @@ var _taking_hit: bool = false
 ## The marks asked for; the visual shows them while the unit stands.
 var _selected_mark: bool = false
 var _feed_mark: bool = false
+## The maximum health this unit was tuned with, before `tire()`; 0 when it was never tired.
+var _tuned_max_health: int = 0
 
 @onready var _mover: Mover = $Mover
 @onready var _orders: Orders = $Orders
@@ -86,6 +88,24 @@ func _ready() -> void:
 	# The mark asked for before the unit was ready reaches the visual now.
 	if _visual != null:
 		_visual.show_selected_mark(_selected_mark)
+
+
+## Weakens this unit, before it enters the tree, to `share` of its tuned strength, as a guard tired by
+## Álvar's falls (`Encounter.guard_strength`): its maximum health and its melee blow are both scaled by
+## `share`, rounded and never under 1. The scene's numbers are left as they are.
+func tire(share: float) -> void:
+	_tuned_max_health = stats.max_health
+	# Its own copy, which `_ready()` copies again and fills to this maximum.
+	stats = stats.duplicate()
+	stats.max_health = maxi(roundi(stats.max_health * share), 1)
+	var melee := get_node_or_null(^"Melee") as MeleeAttack
+	if melee != null:
+		melee.damage = maxi(roundi(melee.damage * share), 1)
+
+
+## The maximum health this unit has when it is not tired: `stats.max_health` unless `tire()` lowered it.
+func full_health() -> int:
+	return maxi(_tuned_max_health, stats.max_health)
 
 
 func _physics_process(delta: float) -> void:

@@ -44,7 +44,7 @@ const REST_SHOWN_FLAG: StringName = &"rest_shown"
 const REST_NOTICE: String = "The vault is quiet. The story rests here, for now."
 ## Shown on coming back to a room left with its fight begun and enemies standing: they are restored.
 const REGROUPED_NOTICE: String = "The vault's guard has closed ranks again."
-## Shown on coming back to a room after a fall, once falls have tired its guard (`guard_health()`).
+## Shown on coming back to a room after a fall, once falls have tired its guard (`guard_strength()`).
 const TIRING_NOTICE: String = "The guard is tiring."
 ## Shown on coming back through a door to a room whose guard falls have tired, in place of
 ## `REGROUPED_NOTICE` and `TIRING_NOTICE`: the guard is whole again, as the door hint said, but tired.
@@ -53,7 +53,8 @@ const TIRED_REGROUPED_NOTICE: String = "The guard has closed ranks, and tires."
 const TIRING_NOTICE_TIME: float = 4.0
 ## From this fall of Álvar's in the same room on, its guard comes back tired.
 const TIRING_FROM_FALL: int = 2
-## Each such fall takes this share of the guard's tuned health, down to `TIRING_FLOOR`.
+## Each such fall takes this share of the guard's tuned strength, its health and its blow alike, down
+## to `TIRING_FLOOR`.
 const TIRING_STEP: float = 0.15
 const TIRING_FLOOR: float = 0.15
 
@@ -352,10 +353,10 @@ func enemies_alive() -> int:
 	return _encounter.enemies_alive()
 
 
-## The share of its tuned health the guard of the current room comes back with after Álvar's falls
-## there: whole for the first `TIRING_FROM_FALL` − 1 falls, then `TIRING_STEP` of it less for each,
+## The share of its tuned strength, health and blow alike (`Unit.tire()`), the guard of the current room
+## comes back with after Álvar's falls there: whole for the first `TIRING_FROM_FALL` − 1 falls, then `TIRING_STEP` of it less for each,
 ## never below `TIRING_FLOOR`.
-func guard_health() -> float:
+func guard_strength() -> float:
 	var falls: int = _falls.get(room.room_id, 0) if room != null else 0
 	if falls < TIRING_FROM_FALL:
 		return 1.0
@@ -426,7 +427,7 @@ func _enter(room_id: StringName, entry_name: StringName, through_door: bool = fa
 	_clear_units()
 	_load_room(room_id)
 	var arrived_at: StringName = _spawn_party(entry_name)
-	_encounter.guard_health = guard_health()
+	_encounter.guard_strength = guard_strength()
 	_encounter.begin(room, state, _units)
 	_party.arrive(_encounter.is_cleared())
 	_conversation.begin_room(room, state)
@@ -443,9 +444,9 @@ func _enter(room_id: StringName, entry_name: StringName, through_door: bool = fa
 	var regrouped: bool = _left_mid_fight.has(room_id)
 	_left_mid_fight.erase(room_id)
 	if not _encounter.is_cleared():
-		if guard_health() < 1.0 and through_door:
+		if guard_strength() < 1.0 and through_door:
 			hud.show_notice(TIRED_REGROUPED_NOTICE, [], TIRING_NOTICE_TIME)
-		elif guard_health() < 1.0:
+		elif guard_strength() < 1.0:
 			hud.show_notice(TIRING_NOTICE, [], TIRING_NOTICE_TIME)
 		elif regrouped:
 			hud.show_notice(REGROUPED_NOTICE)

@@ -2,7 +2,7 @@
 extends GutTest
 ## Nobody is walled in by the vault: from the second fall in the same room on, each fall leaves the guard
 ## there with 15% less of its tuned health than the last, down to `Main.TIRING_FLOOR`, and the re-entry
-## says the guard is tiring. The count lives in `Main` for the session: a fall's reload and leaving by a
+## says the guard is tiring. A tired guard strikes more weakly by the same share as its health. The count lives in `Main` for the session: a fall's reload and leaving by a
 ## door keep it, clearing the room or a new game forgets it, and nothing of it goes into the save.
 
 var main: Main
@@ -37,6 +37,21 @@ func _guard_shares() -> Array[int]:
 	return shares
 
 
+## Whether each enemy's blow is its scene's blow scaled by `share`, as its health is: rounded, at least 1.
+func _blows_scaled_by(share: float) -> bool:
+	for enemy: Unit in main.enemies:
+		var scene: PackedScene = Encounter.SERGEANT if Encounter.is_sergeant(enemy) else Encounter.CRUSADER
+		var tuned: Unit = scene.instantiate()
+		var tuned_blow: int = (tuned.get_node(^"Melee") as MeleeAttack).damage
+		var tuned_health: int = tuned.stats.max_health
+		tuned.free()
+		if (enemy.get_node(^"Melee") as MeleeAttack).damage != maxi(roundi(tuned_blow * share), 1):
+			return false
+		if enemy.stats.max_health != maxi(roundi(tuned_health * share), 1):
+			return false
+	return true
+
+
 func _all(percent: int) -> Array[int]:
 	var all: Array[int] = []
 	all.resize(6)
@@ -51,6 +66,42 @@ func test_the_first_fall_leaves_the_guard_whole() -> void:
 	assert_eq(main.room.room_id, &"vault")
 	assert_eq(_guard_shares(), _all(100))
 	assert_ne(main.hud.notice(), "The guard is tiring.")
+	assert_true(_blows_scaled_by(1.0), "a first attempt's guard strikes as tuned")
+
+
+## At each step of the tiring, down to the floor and past it, the guard's blow is scaled by the same
+## share as its health; a fresh guard and a cleared room's next fight strike as tuned.
+func test_a_tired_guard_strikes_more_weakly_by_the_same_share() -> void:
+	await _boot()
+	assert_true(_blows_scaled_by(1.0))
+	var falls_to_floor: int = Main.TIRING_FROM_FALL + ceili((1.0 - Main.TIRING_FLOOR) / Main.TIRING_STEP)
+	for fall: int in falls_to_floor + 1:
+		await _fall_and_get_up()
+		var share: float = main.guard_strength()
+		if fall + 1 >= Main.TIRING_FROM_FALL:
+			assert_lt(share, 1.0, "tired after fall %d" % (fall + 1))
+		assert_true(_blows_scaled_by(share), "blows at %.2f after fall %d" % [share, fall + 1])
+	assert_almost_eq(main.guard_strength(), Main.TIRING_FLOOR, 0.0001, "at the floor")
+	main.new_game()
+	await wait_physics_frames(3)
+	main.enter_room(&"vault")
+	await wait_physics_frames(3)
+	assert_true(_blows_scaled_by(1.0), "a new game's guard strikes as tuned")
+
+
+## Leaving by the door keeps the tired arm, as it keeps the tired health.
+func test_through_the_door_the_guard_keeps_its_tired_arm() -> void:
+	await _boot()
+	for fall: int in 2:
+		await _fall_and_get_up()
+	var share: float = main.guard_strength()
+	assert_lt(share, 1.0)
+	(main.room.find_child("WestDoor") as Door).use(main.player)
+	await wait_physics_frames(3)
+	(main.room.find_child("StairDoor") as Door).use(main.player)
+	await wait_physics_frames(3)
+	assert_eq(main.room.room_id, &"vault")
+	assert_true(_blows_scaled_by(share))
 
 
 ## The floor is low enough for the weakest start, a spam clicker with no Blood in the party
@@ -88,7 +139,7 @@ func test_clearing_the_room_forgets_the_falls() -> void:
 		enemy.take_hit(99999)
 	await wait_physics_frames(3)
 	assert_true(main.is_cleared())
-	assert_eq(main.guard_health(), 1.0, "a cleared room starts its count again")
+	assert_eq(main.guard_strength(), 1.0, "a cleared room starts its count again")
 
 
 ## Leaving by the west door, as the door hint says, does not undo the falls: the guard is back whole,
@@ -102,7 +153,7 @@ func test_leaving_the_room_keeps_the_falls() -> void:
 	(main.room.find_child("WestDoor") as Door).use(main.player)
 	await wait_physics_frames(3)
 	assert_eq(main.room.room_id, &"haven")
-	assert_eq(main.guard_health(), 1.0, "the haven has no tired guard")
+	assert_eq(main.guard_strength(), 1.0, "the haven has no tired guard")
 	(main.room.find_child("StairDoor") as Door).use(main.player)
 	await wait_physics_frames(3)
 	assert_eq(main.room.room_id, &"vault")
@@ -157,3 +208,4 @@ func test_the_count_is_not_saved() -> void:
 	assert_eq(_guard_shares(), _all(85))
 	assert_eq(main.store.load_state().to_dict(), saved_before, "the save is the vault's entry, as it was")
 	assert_eq(main.state.to_dict().keys(), saved_before.keys(), "no new field in the state")
+
