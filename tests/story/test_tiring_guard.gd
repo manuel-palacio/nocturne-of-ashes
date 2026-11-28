@@ -1,8 +1,9 @@
 # tests/story/test_tiring_guard.gd
 extends GutTest
 ## Nobody is walled in by the vault: from the second fall in the same room on, each fall leaves the guard
-## there with 15% less of its tuned health than the last, down to `Main.TIRING_FLOOR`, and the re-entry
-## says the guard is tiring. A tired guard strikes more weakly by the same share as its health. The count lives in `Main` for the session: a fall's reload and leaving by a
+## there with a fifth less of its tuned strength than the last, down to `Main.TIRING_FLOOR`, and the
+## re-entry says the guard is tiring. Its strength is its health and its blow alike: a tired guard
+## strikes more weakly by the same share as its health is lowered. The count lives in `Main` for the session: a fall's reload and leaving by a
 ## door keep it, clearing the room or a new game forgets it, and nothing of it goes into the save.
 
 var main: Main
@@ -105,11 +106,12 @@ func test_through_the_door_the_guard_keeps_its_tired_arm() -> void:
 
 
 ## The floor is low enough for the weakest start, a spam clicker with no Blood in the party
-## (`test_fight_balance.gd`, row I).
-func test_from_the_second_fall_the_guard_tires_by_fifteen_in_a_hundred_down_to_its_floor() -> void:
-	assert_eq(Main.TIRING_FLOOR, 0.15)
+## (`test_fight_balance.gd`, row I), and no lower.
+func test_from_the_second_fall_the_guard_tires_by_a_fifth_down_to_its_floor() -> void:
+	assert_eq(Main.TIRING_STEP, 0.2)
+	assert_eq(Main.TIRING_FLOOR, 0.4)
 	await _boot()
-	var expected: Array[int] = [100, 85, 70, 55, 40, 25, 15, 15]
+	var expected: Array[int] = [100, 80, 60, 40, 40, 40]
 	for fall: int in expected.size():
 		await _fall_and_get_up()
 		assert_eq(_guard_shares(), _all(expected[fall]), "after fall %d" % (fall + 1))
@@ -134,7 +136,7 @@ func test_clearing_the_room_forgets_the_falls() -> void:
 	await _boot()
 	for fall: int in 2:
 		await _fall_and_get_up()
-	assert_eq(_guard_shares(), _all(85))
+	assert_eq(_guard_shares(), _all(80))
 	for enemy: Unit in main.enemies:
 		enemy.take_hit(99999)
 	await wait_physics_frames(3)
@@ -148,7 +150,7 @@ func test_leaving_the_room_keeps_the_falls() -> void:
 	await _boot()
 	for fall: int in 2:
 		await _fall_and_get_up()
-	assert_eq(_guard_shares(), _all(85))
+	assert_eq(_guard_shares(), _all(80))
 	# Nobody near Álvar at the vault's entry: the west door lets the party through.
 	(main.room.find_child("WestDoor") as Door).use(main.player)
 	await wait_physics_frames(3)
@@ -157,13 +159,13 @@ func test_leaving_the_room_keeps_the_falls() -> void:
 	(main.room.find_child("StairDoor") as Door).use(main.player)
 	await wait_physics_frames(3)
 	assert_eq(main.room.room_id, &"vault")
-	assert_eq(_guard_shares(), _all(85), "the guard as tired as it was")
+	assert_eq(_guard_shares(), _all(80), "the guard as tired as it was")
 	for enemy: Unit in main.enemies:
 		assert_eq(enemy.stats.health, enemy.stats.max_health, "whole at its tired strength")
 	assert_eq(main.hud.notice(), "The guard has closed ranks, and tires.", "as the door hint said")
 	await _fall_and_get_up()
 	assert_eq(main.hud.notice(), "The guard is tiring.", "after a fall, as before")
-	assert_eq(_guard_shares(), _all(70), "the third fall")
+	assert_eq(_guard_shares(), _all(60), "the third fall")
 
 
 ## A guard left mid-fight closes ranks on the way back; tired, one line says both.
@@ -178,7 +180,7 @@ func test_leaving_a_tired_guard_mid_fight_says_it_closed_ranks_and_tires() -> vo
 	assert_eq(main.room.room_id, &"haven")
 	(main.room.find_child("StairDoor") as Door).use(main.player)
 	await wait_physics_frames(3)
-	assert_eq(_guard_shares(), _all(85))
+	assert_eq(_guard_shares(), _all(80))
 	assert_eq(main.hud.notice(), "The guard has closed ranks, and tires.")
 	Language.apply("es")
 	await wait_physics_frames(2)
@@ -191,7 +193,7 @@ func test_a_new_game_forgets_the_falls() -> void:
 	await _boot()
 	for fall: int in 2:
 		await _fall_and_get_up()
-	assert_eq(_guard_shares(), _all(85))
+	assert_eq(_guard_shares(), _all(80))
 	main.new_game()
 	await wait_physics_frames(3)
 	main.enter_room(&"vault")
@@ -205,7 +207,7 @@ func test_the_count_is_not_saved() -> void:
 	var saved_before: Dictionary = main.store.load_state().to_dict()
 	for fall: int in 2:
 		await _fall_and_get_up()
-	assert_eq(_guard_shares(), _all(85))
+	assert_eq(_guard_shares(), _all(80))
 	assert_eq(main.store.load_state().to_dict(), saved_before, "the save is the vault's entry, as it was")
 	assert_eq(main.state.to_dict().keys(), saved_before.keys(), "no new field in the state")
 

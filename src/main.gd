@@ -55,8 +55,10 @@ const TIRING_NOTICE_TIME: float = 4.0
 const TIRING_FROM_FALL: int = 2
 ## Each such fall takes this share of the guard's tuned strength, its health and its blow alike, down
 ## to `TIRING_FLOOR`.
-const TIRING_STEP: float = 0.15
-const TIRING_FLOOR: float = 0.15
+const TIRING_STEP: float = 0.2
+## The highest share at which a spam clicker with no Blood still gets through (`test_fight_balance.gd`,
+## row I); reached at the fourth fall.
+const TIRING_FLOOR: float = 0.4
 
 enum Boot { SKIRMISH, STORY }
 
