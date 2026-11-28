@@ -447,3 +447,48 @@ func test_the_label_is_in_spanish() -> void:
 	Language.apply("es")
 	await _move_mouse(_body(foe))
 	assert_eq(marks.hover_text(), "Sargento — atacar")
+
+
+func test_a_panel_pulses_while_its_member_is_under_a_third_of_health_in_a_fight() -> void:
+	var panel: PartyMemberPanel = main.hud.panels()[1]
+	var zahra: Unit = main.party[1]
+	Arena.weaken(zahra, 0.4)
+	await wait_process_frames(2)
+	assert_false(panel.is_in_trouble(), "at 40%")
+	Arena.weaken(zahra, 0.3)
+	await wait_process_frames(2)
+	assert_true(panel.is_in_trouble(), "at 30%, in a fight")
+	assert_false(main.hud.panels()[0].is_in_trouble(), "Álvar is whole")
+	for enemy: Unit in main.enemies:
+		enemy.take_hit(Arena.LETHAL)
+	await wait_physics_frames(2)
+	await wait_process_frames(2)
+	assert_false(panel.is_in_trouble(), "no fight in the room")
+
+
+func test_a_panel_shows_a_drop_while_its_member_is_short_of_blood() -> void:
+	var panel: PartyMemberPanel = main.hud.panels()[2]
+	var gonzalo: Unit = main.party[2]
+	assert_false(panel.is_short_of_blood())
+	gonzalo.stats.spend_blood(gonzalo.stats.blood - int(gonzalo.stats.max_blood / 3.0) + 1)
+	await wait_process_frames(2)
+	assert_true(panel.is_short_of_blood())
+
+
+func test_a_panel_in_trouble_still_selects_its_member_when_clicked() -> void:
+	var panel: PartyMemberPanel = main.hud.panels()[1]
+	Arena.weaken(main.party[1], 0.2)
+	await wait_process_frames(2)
+	assert_true(panel.is_in_trouble())
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = panel.get_global_rect().get_center()
+	click.global_position = click.position
+	click.pressed = true
+	main.hud.get_viewport().push_input(click, true)
+	var release: InputEventMouseButton = click.duplicate()
+	release.pressed = false
+	main.hud.get_viewport().push_input(release, true)
+	await wait_process_frames(2)
+	assert_eq(main.selected, main.party[1])
+	assert_eq(main.player.current_order(), Unit.Order.NONE, "and gave no order in the world")

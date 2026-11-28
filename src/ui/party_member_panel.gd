@@ -4,12 +4,25 @@ extends PanelContainer
 ## taller, Blood the deeper, colder red), and whether the member is fallen, in the Fury or feeding. A
 ## left click asks to select the member. The left button is consumed; the right button and the wheel
 ## pass through to the world. Text and bars are written only when what they show changes.
+## A member in trouble shows it on the panel: its frame pulses red while the member is under a third
+## of health in a fight (`in_fight`, set by the HUD), and a small drop shows by the name while the
+## member is short of Blood (under a third).
 
 ## The panel was clicked; the click is consumed, so it gives no order in the world.
 signal pressed(unit: Unit)
 
 ## The theme's look for a selected member's panel.
 const SELECTED_LOOK: StringName = &"SelectedPanel"
+## Under this share of health in a fight, or of Blood, the member is in trouble.
+const TROUBLE_SHARE: float = 1.0 / 3.0
+## The pulsing frame's colour, width and the seconds one pulse takes; the drop's height.
+const ALARM_COLOUR: Color = Color(0.95, 0.2, 0.12)
+const ALARM_WIDTH: float = 4.0
+const ALARM_PULSE: float = 0.9
+const DROP_HEIGHT: float = 14.0
+
+## Whether the room has a fight on; set by the HUD.
+var in_fight: bool = false
 
 var _unit: Unit
 var _selected: bool = false
@@ -27,9 +40,37 @@ func _ready() -> void:
 	set_selected(false)
 
 
+## Whether the alarm was drawn at the last redraw, so a redraw clears it once it ends.
+var _alarm_drawn: bool = false
+
+
 func _process(_delta: float) -> void:
 	# Polled as well, since a feed's drinking starts with no signal.
 	_show_state()
+	if is_in_trouble() or is_short_of_blood() or _alarm_drawn:
+		queue_redraw()
+
+
+## Whether the member is in a fight and under `TROUBLE_SHARE` of health: the frame pulses.
+func is_in_trouble() -> bool:
+	return (in_fight and is_instance_valid(_unit) and _unit.is_alive()
+			and _unit.stats.health < _unit.stats.max_health * TROUBLE_SHARE)
+
+
+## Whether the member is under `TROUBLE_SHARE` of Blood: a drop shows by the name.
+func is_short_of_blood() -> bool:
+	return (is_instance_valid(_unit) and _unit.is_alive()
+			and _unit.stats.blood < _unit.stats.max_blood * TROUBLE_SHARE)
+
+
+func _draw() -> void:
+	_alarm_drawn = is_in_trouble() or is_short_of_blood()
+	if is_in_trouble():
+		var t: float = fmod(Time.get_ticks_msec() / 1000.0, ALARM_PULSE) / ALARM_PULSE
+		var glow: float = 0.7 + 0.3 * cos(TAU * t)
+		draw_rect(Rect2(Vector2.ONE * ALARM_WIDTH / 2.0, size - Vector2.ONE * ALARM_WIDTH), Color(ALARM_COLOUR, glow), false, ALARM_WIDTH)
+	if is_short_of_blood():
+		MarkShapes.draw_drop(self, Vector2(size.x - 14.0, 18.0), DROP_HEIGHT)
 
 
 func _gui_input(event: InputEvent) -> void:

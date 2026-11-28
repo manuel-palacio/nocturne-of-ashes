@@ -92,6 +92,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	for panel: PartyMemberPanel in _panels:
+		panel.in_fight = _fight_marks.is_fight_on()
 	if _fallen_label.visible:
 		_show_fallen_text()
 	if _cleared_label.visible:
