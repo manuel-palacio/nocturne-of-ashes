@@ -10,7 +10,9 @@ extends GutTest
 ##
 ## Bars and measurements. The design targets are fixed; each bar is one win looser than the worse of two
 ## measured 10-run passes (a ceiling one looser than the higher), and never looser than the target's
-## limit. Measured with the numbers of fix round 4, the file's own row order, seeds 1000-1009 / 1010-1019:
+## limit. Measured with the numbers of fix round 4, the file's own row order, seeds 1000-1009 / 1010-1019;
+## rows A-G played again at ten runs, seeds 1000-1009, once the guard tired in its arm as well
+## (milestone 5c): every line as before, to the run.
 ##
 ##   row  bar (of 10)                      measured            limit
 ##   A    clears <= 1                      0 / 0               <= 4
@@ -23,27 +25,29 @@ extends GutTest
 ##   E    clears >= 8                      10 / 9              >= 4
 ##   F    clears >= 5                      10 / 6              >= 4 (*)
 ##   G    reaches the Fragua >= 8, turned  10 / 9              >= 7
-##   H    clears >= 8                      10 / 10 (*3)        >= 8
-##   I    clears >= 6                      10 / 10 (*3)        >= 6
+##   H    clears >= 9                      10 / 10 (*3)        >= 8
+##   I    clears >= 9                      10 / 10 (*3)        >= 6
 ##
 ## (*) F's limit is 4: by the owner's ruling the drained start is equal to the spared one within noise
 ## while Blood is plentiful (a feed gives 80); a review measured 15 of 20 against 13 of 20.
 ##
-## (*3) Rows H and I play at the tiring floor, `Main.TIRING_FLOOR`; measured at 0.15. Row I, the spam
-## clicker with every member at 0 Blood, is the floor under "nobody gets stuck" for the weakest start;
-## its bar, 6 of 10, is the owner's, and the floor was lowered until H and I both held it with a win to
-## spare. Row I at ten runs, seeds 1000-1009 / 1010-1019: floor 0.5, 0 / 0 (falls in 12-16 s); 0.3, 2;
-## 0.2, 3; 0.17, 8 / 8; 0.15, 10 / 10; 0.1, 10. H at 0.5 was 10 / 9. The tiring guard loses health, not
-## damage, so a dry party with no Rites wins only once the guard dies in a blow or two: a steep step
-## between 0.2 and 0.15. At 0.15 the floor is reached at the seventh fall (was the fifth).
+## (*3) Rows H and I play at the tiring floor, `Main.TIRING_FLOOR`; measured at 0.4. Row I, the spam
+## clicker with every member at 0 Blood, is the floor under "nobody gets stuck" for the weakest start
+## (the owner's limit 6 of 10). A tired guard is weaker in its blow by the same share as in its health,
+## and the floor is the highest, in steps of 0.05 from 0.6, at which H and I both cleared at least 9 of
+## 10 in both passes. Ten runs, seeds 1000-1009 / 1010-1019, H then I: 0.6, 10 / 10 and 4 / 4;
+## 0.55, 10 / 10 and 3 / 4; 0.5, 10 / 10 and 3 / 7; 0.45, 10 / 10 and 7 / 9; 0.4, 10 / 10 and 10 / 10
+## (won in 31.6 / 31.0 s and 30.0 / 29.3 s). Before, when the guard lost health alone, row I needed a
+## floor of 0.15 (0 of 10 at 0.5, 2 at 0.3, 3 at 0.2, 8 at 0.17). With a step of 0.2 the floor is
+## reached at the fourth fall.
 ##
 ## (**) B's fallen-companion limit is 2 runs in 10, by the controller's ruling: wins still cost something,
 ## as Álvar ends at 73-80 of 120.
 ##
 ## Not bars, measured: the dry start's won fights take 43.7 / 42.0 s against the player's 39.0 / 40.0 s;
 ## no Fury in any row. Row run-to-run spread is about two wins in ten. At the suite's five runs per row the
-## rounding up of `_at_least` makes rows D, E and H stricter than their ten-run rate (9 of 10 becomes 5 of
-## 5; 8 of 10, 4 of 5): after a retune, re-measure at ten runs before trusting a failure there.
+## rounding up of `_at_least` makes rows D, E, H and I stricter than their ten-run rate (9 of 10 becomes
+## 5 of 5; 8 of 10, 4 of 5): after a retune, re-measure at ten runs before trusting a failure there.
 
 ## Fights per row in the suite; the full table is played with FIGHT_RUNS=10.
 const RUNS: int = 5
@@ -237,12 +241,12 @@ static func _g_misses(runs: Array[Dictionary]) -> Array[String]:
 
 
 static func _h_misses(runs: Array[Dictionary]) -> Array[String]:
-	return _failed([[_count(runs, "cleared") >= _at_least(0.8, runs.size()), "at the floor the spam clicker clears 8 of 10"]])
+	return _failed([[_count(runs, "cleared") >= _at_least(0.9, runs.size()), "at the floor the spam clicker clears 9 of 10"]])
 
 
 static func _i_misses(runs: Array[Dictionary]) -> Array[String]:
-	return _failed([[_count(runs, "cleared") >= _at_least(0.6, runs.size()),
-			"at the floor the dry spam clicker clears 6 of 10"]])
+	return _failed([[_count(runs, "cleared") >= _at_least(0.9, runs.size()),
+			"at the floor the dry spam clicker clears 9 of 10"]])
 
 
 # --- The rows ---
