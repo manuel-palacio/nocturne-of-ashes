@@ -83,10 +83,9 @@ func _ready() -> void:
 	_orders.fury_started.connect(fury_started.emit)
 	_orders.fury_ended.connect(fury_ended.emit)
 	_fury.watch(stats)
-	# Marks asked for before the unit was ready reach the visual now.
+	# The mark asked for before the unit was ready reaches the visual now.
 	if _visual != null:
 		_visual.show_selected_mark(_selected_mark)
-		_visual.show_feed_mark(_feed_mark)
 
 
 func _physics_process(delta: float) -> void:
@@ -162,11 +161,10 @@ func order_interact(target: Interactable, issuer: Issuer = Issuer.PLAYER) -> voi
 	_orders.interact(target, issuer)
 
 
-## Shows or hides the mark that tells the player this unit is weak enough to feed on.
+## Sets the mark that tells the player this unit is weak enough to feed on; the HUD's `FightMarks`
+## draws it.
 func set_feed_mark(on: bool) -> void:
 	_feed_mark = on
-	if _visual != null:
-		_visual.show_feed_mark(on)
 
 
 ## Whether the feed mark shows: asked for, and the unit standing.

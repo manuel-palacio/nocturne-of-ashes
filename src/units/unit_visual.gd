@@ -30,9 +30,9 @@ extends Node3D
 ## shows the gear palette. Every one of these materials is the body's with another texture or offset,
 ## so the gear adds no shader to compile; rigid garments cost nothing per frame.
 ##
-## A unit's marks are drawn here, unshaded so the room's light never changes them: a gold ring on
-## the floor while it is the selected member, and a pale drop over its head while it can be fed on.
-## The unit says which to show; a fallen unit shows neither.
+## A unit's mark is drawn here, unshaded so the room's light never changes it: a gold ring on the
+## floor while it is the selected member. The unit says when to show it; a fallen unit shows none. (That
+## it can be fed on is drawn in the interface, by `FightMarks`.)
 
 const HUMAN: PackedScene = preload("res://assets/characters/human/human.glb")
 ## The colours of every piece that is not cloth: steel, wood, leather.
@@ -75,8 +75,6 @@ const LIFT_FLOOR: Color = Color(0.3, 0.34, 0.46)
 const SELECTED_RADIUS: float = 0.55
 const SELECTED_WIDTH: float = 0.035
 const SELECTED_COLOUR: Color = Color(0.95, 0.74, 0.22)
-## The drop's middle is this far above the top of the head.
-const DROP_ABOVE: float = 0.32
 ## Clips in which the legs barely move, so cloth settled in one stays settled.
 const STILL_CLIPS: Array[StringName] = [&"idle", &"talk", &"sit", &"sit_talk", &"death"]
 ## Clips in which the figure sits, its skirt over its lap.
@@ -127,10 +125,8 @@ var _fit_time: float = 0.0
 var _cloth_settled: bool = false
 var _settled_clip: StringName = &""
 var _selected_ring: FloorRing
-var _feed_drop: FeedDrop
 ## What the unit asked to show; shown only while it stands.
 var _selected_wanted: bool = false
-var _feed_wanted: bool = false
 ## What is playing, and whether it is the fall played backwards.
 var _clip: StringName = &""
 var _rising: bool = false
@@ -172,10 +168,6 @@ func _ready() -> void:
 	_selected_ring.name = &"SelectedRing"
 	_selected_ring.visible = false
 	add_child(_selected_ring)
-	_feed_drop = FeedDrop.new()
-	_feed_drop.name = &"FeedDrop"
-	_feed_drop.visible = false
-	add_child(_feed_drop)
 	_wear()
 	_unit = get_parent() as Unit
 	if _unit != null:
@@ -212,12 +204,6 @@ func show_selected_mark(on: bool) -> void:
 	_show_marks()
 
 
-## Shows the drop over the head, while the unit stands.
-func show_feed_mark(on: bool) -> void:
-	_feed_wanted = on
-	_show_marks()
-
-
 ## Fits the cloth to the pose on show at once and lets it settle there fully, as if the figure had
 ## stood in it a while: for a figure that does not process, such as a portrait's. A figure `lying` on the
 ## floor (in `death`) has its hem laid flat, and a `seated` one its skirt over its lap, as in the game.
@@ -236,21 +222,15 @@ func is_selected_mark_shown() -> bool:
 	return _selected_ring.visible
 
 
-func is_feed_mark_shown() -> bool:
-	return _feed_drop.visible
-
-
 func _show_marks() -> void:
 	var standing: bool = _unit != null and _unit.is_alive()
 	_selected_ring.visible = _selected_wanted and standing
-	_feed_drop.visible = _feed_wanted and standing
 
 
 func _wear() -> void:
 	if dress == null:
 		return
 	_model.scale = Vector3.ONE * (dress.height / MODEL_HEIGHT)
-	_feed_drop.position.y = dress.height + DROP_ABOVE
 	if dress.palette != null:
 		_material.albedo_texture = dress.palette
 		_tint(_material)

@@ -118,21 +118,23 @@ func test_the_selected_ring_follows_a_companions_fall_and_a_restart() -> void:
 	assert_eq(_lit(main.party), [main.player], "Álvar after a restart")
 	assert_true(_visual(main.player).is_selected_mark_shown())
 
-func test_the_feed_mark_is_a_drop_over_the_head_that_follows_can_feed_on() -> void:
+# The drop is drawn in the interface beside the foe's bar (`FightMarks`); one over the head as well
+# read as a second, different mark in a crowd, so the figure carries none.
+func test_the_feed_mark_follows_can_feed_on_and_is_drawn_in_the_interface_alone() -> void:
 	await _skirmish()
 	var foe: Unit = _crusader()
-	assert_false(_visual(foe).is_feed_mark_shown())
+	assert_false(foe.has_feed_mark())
 	Arena.weaken(foe, 0.15)
 	await wait_physics_frames(2)
 	assert_true(main.player.can_feed_on(foe))
 	assert_true(foe.has_feed_mark())
-	var drop: Node3D = _visual(foe).find_child("FeedDrop", false, false)
-	assert_true(drop.visible)
-	assert_gt(drop.global_position.y - foe.global_position.y, _visual(foe).dress.height)
+	assert_null(_visual(foe).find_child("FeedDrop", true, false), "no drop over the head")
 	assert_null(foe.get_node_or_null("FeedMark"), "the red sphere is gone")
+	await wait_process_frames(1)
+	assert_ne(main.hud.fight_marks().drop_of(foe), FightMarks.Drop.NONE, "the interface's drop")
 	foe.stats.heal(foe.stats.max_health)
 	await wait_physics_frames(2)
-	assert_false(drop.visible)
+	assert_false(foe.has_feed_mark())
 
 func test_the_hover_mark_shows_for_an_npc_under_the_cursor_and_hides_when_it_leaves() -> void:
 	await _haven()
@@ -169,7 +171,6 @@ func test_a_fallen_unit_shows_no_marks() -> void:
 	foe.take_hit(Arena.LETHAL)
 	foe.set_feed_mark(true)
 	assert_false(foe.has_feed_mark())
-	assert_false(_visual(foe).is_feed_mark_shown())
 	main.player.take_hit(Arena.LETHAL)
 	await wait_physics_frames(2)
 	assert_eq(main.selected, main.player, "the fallen leader stays selected")
@@ -200,12 +201,12 @@ func test_a_joiner_arrives_without_a_ring() -> void:
 	assert_eq(_lit(main.party), [main.player])
 	assert_false(_visual(main.party[1]).is_selected_mark_shown())
 
-func test_a_mark_asked_for_before_the_unit_is_ready_shows() -> void:
+func test_a_mark_asked_for_before_the_unit_is_ready_holds() -> void:
 	var foe: Unit = (load("res://scenes/units/crusader.tscn") as PackedScene).instantiate()
 	foe.set_feed_mark(true)
 	add_child_autofree(foe)
 	await wait_physics_frames(2)
-	assert_true(_visual(foe).is_feed_mark_shown())
+	assert_true(foe.has_feed_mark())
 
 func test_only_one_use_ring_shows_and_the_hovered_one_wins() -> void:
 	await _haven()
