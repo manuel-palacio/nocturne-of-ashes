@@ -879,6 +879,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0.3, -2)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0.3, 2)
 
 [node name="WestDoor" parent="." unique_id=238157373 node_paths=PackedStringArray("drawn_with") instance=ExtResource("2_door")]
+display_name = "The west door"
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -12.1, 0, 3)
 to_room = &"haven"
 to_entry = &"from_vault"
@@ -886,6 +887,7 @@ leader_only = true
 drawn_with = NodePath("../NavigationRegion3D/Walls/West/West6")
 
 [node name="LastLock" parent="." unique_id=225836557 node_paths=PackedStringArray("drawn_with", "drawn_also") instance=ExtResource("2_door")]
+display_name = "The last lock"
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 12.1, 0, -5)
 locked_text = "The last lock does not yield. Not yet."
 later_flag = &"vault_cleared"

@@ -84,6 +84,8 @@ func test_the_bar_follows_a_camera_turn_within_a_frame() -> void:
 	await _bring(foe, Vector3(2, 0, -1))
 	foe.take_hit(30)
 	await wait_process_frames(1)
+	# The rig holds still once turned (no target to follow), so the camera is where the turn put it.
+	main.rig.target = null
 	main.rig.rotate_by(0.6)
 	await wait_process_frames(1)
 	var bar: Rect2 = marks.bar_rect(foe)
@@ -348,3 +350,100 @@ func test_the_words_are_in_spanish() -> void:
 	await wait_process_frames(2)
 	assert_eq(marks.word(sergeant), "Paralizado")
 	assert_eq(marks.shown_name(sergeant), "Sargento")
+
+
+## Points the mouse at `at` over the world, as a motion the HUD lets through does.
+func _move_mouse(at: Vector2) -> void:
+	main.input.point_at(at)
+	await wait_process_frames(2)
+
+
+## Moves the mouse to `at` as a real motion does, through the viewport: the HUD takes it there first.
+func _move_mouse_over_hud(at: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	main.hud.get_viewport().push_input(motion, true)
+	await wait_process_frames(2)
+
+
+func test_the_label_names_an_enemy_to_attack_and_the_click_attacks_it() -> void:
+	var foe: Unit = _sergeant()
+	await _bring(foe, Vector3(2, 0, -1))
+	await _move_mouse(_body(foe))
+	assert_eq(marks.hover_text(), "Sergeant — attack")
+	assert_eq(marks.ring_unit(), foe, "the ring at his feet")
+	main.input.click_at(_body(foe))
+	assert_eq(main.player.attack_target(), foe)
+
+
+func test_the_label_says_feed_on_a_marked_enemy_when_short_of_blood() -> void:
+	var foe: Unit = _crusader()
+	await _bring(foe, Vector3(2, 0, -1))
+	Arena.weaken(foe, 0.15)
+	await wait_physics_frames(2)
+	await _move_mouse(_body(foe))
+	assert_eq(main.player.stats.blood < main.player.stats.max_blood, true, "Álvar starts short of Blood")
+	assert_eq(marks.hover_text(), "Crusader — feed")
+	main.input.click_at(_body(foe))
+	assert_eq(main.player.feed_target(), foe)
+
+
+func test_the_label_names_a_companion_to_select() -> void:
+	var zahra: Unit = main.party[1]
+	await _bring(zahra, Vector3(2, 0, 1))
+	await _move_mouse(_body(zahra))
+	assert_eq(marks.hover_text(), "Zahra — select")
+	assert_eq(marks.ring_unit(), zahra)
+	main.input.click_at(_body(zahra))
+	await wait_process_frames(1)
+	assert_eq(main.selected, zahra)
+
+
+func test_the_label_names_the_rite_waiting_for_its_target() -> void:
+	var foe: Unit = _sergeant()
+	await _bring(foe, Vector3(2, 0, -1))
+	main.input.press_gift(1)
+	assert_eq(main.input.targeting_gift(), 1)
+	await _move_mouse(_body(foe))
+	assert_eq(marks.hover_text(), "Baleful Eye → Sergeant")
+	main.input.click_at(_body(foe))
+	assert_true(foe.is_stunned(), "the click cast it")
+
+
+func test_over_two_overlapping_enemies_the_label_names_the_one_the_click_picks() -> void:
+	var front: Unit = _of_kind("Crusader")[0]
+	var back: Unit = _of_kind("Crusader")[1]
+	await _bring(front, Vector3(1, 0, -1))
+	# Behind the first along the camera's line of sight, so both lie under one point.
+	var away: Vector3 = -_camera().global_basis.z
+	away.y = 0.0
+	await _bring(back, Vector3(1, 0, -1) + away.normalized() * 0.5)
+	back.take_hit(30)
+	var at: Vector2 = _camera().unproject_position(front.global_position + Vector3.UP * 1.5)
+	await _move_mouse(at)
+	var picked: Unit = Picker.unit_at(_camera(), at)
+	assert_not_null(picked)
+	assert_eq(marks.ring_unit(), picked)
+	assert_eq(marks.hover_text(), "Crusader — attack")
+	main.input.click_at(at)
+	assert_eq(main.player.attack_target(), picked)
+	assert_eq(marks.ring_unit(), main.player.attack_target(), "label, ring and click agree")
+
+
+func test_nothing_is_named_over_a_hud_panel() -> void:
+	var foe: Unit = _crusader()
+	await _bring(foe, Vector3(2, 0, -1))
+	await _move_mouse(_body(foe))
+	assert_ne(marks.hover_text(), "")
+	await _move_mouse_over_hud(main.hud.panels()[1].get_global_rect().get_center())
+	assert_eq(marks.hover_text(), "")
+	assert_null(marks.ring_unit())
+
+
+func test_the_label_is_in_spanish() -> void:
+	var foe: Unit = _sergeant()
+	await _bring(foe, Vector3(2, 0, -1))
+	Language.apply("es")
+	await _move_mouse(_body(foe))
+	assert_eq(marks.hover_text(), "Sargento — atacar")

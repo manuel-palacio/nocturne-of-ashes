@@ -50,6 +50,31 @@ msgstr "Alimentándose"
 msgid "Stilled"
 msgstr "Paralizado"
 
+# The pointer's label in a fight and by people and doors
+msgid "%s — attack"
+msgstr "%s — atacar"
+
+msgid "%s — feed"
+msgstr "%s — beber"
+
+msgid "%s — select"
+msgstr "%s — seleccionar"
+
+msgid "%s — talk"
+msgstr "%s — hablar"
+
+msgid "%s — use"
+msgstr "%s — usar"
+
+msgid "The stair"
+msgstr "La escalera"
+
+msgid "The west door"
+msgstr "La puerta oeste"
+
+msgid "The last lock"
+msgstr "El último cerrojo"
+
 # Unit names
 msgid "Brother Álvar"
 msgstr "Hermano Álvar"

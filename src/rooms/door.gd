@@ -14,6 +14,8 @@ signal refused(text: String)
 ## Its use ring lies this far in front of it, on the side facing the middle of its room.
 const USE_MARK_AHEAD: float = 0.9
 
+## What it is called, shown to the player by the pointer; translatable.
+@export var display_name: String = ""
 ## The room it leads to; empty for a door that never opens.
 @export var to_room: StringName
 ## The entry of `to_room` the party arrives at.

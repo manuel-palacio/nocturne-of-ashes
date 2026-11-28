@@ -6,7 +6,11 @@ extends Control
 ##   near him or he is stilled;
 ## - beside the bar of an enemy one can drink from, the feed mark's drop, larger, pulsing while a click
 ##   on him would feed; on an enemy being drunk from, a drop that drains;
-## - under the bar, a word for a fighter who is feeding, stilled or in the Fury.
+## - under the bar, a word for a fighter who is feeding, stilled or in the Fury;
+## - by the pointer, a label naming what a left click there would act on and what it would do, and a
+##   ring at the feet of the fighter it would act on. Both come from `PlayerInput.intent_at()`, the
+##   decision the click itself carries out, so they cannot disagree with it. Out of a fight the label
+##   still names people and doors (their own use ring marks them); over the HUD there is none.
 ## They are placed every frame from the units' places through the camera, after the camera has moved,
 ## so they follow its turns and zoom; marks that would overlap are nudged apart upward so each can be
 ## read, and any that would fall under a party panel, the Rite bar or another part of the HUD is not
@@ -56,6 +60,24 @@ const SPACE: float = 3.0
 const FEEDING_TEXT: String = "Feeding"
 const FURY_TEXT: String = "The Fury"
 const STILLED_TEXT: String = "Stilled"
+
+## The pointer's label: what a click would do to what it names. A Rite and its target are written
+## "Rite → target" in every language.
+const ATTACK_TEXT: String = "%s — attack"
+const FEED_TEXT: String = "%s — feed"
+const SELECT_TEXT: String = "%s — select"
+const TALK_TEXT: String = "%s — talk"
+const USE_TEXT: String = "%s — use"
+## The label's place from the pointer, its font size, padding and back.
+const LABEL_OFFSET: Vector2 = Vector2(18.0, 18.0)
+const LABEL_SIZE: int = 17
+const LABEL_PADDING: Vector2 = Vector2(7.0, 3.0)
+const LABEL_BACK: Color = Color(0.04, 0.03, 0.03, 0.78)
+## The ring at the feet of the fighter a click would act on: radius in metres, points, colours.
+const RING_RADIUS: float = 0.5
+const RING_POINTS: int = 24
+const RING_ENEMY: Color = Color(0.98, 0.62, 0.42)
+const RING_FRIEND: Color = Color(0.9, 0.88, 0.8)
 
 ## What a mark shows beside its bar.
 enum Drop { NONE, SHOWN, PULSING, DRAINING }
@@ -113,6 +135,12 @@ var _feeding: String = ""
 var _fury: String = ""
 var _stilled: String = ""
 var _font: Font
+## The pointer's label this frame, translated (empty for none), where it is drawn, and the unit whose
+## feet get the ring (null for none), with the ring's points on screen.
+var _hover_text: String = ""
+var _hover_box: Rect2 = Rect2()
+var _ring_unit: Unit
+var _ring: PackedVector2Array = PackedVector2Array()
 ## Time spent placing and drawing the marks, for the cost test.
 var _cost_usec: int = 0
 var _cost_frames: int = 0
@@ -122,6 +150,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	focus_mode = Control.FOCUS_NONE
 	_font = get_theme_font(&"font", &"Label")
+	_ring.resize(RING_POINTS + 1)
 	_show_texts()
 
 
@@ -239,6 +268,16 @@ func cost_per_frame_ms() -> float:
 	return _cost_usec / 1000.0 / maxi(_cost_frames, 1)
 
 
+## What the pointer's label says, translated; empty when there is none.
+func hover_text() -> String:
+	return _hover_text
+
+
+## The unit whose feet the pointer's ring marks, or null.
+func ring_unit() -> Unit:
+	return _ring_unit
+
+
 ## The drawn mark of `unit`, or null.
 func _mark_of(unit: Unit) -> Mark:
 	for i: int in _count:
@@ -250,12 +289,15 @@ func _mark_of(unit: Unit) -> Mark:
 ## Places this frame's marks.
 func _place() -> void:
 	_count = 0
+	_hover_text = ""
+	_ring_unit = null
 	_showing = _input != null and _encounter != null and not (_covered.is_valid() and _covered.call())
 	_fight_on = _encounter != null and _encounter.enemies_alive() > 0
-	if not _showing or not _fight_on:
-		return
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	if camera == null:
+	if not _showing or camera == null:
+		return
+	_point(camera)
+	if not _fight_on:
 		return
 	_taken_rects.clear()
 	if _taken.is_valid():
@@ -300,7 +342,7 @@ func _add(unit: Unit, enemy: bool, camera: Camera3D, width: float) -> void:
 	var bar_height: float = clampf(BAR_SIZE.y * width / BAR_SIZE.x, 4.0, 7.0)
 	mark.bar = Rect2(mark.head.x - bar_width / 2.0, mark.head.y - BAR_ABOVE - bar_height, bar_width, bar_height)
 	mark.name = ""
-	if mark.sergeant and (stilled or _pointer_near(mark.bar)):
+	if mark.sergeant and (stilled or unit == _ring_unit or _pointer_near(mark.bar)):
 		mark.name = tr(unit.display_name)
 	if not mark.bar_shown and mark.word.is_empty() and mark.name.is_empty() and mark.drop == Drop.NONE:
 		return
@@ -330,6 +372,67 @@ func _lay_out(mark: Mark) -> void:
 		var top: float = mark.bar.position.y - 1.0 - size.y
 		mark.name_at = Vector2(mark.bar.get_center().x - size.x / 2.0, top + _font.get_ascent(NAME_SIZE))
 		mark.whole = mark.whole.merge(Rect2(mark.name_at.x, top, size.x, size.y))
+
+
+## Finds what a click at the pointer would do and words the label for it; rings the fighter it acts
+## on. Fighters are named only in a fight, people and doors always.
+func _point(camera: Camera3D) -> void:
+	if not _input.is_pointing():
+		return
+	var at: Vector2 = _input.pointer_position()
+	var intent: ClickIntent = _input.intent_at(at)
+	var target: Unit = null
+	match intent.action:
+		ClickIntent.Action.RITE:
+			if intent.rite_lands:
+				var gifts := _input.unit.get_node_or_null(^"Gifts") as GiftUser
+				_hover_text = "%s → %s" % [tr(gifts.gift(intent.gift_index).display_name), tr(intent.unit.display_name)]
+				target = intent.unit
+		ClickIntent.Action.ATTACK:
+			_hover_text = tr(ATTACK_TEXT) % tr(intent.unit.display_name)
+			target = intent.unit
+		ClickIntent.Action.FEED:
+			_hover_text = tr(FEED_TEXT) % tr(intent.unit.display_name)
+			target = intent.unit
+		ClickIntent.Action.SELECT:
+			_hover_text = tr(SELECT_TEXT) % tr(intent.unit.display_name)
+			target = intent.unit
+		ClickIntent.Action.USE:
+			_hover_text = _use_text(intent.thing)
+	if target != null and not _fight_on:
+		_hover_text = ""
+		return
+	if _hover_text.is_empty():
+		return
+	var size: Vector2 = _font.get_string_size(_hover_text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE) + LABEL_PADDING * 2.0
+	var place: Vector2 = at + LABEL_OFFSET
+	var view: Vector2 = _view_size()
+	if place.x + size.x > view.x:
+		place.x = at.x - LABEL_OFFSET.x - size.x
+	if place.y + size.y > view.y:
+		place.y = at.y - LABEL_OFFSET.y - size.y
+	_hover_box = Rect2(place, size)
+	if target != null:
+		_ring_unit = target
+		var feet: Vector3 = target.global_position + Vector3.UP * FloorRing.LIFT
+		for i: int in RING_POINTS + 1:
+			var a: float = TAU * i / RING_POINTS
+			_ring[i] = camera.unproject_position(feet + Vector3(cos(a), 0.0, sin(a)) * RING_RADIUS)
+
+
+## The size of the view this control covers.
+func _view_size() -> Vector2:
+	return get_viewport_rect().size
+
+
+## The label for using `thing`: talking to a person, using anything else.
+static func _use_text(thing: Interactable) -> String:
+	if thing is Npc:
+		return TranslationServer.translate(TALK_TEXT) % DialogueRunner.speaker_name((thing as Npc).label)
+	var name: String = (thing as Door).display_name if thing is Door else thing.label
+	if name.is_empty():
+		return ""
+	return TranslationServer.translate(USE_TEXT) % TranslationServer.translate(name)
 
 
 ## The word for `unit`: the Fury, then feeding, then stilled; empty for none.
@@ -442,4 +545,17 @@ func _draw() -> void:
 		if not mark.name.is_empty():
 			draw_string_outline(_font, mark.name_at, mark.name, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE, 4, TEXT_OUTLINE)
 			draw_string(_font, mark.name_at, mark.name, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE, NAME_COLOUR)
+	_draw_pointer()
 	_cost_usec += Time.get_ticks_usec() - started
+
+
+func _draw_pointer() -> void:
+	if _ring_unit != null:
+		var colour: Color = RING_ENEMY if _input.unit != null and _input.unit.is_hostile_to(_ring_unit) else RING_FRIEND
+		draw_polyline(_ring, TEXT_OUTLINE, 4.0, true)
+		draw_polyline(_ring, colour, 2.0, true)
+	if _hover_text.is_empty():
+		return
+	draw_rect(_hover_box, LABEL_BACK)
+	var baseline := Vector2(_hover_box.position.x + LABEL_PADDING.x, _hover_box.position.y + LABEL_PADDING.y + _font.get_ascent(LABEL_SIZE))
+	draw_string(_font, baseline, _hover_text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, TEXT_COLOUR)

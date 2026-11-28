@@ -662,6 +662,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.5)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, -0.5)
 
 [node name="StairDoor" parent="." unique_id=1300236024 node_paths=PackedStringArray("drawn_with") instance=ExtResource("2_door")]
+display_name = "The stair"
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 9.1, 0, 2.5)
 to_room = &"vault"
 to_entry = &"from_haven"
