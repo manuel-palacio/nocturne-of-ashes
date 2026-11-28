@@ -96,6 +96,8 @@ func _write_state(_args: Array) -> void:
 		"asking": _title() != null and _title().is_asking(),
 		"new_game": _title_point(view),
 		"people": _people(view),
+		# What the pointer's label says over the world, as shown; empty for none.
+		"hover": _main.hud.fight_marks().hover_text(),
 	}
 	# The selected member's, under the names the single-character tests read.
 	if is_instance_valid(selected):

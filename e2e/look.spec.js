@@ -191,6 +191,41 @@ test.describe('the frames for the owner', () => {
     expect(errors).toEqual([]);
   });
 
+  test('the crush: all nine close together mid-fight, the pointer on a sergeant', async ({ page }) => {
+    test.setTimeout(180000);
+    const errors = await open(page, 'skirmish=1&probe=1');
+    const box = await page.locator('canvas').boundingBox();
+    const full = (await state(page)).party.map((m) => m.health);
+    // Álvar, quickened by Iron Sinew, runs east to between the two groups of crusaders, so that both
+    // close on the party at once, all six standing.
+    await page.keyboard.press('1');
+    for (let i = 0; i < 15 && (await state(page)).pos[0] < 3; i++) {
+      await page.mouse.click(box.x + box.width * 0.9, box.y + box.height * 0.5);
+      await page.waitForTimeout(400);
+    }
+    // The first blow with all six standing, and the six closed in round the party: every foe within
+    // 170 px (about two metres at this zoom) of where they stand together.
+    await until(page, (from) => {
+      window.nocturneProbe();
+      const s = window.nocturneState;
+      if (!s.party.some((m, k) => m.health < from[k]) || s.enemies !== 6) return false;
+      const cx = s.foes.reduce((a, p) => a + p[0], 0) / s.foes.length;
+      const cy = s.foes.reduce((a, p) => a + p[1], 0) / s.foes.length;
+      return s.foes.every((p) => Math.hypot(p[0] - cx, p[1] - cy) < 170);
+    }, full, 30000);
+    await page.keyboard.press('Space');
+    await until(page, () => { window.nocturneProbe(); return window.nocturneState.paused; });
+    const sergeant = (await state(page)).foe_details.find((f) => f.kind === 'sergeant');
+    // His head, the part of a figure least often covered in a crowd seen from above.
+    await page.mouse.move(box.x + sergeant.head[0], box.y + sergeant.head[1]);
+    await page.waitForTimeout(500);
+    const s = await state(page);
+    console.log(`the crush: ${s.enemies} enemies standing; the pointer's label: "${s.hover}"`);
+    await page.screenshot({ path: frame('crush') });
+    expect(s.hover).not.toBe('');
+    expect(errors).toEqual([]);
+  });
+
   test('the vault mid-fight and a feed', async ({ page }) => {
     test.setTimeout(180000);
     const errors = await open(page, 'skirmish=1&probe=1');
