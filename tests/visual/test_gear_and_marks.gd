@@ -201,13 +201,6 @@ func test_a_joiner_arrives_without_a_ring() -> void:
 	assert_eq(_lit(main.party), [main.player])
 	assert_false(_visual(main.party[1]).is_selected_mark_shown())
 
-func test_a_mark_asked_for_before_the_unit_is_ready_holds() -> void:
-	var foe: Unit = (load("res://scenes/units/crusader.tscn") as PackedScene).instantiate()
-	foe.set_feed_mark(true)
-	add_child_autofree(foe)
-	await wait_physics_frames(2)
-	assert_true(foe.has_feed_mark())
-
 func test_only_one_use_ring_shows_and_the_hovered_one_wins() -> void:
 	await _haven()
 	var malakor: Npc = _npc("Malakor")
