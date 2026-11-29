@@ -35,15 +35,23 @@ const WALK_ALLOWANCE: float = 2.0
 const WALK_SPARE: float = 2.0
 ## A figure this near its mark, flat, in metres, has arrived.
 const ARRIVED: float = 0.6
+## A figure whose walk ended this near its mark has arrived too.
+const ENDED_NEAR: float = 1.2
 ## A follower brought to Álvar stands this far from him. She is set down there at once only while the
 ## screen is dark or both she and that place are off screen; otherwise she walks there, from the
 ## last unseen point of her way when she starts off screen.
 const BESIDE: float = 1.5
 ## The step, in metres, at which her way is searched for the point where it comes into view.
 const WAY_STEP: float = 0.5
+## A figure walked to another figure (`walk("EnemySpawn8", "alvar")`) stops this far short of it.
+const WALK_BESIDE: float = 1.2
 
 ## A scripted fight ended and the conversation that follows it has been asked for.
 signal scene_resumed
+## Each frame and each physics tick, for the waits: a wait on the runner's own signal simply ends with
+## the runner, where one on the tree's would resume on a freed runner.
+signal _drawn
+signal _ticked
 
 var _party: Party
 var _encounter: Encounter
@@ -79,6 +87,8 @@ var _posed: Dictionary = {}  # UnitVisual -> true
 var _fade_token: int = 0
 ## Whether the conversation running is a scripted fight's sequel.
 var _in_sequel: bool = false
+## The figures sent away (`leave()`), each gone the first moment nobody sees it.
+var _leaving: Dictionary = {}  # Unit -> true
 
 
 ## Called once by `Main`, before any room.
@@ -99,6 +109,7 @@ func setup(party: Party, encounter: Encounter, world_hold: WorldHold, hud: Hud, 
 func reset() -> void:
 	_generation += 1
 	_release_all()
+	_leaving.clear()
 	_hud.set_fade(0.0)
 	_hud.hide_story_card()
 	_forget_asked()
@@ -185,15 +196,18 @@ func is_staging() -> bool:
 # --- The calls that take time; each returns when done, or at once on a reset. ---
 
 ## Walks the figure `figure_name` to the mark `mark_name`, the world held or not, and returns once it
-## is there (set down there if it takes too long).
+## is there (set down there if it takes too long). `mark_name` may also name a figure: the walk then
+## stops `WALK_BESIDE` short of it, on the walker's side, as Malakor comes to stand over Álvar.
 func walk(figure_name: String, mark_name: String) -> void:
 	var unit: Unit = figure(figure_name)
 	var place: Node3D = mark(mark_name)
-	if unit == null or place == null:
+	var other: Unit = figure(mark_name) if place == null else null
+	if unit == null or (place == null and (other == null or other == unit)):
 		push_error("A conversation asked to walk %s to %s: %s" % [figure_name, mark_name,
 				"there is no such figure" if unit == null else "there is no such mark"])
 		return
-	await _walk_to(unit, place.global_position, -1.0)
+	var point: Vector3 = place.global_position if place != null else _beside(other, unit)
+	await _walk_to(unit, point, -1.0)
 
 
 ## Waits `seconds` of real time.
@@ -201,7 +215,12 @@ func linger(seconds: float) -> void:
 	var generation: int = _generation
 	var until: int = Time.get_ticks_msec() + roundi(maxf(seconds, 0.0) * 1000.0)
 	while generation == _generation and Time.get_ticks_msec() < until:
-		await get_tree().process_frame
+		await _drawn
+
+
+## Returns at the next frame, once what was deferred to the end of this one (a follower's arrival) is done.
+func next_frame() -> void:
+	await _drawn
 
 
 ## Fades the screen to black over `seconds`.
@@ -219,7 +238,7 @@ func card(title: String, body: String) -> void:
 	var generation: int = _generation
 	_hud.show_story_card(title, body)
 	while generation == _generation and _hud.is_story_card_open():
-		await get_tree().process_frame
+		await _drawn
 
 
 ## Brings the follower `follower_name` to Álvar's side, as `BESIDE` describes: never seen appearing.
@@ -258,6 +277,67 @@ func pose(figure_name: String, clip_name: String) -> void:
 		return
 	visual.posed = StringName(clip_name)
 	_posed[visual] = true
+
+
+## Sends the enemy `figure_name` away to the mark `mark_name`, out of the room's fight at once
+## (`Encounter.dismiss()`, so the room can be cleared without it): it walks there whatever holds the
+## world, the conversation goes on without waiting for it, and it is gone the first moment nobody sees
+## it, on its way or once there. Nothing undoes it but a reload.
+func leave(figure_name: String, mark_name: String) -> void:
+	var unit: Unit = _encounter.enemy_named(StringName(figure_name))
+	var place: Node3D = mark(mark_name)
+	if unit == null or place == null or not unit.is_alive():
+		push_error("A conversation asked %s to leave for %s: %s" % [figure_name, mark_name,
+				"there is no such mark" if unit != null and place == null else "there is no such enemy standing"])
+		return
+	_encounter.dismiss(StringName(figure_name))
+	var brain := unit.get_node_or_null(^"Brain") as CombatBrain
+	if brain != null:
+		brain.enabled = false
+	_world_hold.let_go(unit, true)
+	unit.order_move(_on_navmesh(place.global_position), Unit.Issuer.SYSTEM)
+	_leaving[unit] = true
+
+
+## Fells the enemy `figure_name` where it stands: it falls as anyone falls and lies there, and counts
+## as fallen in the room's fight (a scripted fight's floor does not hold it).
+func fall(figure_name: String) -> void:
+	var unit: Unit = _encounter.enemy_named(StringName(figure_name))
+	if unit == null or not unit.is_alive():
+		push_error("A conversation asked %s to fall: there is no such enemy standing" % figure_name)
+		return
+	unit.health_floor = 0
+	unit.take_hit(unit.stats.health * 100 + 1000)
+
+
+## The figure `figure_name` lets its weapon go: it is no longer drawn (`UnitVisual.drop_weapon()`), as
+## the boy throws down his sword. Only what is drawn; until a reload.
+func disarm(figure_name: String) -> void:
+	var unit: Unit = figure(figure_name)
+	var visual: UnitVisual = unit.get_node_or_null(^"Visual") as UnitVisual if unit != null else null
+	if visual == null:
+		push_error("A conversation asked to disarm %s: there is no such figure" % figure_name)
+		return
+	visual.drop_weapon()
+
+
+## Turns the room's node `mark_name` about the vertical to `degrees` (its `rotation_degrees.y`) over
+## `seconds`, as a gate's leaf is pulled shut, and returns once it is there.
+func swing(mark_name: String, degrees: float, seconds: float) -> void:
+	var node: Node3D = mark(mark_name)
+	if node == null:
+		push_error("A conversation asked to swing %s: there is no such mark" % mark_name)
+		return
+	var generation: int = _generation
+	var from: float = node.rotation_degrees.y
+	var start: int = Time.get_ticks_msec()
+	var span: float = maxf(seconds, 0.0) * 1000.0
+	while generation == _generation and is_instance_valid(node):
+		var done: float = 1.0 if span <= 0.0 else clampf((Time.get_ticks_msec() - start) / span, 0.0, 1.0)
+		node.rotation_degrees.y = lerpf(from, degrees, done)
+		if done >= 1.0:
+			return
+		await _drawn
 
 
 ## Lets the figure `figure_name` go from its pose.
@@ -368,6 +448,39 @@ func mark(mark_name: String) -> Node3D:
 	return room.find_child(mark_name, true, false) as Node3D
 
 
+## Where a figure coming from `walker` stands beside `other`: `WALK_BESIDE` short of it, on the
+## walker's side.
+func _beside(other: Unit, walker: Unit) -> Vector3:
+	var away: Vector3 = walker.global_position - other.global_position
+	away.y = 0.0
+	var side: Vector3 = away.normalized() if away.length() > 0.01 else other.global_transform.basis.z
+	return other.global_position + side * WALK_BESIDE
+
+
+func _process(_delta: float) -> void:
+	_drawn.emit()
+
+
+## The figures sent away are gone the first moment nobody sees them.
+func _physics_process(_delta: float) -> void:
+	_ticked.emit()
+	for unit: Variant in _leaving.keys():
+		if not is_instance_valid(unit):
+			_leaving.erase(unit)
+			continue
+		var leaver := unit as Unit
+		if _unseen(leaver.global_position, leaver.global_position):
+			_leaving.erase(leaver)
+			_world_hold.let_go(leaver, false)
+			leaver.get_parent().remove_child(leaver)
+			leaver.queue_free()
+
+
+## Whether a figure sent away (`leave()`) is still on its way, not yet gone.
+func is_leaving(unit: Unit) -> bool:
+	return _leaving.has(unit)
+
+
 func _walk_to(unit: Unit, point: Vector3, allowed: float) -> void:
 	var generation: int = _generation
 	point = _on_navmesh(point)
@@ -384,13 +497,17 @@ func _walk_to(unit: Unit, point: Vector3, allowed: float) -> void:
 	while generation == _generation and is_instance_valid(unit) and unit.is_alive():
 		if _flat(unit.global_position, point) <= ARRIVED:
 			break
+		# A walk the mover ended a little short of its mark (pressed by someone beside it) has arrived.
+		if unit.current_order() != Unit.Order.MOVE and _flat(unit.global_position, point) <= ENDED_NEAR:
+			break
 		if unit.current_order() != Unit.Order.MOVE or Time.get_ticks_msec() >= until:
 			if _unseen(unit.global_position, point):
 				unit.global_position = point
 			else:
-				push_error("%s could not walk to %s in view of the player" % [unit.name, point])
+				push_error("%s could not walk to %s in view of the player: %s at %s" % [unit.name, point,
+						"its walk ended" if unit.current_order() != Unit.Order.MOVE else "out of time", unit.global_position])
 			break
-		await get_tree().physics_frame
+		await _ticked
 	if generation != _generation or not is_instance_valid(unit):
 		return
 	_release(unit)
@@ -471,7 +588,7 @@ func _fade_to(alpha: float, seconds: float) -> void:
 		_hud.set_fade(lerpf(from, alpha, done))
 		if done >= 1.0:
 			return
-		await get_tree().process_frame
+		await _drawn
 
 
 ## Clears a screen left faded by a conversation that ended, over `LIFT_TIME`.

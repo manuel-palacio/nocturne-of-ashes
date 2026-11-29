@@ -37,6 +37,7 @@ const WORN: Dictionary = {
 const NIGHT_ENEMIES: Dictionary = {
 	"res://scenes/units/blood_forged.tscn": ["blood_forged", "Blood-Forged", "res://scenes/units/crusader_sergeant.tscn"],
 	"res://scenes/units/boy.tscn": ["boy", "Boy", "res://scenes/units/crusader.tscn"],
+	"res://scenes/units/looter.tscn": ["crusader", "Crusader", "res://scenes/units/crusader.tscn"],
 }
 
 var main: Main
@@ -100,7 +101,9 @@ func test_elena_carries_the_casket_in_her_hand() -> void:
 		assert_false((casket[0] as GearPiece).cloth, "lead, in its own colours")
 
 
-func test_the_nights_enemies_wear_their_dresses_and_borrow_their_numbers() -> void:
+## Their scenes are built on the crusader's and the sergeant's, with numbers of their own (the night's
+## fights are tuned in `test_fight_balance.gd`).
+func test_the_nights_enemies_wear_their_dresses_and_fight_with_numbers_of_their_own() -> void:
 	for path: String in NIGHT_ENEMIES:
 		var spec: Array = NIGHT_ENEMIES[path]
 		assert_true(ResourceLoader.exists(path), path)
@@ -111,9 +114,7 @@ func test_the_nights_enemies_wear_their_dresses_and_borrow_their_numbers() -> vo
 		assert_eq((enemy.get_node("Visual") as UnitVisual).dress.resource_path, "res://resources/dress/%s.tres" % spec[0])
 		assert_eq(enemy.display_name, spec[1])
 		assert_eq(enemy.faction, borrowed.faction, path)
-		assert_eq(enemy.stats.max_health, borrowed.stats.max_health, path)
-		assert_eq(enemy.move_speed, borrowed.move_speed, path)
-		assert_eq((enemy.get_node("Melee") as Node).get("damage"), (borrowed.get_node("Melee") as Node).get("damage"), path)
+		assert_ne(enemy.stats.max_health, borrowed.stats.max_health, path)
 
 
 func test_gear_hangs_from_bones_and_stays_small() -> void:

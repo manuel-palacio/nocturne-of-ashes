@@ -74,6 +74,12 @@ var mortal: bool = false:
 ## While above 0, no hit takes the unit's health under this.
 var health_floor: int = 0
 
+## A mortal out of a fight catches his breath: once he has gone `MORTAL_REST_AFTER` seconds without a
+## blow landing on him, he mends `MORTAL_RECOVERY` health a second, up to his maximum. Not while a
+## health floor holds him up (a scripted fight), and never for the undead.
+const MORTAL_REST_AFTER: float = 4.0
+const MORTAL_RECOVERY: float = 2.0
+
 ## The share of its maximum health a fallen unit rises with, wherever it rises.
 const RISEN_HEALTH: float = 0.3
 ## How fast a walking unit turns to face where it goes, in radians per second.
@@ -91,6 +97,9 @@ var _tuned_max_health: int = 0
 var _tuned_blow: int = 0
 ## Whether the unit drank Blood before it was made mortal.
 var _drinks_by_nature: bool = false
+## Seconds since a blow last landed on the unit, and the health mended but not yet whole.
+var _unhurt_for: float = 0.0
+var _mending: float = 0.0
 
 @onready var _mover: Mover = $Mover
 @onready var _orders: Orders = $Orders
@@ -148,11 +157,27 @@ func full_health() -> int:
 
 func _physics_process(delta: float) -> void:
 	_orders.step()
+	_catch_breath(delta)
 	var was_on_floor: bool = is_on_floor()
 	if not was_on_floor:
 		velocity.y -= _gravity * delta
 	_move_body(_separation.push())
 	_mover.after_move(delta, was_on_floor)
+
+
+## A mortal's slow recovery out of a fight, as `MORTAL_RECOVERY` describes.
+func _catch_breath(delta: float) -> void:
+	if not mortal or not is_alive() or health_floor > 0 or stats.health >= stats.max_health:
+		_mending = 0.0
+		return
+	_unhurt_for += delta
+	if _unhurt_for < MORTAL_REST_AFTER:
+		return
+	_mending += MORTAL_RECOVERY * delta
+	if _mending >= 1.0:
+		var whole: int = floori(_mending)
+		_mending -= whole
+		stats.heal(whole)
 
 
 ## Moves the body with its velocity plus `push`, the `Separation`'s for this frame. The push lasts this
@@ -301,6 +326,8 @@ func take_hit(amount: int, source: Unit = null) -> int:
 	var dealt: int = maxi(roundi(amount * damage_taken_multiplier()), 1)
 	if health_floor > 0:
 		dealt = mini(dealt, maxi(stats.health - health_floor, 0))
+	_unhurt_for = 0.0
+	_mending = 0.0
 	_taking_hit = true
 	stats.take_damage(dealt)
 	_taking_hit = false

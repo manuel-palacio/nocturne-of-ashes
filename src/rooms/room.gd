@@ -26,6 +26,12 @@ const BESIDE_NPC: float = 2.0
 ## The enemy markers whose enemies wait for the story to start their fight (`Encounter.wake()`), by
 ## marker name, which is also the enemy's name in a conversation's calls.
 @export var staged_spawns: Array[StringName] = []
+## Enemy markers that hold their enemy only while a story flag is set, by marker name: the boy who was
+## sent to the gate stands there only if he was (`&"EnemySpawn9": &"boy_at_gate"`).
+@export var spawn_if: Dictionary = {}  # StringName marker -> StringName flag
+## Enemy markers that hold no enemy once a story flag is set, by marker name: a fight the story has
+## put behind the party is not fought again on a reload.
+@export var spawn_unless: Dictionary = {}  # StringName marker -> StringName flag
 ## The walkable floor inside the walls, in the room's own x and z (a `Rect2`'s y is z): the camera
 ## keeps its focus inside it. Without area the camera is not held in.
 @export var floor_rect: Rect2 = Rect2()
@@ -112,6 +118,14 @@ func npcs() -> Array[Npc]:
 		if child is Npc:
 			found.append(child)
 	return found
+
+
+## Whether the enemy marker `marker_name` holds its enemy with the flags of `state` (`spawn_if`,
+## `spawn_unless`).
+func holds_enemy(marker_name: StringName, state: GameState) -> bool:
+	if spawn_if.has(marker_name) and not state.has_flag(StringName(spawn_if[marker_name])):
+		return false
+	return not (spawn_unless.has(marker_name) and state.has_flag(StringName(spawn_unless[marker_name])))
 
 
 ## The enemy markers, in scene order.

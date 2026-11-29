@@ -22,6 +22,9 @@ msgstr "En pausa — da tus órdenes"
 msgid "The vault is quiet"
 msgstr "La cripta está en silencio"
 
+msgid "The street is quiet"
+msgstr "La calle está en silencio"
+
 msgid "The vault is quiet. The story rests here, for now."
 msgstr "La cripta está en silencio. La historia se detiene aquí, por ahora."
 
@@ -182,6 +185,9 @@ msgstr "No mientras te domine la Furia."
 msgid "The stair is barred until Malakor says otherwise"
 msgstr "La escalera está cerrada hasta que Malakor diga otra cosa"
 
+msgid "Barred from within. Not with looters at your back."
+msgstr "Atrancada por dentro. No con saqueadores a tu espalda."
+
 msgid "The way out is the river gate."
 msgstr "La salida es la puerta del río."
 
@@ -300,6 +306,15 @@ msgstr "La Furia se ha apoderado de %s. Acaba cuando el hambre se sacia o se apa
 
 msgid "The west door is a way out. The guard will close ranks again."
 msgstr "La puerta oeste es una salida. La guardia volverá a cerrar filas."
+
+msgid "Click the ground to walk. Click a foe to strike."
+msgstr "Haz clic en el suelo para andar. Haz clic en un enemigo para golpear."
+
+msgid "Space pauses: look, give an order, let it run."
+msgstr "Espacio pausa: mira, da una orden y déjalo seguir."
+
+msgid "Step back from a fight to catch your breath."
+msgstr "Apártate del combate para recobrar el aliento."
 
 msgid "Enter or click to go on"
 msgstr "Intro o clic para seguir"

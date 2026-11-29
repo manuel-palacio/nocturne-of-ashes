@@ -29,6 +29,7 @@ const KINDS: Dictionary = {
 	&"sergeant": SERGEANT,
 	&"blood_forged": preload("res://scenes/units/blood_forged.tscn"),
 	&"boy": preload("res://scenes/units/boy.tscn"),
+	&"looter": preload("res://scenes/units/looter.tscn"),
 }
 ## Seconds after the first blow of a room's fight before all its enemies are alerted.
 const ALERT_TIME: float = 10.0
@@ -89,7 +90,9 @@ func begin(room: Room, state: GameState, parent: Node) -> void:
 	_scripted.clear()
 	_scripted_left = -1.0
 	_cleared_flag = StringName("%s_cleared" % room.room_id)
-	var markers: Array[Marker3D] = room.enemy_markers()
+	var markers: Array[Marker3D] = []
+	markers.assign(room.enemy_markers().filter(
+			func(marker: Marker3D) -> bool: return room.holds_enemy(StringName(marker.name), state)))
 	var was_cleared: bool = state.has_flag(_cleared_flag)
 	_cleared = was_cleared or markers.is_empty()
 	if was_cleared:
@@ -165,6 +168,19 @@ func enemies_awake() -> int:
 ## Whether `enemy` waits for the story, standing as scenery.
 func is_staged(enemy: Unit) -> bool:
 	return _staged.values().has(enemy)
+
+
+## Takes the enemy that stood at `marker_name` out of the room's fight, staged or not, and returns it
+## (null for none): it no longer counts towards the room's enemies, so the room can be cleared without
+## it. The unit itself is left in the world, for whoever dismissed it to walk away and free.
+func dismiss(marker_name: StringName) -> Unit:
+	var enemy: Unit = enemy_named(marker_name)
+	if enemy == null:
+		return null
+	_staged.erase(marker_name)
+	enemies.erase(enemy)
+	_scripted.erase(enemy)
+	return enemy
 
 
 ## Wakes the staged enemies named `names` (their markers' names): they join the fight and come for the

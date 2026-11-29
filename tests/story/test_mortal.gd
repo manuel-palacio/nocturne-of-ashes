@@ -145,3 +145,71 @@ func test_a_mortal_save_comes_back_mortal_and_one_after_the_turning_does_not() -
 	var saved: GameState = main.store.load_state()
 	assert_false(saved.mortal)
 	assert_eq(saved.vitals(&"alvar").y, 60)
+
+
+## Health after `seconds` of game time, the game sped up meanwhile.
+func _after(seconds: float) -> int:
+	VaultFight.speed_up()
+	await wait_physics_frames(roundi(seconds * VaultFight.BASE_TICKS))
+	VaultFight.slow_down()
+	return main.player.stats.health
+
+
+## Álvar alone in the haven, where nobody fights, mortal.
+func _boot_mortal_at_rest() -> void:
+	var state: GameState = Chapters.beginning(Chapters.FRAGUA)
+	state.mortal = true
+	state.set_flag(&"met_malakor")
+	main = Story.boot(self, state)
+	await wait_physics_frames(3)
+
+
+func test_a_mortal_catches_his_breath_slowly_out_of_a_fight() -> void:
+	await _boot_mortal_at_rest()
+	main.player.take_hit(50)
+	var hurt: int = main.player.stats.health
+	assert_eq(await _after(Unit.MORTAL_REST_AFTER - 0.3), hurt, "nothing before four seconds unhurt")
+	var mended: int = await _after(2.3)
+	assert_between(mended - hurt, 3, 5, "then two health a second")
+	main.player.take_hit(5)
+	var again: int = main.player.stats.health
+	assert_eq(await _after(Unit.MORTAL_REST_AFTER - 0.3), again, "a blow starts the four seconds again")
+	assert_eq(await _after(200.0), main.player.stats.max_health, "up to his maximum, no further")
+
+
+func test_neither_the_undead_nor_one_a_floor_holds_up_catches_his_breath() -> void:
+	await _boot_mortal_at_rest()
+	main.player.take_hit(50)
+	main.player.health_floor = 1
+	var hurt: int = main.player.stats.health
+	assert_eq(await _after(10.0), hurt, "not in a scripted fight")
+	main.player.health_floor = 0
+	main.state.turn()
+	await wait_physics_frames(2)
+	assert_false(main.player.mortal)
+	hurt = main.player.stats.health
+	assert_eq(await _after(10.0), hurt, "not once turned")
+	VaultFight.slow_down()
+
+
+func test_a_mortal_is_taught_to_walk_and_strike_and_to_step_back_but_not_the_door() -> void:
+	var state: GameState = Chapters.beginning(Chapters.FRAGUA)
+	state.mortal = true
+	state.set_flag(&"met_malakor")
+	for id: StringName in Hints.ORDER:
+		if not id in [&"move", &"breath", &"door"]:
+			state.set_flag(Hints.flag(id))
+	state.room = &"vault"
+	state.entry = &"from_haven"
+	main = Story.boot(self, state)
+	var hints: Hints = main.find_child("Hints")
+	var shown: Array[StringName] = []
+	hints.shown.connect(func(id: StringName) -> void: shown.append(id))
+	await wait_until(func() -> bool: return shown.has(&"move"), 3.0)
+	assert_eq(main.hud.notice(), "Click the ground to walk. Click a foe to strike.")
+	# Under half in a fight: stepping back, never the door.
+	main.player.take_hit(main.player.stats.max_health / 2 + 10, _crusader())
+	main.hud.hide_notice()
+	await wait_until(func() -> bool: return shown.has(&"breath"), Hints.GAP + 2.0)
+	assert_true(shown.has(&"breath"))
+	assert_false(shown.has(&"door"), "the door hint is not a mortal's")

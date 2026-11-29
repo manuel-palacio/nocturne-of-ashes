@@ -203,3 +203,41 @@ Smith: Who kneels?
 do pose("nobody", "death")
 Smith: Never.
 => END
+
+~ walk_to_figure
+Smith: Come to him.
+do walk("EnemySpawnAmbush1", "alvar")
+do set_flag("walked")
+Smith: Close.
+=> END
+
+~ leave
+Smith: Go.
+do leave("EnemySpawnAmbush1", "Mark_A")
+do set_flag("sent")
+Smith: Gone.
+=> END
+
+~ fall
+Smith: Down.
+do fall("EnemySpawnAmbush2")
+Smith: Fallen.
+=> END
+
+~ disarm
+do disarm("EnemySpawnAmbush2")
+Smith: Unarmed.
+=> END
+
+~ swing
+Smith: Shut it.
+do swing("Mark_B", -90, 0.5)
+do set_flag("swung")
+Smith: Shut.
+=> END
+
+~ leave_nowhere
+Smith: Go where?
+do leave("EnemySpawnAmbush1", "Nowhere")
+Smith: Never.
+=> END

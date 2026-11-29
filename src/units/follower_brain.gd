@@ -12,6 +12,10 @@ const KEEP_AWAY: float = 5.0
 const THREAT_RADIUS: float = 12.0
 ## The follower walks again once its place behind the leader has moved this far.
 const RETARGET: float = 1.0
+## Where the follower looks for a place to hold back at: rings this far round the leader and round
+## herself, a point every `HOLD_STEP` radians.
+const HOLD_RINGS: Array[float] = [2.5, 4.0, 6.0, 8.0]
+const HOLD_STEP: float = PI / 6.0
 ## Spare room kept beyond `KEEP_AWAY`, so a hostile's step does not bring it inside at once: the place
 ## is chosen this much beyond it, and the follower moves again once it has half of it left.
 const MARGIN: float = 1.5
@@ -59,32 +63,45 @@ func _hold_back(hostiles: Array[Unit]) -> void:
 	_unit.order_move(spot, Unit.Issuer.BRAIN)
 
 
-## The place to hold back at: `follow_distance` behind the leader on the side away from the hostiles'
-## middle, then pushed out from any hostile nearer than `KEEP_AWAY` and `MARGIN`; on the navmesh.
+## The place to hold back at: of the points of the navmesh around the leader (at `HOLD_RINGS`, every
+## `HOLD_STEP` of a turn) and around the follower herself, the one farthest from the nearest hostile,
+## up to `KEEP_AWAY` and `MARGIN` (beyond that, any is as good), the nearer to her the better, and
+## behind the leader rather than ahead of him on the side away from the hostiles. Searching rather
+## than going straight away from the hostiles' middle keeps her clear when they close round the leader
+## on two sides, where their middle is the leader himself.
 func _hold_back_spot(hostiles: Array[Unit]) -> Vector3:
+	var here: Vector3 = _unit.global_position
+	var anchor: Vector3 = leader.global_position if leader != null and is_instance_valid(leader) and leader.is_alive() else here
 	var middle := Vector3.ZERO
 	for other: Unit in hostiles:
 		middle += other.global_position
 	middle /= hostiles.size()
-	var anchor: Vector3 = leader.global_position if leader != null and is_instance_valid(leader) and leader.is_alive() else _unit.global_position
-	var away: Vector3 = anchor - middle
-	away.y = 0.0
-	if away.length() < 0.01:
-		away = _unit.global_position - middle
-		away.y = 0.0
-	away = away.normalized() if away.length() > 0.01 else Vector3.BACK
-	var spot: Vector3 = anchor + away * follow_distance
-	for pass_index: int in 3:
-		for other: Unit in hostiles:
-			var gap: Vector3 = spot - other.global_position
-			gap.y = 0.0
-			if gap.length() < KEEP_AWAY + MARGIN:
-				spot = other.global_position + (gap.normalized() if gap.length() > 0.01 else away) * (KEEP_AWAY + MARGIN)
-				spot.y = anchor.y
 	var map: RID = _unit.get_world_3d().navigation_map
-	if NavigationServer3D.map_get_iteration_id(map) > 0:
-		spot = NavigationServer3D.map_get_closest_point(map, spot)
-	return spot
+	var synced: bool = NavigationServer3D.map_get_iteration_id(map) > 0
+	var best: Vector3 = here
+	var best_score: float = -INF
+	var centres: Array[Vector3] = [anchor, here]
+	for centre: Vector3 in centres:
+		for ring: float in HOLD_RINGS:
+			for step: int in roundi(TAU / HOLD_STEP):
+				var angle: float = step * HOLD_STEP
+				var point: Vector3 = centre + Vector3(cos(angle), 0.0, sin(angle)) * ring
+				if synced:
+					point = NavigationServer3D.map_get_closest_point(map, point)
+				var score: float = _hold_score(point, here, anchor, middle, hostiles)
+				if score > best_score:
+					best_score = score
+					best = point
+	if _hold_score(here, here, anchor, middle, hostiles) >= best_score - 0.25:
+		return here
+	return best
+
+
+## How good `point` is to hold back at, as `_hold_back_spot()` weighs it.
+func _hold_score(point: Vector3, here: Vector3, anchor: Vector3, middle: Vector3, hostiles: Array[Unit]) -> float:
+	var clear: float = minf(_clearance(point, hostiles), KEEP_AWAY + MARGIN)
+	var away: float = _flat(point, middle) - _flat(anchor, middle)
+	return clear * 4.0 - _flat(point, here) * 0.3 + clampf(away, -3.0, 3.0) * 0.2
 
 
 ## The flat distance from `point` to the nearest of `hostiles`.

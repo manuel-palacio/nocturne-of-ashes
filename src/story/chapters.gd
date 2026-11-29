@@ -12,7 +12,7 @@ const FRAGUA: StringName = &"fragua"
 const ORDER: Array[StringName] = [QUARTER, FRAGUA]
 ## Where each chapter begins: its room (empty for a chapter not written yet) and entry.
 const STARTS: Dictionary = {
-	QUARTER: [&"", &"start"],
+	QUARTER: [&"quarter_street", &"start"],
 	FRAGUA: [&"haven", &"start"],
 }
 ## The chapter that is the prologue: finishing it is recorded on this browser (`SaveStore`).

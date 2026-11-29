@@ -1,0 +1,196 @@
+class_name QuarterNight
+extends Node
+## The burning quarter's own script, for `Main`: what happens in the prologue's two streets when the
+## party gets somewhere, beyond what a room and its characters do by themselves. Each moment is a
+## conversation of `DIALOGUE`, started once its time has come and nothing holds the screen, or a fight
+## woken; what a conversation sets (its flags, at its end a checkpoint) is what keeps it from coming
+## again.
+##
+## The quarter's street: the opening card on arriving; the pair round the corner wake once the first
+## looter has fallen and Álvar comes near them (woken by this script, not by a conversation, so a fall
+## restarts the street whole); once both have fallen, the boy who yields. The man-at-arms by the well
+## is the room's own character, and the School's door is barred until the street is quiet.
+##
+## The way to the gate: the meeting with Elena on arriving; once the first fight is over and Álvar walks
+## on past each of the marks `Mark_Talk1` and `Mark_Talk2` with no enemy awake near him and her beside
+## him, her two lines; after the second the three looters ahead wake. When they have fallen the way's
+## fights are behind the party (`FOUGHT`, which keeps the room's looters away on a reload, and a
+## checkpoint at the gate's entry), and at the gate, with Elena beside him, the ambush begins. Until
+## then Malakor and his two Blood-Forged wait unseen in the gate's passage (`SHADOWS`).
+
+const DIALOGUE: Resource = preload("res://dialogue/quarter.dialogue")
+const STREET: StringName = &"quarter_street"
+const GATE_WAY: StringName = &"gate_way"
+## The flags the conversations set at their moments.
+const BEGUN: StringName = &"night_begun"
+const BOY_ANSWERED: StringName = &"boy_answered"
+const MET_ELENA: StringName = &"met_elena"
+const SPOKE_OF_THE_LETTER: StringName = &"elena_spoke_of_the_letter"
+const SPOKE_OF_THE_SOUTH: StringName = &"elena_spoke_of_the_south"
+## Set here once the way's two fights are over; the room's looters stand there no more
+## (`Room.spawn_unless`) and the party comes back at the gate's entry, `GATE_ENTRY`.
+const FOUGHT: StringName = &"gate_way_fought"
+const GATE_ENTRY: StringName = &"gate"
+## The street's enemies, by their markers' names.
+const LOOTER: StringName = &"EnemySpawn1"
+const PAIR: Array[StringName] = [&"EnemySpawn2", &"EnemySpawn3"]
+const BOY: StringName = &"EnemySpawn4"
+## The way's enemies, by their markers' names.
+const FIRST_FIGHT: Array[StringName] = [&"EnemySpawn1", &"EnemySpawn2"]
+const SECOND_FIGHT: Array[StringName] = [&"EnemySpawn3", &"EnemySpawn4", &"EnemySpawn5"]
+## Where Malakor and the two Blood-Forged wait in the gate's passage until they come out of it.
+const SHADOWS: Dictionary = {&"EnemySpawn8": &"Mark_Shadow1", &"EnemySpawn6": &"Mark_Shadow2", &"EnemySpawn7": &"Mark_Shadow3"}
+## Álvar this near the pair's corner, flat, in metres, wakes them.
+const PAIR_NEAR: float = 10.0
+## Álvar this near `Mark_Gate` begins the ambush.
+const GATE_NEAR: float = 3.5
+## Elena speaks only with no enemy awake this near Álvar, and only with her this near him.
+const NO_ENEMY_NEAR: float = 12.0
+const ELENA_NEAR: float = 8.0
+
+## When false nothing happens by itself (the tests that play one fight alone).
+var enabled: bool = true
+
+var _party: Party
+var _encounter: Encounter
+## Answers the state `Main` holds, and the room the party is in.
+var _state: Callable
+var _room: Callable
+## Starts a conversation, as `Main.talk()`.
+var _talk: Callable
+## Whether a conversation may start now and nothing holds the screen or the world.
+var _free: Callable
+## Takes a checkpoint, as `Main.checkpoint()`.
+var _checkpoint: Callable
+## Whether the ambush has begun in this room: its conversation, played again or not, is under way or done.
+var _gate_begun: bool = false
+
+
+## Called once by `Main`, before any room.
+func setup(party: Party, encounter: Encounter, state: Callable, room: Callable, talk: Callable,
+		free: Callable, checkpoint: Callable) -> void:
+	_party = party
+	_encounter = encounter
+	_state = state
+	_room = room
+	_talk = talk
+	_free = free
+	_checkpoint = checkpoint
+
+
+## The room `room` has just been entered with `state`, its enemies in place: in the way to the gate,
+## the ambushers are set down in the gate's shadow, where nobody sees them. A conversation played
+## again on entering (`GameState.replay`) is the ambush's, begun.
+func begin_room(room: Room, state: GameState) -> void:
+	_gate_begun = not state.replay.is_empty() and StringName(state.replay.get("room", "")) == GATE_WAY
+	if room.room_id != GATE_WAY:
+		return
+	for marker_name: StringName in SHADOWS:
+		var enemy: Unit = _encounter.enemy_named(marker_name)
+		var shadow := room.find_child(String(SHADOWS[marker_name]), true, false) as Node3D
+		if enemy != null and shadow != null:
+			enemy.global_position = shadow.global_position
+			enemy.rotation.y = shadow.global_rotation.y
+
+
+func _physics_process(_delta: float) -> void:
+	if not enabled or not _state.is_valid():
+		return
+	var state: GameState = _state.call()
+	var room: Room = _room.call()
+	if state == null or room == null or state.chapter != Chapters.QUARTER or _party.leader == null:
+		return
+	if _encounter.is_scripted_fight_on() or not _free.call():
+		return
+	if room.room_id == STREET:
+		_street(state, room)
+	elif room.room_id == GATE_WAY:
+		_way(state, room)
+
+
+func _street(state: GameState, room: Room) -> void:
+	if not state.has_flag(BEGUN):
+		_talk.call(DIALOGUE, "opening")
+		return
+	if _staged(PAIR) and _down([LOOTER]) and _near(room, "Mark_Pair", PAIR_NEAR):
+		_encounter.wake(PAIR)
+		return
+	var boy: Unit = _encounter.enemy_named(BOY)
+	if (not state.has_flag(BOY_ANSWERED) and boy != null and boy.is_alive() and _encounter.is_staged(boy)
+			and _down(PAIR)):
+		_talk.call(DIALOGUE, "boy")
+
+
+func _way(state: GameState, room: Room) -> void:
+	if not state.has_flag(MET_ELENA):
+		_talk.call(DIALOGUE, "meeting")
+		return
+	if not state.has_flag(FOUGHT):
+		if not _down(FIRST_FIGHT):
+			return
+		if not state.has_flag(SPOKE_OF_THE_LETTER):
+			if _passed(room, "Mark_Talk1") and _quiet() and _elena_near():
+				_talk.call(DIALOGUE, "way_letter")
+		elif not state.has_flag(SPOKE_OF_THE_SOUTH):
+			if _passed(room, "Mark_Talk2") and _quiet() and _elena_near():
+				_talk.call(DIALOGUE, "way_south")
+		elif _staged(SECOND_FIGHT):
+			if _passed(room, "Mark_Talk2"):
+				_encounter.wake(SECOND_FIGHT)
+		elif _down(SECOND_FIGHT):
+			state.set_flag(FOUGHT)
+			state.entry = GATE_ENTRY
+			_checkpoint.call()
+		return
+	if not _gate_begun and _near(room, "Mark_Gate", GATE_NEAR) and _elena_near():
+		_gate_begun = true
+		_talk.call(DIALOGUE, "gate")
+
+
+## Whether every enemy of `names` there is has fallen (none there counts as fallen).
+func _down(names: Array[StringName]) -> bool:
+	for marker_name: StringName in names:
+		var enemy: Unit = _encounter.enemy_named(marker_name)
+		if enemy != null and enemy.is_alive():
+			return false
+	return true
+
+
+## Whether any enemy of `names` still waits for the story.
+func _staged(names: Array[StringName]) -> bool:
+	for marker_name: StringName in names:
+		var enemy: Unit = _encounter.enemy_named(marker_name)
+		if enemy != null and enemy.is_alive() and _encounter.is_staged(enemy):
+			return true
+	return false
+
+
+## Whether Álvar stands within `radius` of the room's mark `mark_name`, flat.
+func _near(room: Room, mark_name: String, radius: float) -> bool:
+	var place := room.find_child(mark_name, true, false) as Node3D
+	return place != null and _flat(_party.leader.global_position, place.global_position) <= radius
+
+
+## Whether Álvar has come as far east as the room's mark `mark_name`: both streets run west to east.
+func _passed(room: Room, mark_name: String) -> bool:
+	var place := room.find_child(mark_name, true, false) as Node3D
+	return place != null and _party.leader.global_position.x >= place.global_position.x
+
+
+## Whether no living enemy awake stands within `NO_ENEMY_NEAR` of Álvar.
+func _quiet() -> bool:
+	for enemy: Unit in _encounter.enemies:
+		if (enemy.is_alive() and not _encounter.is_staged(enemy)
+				and _flat(enemy.global_position, _party.leader.global_position) <= NO_ENEMY_NEAR):
+			return false
+	return true
+
+
+## Whether Elena follows and walks within `ELENA_NEAR` of Álvar.
+func _elena_near() -> bool:
+	var elena: Follower = _party.follower(&"elena")
+	return elena != null and _flat(elena.global_position, _party.leader.global_position) <= ELENA_NEAR
+
+
+static func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()

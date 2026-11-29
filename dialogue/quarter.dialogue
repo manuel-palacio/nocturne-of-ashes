@@ -101,7 +101,7 @@ do unfollow("elena")
 if has_flag("boy_at_gate")
 	The boy: Through, lady, through! I have the gate! [ID:quarter_6a2f65]
 	do walk("EnemySpawn9", "Mark_BoyLeaf")
-	do swing("GateLeafEast", 180, 1.2)
+	do swing("GateLeafEast", -180, 1.2)
 do walk("EnemySpawn8", "alvar")
 Malakor: Gone, and the casket with her. You held my Blood-Forged longer than a living man should. [ID:quarter_6b3a38]
 Malakor: Lie still, friar. Dying is the easy part. [ID:quarter_6b7b01]

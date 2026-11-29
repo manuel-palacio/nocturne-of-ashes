@@ -7,7 +7,7 @@ extends RefCounted
 ## answers 0 or false.
 ##
 ## The staging calls take time, and the conversation waits for each before its next line, its box
-## hidden meanwhile: `walk`, `linger`, `fade_out`, `fade_in`, `card`, `bring`. While one runs the hooks
+## hidden meanwhile: `walk`, `linger`, `fade_out`, `fade_in`, `card`, `bring`, `swing`. While one runs the hooks
 ## are busy (`is_busy()`), and the runner's watchdog waits with them. If the conversation is stopped
 ## or goes wrong meanwhile, the call returns at once and nothing it began is left (`SceneRunner`).
 ## `fight`, `scripted_fight` and `end_chapter` take effect when the conversation has ended. Never use
@@ -123,10 +123,15 @@ func is_mortal() -> bool:
 
 
 ## `follower` walks with the party from now on (`do follow("elena")`), arriving beside her character.
+## Where scenes are staged the next line waits until she is there, so the scene can walk or pose her.
 func follow(follower: String) -> void:
 	if _revoked:
 		return
 	_state.follow(StringName(follower))
+	if _scene != null:
+		_begin()
+		await _scene.next_frame()
+		_end()
 
 
 ## `follower` walks with the party no more; she is gone from the room at the end of the frame.
@@ -145,7 +150,8 @@ func is_following(follower: String) -> bool:
 # --- Staging: these take time, and the next line waits for them. ---
 
 ## Walks `figure` (a member's or a follower's id, or an enemy's marker name) to the room's node named
-## `mark`, and waits until it is there: `do walk("elena", "Mark_Gate")`.
+## `mark`, or to stand beside the figure named `mark`, and waits until it is there:
+## `do walk("elena", "Mark_Gate")`, `do walk("EnemySpawn8", "alvar")`.
 func walk(figure: String, mark: String) -> void:
 	if not _stages():
 		return
@@ -208,6 +214,38 @@ func pose(figure: String, clip: String) -> void:
 	if not _stages():
 		return
 	_scene.pose(figure, clip)
+
+
+## Sends the enemy `figure` away to `mark` and out of the room's fight; the conversation does not wait,
+## and it is gone once nobody sees it: `do leave("EnemySpawn4", "Mark_BoyRuns")`.
+func leave(figure: String, mark: String) -> void:
+	if not _stages():
+		return
+	_scene.leave(figure, mark)
+
+
+## Fells the enemy `figure` where it stands: `do fall("EnemySpawn4")`.
+func fall(figure: String) -> void:
+	if not _stages():
+		return
+	_scene.fall(figure)
+
+
+## `figure` lets its weapon go, no longer drawn: `do disarm("EnemySpawn4")`.
+func disarm(figure: String) -> void:
+	if not _stages():
+		return
+	_scene.disarm(figure)
+
+
+## Turns the room's node `mark` to `degrees` about the vertical over `seconds`, and waits:
+## `do swing("GateLeafEast", -180, 1.2)`.
+func swing(mark: String, degrees: float, seconds: float) -> void:
+	if not _stages():
+		return
+	_begin()
+	await _scene.swing(mark, degrees, seconds)
+	_end()
 
 
 ## Lets `figure` go from its pose: `do release("alvar")`.

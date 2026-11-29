@@ -1,10 +1,21 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/units/crusader_sergeant.tscn" id="1_sergeant"]
 [ext_resource type="Resource" path="res://resources/dress/blood_forged.tres" id="2_dress"]
+[ext_resource type="Script" path="res://src/units/stats.gd" id="3_stats"]
+
+[sub_resource type="Resource" id="Resource_stats"]
+script = ExtResource("3_stats")
+max_health = 1500
 
 [node name="BloodForged" instance=ExtResource("1_sergeant")]
+stats = SubResource("Resource_stats")
+move_speed = 3.2
 display_name = "Blood-Forged"
 
 [node name="Visual" parent="." index="1"]
 dress = ExtResource("2_dress")
+
+[node name="Melee" parent="." index="4"]
+damage = 10
+cooldown = 2.0

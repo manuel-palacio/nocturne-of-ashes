@@ -54,6 +54,8 @@ const REST_NOTICE: String = "The vault is quiet. The story rests here, for now."
 const REGROUPED_NOTICE: String = "The vault's guard has closed ranks again."
 ## In place of `REGROUPED_NOTICE` in any room but the vault.
 const REGROUPED_NOTICE_ELSEWHERE: String = "The guard has closed ranks again."
+## The cleared line in any room but the vault: the quarter's street, once the night's fight there is over.
+const STREET_QUIET: String = "The street is quiet"
 ## Shown on coming back to a room after a fall, once falls have tired its guard (`guard_strength()`).
 const TIRING_NOTICE: String = "The guard is tiring."
 ## Shown on coming back through a door to a room whose guard falls have tired, in place of
@@ -148,6 +150,8 @@ var _falls: Dictionary = {}  # StringName -> int
 @onready var _warmup: ShaderWarmup = $ShaderWarmup
 ## Stages the scenes conversations ask for; made at `_ready()`.
 var _scene: SceneRunner
+## The burning quarter's own script; made at `_ready()`.
+var _night: QuarterNight
 ## Only the story scene has one.
 @onready var _title: TitleScreen = get_node_or_null(^"TitleLayer/TitleScreen")
 
@@ -184,7 +188,8 @@ func _ready() -> void:
 	hud.story_card_toggled.connect(_on_story_card_toggled)
 	selection_changed.connect(hud.show_selected)
 	pause_changed.connect(hud.set_paused)
-	room_cleared.connect(hud.show_cleared)
+	room_cleared.connect(func() -> void:
+		hud.show_cleared(Hud.VAULT_QUIET if room.room_id == STORY_REST_ROOM else STREET_QUIET))
 	# A cleared room stays cleared even if Álvar falls right after.
 	room_cleared.connect(checkpoint)
 	room_cleared.connect(_on_room_cleared)
@@ -193,6 +198,12 @@ func _ready() -> void:
 	add_child(_scene)
 	_scene.setup(_party, _encounter, _world_hold, hud, func() -> Room: return room, talk, finish_chapter)
 	_conversation.setup(dialogue, input, _party, _encounter, _world_hold, _scene)
+	_night = QuarterNight.new()
+	_night.name = &"QuarterNight"
+	add_child(_night)
+	_night.setup(_party, _encounter, func() -> GameState: return state, func() -> Room: return room, talk,
+			func() -> bool: return boot == Boot.STORY and not _paused and not _is_screen_taken() and _conversation.can_talk(),
+			checkpoint)
 	hud.bind_dialogue(dialogue)
 	# An ended conversation is a checkpoint, a stopped one is not, a failed one reloads the last (deferred).
 	# What a conversation staged is undone however it ends; what it asked for starts only after a
@@ -323,8 +334,7 @@ func reload_checkpoint() -> void:
 
 
 ## Forgets the save and the last checkpoint and starts a new game at the beginning of `chapter`, by
-## default the first (`Chapters`): today the burning quarter, which is not written yet and hands over
-## at once to the Fragua's waking.
+## default the first (`Chapters`): the burning quarter, the prologue.
 func new_game(chapter: StringName = Chapters.first()) -> void:
 	if store != null:
 		store.clear()
@@ -520,6 +530,7 @@ func _enter(room_id: StringName, entry_name: StringName, through_door: bool = fa
 	if boot == Boot.STORY:
 		_travel.begin_room(room, state)
 	_hints.begin_room(state, boot == Boot.STORY)
+	_night.begin_room(room, state)
 	hud.bind_state(state if boot == Boot.STORY else null)
 	state.room = room_id
 	state.entry = arrived_at

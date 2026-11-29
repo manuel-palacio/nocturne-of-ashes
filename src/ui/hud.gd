@@ -36,6 +36,8 @@ const GIFT_BUTTON: PackedScene = preload("res://scenes/ui/gift_button.tscn")
 
 ## Seconds the cleared line takes to fade out, once its time is up.
 const CLEARED_FADE: float = 1.0
+## The cleared line, unless another is given.
+const VAULT_QUIET: String = "The vault is quiet"
 ## Seconds after the fall prompt shows before a click or Enter answers it, so clicks and keys kept up
 ## through the fall do not answer it unread.
 const FALLEN_DELAY: float = 1.5
@@ -75,6 +77,8 @@ var _fallen_at: int = 0
 @onready var _fallen_label: Label = %FallenLabel
 @onready var _paused_label: Label = %PausedLabel
 @onready var _cleared_label: Label = %ClearedLabel
+## The cleared line shown last, an English source text.
+var _cleared_text: String = VAULT_QUIET
 @onready var _conscience_label: Label = %ConscienceLabel
 @onready var _notice_label: Label = %NoticeLabel
 @onready var _hint_label: Label = %HintLabel
@@ -268,8 +272,11 @@ func set_paused(on: bool) -> void:
 	_paused_label.visible = on
 
 
-## Shows the cleared line, fully, for `cleared_time` seconds; then it fades out over `CLEARED_FADE`.
-func show_cleared() -> void:
+## Shows the cleared line, `text` (an English source text; the vault's by default), fully, for
+## `cleared_time` seconds; then it fades out over `CLEARED_FADE`.
+func show_cleared(text: String = VAULT_QUIET) -> void:
+	_cleared_text = text
+	_cleared_label.text = tr(_cleared_text)
 	_cleared_for = 0.0
 	_cleared_label.modulate.a = 1.0
 	_cleared_label.visible = true
@@ -372,7 +379,7 @@ func _notification(what: int) -> void:
 func _show_texts() -> void:
 	_show_fallen_text()
 	_paused_label.text = tr("Paused — give your orders")
-	_cleared_label.text = tr("The vault is quiet")
+	_cleared_label.text = tr(_cleared_text)
 	# Never `tr("")`, which gives the translation's header.
 	if not _notice.is_empty() and _notice_place != null:
 		_notice_place.text = _notice_text()

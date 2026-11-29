@@ -14,6 +14,12 @@ extends Node
 ## the feeding hint is due instead, and running dry waits its turn. While Álvar is mortal none of the
 ## hints about the Blood (`BLOOD_HINTS`) applies, and in a scripted fight none applies at all.
 ##
+## A mortal Álvar, in the burning quarter, is taught from nothing (`MORTAL_HINTS`): how to walk and
+## strike, on his first enemy; the pause, in his words for the street, once more than one enemy is
+## upon him (the same hint as the vault's, which then does not come again); and, once his health is
+## under a half in a fight, that stepping back lets him catch his breath (`Unit.MORTAL_RECOVERY`). The
+## door hint is not his: the street's doors are no way out of a fight.
+##
 ## In a story each hint seen is a flag of the state (`flag()`), kept by `Main.keep_flag()` so that a
 ## fall or a reload does not bring it back; a new game starts them afresh. In a skirmish, which has no
 ## save, they are remembered for as long as this node lives: once per page load. The door hint is the
@@ -31,9 +37,13 @@ const RITE_DELAY: float = 4.0
 ## A sergeant this near a party member, flat, in metres, in a fight, brings the sergeant hint.
 const SERGEANT_NEAR: float = 6.0
 ## Every hint, most urgent first.
-const ORDER: Array[StringName] = [&"door", &"sergeant", &"feed", &"rites", &"dry", &"fury", &"pause"]
+const ORDER: Array[StringName] = [&"move", &"door", &"sergeant", &"feed", &"rites", &"dry", &"fury", &"pause", &"breath"]
 ## The hints about the Blood, the Rites, feeding and the Fury: none applies to a mortal Álvar.
 const BLOOD_HINTS: Array[StringName] = [&"sergeant", &"feed", &"rites", &"dry", &"fury"]
+## The hints a mortal Álvar alone is given.
+const MORTAL_HINTS: Array[StringName] = [&"move", &"breath"]
+## The pause hint, as a mortal Álvar is given it in the street.
+const MORTAL_PAUSE_TEXT: String = "Space pauses: look, give an order, let it run."
 ## Each hint's text, an English source text; `%s` is the member it is about.
 const TEXTS: Dictionary = {
 	&"pause": "Space pauses the fight: give your orders, then let it run.",
@@ -43,6 +53,8 @@ const TEXTS: Dictionary = {
 	&"dry": "%s is running dry. Feed, or the Fury will choose for you.",
 	&"fury": "The Fury has %s. It ends when the hunger is fed or burns out.",
 	&"door": "The west door is a way out. The guard will close ranks again.",
+	&"move": "Click the ground to walk. Click a foe to strike.",
+	&"breath": "Step back from a fight to catch your breath.",
 }
 
 var _party: Party
@@ -107,7 +119,7 @@ func _physics_process(delta: float) -> void:
 	_since_last += delta
 	if _state == null or _party.leader == null:
 		return
-	if _on_show != &"" and _hud.notice() != TEXTS[_on_show]:
+	if _on_show != &"" and _hud.notice() != _text(_on_show):
 		_on_show = &""
 	if _held.call():
 		if _on_show != &"":
@@ -130,8 +142,15 @@ func _show(id: StringName) -> void:
 	_remember(id)
 	_on_show = id
 	_since_last = 0.0
-	_hud.show_hint(TEXTS[id], args, SHOW_TIME)
+	_hud.show_hint(_text(id), args, SHOW_TIME)
 	shown.emit(id)
+
+
+## The text the hint `id` is shown with: the pause in the street's words while Álvar is mortal.
+func _text(id: StringName) -> String:
+	if id == &"pause" and _party.leader != null and _party.leader.mortal:
+		return MORTAL_PAUSE_TEXT
+	return TEXTS[id]
 
 
 func _remember(id: StringName) -> void:
@@ -148,7 +167,9 @@ func _applies(id: StringName) -> bool:
 	var leader: Unit = _party.leader
 	if not leader.is_alive():
 		return false
-	if leader.mortal and BLOOD_HINTS.has(id):
+	if leader.mortal and (BLOOD_HINTS.has(id) or id == &"door"):
+		return false
+	if not leader.mortal and MORTAL_HINTS.has(id):
 		return false
 	# A fight that cannot be won or lost is a scene: it teaches nothing.
 	if _encounter.is_scripted_fight_on():
@@ -160,8 +181,13 @@ func _applies(id: StringName) -> bool:
 		return false
 	var fighting: bool = _encounter.fight_time() >= 0.0
 	match id:
-		&"pause":
+		&"move":
 			return true
+		&"pause":
+			# A mortal is taught the pause once more than one enemy is upon him.
+			return not leader.mortal or _encounter.enemies_awake() >= 2
+		&"breath":
+			return fighting and leader.stats.health * 2 < leader.stats.max_health
 		&"rites":
 			return fighting and _encounter.fight_time() >= RITE_DELAY and _rite_ready(leader)
 		&"sergeant":

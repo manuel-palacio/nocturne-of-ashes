@@ -15,6 +15,9 @@ const KIT := "res://assets/kit/%s.glb"
 const CUT := "res://src/rooms/camera_cut.gd"
 const ROOM := "res://src/rooms/room.gd"
 const DOOR := "res://scenes/rooms/door.tscn"
+const NPC := "res://scenes/rooms/npc.tscn"
+const NIGHT := "res://dialogue/quarter.dialogue"
+const DRESS := "res://resources/dress/%s.tres"
 const ENV := "res://resources/environment/cellar.tres"
 ## How far a piece's centre stands behind the face line it is placed by.
 const DEPTH := {"river_wall": 0.75, "gate_arch": 0.75}
@@ -288,6 +291,24 @@ func _door(node_name: String, at: Vector3, frame: Node3D, display: String) -> Do
 	return door
 
 
+## Someone of the night to talk to, standing (or sitting) at `at` on the floor and turned `turn_deg`
+## about y, with their conversation at the cue `title` of the night's.
+func _npc(node_name: String, at: Vector3, turn_deg: float, dress: String, label: String, title: String,
+		sitting: bool = false, hidden_if: StringName = &"") -> Node3D:
+	var npc := (load(NPC) as PackedScene).instantiate() as Node3D
+	npc.name = node_name
+	npc.position = at
+	npc.rotation.y = deg_to_rad(turn_deg)
+	npc.set("dress", load(DRESS % dress))
+	npc.set("label", label)
+	npc.set("dialogue", load(NIGHT))
+	npc.set("title", title)
+	npc.set("sitting", sitting)
+	npc.set("hidden_if", hidden_if)
+	_own(npc, room)
+	return npc
+
+
 func _begin(node_name: String, room_id: StringName, rect: Rect2) -> NavigationRegion3D:
 	room = Node3D.new()
 	room.name = node_name
@@ -404,7 +425,11 @@ func _normalise(scene_path: String) -> void:
 func _quarter() -> String:
 	var path := "res://scenes/rooms/quarter_street.tscn"
 	var region := _begin("QuarterStreet", &"quarter_street", Rect2(-16, -5, 32, 10))
-	room.set("staged_spawns", [&"EnemySpawn2", &"EnemySpawn3"] as Array[StringName])
+	# The first looter fights when he sees Álvar; the pair round the corner and the boy wait for the
+	# night's script (`QuarterNight`).
+	room.set("staged_spawns", [&"EnemySpawn2", &"EnemySpawn3", &"EnemySpawn4"] as Array[StringName])
+	room.set("spawn_kinds", {&"EnemySpawn1": &"looter", &"EnemySpawn2": &"looter", &"EnemySpawn3": &"looter",
+			&"EnemySpawn4": &"boy"})
 	_floor(region, _tiles(-16, 0, -3, 3) + _tiles(0, 10, -5, 5) + _tiles(10, 16, -3, 3), Rect2(-20, -9, 40, 18),
 			func(_tile: Vector2) -> bool: return false)
 	var walls := _group(region, "Walls")
@@ -472,9 +497,18 @@ func _quarter() -> String:
 	_marker(room, "Mark_Boy", Vector3(8.8, 0, -0.6))
 	_marker(room, "Mark_Well", Vector3(6.5, 0, -1.8))
 	_marker(room, "Mark_SchoolDoor", Vector3(12.0, 0, -1.8))
+	# The boy who yields stands apart from the pair; let go, he runs back down the street into the dark;
+	# cut down, he steps back out of the cart's light and falls.
+	_marker(room, "EnemySpawn4", Vector3(8.8, 0, -0.6))
+	_marker(room, "Mark_BoyRuns", Vector3(-15.5, 0, 1.0))
+	_marker(room, "Mark_BoyFalls", Vector3(10.8, 0, 1.6))
+	# The wounded man-at-arms of the city sits with his back to the well's curb, facing the street.
+	_npc("ManAtArms", Vector3(6.5, 0, -2.05), 180.0, "man_at_arms", "The man-at-arms", "man_at_arms", true)
 	var door := _door("SchoolDoor", Vector3(12, 0, -3.1), n["school"], "The School's side door")
 	door.to_room = &"gate_way"
 	door.to_entry = &"from_school"
+	door.needs_flags = [&"quarter_street_cleared"] as Array[StringName]
+	door.locked_text = "Barred from within. Not with looters at your back."
 	_finish(path)
 	_save_room(path)
 	return path
@@ -499,7 +533,18 @@ func _steps(north: Node3D, south: Node3D) -> Dictionary:
 func _gate() -> String:
 	var path := "res://scenes/rooms/gate_way.tscn"
 	var region := _begin("GateWay", &"gate_way", Rect2(-17, -5, 34, 10))
-	room.set("staged_spawns", [&"EnemySpawn3", &"EnemySpawn4", &"EnemySpawn5", &"EnemySpawn6", &"EnemySpawn7"] as Array[StringName])
+	# The first two looters fight when they see Álvar; the three ahead, the ambush (two Blood-Forged and
+	# Malakor) and the boy, if he was sent to the gate, wait for the night's script (`QuarterNight`).
+	# Once the way's fights are behind the party, its looters are not met again on a reload.
+	room.set("staged_spawns", [&"EnemySpawn3", &"EnemySpawn4", &"EnemySpawn5", &"EnemySpawn6", &"EnemySpawn7",
+			&"EnemySpawn8", &"EnemySpawn9"] as Array[StringName])
+	room.set("spawn_kinds", {&"EnemySpawn1": &"looter", &"EnemySpawn2": &"looter", &"EnemySpawn3": &"looter",
+			&"EnemySpawn4": &"looter", &"EnemySpawn5": &"looter", &"EnemySpawn6": &"blood_forged",
+			&"EnemySpawn7": &"blood_forged", &"EnemySpawn8": &"blood_forged", &"EnemySpawn9": &"boy"})
+	room.set("spawn_dresses", {&"EnemySpawn7": load(DRESS % "blood_forged_shorn"), &"EnemySpawn8": load(DRESS % "malakor")})
+	room.set("spawn_if", {&"EnemySpawn9": &"boy_at_gate"})
+	room.set("spawn_unless", {&"EnemySpawn1": &"gate_way_fought", &"EnemySpawn2": &"gate_way_fought",
+			&"EnemySpawn3": &"gate_way_fought", &"EnemySpawn4": &"gate_way_fought", &"EnemySpawn5": &"gate_way_fought"})
 	var tiles: Array = _tiles(-17, -11, -3, 3) + _tiles(-11, -1, -5, 5) + _tiles(-1, 1, -3, 3) + _tiles(1, 17, -5, 5) \
 			+ [Vector2(12, -6), Vector2(14, -6)]
 	# Beyond the river wall (north of it from x = 7, east of the east end) is the river: no ground.
@@ -579,6 +624,25 @@ func _gate() -> String:
 	_marker(room, "EnemySpawn6", Vector3(11.5, 0, -2.9))
 	_marker(room, "EnemySpawn7", Vector3(14.5, 0, -2.9))
 	_marker(room, "Mark_ElenaLeaves", Vector3(13, 0, -5.7))
+	# Malakor (at Mark_Ambush1 when he stands out) and the boy by the barrels, carrying water, if he
+	# was sent here; where the three ambushers wait in the passage, unseen, until they come out.
+	_marker(room, "EnemySpawn8", Vector3(15.6, 0, -3.7))
+	_marker(room, "EnemySpawn9", Vector3(15.0, 0, 3.4))
+	_marker(room, "Mark_Shadow1", Vector3(13.0, 0, -5.75))
+	_marker(room, "Mark_Shadow2", Vector3(12.3, 0, -5.5))
+	_marker(room, "Mark_Shadow3", Vector3(13.7, 0, -5.5))
+	# Elena speaks as the party passes these, once the first fight is over.
+	_marker(room, "Mark_Talk1", Vector3(-3.5, 0, 0))
+	_marker(room, "Mark_Talk2", Vector3(-0.5, 0, 0))
+	# Where Elena steps back to when Álvar faces the ambush: away from it, told to run, or behind him;
+	# where the boy pulls the east leaf to, after her.
+	_marker(room, "Mark_ElenaRuns", Vector3(9.0, 0, 2.0))
+	_marker(room, "Mark_ElenaBehind", Vector3(13.0, 0, 3.0))
+	_marker(room, "Mark_BoyLeaf", Vector3(12.7, 0, -3.6))
+	# Once the way's fights are over the party comes back here, at the gate.
+	_entry("gate", Vector3(13, 0, -1.2), Vector3(12, 0, -0.2), Vector3(14, 0, -0.2), Vector3(12.2, 0, 0.4))
+	# Elena, at the School's door, packing; she follows once the meeting begins.
+	_npc("Elena", Vector3(-13.4, 0, -2.0), 147.0, "elena", "Elena", "meeting", false, &"met_elena")
 	var school := _door("SchoolDoor", Vector3(-15, 0, -3.1), n["school"], "The School's side door")
 	school.locked_text = "The way out is the river gate."
 	var tagus := _door("TagusGate", Vector3(13, 0, -5.0), gate, "The Tagus gate")

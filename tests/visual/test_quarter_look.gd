@@ -4,8 +4,9 @@ extends GutTest
 ## start to the School's side door, and the way from that door to the Tagus gate. Each has its markers
 ## on the navmesh, is drawn with kit pieces only, takes a unit from its start to its far door and never
 ## out of the street, keeps within its light, particle and triangle budgets, answers a click on its
-## cobbles, holds the camera's focus inside it at every turn, cuts the row of fronts nearest the camera,
-## and holds nobody: the people of the night are placed by the story, not here.
+## cobbles, holds the camera's focus inside it at every turn, and cuts the row of fronts nearest the
+## camera. Its people are the night's: the characters to talk to (the man-at-arms, Elena) and the
+## enemies at its markers, no one else.
 
 const MAIN: PackedScene = preload("res://scenes/main.tscn")
 const ENVIRONMENT: String = "res://resources/environment/cellar.tres"
@@ -127,14 +128,14 @@ func _stand_point(node: Node3D) -> Vector3:
 	return node.global_position
 
 
-func test_both_streets_are_registered_and_a_new_game_still_opens_where_it_did() -> void:
+func test_both_streets_are_registered_and_a_new_game_opens_in_the_first() -> void:
 	for room_id: StringName in STREETS:
 		assert_true(Main.ROOMS.has(room_id), "%s can be entered" % room_id)
 		assert_eq((Main.ROOMS[room_id] as PackedScene).resource_path, STREETS[room_id]["scene"])
 		var room: Room = (Main.ROOMS[room_id] as PackedScene).instantiate()
 		assert_eq(room.room_id, room_id)
 		room.free()
-	assert_eq(GameState.new_game().room, &"haven", "a new game opens in the haven until the prologue is staged")
+	assert_eq(Chapters.beginning(Chapters.first()).room, &"quarter_street", "a new game opens in the quarter's street")
 
 
 func test_every_marker_and_door_stands_on_the_navmesh() -> void:
@@ -186,17 +187,19 @@ func test_each_street_is_drawn_with_kit_pieces_only() -> void:
 			assert_true(from_kit or mesh is SphereMesh, "%s is a kit piece or a flame" % where)
 
 
-func test_nobody_stands_in_either_street() -> void:
+## The night's characters to talk to, by street: their labels.
+const PEOPLE: Dictionary = {&"quarter_street": ["The man-at-arms"], &"gate_way": ["Elena"]}
+
+
+func test_only_the_nights_people_stand_in_each_street() -> void:
 	for room_id: StringName in STREETS:
 		var room: Node = autofree((load(STREETS[room_id]["scene"]) as PackedScene).instantiate())
-		assert_eq((room as Room).npcs().size(), 0, "%s: no one to talk to" % room_id)
-		for kind: String in ["Unit", "UnitVisual", "Npc"]:
-			var found: Array = room.find_children("*", "", true, false).filter(
-					func(node: Node) -> bool: return node.get_script() != null and (node.get_script() as Script).get_global_name() == kind)
-			assert_eq(found.size(), 0, "%s: no %s" % [room_id, kind])
-		assert_eq(room.find_children("*", "Skeleton3D", true, false).size(), 0, "%s: no figure" % room_id)
+		var labels: Array = (room as Room).npcs().map(func(npc: Npc) -> String: return npc.label)
+		assert_eq(labels, PEOPLE[room_id], "%s: who there is to talk to" % room_id)
+		var units: Array = room.find_children("*", "", true, false).filter(
+				func(node: Node) -> bool: return node.get_script() != null and (node.get_script() as Script).get_global_name() == "Unit")
+		assert_eq(units.size(), 0, "%s: no fighter is placed in it; the enemies stand at its markers" % room_id)
 		var text: String = FileAccess.get_file_as_string(STREETS[room_id]["scene"])
-		assert_false(text.contains("res://resources/dress/"), "%s: no one is dressed in it" % room_id)
 		assert_false(text.contains("res://scenes/units/"), "%s: no fighter is placed in it" % room_id)
 
 
@@ -388,8 +391,8 @@ func test_the_school_door_leads_to_the_way_to_the_gate_and_the_gate_nowhere() ->
 ## The enemies that wait for the story in each street, by marker: the quarter's pair round the corner;
 ## the second fight on the way and the two at the gate.
 const STAGED: Dictionary = {
-	&"quarter_street": [&"EnemySpawn2", &"EnemySpawn3"],
-	&"gate_way": [&"EnemySpawn3", &"EnemySpawn4", &"EnemySpawn5", &"EnemySpawn6", &"EnemySpawn7"],
+	&"quarter_street": [&"EnemySpawn2", &"EnemySpawn3", &"EnemySpawn4"],
+	&"gate_way": [&"EnemySpawn3", &"EnemySpawn4", &"EnemySpawn5", &"EnemySpawn6", &"EnemySpawn7", &"EnemySpawn8", &"EnemySpawn9"],
 }
 
 

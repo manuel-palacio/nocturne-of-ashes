@@ -484,3 +484,73 @@ func test_a_pose_of_nobody_is_a_refused_call() -> void:
 	await wait_physics_frames(6)
 	assert_push_error("no such figure")
 	_assert_clean()
+
+
+func test_a_figure_walked_to_another_stops_beside_it() -> void:
+	await _boot()
+	await _talk("walk_to_figure")
+	await _advance()
+	await wait_until(func() -> bool: return main.state.has_flag(&"walked"), 10.0)
+	var enemy: Unit = main.find_child("Encounter").enemy_named(&"EnemySpawnAmbush1")
+	var gap: float = _flat(enemy.global_position, main.player.global_position)
+	assert_between(gap, SceneRunner.WALK_BESIDE - SceneRunner.ARRIVED, SceneRunner.WALK_BESIDE + SceneRunner.ARRIVED,
+			"beside him, not on him")
+
+
+func test_leave_takes_an_enemy_out_of_the_fight_at_once_and_one_unseen_is_gone() -> void:
+	await _boot()
+	var encounter: Encounter = main.find_child("Encounter")
+	var enemy: Unit = encounter.enemy_named(&"EnemySpawnAmbush1")
+	await _talk("leave")
+	await _advance()
+	await wait_physics_frames(3)
+	assert_true(main.state.has_flag(&"sent"), "the conversation does not wait for it")
+	assert_eq(main.dialogue.line_text(), "Gone.")
+	assert_null(encounter.enemy_named(&"EnemySpawnAmbush1"), "out of the room's fight")
+	# It stood off screen, so it is gone at once; in view it walks on until nobody sees it.
+	await wait_physics_frames(3)
+	assert_false(is_instance_valid(enemy) and enemy.is_inside_tree(), "gone once nobody sees it")
+	await _advance()
+	main.hud.set_fade(0.0)
+
+
+func test_leave_for_no_mark_is_a_refused_call() -> void:
+	await _boot()
+	await _talk("leave_nowhere")
+	await _advance()
+	await wait_physics_frames(6)
+	assert_push_error("no such mark")
+	assert_false(main.state.has_flag(&"sent"))
+	assert_not_null(main.find_child("Encounter").enemy_named(&"EnemySpawnAmbush1"), "nothing was sent away")
+
+
+func test_fall_fells_a_staged_enemy_where_it_stands() -> void:
+	await _boot()
+	var enemy: Unit = main.find_child("Encounter").enemy_named(&"EnemySpawnAmbush2")
+	var at: Vector3 = enemy.global_position
+	await _talk("fall")
+	await _advance()
+	await wait_physics_frames(3)
+	assert_eq(main.dialogue.line_text(), "Fallen.")
+	assert_false(enemy.is_alive())
+	assert_lt(_flat(enemy.global_position, at), 0.1, "where it stood")
+
+
+func test_disarm_stops_drawing_a_figures_weapon() -> void:
+	await _boot()
+	var visual: UnitVisual = main.find_child("Encounter").enemy_named(&"EnemySpawnAmbush2").get_node("Visual")
+	assert_true(visual.shows_weapon())
+	await _talk("disarm")
+	await wait_physics_frames(3)
+	assert_eq(main.dialogue.line_text(), "Unarmed.")
+	assert_false(visual.shows_weapon())
+
+
+func test_swing_turns_a_node_and_the_line_waits_for_it() -> void:
+	await _boot()
+	await _talk("swing")
+	await _advance()
+	await wait_physics_frames(3)
+	assert_false(main.state.has_flag(&"swung"), "the line waits")
+	await wait_until(func() -> bool: return main.state.has_flag(&"swung"), 3.0)
+	assert_almost_eq(_mark("Mark_B").rotation_degrees.y, -90.0, 0.01)

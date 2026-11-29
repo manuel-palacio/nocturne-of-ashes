@@ -1,9 +1,9 @@
 # tests/story/test_chapters.gd
 extends GutTest
-## Where a new game starts: at the first chapter, the burning quarter, which is not written yet and
-## hands straight over to the Fragua, so a new game still opens on the waking, not mortal, with the
-## Alma the state carries. Finishing the prologue is recorded beside the save, outliving a new game;
-## with storage refused the record is simply absent.
+## Where a new game starts: at the first chapter, the burning quarter, in its street, mortal, on the
+## night's opening card. Finishing the prologue wakes Álvar in the Fragua, turned, with the Alma the
+## state carries, and is recorded beside the save, outliving a new game; with storage refused the
+## record is simply absent.
 
 const STAGE: PackedScene = preload("res://tests/fixtures/stage_room.tscn")
 
@@ -18,23 +18,24 @@ func after_each() -> void:
 	_stores.clear()
 
 
-func test_a_new_game_begins_at_the_first_chapter_and_wakes_in_the_fragua() -> void:
+func test_a_new_game_begins_in_the_burning_quarter_mortal_on_its_card() -> void:
 	main = Story.boot(self, null, true)
 	await wait_physics_frames(3)
 	var begun: Array[StringName] = []
 	main.chapter_begun.connect(func(chapter: StringName) -> void: begun.append(chapter))
 	main.new_game()
 	await wait_physics_frames(5)
-	assert_eq(begun, [Chapters.QUARTER, Chapters.FRAGUA] as Array[StringName])
-	assert_eq(main.room.room_id, &"haven")
-	assert_eq(main.state.chapter, Chapters.FRAGUA)
-	assert_false(main.state.mortal)
-	assert_false(main.player.mortal)
-	assert_eq(main.player.stats.blood, 60)
+	assert_eq(begun, [Chapters.QUARTER] as Array[StringName])
+	assert_eq(main.room.room_id, &"quarter_street")
+	assert_eq(main.state.chapter, Chapters.QUARTER)
+	assert_true(main.state.mortal)
+	assert_true(main.player.mortal)
+	assert_eq(main.player.stats.blood, 0)
 	assert_eq(main.state.conscience, GameState.CONSCIENCE_START)
-	assert_true(main.is_talking(), "the waking plays")
-	assert_false(main.store.has_finished(Chapters.PROLOGUE), "the stub does not count as played")
-	assert_eq(main.store.load_state().chapter, Chapters.FRAGUA)
+	assert_true(main.is_talking(), "the night begins")
+	assert_true(main.hud.is_story_card_open(), "on its card")
+	assert_false(main.store.has_finished(Chapters.PROLOGUE), "not yet played")
+	assert_eq(main.store.load_state().chapter, Chapters.QUARTER)
 
 
 func test_a_new_game_in_the_fragua_begins_there() -> void:

@@ -83,6 +83,8 @@ const SELECTED_COLOUR: Color = Color(0.95, 0.74, 0.22)
 const STILL_CLIPS: Array[StringName] = [&"idle", &"talk", &"sit", &"sit_talk", &"death"]
 ## Clips in which the figure sits, its skirt over its lap.
 const SEATED_CLIPS: Array[StringName] = [&"sit", &"sit_talk"]
+## The gear pieces that are weapons, by their scenes' names (`drop_weapon()`).
+const WEAPONS: Array[StringName] = [&"sword", &"hammer", &"staff"]
 ## Seconds of standing after which every cloth key has let go fully (see `ClothFit.SETTLE`).
 const SETTLED_AFTER: float = 1.0
 ## Regions of the palette, which is this many squares wide.
@@ -197,6 +199,20 @@ func _process(delta: float) -> void:
 
 
 ## Whether the model has the clip `clip_name`.
+## Stops drawing the figure's weapons (the gear pieces named in `WEAPONS`), as one throws a sword down;
+## until the dress is worn again.
+func drop_weapon() -> void:
+	for attachment: BoneAttachment3D in _gear:
+		if StringName(attachment.name) in WEAPONS:
+			attachment.visible = false
+
+
+## Whether the figure draws a weapon of `WEAPONS`.
+func shows_weapon() -> bool:
+	return _gear.any(func(attachment: BoneAttachment3D) -> bool:
+		return StringName(attachment.name) in WEAPONS and attachment.visible)
+
+
 func has_clip(clip_name: StringName) -> bool:
 	return _player != null and _player.has_animation(clip_name)
 

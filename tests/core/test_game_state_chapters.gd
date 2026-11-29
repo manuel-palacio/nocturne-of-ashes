@@ -27,9 +27,11 @@ func _as_fragua(state: GameState) -> GameState:
 	return state
 
 
-func test_the_quarter_is_not_written_yet_and_the_fragua_is() -> void:
-	assert_false(Chapters.is_written(Chapters.QUARTER))
+func test_both_chapters_are_written_the_quarter_beginning_in_its_street() -> void:
+	assert_true(Chapters.is_written(Chapters.QUARTER))
 	assert_true(Chapters.is_written(Chapters.FRAGUA))
+	assert_eq(Chapters.beginning(Chapters.QUARTER).room, &"quarter_street")
+	assert_eq(Chapters.beginning(Chapters.QUARTER).entry, &"start")
 
 
 func test_handing_over_keeps_what_the_night_left_and_turns_alvar() -> void:
@@ -129,5 +131,5 @@ func test_the_end_of_a_chapter_leaves_its_followers_behind_unless_told() -> void
 	assert_eq(Chapters.hand_over(state, true).following(), [&"elena"] as Array[StringName])
 
 
-func test_the_stub_handed_over_is_exactly_todays_new_game() -> void:
+func test_the_quarter_handed_over_is_exactly_a_new_game_at_the_fragua() -> void:
 	assert_eq(Chapters.hand_over(Chapters.beginning(Chapters.QUARTER)).to_dict(), GameState.new_game().to_dict())

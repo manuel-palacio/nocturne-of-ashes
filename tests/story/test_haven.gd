@@ -169,7 +169,8 @@ func test_the_whole_haven_can_be_played_to_the_vault() -> void:
 	assert_eq(main.hud.gift_buttons().size(), 2)
 	assert_eq(main.state.conscience, 6)
 
-func test_a_new_game_from_the_title_opens_on_the_waking_once_the_title_closes() -> void:
+## A new game opens on the night, the prologue; the waking comes once it is over (`test_quarter.gd`).
+func test_a_new_game_from_the_title_opens_on_the_nights_card_once_the_title_closes() -> void:
 	main = (load("res://scenes/game.tscn") as PackedScene).instantiate()
 	main.store = SaveStore.new()
 	main.store.path = "user://test_story_%d.json" % randi()
@@ -183,7 +184,8 @@ func test_a_new_game_from_the_title_opens_on_the_waking_once_the_title_closes() 
 	await wait_physics_frames(3)
 	assert_false(title.is_open())
 	assert_true(main.is_talking())
-	assert_eq(main.find_child("DialogueBox").find_child("SpeakerLabel").text, "Malakor")
+	assert_eq(main.room.room_id, &"quarter_street")
+	assert_true(main.hud.is_story_card_open(), "the night's opening card")
 
 func _lines_of(title: String) -> Array[String]:
 	var lines: Array[String] = []

@@ -79,7 +79,7 @@ func test_new_game_wipes_progress() -> void:
 	await _boot(state)
 	main.new_game()
 	await wait_physics_frames(3)
-	assert_eq(main.room.room_id, &"haven")
+	assert_eq(main.room.room_id, &"quarter_street", "a new game begins in the burning quarter")
 	assert_eq(main.party.size(), 1)
 	assert_eq(main.state.conscience, 7)
 	assert_eq(main.store.load_state().joined(), [&"alvar"] as Array[StringName])
@@ -148,7 +148,7 @@ func test_new_game_forgets_the_checkpoint_in_memory() -> void:
 	main.store.clear()
 	main.reload_checkpoint()
 	await wait_physics_frames(3)
-	assert_eq(main.room.room_id, &"haven")
+	assert_eq(main.room.room_id, &"quarter_street", "a new game begins in the burning quarter")
 	assert_eq(main.party.size(), 1)
 
 func test_a_failed_write_warns_once_and_play_goes_on() -> void:
