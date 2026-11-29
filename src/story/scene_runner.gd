@@ -70,6 +70,8 @@ var _sequel_cue: String = ""
 ## The conversation that staged the scripted fight asked for, and its cue: played again on a reload.
 var _staging_resource: Resource
 var _staging_cue: String = ""
+## The figures a scene holds in a pose.
+var _posed: Dictionary = {}  # UnitVisual -> true
 ## Counts the fades begun: a fade gives way to any begun after it.
 var _fade_token: int = 0
 ## Whether the conversation running is a scripted fight's sequel.
@@ -227,6 +229,29 @@ func bring(follower_name: String) -> void:
 	await _walk_to(follower, spot, -1.0)
 
 
+## Holds the figure `figure_name` in the clip `clip_name` (`UnitVisual.posed`), as Álvar on his knees
+## (`stagger`, or `death` held on its last frame), until `release()` or the scene's end. Only the
+## figure is posed; the unit is as it was.
+func pose(figure_name: String, clip_name: String) -> void:
+	var unit: Unit = figure(figure_name)
+	var visual: UnitVisual = unit.get_node_or_null(^"Visual") as UnitVisual if unit != null else null
+	if visual == null or not visual.has_clip(StringName(clip_name)):
+		push_error("A conversation asked to pose %s as %s: %s" % [figure_name, clip_name,
+				"there is no such figure" if visual == null else "there is no such clip"])
+		return
+	visual.posed = StringName(clip_name)
+	_posed[visual] = true
+
+
+## Lets the figure `figure_name` go from its pose.
+func release(figure_name: String) -> void:
+	var unit: Unit = figure(figure_name)
+	var visual: UnitVisual = unit.get_node_or_null(^"Visual") as UnitVisual if unit != null else null
+	if visual != null and _posed.has(visual):
+		visual.posed = &""
+		_posed.erase(visual)
+
+
 ## Ends the scene now, for the lines still to come: the screen clears, the card goes, and every figure
 ## walked is held with the world again.
 func end_scene() -> void:
@@ -368,6 +393,10 @@ func _release_all() -> void:
 	for unit: Variant in _walking.keys():
 		_release(unit)
 	_walking.clear()
+	for visual: Variant in _posed.keys():
+		if is_instance_valid(visual):
+			(visual as UnitVisual).posed = &""
+	_posed.clear()
 
 
 ## Fades the screen to `alpha` over `seconds`; a later fade, the lifting after a conversation's end

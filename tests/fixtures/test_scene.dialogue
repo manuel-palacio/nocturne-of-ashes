@@ -142,3 +142,21 @@ Smith: Walk where?
 do walk("elena", "Nowhere")
 Smith: Never heard.
 => END
+
+~ kneel
+do pose("alvar", "death")
+Smith: Down.
+do release("alvar")
+Smith: Up.
+=> END
+
+~ kneel_and_end
+do pose("alvar", "stagger")
+Smith: Down, to the end.
+=> END
+
+~ bad_pose
+Smith: Dance.
+do pose("alvar", "dance")
+Smith: Never.
+=> END

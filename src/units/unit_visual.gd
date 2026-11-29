@@ -14,6 +14,10 @@ extends Node3D
 ##    feet on the ground
 ## 7. otherwise `idle`
 ##
+## Above them all, while the unit stands, a pose a scene asks for (`posed`, as Álvar on his knees):
+## that clip, a clip that does not loop held on its last frame, until it is released. It shows only;
+## the unit's state is not touched.
+##
 ## While `at_ease` (the world held for a conversation) rules 5 and 6 give way to `idle`: a unit that was
 ## walking or striking stands for the talk instead of freezing on the frame it was on, and carries on
 ## from what it is doing once released.
@@ -93,6 +97,9 @@ static var _own_colours: StandardMaterial3D
 		dress = value
 		if is_node_ready():
 			_wear()
+
+## Under a unit: the clip a scene holds it in, above every rule while it stands; empty for none.
+var posed: StringName = &""
 
 ## Away from a unit: the clip shown while not speaking.
 var resting: StringName = &"idle"
@@ -190,6 +197,11 @@ func _process(delta: float) -> void:
 
 
 ## The clip on show; a revived unit's fall played backwards is `death` too.
+## Whether the model has the clip `clip_name`.
+func has_clip(clip_name: StringName) -> bool:
+	return _player != null and _player.has_animation(clip_name)
+
+
 func clip() -> StringName:
 	return _clip
 
@@ -389,6 +401,9 @@ func _choose() -> StringName:
 	var speed: float = _flat_speed()
 	_moving = speed > (STOPPED if _moving else MOVING)
 	_running = _moving and speed > (WALK_BELOW if _running else RUN_ABOVE)
+	if not posed.is_empty() and _unit.is_alive():
+		_one_shot_left = 0.0
+		return posed
 	var higher: StringName = &""
 	if not _unit.is_alive() or _is_rising():
 		higher = &"death"

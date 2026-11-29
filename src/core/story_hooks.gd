@@ -202,6 +202,21 @@ func bring(follower: String) -> void:
 	_end()
 
 
+## Holds `figure` in the clip `clip` until `release()` or the scene's end, the unit untouched:
+## `do pose("alvar", "stagger")`.
+func pose(figure: String, clip: String) -> void:
+	if not _stages():
+		return
+	_scene.pose(figure, clip)
+
+
+## Lets `figure` go from its pose: `do release("alvar")`.
+func release(figure: String) -> void:
+	if not _stages():
+		return
+	_scene.release(figure)
+
+
 ## Ends the scene now: the screen clears, a card goes, the figures walked stand: `do end_scene()`.
 ## The conversation's end does the same by itself.
 func end_scene() -> void:

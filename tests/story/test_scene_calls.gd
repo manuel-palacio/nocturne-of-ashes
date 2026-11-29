@@ -408,3 +408,45 @@ func test_the_end_of_a_chapter_asked_for_by_a_conversation_interrupted_never_com
 	assert_eq(main.room.room_id, &"stage")
 	assert_eq(main.state.chapter, Chapters.QUARTER)
 	assert_false(main.store.has_finished(Chapters.PROLOGUE))
+
+
+func _visual(unit: Unit) -> UnitVisual:
+	return unit.get_node("Visual") as UnitVisual
+
+
+func test_pose_holds_a_figure_in_a_clip_until_released_and_touches_nothing_else() -> void:
+	await _boot()
+	var health: int = main.player.stats.health
+	await _talk("kneel")
+	await wait_physics_frames(3)
+	assert_eq(_visual(main.player).clip(), &"death")
+	assert_true(main.player.is_alive())
+	assert_eq(main.player.stats.health, health)
+	await _advance()
+	await wait_physics_frames(3)
+	assert_eq(main.dialogue.line_text(), "Up.")
+	assert_ne(_visual(main.player).clip(), &"death")
+
+
+func test_a_pose_ends_with_the_scene_and_on_a_reload() -> void:
+	await _boot()
+	await _talk("kneel_and_end")
+	await wait_physics_frames(3)
+	assert_eq(_visual(main.player).clip(), &"stagger")
+	await _advance()
+	await wait_physics_frames(3)
+	assert_ne(_visual(main.player).clip(), &"stagger")
+	await _talk("kneel_and_end")
+	await wait_physics_frames(3)
+	main.reload_checkpoint()
+	await wait_physics_frames(3)
+	assert_eq(_visual(main.player).posed, &"")
+
+
+func test_a_pose_in_no_clip_is_a_refused_call() -> void:
+	await _boot()
+	await _talk("bad_pose")
+	await _advance()
+	await wait_physics_frames(6)
+	assert_push_error("no such clip")
+	_assert_clean()
