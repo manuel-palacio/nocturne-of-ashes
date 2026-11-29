@@ -1,0 +1,76 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/ui/story_card.gd" id="1_card"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_hint"]
+font_size = 16
+font_color = Color(0.66, 0.59, 0.5, 1)
+
+[sub_resource type="LabelSettings" id="LabelSettings_body"]
+font_size = 22
+line_spacing = 6.0
+font_color = Color(0.85, 0.79, 0.7, 1)
+
+[node name="StoryCard" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_card")
+
+[node name="Dark" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.015, 0.012, 1)
+
+[node name="Lines" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -340.0
+offset_top = -150.0
+offset_right = 340.0
+offset_bottom = 150.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 26
+alignment = 1
+
+[node name="Heading" type="Label" parent="Lines"]
+auto_translate_mode = 2
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HeaderLabel"
+theme_override_font_sizes/font_size = 32
+horizontal_alignment = 1
+
+[node name="Body" type="Label" parent="Lines"]
+auto_translate_mode = 2
+unique_name_in_owner = true
+custom_minimum_size = Vector2(640, 0)
+layout_mode = 2
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_body")
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Hint" type="Label" parent="Lines"]
+auto_translate_mode = 2
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_hint")
+horizontal_alignment = 1

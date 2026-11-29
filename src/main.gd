@@ -44,6 +44,8 @@ const ROOMS: Dictionary = {
 const STORY_REST_ROOM: StringName = &"vault"
 ## Set when the closing card is dismissed, so it is shown once; saved with the state.
 const REST_SHOWN_FLAG: StringName = &"rest_shown"
+## The reason the world is held while the story card is open.
+const STORY_CARD_HOLD: StringName = &"story_card"
 ## Shown on entering the cleared `STORY_REST_ROOM` once the closing card has been seen.
 const REST_NOTICE: String = "The vault is quiet. The story rests here, for now."
 ## Shown on coming back to a room left with its fight begun and enemies standing: they are restored.
@@ -173,6 +175,7 @@ func _ready() -> void:
 	hud.fallen_pressed.connect(reload_checkpoint)
 	hud.controls_toggled.connect(_on_controls_toggled)
 	hud.closing_toggled.connect(_on_closing_toggled)
+	hud.story_card_toggled.connect(_on_story_card_toggled)
 	selection_changed.connect(hud.show_selected)
 	pause_changed.connect(hud.set_paused)
 	room_cleared.connect(hud.show_cleared)
@@ -204,7 +207,7 @@ func _process(_delta: float) -> void:
 	if _closing_due:
 		_open_closing_when_free()
 	# While talking, the dialogue box has the keys; while a card is open, the card has them.
-	if is_title_open() or is_talking() or hud.is_controls_open() or hud.is_closing_open():
+	if is_title_open() or is_talking() or _is_card_open():
 		return
 	# Polled rather than read from events, so presses made with Input.action_press count too.
 	if not player.is_alive() and hud.is_fallen_answerable() and Input.is_action_just_pressed(&"confirm"):
@@ -333,7 +336,7 @@ func is_paused() -> bool:
 ## The page was hidden, or the window lost focus: pauses as Space does, unless a conversation, the
 ## controls or closing card, the fall prompt or the title is showing, or there is no room yet.
 func page_hidden() -> void:
-	if room == null or is_title_open() or is_talking() or hud.is_controls_open() or hud.is_closing_open():
+	if room == null or is_title_open() or is_talking() or _is_card_open():
 		return
 	set_paused(true)
 
@@ -354,8 +357,12 @@ func is_title_open() -> bool:
 ## Whether something holds the screen over the room: the title, a conversation, the controls or closing
 ## card, or the fall prompt. The hints wait and the fight's reading aids hide meanwhile.
 func _is_screen_taken() -> bool:
-	return (is_title_open() or is_talking() or hud.is_controls_open() or hud.is_closing_open()
-			or hud.is_fallen_shown())
+	return is_title_open() or is_talking() or _is_card_open() or hud.is_fallen_shown()
+
+
+## Whether a card is open over the game: the controls, the closing or the story card.
+func _is_card_open() -> bool:
+	return hud.is_controls_open() or hud.is_closing_open() or hud.is_story_card_open()
 
 
 ## Whether the closing card, saying the story rests here, is open.
@@ -457,6 +464,7 @@ func _play(from: GameState) -> void:
 func _enter(room_id: StringName, entry_name: StringName, through_door: bool = false) -> void:
 	_conversation.stop()
 	_put_closing_away()
+	hud.hide_story_card()
 	set_paused(false)
 	input.cancel_targeting()
 	_clear_units()
@@ -637,6 +645,16 @@ func _on_closing_toggled(open: bool) -> void:
 		state.set_flag(REST_SHOWN_FLAG)
 		checkpoint()
 		hud.show_notice(REST_NOTICE)
+
+
+## The story card holds the world and the input as the closing card does; input comes back at the
+## end of the frame it closes in, so the key that closed it does nothing else.
+func _on_story_card_toggled(open: bool) -> void:
+	_world_hold.set_held(STORY_CARD_HOLD, open)
+	if open:
+		input.suspended = true
+	else:
+		input.set_deferred(&"suspended", false)
 
 
 func _on_member_revived(_unit: Unit) -> void:

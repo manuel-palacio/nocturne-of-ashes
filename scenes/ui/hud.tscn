@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://src/ui/hud.gd" id="1_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="2_dialogue_box"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/controls_card.tscn" id="4_card"]
 [ext_resource type="PackedScene" path="res://scenes/ui/closing_card.tscn" id="5_closing"]
 [ext_resource type="Script" path="res://src/ui/fight_marks.gd" id="6_marks"]
+[ext_resource type="PackedScene" path="res://scenes/ui/story_card.tscn" id="7_story"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_fallen"]
 font_size = 36
@@ -201,5 +202,9 @@ unique_name_in_owner = true
 layout_mode = 1
 
 [node name="ClosingCard" parent="Root" instance=ExtResource("5_closing")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="StoryCard" parent="Root" instance=ExtResource("7_story")]
 unique_name_in_owner = true
 layout_mode = 1

@@ -273,3 +273,6 @@ msgstr "La Furia se ha apoderado de %s. Acaba cuando el hambre se sacia o se apa
 
 msgid "The west door is a way out. The guard will close ranks again."
 msgstr "La puerta oeste es una salida. La guardia volverá a cerrar filas."
+
+msgid "Enter or click to go on"
+msgstr "Intro o clic para seguir"
