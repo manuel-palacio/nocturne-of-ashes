@@ -2,8 +2,8 @@ class_name TitleScreen
 extends Control
 ## The title: the game's name over Álvar's portrait, large and dim, then Continue (only when a save
 ## can be continued), New game and Controls. The `confirm` action chooses Continue when it is offered
-## and otherwise does what pressing New game does; while the two beginnings are on show it does
-## nothing. No control takes keyboard focus, so Space and Enter stay game keys; only
+## and otherwise does what pressing New game does; while a question is on show (erase the save, or
+## the two beginnings) it does nothing. No control takes keyboard focus, so Space and Enter stay game keys; only
 ## the buttons stop the mouse.
 ##
 ## New game starts at once when there is no save to lose. When there is, the first press asks first:
@@ -141,7 +141,8 @@ func _process(delta: float) -> void:
 	# Polled rather than read from events, so presses made with Input.action_press count too.
 	if Input.is_action_just_pressed(&"cancel"):
 		_take_back()
-	if not Input.is_action_just_pressed(&"confirm") or is_offering_beginnings():
+	# While a question is on show (erase the save? where to begin?) Enter answers nothing.
+	if not Input.is_action_just_pressed(&"confirm") or _question.visible:
 		return
 	if _continue_button.visible:
 		continue_chosen.emit()

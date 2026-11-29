@@ -648,7 +648,11 @@ func test_held_or_repeated_space_does_not_answer_and_enter_keeps_the_save() -> v
 	assert_true(_title().is_open())
 	assert_signal_not_emitted(_title(), "new_game_chosen")
 	assert_true(main.store.has_save())
-	# Enter keeps its meaning on the title: Continue, which keeps the save.
+	# While the question is on show Enter answers nothing; once it is taken back, Enter is Continue.
+	await _tap(&"confirm")
+	assert_true(_title().is_open(), "Enter answers no question")
+	assert_signal_not_emitted(_title(), "continue_chosen")
+	await _tap(&"cancel")
 	await _tap(&"confirm")
 	assert_signal_not_emitted(_title(), "new_game_chosen")
 	assert_eq(main.room.room_id, &"vault")

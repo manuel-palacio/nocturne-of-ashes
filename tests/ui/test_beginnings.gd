@@ -188,3 +188,34 @@ func test_the_beginnings_move_nothing_and_their_question_is_centred_over_them() 
 		Story.finish(main)
 		main.queue_free()
 		await wait_physics_frames(2)
+
+
+## The save's question as well: over the middle of Yes and No, nothing else moving, in both languages;
+## Enter answers it with nothing.
+func test_the_erase_question_moves_nothing_is_centred_and_takes_no_enter() -> void:
+	for locale: String in ["en", "es"]:
+		await _boot_with_title(GameState.skirmish(), false)
+		TranslationServer.set_locale(locale)
+		await wait_physics_frames(2)
+		watch_signals(_title())
+		var watched: Array[String] = ["TitleLabel", "ContinueButton", "ControlsButton", "NewGameSlot", "QuestionLine"]
+		var before: Array[Rect2] = []
+		for name: String in watched:
+			before.append((_title().find_child(name) as Control).get_global_rect())
+		_button("NewGameButton").pressed.emit()
+		await wait_physics_frames(3)
+		for index: int in watched.size():
+			assert_eq((_title().find_child(watched[index]) as Control).get_global_rect(), before[index],
+					"%s does not move (%s)" % [watched[index], locale])
+		var question := _title().find_child("QuestionLabel") as Label
+		var pair: Rect2 = _button("NoButton").get_global_rect().merge(_button("YesButton").get_global_rect())
+		assert_almost_eq(question.get_global_rect().get_center().x, pair.get_center().x, 2.0,
+				"the question is centred over its answers (%s)" % locale)
+		await _tap(&"confirm")
+		assert_signal_not_emitted(_title(), "continue_chosen", "Enter answers no question (%s)" % locale)
+		assert_true(_title().is_asking())
+		TranslationServer.set_locale("en")
+		await wait_physics_frames(3)
+		Story.finish(main)
+		main.queue_free()
+		await wait_physics_frames(2)
