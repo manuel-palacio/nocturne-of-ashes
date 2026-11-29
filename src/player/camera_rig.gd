@@ -32,12 +32,34 @@ extends Node3D
 ## one.
 @export var panel_reserve_px: float = 0.0
 
+## How far the focus is carried ahead of the target along the floor, toward the top of the screen, in
+## metres, before it is held inside the floor (a room's `Room.camera_look_ahead`).
+var look_ahead: float = 0.0
 var target: Node3D
+## The distance the camera was set up with, which a room without a distance of its own returns it to.
+var _base_distance: float = 0.0
+## Whether the distance now is one a room set.
+var _room_distance: bool = false
 ## The room's floor in world x and z (a `Rect2`'s y is z); without area the focus is not held in.
 var _bounds: Rect2 = Rect2()
 
 
 func _ready() -> void:
+	_base_distance = distance
+	_place_camera()
+
+
+## The view a room asks for on entering it: its own `room_distance` (within the zoom range) when it has
+## one, else the camera's own distance again if a room had set another (the player's zoom otherwise
+## stays as it was); and its `ahead`, the look-ahead.
+func set_room_view(room_distance: float, ahead: float) -> void:
+	look_ahead = ahead
+	if room_distance > 0.0:
+		distance = clampf(room_distance, min_distance, max_distance)
+		_room_distance = true
+	elif _room_distance:
+		distance = _base_distance
+		_room_distance = false
 	_place_camera()
 
 
@@ -56,10 +78,12 @@ func set_bounds(floor_rect: Rect2) -> void:
 	_bounds = floor_rect
 
 
-## Where the rig looks when its target stands at `point`: the point itself, or the nearest point inside
-## the room's floor shrunk by the margins (its middle, along an axis where the floor is narrower than
-## two margins).
+## Where the rig looks when its target stands at `point`: the point itself, carried `look_ahead` toward
+## the top of the screen, or the nearest point to that inside the room's floor shrunk by the margins
+## (its middle, along an axis where the floor is narrower than two margins).
 func focus_for(point: Vector3) -> Vector3:
+	if look_ahead != 0.0:
+		point += Vector3(-sin(rotation.y), 0.0, -cos(rotation.y)) * look_ahead
 	if not _bounds.has_area():
 		return point
 	var lo: Vector2 = _bounds.position + Vector2(margin_toward(Vector2.LEFT), margin_toward(Vector2.UP))

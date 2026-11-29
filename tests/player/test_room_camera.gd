@@ -26,3 +26,20 @@ func test_the_vault_keeps_the_rigs_own_margin() -> void:
 	await wait_physics_frames(3)
 	var fresh: CameraRig = autofree(CameraRig.new())
 	assert_almost_eq(main.rig.far_fraction, fresh.far_fraction, 0.0001)
+
+
+## A room may carry the camera's focus ahead of Álvar, toward the top of the screen, whichever way the
+## camera is turned.
+func test_the_look_ahead_carries_the_focus_up_the_screen_at_every_turn() -> void:
+	var rig: CameraRig = CameraRig.new()
+	var camera := Camera3D.new()
+	camera.name = "Camera"
+	rig.add_child(camera)
+	add_child_autofree(rig)
+	rig.look_ahead = 1.5
+	for turn: int in 4:
+		var up_the_screen: Vector3 = -rig.camera().global_basis.z
+		up_the_screen = Vector3(up_the_screen.x, 0, up_the_screen.z).normalized()
+		var focus: Vector3 = rig.focus_for(Vector3(2, 0, 3))
+		assert_almost_eq(focus.distance_to(Vector3(2, 0, 3) + up_the_screen * 1.5), 0.0, 0.001, "turn %d" % turn)
+		rig.rotate_by(PI / 2)

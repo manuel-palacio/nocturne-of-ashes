@@ -525,6 +525,7 @@ func _enter(room_id: StringName, entry_name: StringName, through_door: bool = fa
 	state.entry = arrived_at
 	_party.remember_entry_vitals(state)
 	rig.far_fraction = room.camera_far_fraction
+	rig.set_room_view(room.camera_distance, room.camera_look_ahead)
 	rig.set_bounds(room.floor_bounds())
 	_hand_control_to_alvar()
 	var regrouped: bool = _left_mid_fight.has(room_id)

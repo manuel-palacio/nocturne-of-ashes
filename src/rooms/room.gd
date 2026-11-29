@@ -33,6 +33,13 @@ const BESIDE_NPC: float = 2.0
 ## `CameraRig.far_fraction`: under the rig's 0.5 where that wall is worth seeing whole (the haven's
 ## horseshoe arches).
 @export_range(0.0, 1.0) var camera_far_fraction: float = 0.5
+## How far the camera stands from its focus on entering the room, in metres, as `CameraRig.distance`
+## (the wheel still zooms from there); 0 keeps the camera's own distance. A street sets it so that the
+## row of fronts across the street is seen whole.
+@export_range(0.0, 60.0) var camera_distance: float = 0.0
+## How far the camera's focus is carried ahead of the unit it follows, toward the top of the screen, in
+## metres, as `CameraRig.look_ahead`; then held inside the floor as ever.
+@export_range(0.0, 4.0) var camera_look_ahead: float = 0.0
 
 
 ## The entry called `entry_name`; `Entry_start`, with a warning, when the room has no such entry; null,
