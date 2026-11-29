@@ -166,3 +166,27 @@ Smith: And then?
 do scripted_fight("EnemySpawnAmbush1", 4, "nowhere")
 Smith: Never.
 => END
+
+~ ambush_twice
+Smith: First.
+do scripted_fight("EnemySpawnAmbush1, EnemySpawnAmbush2", 2, "second_ambush")
+=> END
+
+~ second_ambush
+Smith: Again.
+do scripted_fight("EnemySpawnAmbush1, EnemySpawnAmbush2", 2, "after")
+=> END
+
+~ fight_and_chapter
+Smith: Both.
+do fight("EnemySpawnAmbush1")
+do end_chapter()
+Smith: Never.
+=> END
+
+~ chapter_and_fight
+Smith: Both, the other way.
+do end_chapter()
+do scripted_fight("EnemySpawnAmbush1", 4, "after")
+Smith: Never.
+=> END

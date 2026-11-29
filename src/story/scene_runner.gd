@@ -111,15 +111,20 @@ func reset() -> void:
 ## end asked for and a reload must keep, before its checkpoint; returns whether that checkpoint is to be
 ## taken: not when it staged a scripted fight. A sequel run to its end clears the replay.
 func record_ending(state: GameState, room_id: StringName) -> bool:
-	if _in_sequel:
+	var was_sequel: bool = _in_sequel
+	_in_sequel = false
+	# A sequel that stages another scripted fight keeps the first replay point: a reload goes back to
+	# the conversation that began the chain, until its last sequel has run.
+	if was_sequel and not (_scripted and not _fight.is_empty()):
 		state.replay = {}
-		_in_sequel = false
 	if _fight.is_empty():
 		return true
 	if not _scripted:
 		for marker_name: StringName in _fight:
 			state.set_flag(Encounter.woken_flag(room_id, marker_name))
 		return true
+	if was_sequel and not state.replay.is_empty():
+		return false
 	if _staging_resource != null and not _staging_resource.resource_path.is_empty():
 		state.replay = {"room": String(room_id), "dialogue": _staging_resource.resource_path,
 				"cue": _staging_cue}
@@ -278,7 +283,7 @@ func end_scene() -> void:
 ## Asks for the staged enemies `names` to fight once the conversation ends. A name of no staged enemy
 ## is an error, which ends the conversation as a refused call does.
 func fight(names: Array[StringName]) -> void:
-	if not _all_staged(names):
+	if not _all_staged(names) or not _fight_allowed():
 		return
 	_fight = names
 	_scripted = false
@@ -289,7 +294,7 @@ func fight(names: Array[StringName]) -> void:
 ## `staged_from` is the cue the conversation asking for it started at, where a reload begins again.
 func scripted_fight(names: Array[StringName], seconds: float, resource: Resource, cue: String,
 		staged_from: String = "") -> void:
-	if not _all_staged(names):
+	if not _all_staged(names) or not _fight_allowed():
 		return
 	var dialogue := resource as DialogueResource
 	if dialogue == null or not dialogue.cues.has(cue):
@@ -318,9 +323,26 @@ func _all_staged(names: Array[StringName]) -> bool:
 	return true
 
 
-## Asks for the chapter to end once the conversation ends.
+## Asks for the chapter to end once the conversation ends. A conversation that also asks for a fight
+## is a writer's error, refused at once.
 func end_chapter() -> void:
+	if not _fight.is_empty():
+		_refuse_both()
+		return
 	_chapter_ends = true
+
+
+## One conversation asked for both a fight and the end of the chapter: a writer's error.
+static func _refuse_both() -> void:
+	push_error("A conversation asked for both a fight and the end of the chapter; only one can follow it")
+
+
+## Whether a fight may be asked for: not by a conversation that ends the chapter.
+func _fight_allowed() -> bool:
+	if _chapter_ends:
+		_refuse_both()
+		return false
+	return true
 
 
 # --- Names ---

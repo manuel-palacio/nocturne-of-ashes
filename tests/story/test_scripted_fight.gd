@@ -417,3 +417,53 @@ func test_a_plain_fight_after_a_scripted_one_can_be_won() -> void:
 		assert_eq(enemy.health_floor, 0)
 		enemy.take_hit(Arena.LETHAL, main.player)
 		assert_false(enemy.is_alive(), "they can die now")
+
+
+## Advances whatever conversation runs until none does or `until` holds.
+func _talk_through(until: Callable, seconds: float) -> void:
+	var end: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
+	while not until.call() and Time.get_ticks_msec() < end:
+		if main.is_talking():
+			main.dialogue.advance()
+		await wait_physics_frames(4)
+
+
+func test_a_sequel_that_stages_another_scripted_fight_keeps_the_first_replay_point() -> void:
+	await _boot()
+	var conscience: int = main.state.conscience
+	main.player.stats.max_health = 100000
+	main.player.stats.heal(100000)
+	await _play("ambush_twice")
+	await _talk_through(func() -> bool: return main.dialogue.line_text() == "Again.", 6.0)
+	await _talk_through(func() -> bool: return _encounter().is_scripted_fight_on(), 3.0)
+	assert_true(_encounter().is_scripted_fight_on(), "the second fight is on")
+	assert_eq(main.store.load_state().replay.get("cue"), "ambush_twice", "the first staging conversation")
+	main.reload_checkpoint()
+	await wait_physics_frames(5)
+	assert_eq(main.dialogue.line_text(), "First.")
+	main.player.stats.max_health = 100000
+	main.player.stats.heal(100000)
+	await _talk_through(func() -> bool: return main.state.has_flag(&"after") and not main.is_talking(), 14.0)
+	assert_eq(main.state.conscience, conscience + 1, "the last sequel ran once")
+	assert_true(main.store.load_state().replay.is_empty(), "the replay ends with the last sequel")
+
+
+func _refused(cue: String) -> void:
+	await _boot()
+	main.talk(SCENE, cue)
+	await wait_physics_frames(2)
+	main.dialogue.advance()
+	await wait_physics_frames(6)
+	assert_push_error("both a fight and the end of the chapter")
+	assert_false(main.is_talking())
+	await wait_physics_frames(5)
+	assert_eq(main.room.room_id, &"stage")
+	assert_false(_encounter().is_scripted_fight_on())
+
+
+func test_a_conversation_cannot_ask_for_a_fight_and_the_end_of_the_chapter() -> void:
+	await _refused("fight_and_chapter")
+
+
+func test_nor_for_the_end_of_the_chapter_and_then_a_scripted_fight() -> void:
+	await _refused("chapter_and_fight")
