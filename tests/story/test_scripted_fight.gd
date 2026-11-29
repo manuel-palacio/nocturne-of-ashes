@@ -483,3 +483,24 @@ func test_an_unknown_kind_at_a_marker_is_an_error_and_a_crusader_stands_there() 
 	assert_push_error("unknown kind dragon")
 	var enemy: Unit = _encounter().enemy_named(&"EnemySpawnAmbush1")
 	assert_eq(enemy.scene_file_path, Encounter.CRUSADER.resource_path)
+
+
+func test_the_blood_forged_and_the_boy_are_kinds_a_marker_can_name() -> void:
+	var stage: Room = STAGE.instantiate()
+	stage.spawn_kinds[&"EnemySpawnAmbush1"] = &"blood_forged"
+	stage.spawn_kinds[&"EnemySpawnAmbush2"] = &"boy"
+	stage.spawn_dresses.clear()
+	var packed := PackedScene.new()
+	packed.pack(stage)
+	stage.free()
+	var state := GameState.new_game()
+	state.set_flag(&"met_malakor")
+	state.room = &"stage"
+	main = Story.boot(self, state, false, {&"stage": packed})
+	await wait_physics_frames(5)
+	var fighter: Unit = _encounter().enemy_named(&"EnemySpawnAmbush1")
+	var boy: Unit = _encounter().enemy_named(&"EnemySpawnAmbush2")
+	assert_eq(fighter.scene_file_path, "res://scenes/units/blood_forged.tscn")
+	assert_eq(boy.scene_file_path, "res://scenes/units/boy.tscn")
+	assert_eq((fighter.get_node(^"Visual") as UnitVisual).dress.resource_path, "res://resources/dress/blood_forged.tres")
+	assert_eq((boy.get_node(^"Visual") as UnitVisual).dress.resource_path, "res://resources/dress/boy.tres")

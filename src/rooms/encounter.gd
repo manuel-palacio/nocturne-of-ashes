@@ -27,6 +27,8 @@ const SERGEANT: PackedScene = preload("res://scenes/units/crusader_sergeant.tscn
 const KINDS: Dictionary = {
 	&"crusader": CRUSADER,
 	&"sergeant": SERGEANT,
+	&"blood_forged": preload("res://scenes/units/blood_forged.tscn"),
+	&"boy": preload("res://scenes/units/boy.tscn"),
 }
 ## Seconds after the first blow of a room's fight before all its enemies are alerted.
 const ALERT_TIME: float = 10.0
