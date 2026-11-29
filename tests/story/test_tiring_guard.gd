@@ -252,3 +252,19 @@ func test_a_tired_guard_shows_its_lost_health_over_its_head() -> void:
 				"its maximum as tuned")
 	assert_gt(main.enemies.filter(func(enemy: Unit) -> bool: return marks.has_bar(enemy)).size(), 0,
 			"a tired guard's men in view show their bars")
+
+
+## Elsewhere than the vault, the guard that closes ranks again is not called the vault's.
+func test_a_guard_that_closes_ranks_outside_the_vault_is_named_plainly() -> void:
+	var state := GameState.new_game()
+	state.set_flag(&"met_malakor")
+	state.room = &"stage"
+	main = Story.boot(self, state, false, {&"stage": preload("res://tests/fixtures/stage_room.tscn")})
+	await wait_physics_frames(5)
+	var encounter: Encounter = main.find_child("Encounter")
+	encounter.wake([&"EnemySpawnAmbush1"] as Array[StringName])
+	encounter.enemy_named(&"EnemySpawnAmbush1").take_hit(5, main.player)
+	main.enter_room(&"stage", &"west")
+	await wait_physics_frames(3)
+	assert_eq(main.hud.notice(), Main.REGROUPED_NOTICE_ELSEWHERE)
+	assert_eq(Main.REGROUPED_NOTICE, "The vault's guard has closed ranks again.", "the vault's own line is as it was")

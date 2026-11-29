@@ -52,6 +52,8 @@ const STORY_CARD_HOLD: StringName = &"story_card"
 const REST_NOTICE: String = "The vault is quiet. The story rests here, for now."
 ## Shown on coming back to a room left with its fight begun and enemies standing: they are restored.
 const REGROUPED_NOTICE: String = "The vault's guard has closed ranks again."
+## In place of `REGROUPED_NOTICE` in any room but the vault.
+const REGROUPED_NOTICE_ELSEWHERE: String = "The guard has closed ranks again."
 ## Shown on coming back to a room after a fall, once falls have tired its guard (`guard_strength()`).
 const TIRING_NOTICE: String = "The guard is tiring."
 ## Shown on coming back through a door to a room whose guard falls have tired, in place of
@@ -533,7 +535,7 @@ func _enter(room_id: StringName, entry_name: StringName, through_door: bool = fa
 		elif guard_strength() < 1.0:
 			hud.show_notice(TIRING_NOTICE, [], TIRING_NOTICE_TIME)
 		elif regrouped:
-			hud.show_notice(REGROUPED_NOTICE)
+			hud.show_notice(REGROUPED_NOTICE if room_id == STORY_REST_ROOM else REGROUPED_NOTICE_ELSEWHERE)
 	if _is_story_rest():
 		if state.has_flag(REST_SHOWN_FLAG):
 			hud.show_notice(REST_NOTICE)
