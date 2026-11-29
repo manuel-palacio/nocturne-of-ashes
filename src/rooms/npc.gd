@@ -61,10 +61,13 @@ func use(by: Unit) -> bool:
 
 
 ## Shows or hides them by the flags in `state`: shown when `shown_if` is empty or set and `hidden_if` is
-## empty or not set.
+## empty or not set, and they have not become a follower: someone in `state.following()` whose name is
+## their label (`Party.follower_name()`).
 func show_by(state: GameState) -> void:
+	var followed: bool = state.following().any(
+			func(follower: StringName) -> bool: return Party.follower_name(follower) == label)
 	var shown: bool = ((shown_if.is_empty() or state.has_flag(shown_if))
-			and (hidden_if.is_empty() or not state.has_flag(hidden_if)))
+			and (hidden_if.is_empty() or not state.has_flag(hidden_if)) and not followed)
 	visible = shown
 	for child: Node in get_children():
 		if child is CollisionShape3D:

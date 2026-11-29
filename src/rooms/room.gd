@@ -3,7 +3,8 @@ extends Node3D
 ## A place the party can be in: its floor and walls, the entries the party arrives by and the markers
 ## where its enemies stand. An entry is a `Marker3D` named `Entry_<name>` with two `Marker3D` children,
 ## `Companion1` and `Companion2`, for the companions, and may have a third, `Follower`, for whoever
-## follows the party (`follower_marker()`); every room has `Entry_start`. Enemy markers are
+## follows the party (`follower_marker()`; without one she arrives behind the leader); every room has
+## `Entry_start`. Enemy markers are
 ## `Marker3D` children named `EnemySpawn<N>`; those listed in `staged_spawns` wait for the story (see
 ## `Encounter`). The characters to talk to are `Npc` children. Its lights
 ## and the air that moves with them are under `Lights` (see `air()`).
@@ -55,14 +56,9 @@ func companion_marker(at_entry: Marker3D, index: int) -> Node3D:
 	return found
 
 
-## Where a follower stands on arriving at `at_entry`: its `Follower` marker, else its `Companion2`,
-## else the entry itself.
+## Where a follower stands on arriving at `at_entry`: its `Follower` marker; null when it has none.
 func follower_marker(at_entry: Marker3D) -> Node3D:
-	for marker_name: String in ["Follower", "Companion2"]:
-		var found := at_entry.get_node_or_null(NodePath(marker_name)) as Node3D
-		if found != null:
-			return found
-	return at_entry
+	return at_entry.get_node_or_null(^"Follower") as Node3D if at_entry != null else null
 
 
 ## Where someone named `display_name` who joins the party mid-room stands: `BESIDE_NPC` metres from the

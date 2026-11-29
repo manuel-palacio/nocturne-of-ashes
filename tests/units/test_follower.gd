@@ -162,3 +162,48 @@ func test_she_joins_and_leaves_when_told() -> void:
 	main.state.unfollow(&"elena")
 	await wait_physics_frames(3)
 	assert_eq(main.followers().size(), 0)
+
+
+func test_where_an_entry_has_no_follower_place_she_arrives_behind_him_not_on_a_companions_place() -> void:
+	await _stage_with_elena()
+	main.enter_room(&"stage", &"east")
+	await wait_physics_frames(5)
+	var elena: Follower = main.followers()[0]
+	var leader: Unit = main.player
+	var behind: Vector3 = leader.global_position + leader.global_transform.basis.z * 1.5
+	assert_lt(_flat(elena, leader), 2.0)
+	assert_lt(Arena.flat(elena.global_position, behind), 0.4, "1.5 m behind him, away from where he faces")
+	var entry: Marker3D = main.room.entry(&"east")
+	for index: int in [1, 2]:
+		assert_gt(_flat(elena, entry.get_node("Companion%d" % index)), 0.5, "not on a companion's place")
+
+
+func test_her_character_is_hidden_by_the_call_that_makes_her_follow() -> void:
+	var state := GameState.new_game()
+	state.set_flag(&"met_malakor")
+	state.room = &"stage"
+	main = Story.boot(self, state, false, {&"stage": STAGE})
+	await wait_physics_frames(5)
+	var npc: Npc = (load("res://scenes/rooms/npc.tscn") as PackedScene).instantiate()
+	npc.label = "Elena"
+	main.room.add_child(npc)
+	npc.global_position = Vector3(-2, 0, -2)
+	await wait_physics_frames(2)
+	assert_true(npc.visible)
+	main.state.follow(&"elena")
+	await wait_physics_frames(3)
+	assert_false(npc.visible, "her character goes as she begins to follow, with no flag")
+	assert_lt(_flat(main.followers()[0], npc), 2.5, "she stands where her character stood")
+	main.state.unfollow(&"elena")
+	await wait_physics_frames(3)
+	assert_true(npc.visible)
+
+
+func test_she_has_no_bar_even_hurt_in_a_fight() -> void:
+	await _stage_with_elena()
+	(main.find_child("Encounter") as Encounter).wake([&"EnemySpawnAmbush1"] as Array[StringName])
+	var elena: Follower = main.followers()[0]
+	elena.stats.take_damage(10)
+	await wait_physics_frames(5)
+	assert_true(main.hud.fight_marks().is_fight_on())
+	assert_eq(main.hud.fight_marks().mark_rect(elena), Rect2())

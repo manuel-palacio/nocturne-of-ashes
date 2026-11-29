@@ -10,8 +10,9 @@ extends Node
 ##
 ## Beside the members, the followers (`followers`, as `GameState.following()` names them): figures who
 ## walk with the party without being in it, following the leader. They have no panel, cannot be
-## selected and arrive at each entry's follower place (`Room.follower_marker()`); one who begins to
-## follow mid-room arrives beside her character, as a member who joins does.
+## selected and arrive at each entry's follower place (`Room.follower_marker()`), or, where it has
+## none, `BEHIND` metres behind the leader, never on a companion's place; one who begins to follow
+## mid-room arrives beside her character, as a member who joins does, and her character goes (`Npc`).
 
 ## A member became the selected one: a living one, or the leader when nobody lives.
 signal selection_changed(unit: Unit)
@@ -35,6 +36,9 @@ const SCENES: Dictionary = {
 const FOLLOWER_SCENES: Dictionary = {
 	&"elena": preload("res://scenes/units/elena.tscn"),
 }
+
+## A follower with no place of her own at an entry arrives this far behind the leader.
+const BEHIND: float = 1.5
 
 ## In the order they were added, the leader first.
 var members: Array[Unit] = []
@@ -135,8 +139,7 @@ func begin_room(state: GameState, room: Room, entry: Marker3D, parent: Node) -> 
 	state.follower_left.connect(_on_follower_left, CONNECT_DEFERRED)
 	for follower_id: StringName in state.following():
 		if _follower(follower_id) == null:
-			var marker: Node3D = room.follower_marker(entry) if entry != null else room
-			_spawn_follower(follower_id, marker.global_position)
+			_spawn_follower(follower_id, _follower_place())
 
 
 ## Stores each member's health and Blood in `state`; a fallen member's health as `Unit.risen_health()`.
@@ -362,8 +365,9 @@ func _spawn_follower(follower_id: StringName, at: Vector3) -> Follower:
 func _on_follower_joining(follower_id: StringName) -> void:
 	if _follower(follower_id) != null or not is_instance_valid(_room) or _arrivals.has(follower_id):
 		return
-	var marker: Node3D = _room.follower_marker(_entry) if _entry != null else _room
-	_arrivals[follower_id] = _room.arrival_point(_follower_name(follower_id), marker)
+	var name: String = follower_name(follower_id)
+	var character_shown: bool = _room.npcs().any(func(npc: Npc) -> bool: return npc.visible and npc.label == name)
+	_arrivals[follower_id] = _room.arrival_point(name, _room) if character_shown else _follower_place()
 
 
 func _on_follower_joined(follower_id: StringName) -> void:
@@ -371,7 +375,22 @@ func _on_follower_joined(follower_id: StringName) -> void:
 	_arrivals.erase(follower_id)
 	if _follower(follower_id) != null or not is_instance_valid(_room) or not _state.following().has(follower_id):
 		return
-	_spawn_follower(follower_id, arrival if arrival != null else _room.global_position)
+	_spawn_follower(follower_id, arrival if arrival != null else _follower_place())
+
+
+## Where a follower arrives at the entry: its follower place, else `BEHIND` metres behind the leader,
+## on the navmesh.
+func _follower_place() -> Vector3:
+	var marker: Node3D = _room.follower_marker(_entry)
+	if marker != null:
+		return marker.global_position
+	if leader == null:
+		return _room.global_position
+	var spot: Vector3 = leader.global_position + leader.global_transform.basis.z * BEHIND
+	var map: RID = _room.get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(map) == 0:
+		return spot
+	return NavigationServer3D.map_get_closest_point(map, spot)
 
 
 func _on_follower_left(follower_id: StringName) -> void:
@@ -383,8 +402,9 @@ func _on_follower_left(follower_id: StringName) -> void:
 	figure.queue_free()
 
 
-## The name the scene of `follower_id` gives its figure, read without making one.
-static func _follower_name(follower_id: StringName) -> String:
+## The name the scene of `follower_id` gives its figure, read without making one: the `Npc.label` of
+## her character.
+static func follower_name(follower_id: StringName) -> String:
 	var scene: SceneState = (FOLLOWER_SCENES[follower_id] as PackedScene).get_state()
 	for i: int in scene.get_node_property_count(0):
 		if scene.get_node_property_name(0, i) == &"display_name":

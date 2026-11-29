@@ -90,9 +90,14 @@ func stop() -> void:
 func begin_room(room: Room, state: GameState) -> void:
 	if _state != null and _state.flag_changed.is_connected(_on_flag_changed):
 		_state.flag_changed.disconnect(_on_flag_changed)
+		_state.follower_joined.disconnect(_on_flag_changed)
+		_state.follower_left.disconnect(_on_flag_changed)
 	_room = room
 	_state = state
 	_state.flag_changed.connect(_on_flag_changed)
+	# Someone who begins to follow leaves their character's place, and comes back to it on leaving.
+	_state.follower_joined.connect(_on_flag_changed)
+	_state.follower_left.connect(_on_flag_changed)
 	room.child_entered_tree.connect(_on_room_child_entered)
 	for npc: Npc in room.npcs():
 		_take(npc)

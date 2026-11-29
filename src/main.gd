@@ -332,8 +332,8 @@ func new_game(chapter: StringName = Chapters.first()) -> void:
 
 
 ## Ends the chapter the party is in and begins the next at its start, carrying everything the state
-## holds (`Chapters.hand_over()`: the Alma, the flags, the followers; Álvar turned on leaving the
-## prologue). The end of the prologue is recorded beside the save (`SaveStore.record_finished()`).
+## holds (`Chapters.hand_over()`: the Alma, the flags; followers stay behind; Álvar turned on leaving
+## the prologue). The end of the prologue is recorded beside the save (`SaveStore.record_finished()`).
 ## Does nothing in the last chapter, or in a skirmish.
 func finish_chapter() -> void:
 	if boot != Boot.STORY or Chapters.next(state.chapter).is_empty():
