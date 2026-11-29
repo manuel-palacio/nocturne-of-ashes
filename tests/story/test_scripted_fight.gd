@@ -54,6 +54,11 @@ func test_staged_enemies_stand_as_scenery_until_woken() -> void:
 	await wait_seconds(1.0)
 	assert_false(main.fight_is_on(), "they do not come for him")
 	assert_false(_encounter().is_cleared(), "the room is not quiet while they stand")
+	assert_eq(main.hud.notice(), "", "no hint of a fight that has not begun")
+	assert_false(main.hud.fight_marks().is_fight_on(), "no reading aids for scenery")
+	await _play("fight")
+	await wait_physics_frames(5)
+	assert_eq(main.hud.notice(), Hints.TEXTS[&"pause"], "once woken, the fight is taught")
 
 
 func test_a_plain_fight_wakes_them_and_they_can_be_beaten() -> void:

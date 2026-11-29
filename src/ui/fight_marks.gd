@@ -473,7 +473,7 @@ func _place() -> void:
 	_hover_text = ""
 	_ring_unit = null
 	_showing = _input != null and _encounter != null and not (_covered.is_valid() and _covered.call())
-	_fight_on = _encounter != null and _encounter.enemies_alive() > 0
+	_fight_on = _encounter != null and _encounter.enemies_awake() > 0
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if not _showing or camera == null:
 		return

@@ -152,7 +152,8 @@ func _applies(id: StringName) -> bool:
 		return false
 	if id == &"fury":
 		return _about(id) != null
-	if _encounter.is_cleared() or _encounter.enemies_alive() == 0:
+	# Enemies standing as scenery until the story wakes them are no fight to teach.
+	if _encounter.is_cleared() or _encounter.enemies_awake() == 0:
 		return false
 	var fighting: bool = _encounter.fight_time() >= 0.0
 	match id:

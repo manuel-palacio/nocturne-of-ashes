@@ -116,6 +116,16 @@ func enemy_named(marker_name: StringName) -> Unit:
 	return null
 
 
+## The living enemies not waiting for the story: those a fight is had with, and a hint or a reading
+## aid speaks of.
+func enemies_awake() -> int:
+	var awake: int = 0
+	for enemy: Unit in enemies:
+		if enemy.is_alive() and not is_staged(enemy):
+			awake += 1
+	return awake
+
+
 ## Whether `enemy` waits for the story, standing as scenery.
 func is_staged(enemy: Unit) -> bool:
 	return _staged.values().has(enemy)
