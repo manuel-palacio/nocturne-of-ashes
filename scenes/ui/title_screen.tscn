@@ -144,6 +144,35 @@ grow_horizontal = 2
 grow_vertical = 2
 focus_mode = 0
 
+[node name="QuarterButton" type="Button" parent="Column/NewGameSlot"]
+auto_translate_mode = 2
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -130.0
+offset_right = 130.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+
+[node name="FraguaButton" type="Button" parent="Column/NewGameSlot"]
+auto_translate_mode = 2
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 146.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+
 [node name="ControlsButton" type="Button" parent="Column"]
 auto_translate_mode = 2
 unique_name_in_owner = true

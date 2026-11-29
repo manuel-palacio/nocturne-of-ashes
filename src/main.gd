@@ -29,6 +29,10 @@ signal party_changed
 signal pause_changed(paused: bool)
 ## Emitted when `checkpoint()` has saved the state.
 signal checkpoint_saved
+## Emitted when a new game, or the end of the chapter before, begins `chapter` (one of
+## `Chapters.ORDER`), before its first room is entered; also for a chapter not written yet, which hands
+## straight over to the next.
+signal chapter_begun(chapter: StringName)
 
 ## Every room, by its `Room.room_id`.
 const ROOMS: Dictionary = {
@@ -61,6 +65,10 @@ const TIRING_STEP: float = 0.2
 const TIRING_FLOOR: float = 0.4
 
 enum Boot { SKIRMISH, STORY }
+
+## The rooms this game can enter, by `Room.room_id`: `ROOMS`, and any added before entering the tree
+## (the tests' rooms).
+var rooms: Dictionary = ROOMS.duplicate()
 
 @export var boot: Boot = Boot.SKIRMISH
 
@@ -223,7 +231,7 @@ func start_room() -> void:
 ## It removes physics bodies from the tree at once, so from a physics callback such as `body_entered`
 ## call it deferred.
 func enter_room(room_id: StringName, entry: StringName = Room.START) -> void:
-	if not ROOMS.has(room_id):
+	if not rooms.has(room_id):
 		push_warning("There is no room %s; staying in %s" % [room_id, room.room_id])
 		return
 	_party.record(state)
@@ -274,13 +282,38 @@ func reload_checkpoint() -> void:
 	_play(saved if saved != null else GameState.new_game())
 
 
-## Forgets the save and the last checkpoint and starts a new game in the haven.
-func new_game() -> void:
+## Forgets the save and the last checkpoint and starts a new game at the beginning of `chapter`, by
+## default the first (`Chapters`): today the burning quarter, which is not written yet and hands over
+## at once to the Fragua's waking.
+func new_game(chapter: StringName = Chapters.first()) -> void:
 	if store != null:
 		store.clear()
 	_last_checkpoint = {}
 	_falls.clear()
-	_play(GameState.new_game())
+	_begin_chapter(Chapters.beginning(chapter))
+
+
+## Ends the chapter the party is in and begins the next at its start, carrying everything the state
+## holds (`Chapters.hand_over()`: the Alma, the flags, the followers; Álvar turned on leaving the
+## prologue). The end of the prologue is recorded beside the save (`SaveStore.record_finished()`).
+## Does nothing in the last chapter, or in a skirmish.
+func finish_chapter() -> void:
+	if boot != Boot.STORY or Chapters.next(state.chapter).is_empty():
+		return
+	_party.record(state)
+	if state.chapter == Chapters.PROLOGUE and store != null:
+		store.record_finished(state.chapter)
+	_begin_chapter(Chapters.hand_over(state))
+
+
+## Begins the chapter `from` is at the start of, handing a chapter not written yet over to the next,
+## and plays it.
+func _begin_chapter(from: GameState) -> void:
+	chapter_begun.emit(from.chapter)
+	while not Chapters.is_written(from.chapter) and not Chapters.next(from.chapter).is_empty():
+		from = Chapters.hand_over(from)
+		chapter_begun.emit(from.chapter)
+	_play(from)
 
 
 ## Freezes or releases every unit; camera, selection and orders keep working. Orders given while
@@ -408,7 +441,7 @@ func _play(from: GameState) -> void:
 		_world_hold.set_held(&"title", false)
 	state = from
 	_left_mid_fight.clear()
-	if not ROOMS.has(state.room):
+	if not rooms.has(state.room):
 		var fresh := GameState.new_game()
 		push_warning("The game state's room %s does not exist; starting in %s" % [state.room, fresh.room])
 		state.room = fresh.room
@@ -493,10 +526,11 @@ func _spawn_party(entry_name: StringName) -> StringName:
 ## Called once, at boot.
 func _open_title() -> void:
 	_title.continue_chosen.connect(reload_checkpoint)
-	_title.new_game_chosen.connect(new_game)
+	_title.new_game_chosen.connect(new_game.bind(Chapters.first()))
+	_title.beginning_chosen.connect(new_game)
 	_world_hold.set_held(&"title", true)
 	input.enabled = false
-	_title.open(store.has_save())
+	_title.open(store.has_save(), store.has_finished(Chapters.PROLOGUE))
 	_title.show_storage_warning(not store.keeps_saves())
 	# Behind the title, the rooms' shaders are compiled while the player reads it, a little a frame.
 	_title.show_preparing(true)
@@ -520,7 +554,7 @@ func _load_room(room_id: StringName) -> void:
 		# Out of the tree at once, so its navigation region leaves the map before the new one joins.
 		remove_child(room)
 		room.queue_free()
-	room = (ROOMS[room_id] as PackedScene).instantiate()
+	room = (rooms[room_id] as PackedScene).instantiate()
 	add_child(room)
 	move_child(room, 0)
 	# Owned like the rest of the scene, so `find_child` reaches its markers.

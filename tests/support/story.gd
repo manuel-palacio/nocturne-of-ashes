@@ -6,9 +6,12 @@ const GAME: PackedScene = preload("res://scenes/game.tscn")
 
 
 ## Adds the story game to `test`, starting from `state` (a new game when null), with no title screen.
-## The opening conversation of a new game plays only when `opening` is true.
-static func boot(test: GutTest, state: GameState = null, opening: bool = false) -> Main:
+## The opening conversation of a new game plays only when `opening` is true. `rooms` adds rooms (test
+## rooms from `tests/fixtures/`) to those `Main` can enter, by their `Room.room_id`.
+static func boot(test: GutTest, state: GameState = null, opening: bool = false,
+		rooms: Dictionary = {}) -> Main:
 	var main: Main = GAME.instantiate()
+	main.rooms.merge(rooms)
 	main.store = SaveStore.new()
 	main.store.path = "user://test_story_%d.json" % randi()
 	main.store.clear()
@@ -23,3 +26,4 @@ static func boot(test: GutTest, state: GameState = null, opening: bool = false) 
 static func finish(main: Variant) -> void:
 	if is_instance_valid(main) and (main as Main).store != null:
 		main.store.clear()
+		main.store.forget_finished()

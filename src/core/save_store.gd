@@ -1,7 +1,10 @@
 class_name SaveStore
 extends RefCounted
 ## Keeps one `GameState` in one JSON file. A file that exists but cannot be used is reported with a
-## warning and treated as no save. `keeps_saves()` tells whether saves will last.
+## warning and treated as no save. `keeps_saves()` tells whether saves will last. Beside the save, a
+## small record of the chapters finished on this browser (`finished_path()`), which outlives `clear()`
+## and so a new game: once the prologue has been played, the title offers both beginnings. Where
+## storage is refused the record is simply absent.
 
 ## Appended to `path` for the file a save is written to before it replaces the old one.
 const TEMP_SUFFIX: String = ".tmp"
@@ -68,6 +71,50 @@ func clear() -> void:
 	for file: String in [path, path + TEMP_SUFFIX]:
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(file)
+
+
+## Where the record of the chapters finished is kept: beside the save.
+func finished_path() -> String:
+	return path.get_basename() + "_finished.json"
+
+
+## Records that `chapter` was played to its end on this browser; false when it cannot be written.
+func record_finished(chapter: StringName) -> bool:
+	var finished: Array[String] = _finished()
+	if not finished.has(String(chapter)):
+		finished.append(String(chapter))
+	var file := FileAccess.open(finished_path(), FileAccess.WRITE)
+	if file == null:
+		return false
+	var written: bool = file.store_string(JSON.stringify(finished))
+	file.close()
+	return written
+
+
+## Whether `chapter` was recorded as played to its end on this browser.
+func has_finished(chapter: StringName) -> bool:
+	return _finished().has(String(chapter))
+
+
+## Removes the record of the chapters finished, as a browser's site data cleared would.
+func forget_finished() -> void:
+	if FileAccess.file_exists(finished_path()):
+		DirAccess.remove_absolute(finished_path())
+
+
+## The chapters recorded as finished; none when the record is missing or unreadable.
+func _finished() -> Array[String]:
+	var found: Array[String] = []
+	if not FileAccess.file_exists(finished_path()):
+		return found
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(finished_path())) != OK:
+		return found
+	if json.data is Array:
+		for item: Variant in json.data:
+			if item is String:
+				found.append(item)
+	return found
 
 
 ## The saved state, null when there is no file, or a String saying why the file is unusable.

@@ -13,18 +13,28 @@ extends Control
 ## it is open the title reads no keys, and Escape closes the card first. When saves will not keep, a
 ## line above the preparing one says so (`show_storage_warning()`).
 ##
+## Once the prologue has been finished on this browser (`open()`'s `offers_beginnings`), New game, or
+## Yes after the question, offers two beginnings in the same places: `Where to begin?` above, `The
+## burning quarter` in the button's place and `The Fragua` to its right, with the same delay; Escape
+## takes them back too. Before that New game begins at the first chapter, as it always did.
+##
 ## Texts: the buttons and the question have automatic translation off in the scene and get their text
 ## from `tr()` in code, set again when the language changes. The game's name is not translated.
 
 signal continue_chosen
-## The player chose to begin a new game, after saying yes when a save would be lost.
+## The player chose to begin a new game, after saying yes when a save would be lost: at the first
+## chapter, the only beginning offered.
 signal new_game_chosen
+## The player chose to begin a new game at `chapter`, one of the two beginnings offered.
+signal beginning_chosen(chapter: StringName)
 
 ## Seconds after the question shows before its answers take a press.
 const ANSWER_DELAY: float = 0.5
 
 ## Whether a save would be lost by a new game: Continue is offered.
 var _has_save: bool = false
+## Whether New game offers the two beginnings: the prologue has been finished on this browser.
+var _offers_beginnings: bool = false
 ## Seconds until the answers take a press.
 var _answer_wait: float = 0.0
 ## The preparing steps done, of the total; none counted yet while the total is 0.
@@ -36,6 +46,8 @@ var _preparing_total: int = 0
 @onready var _question: Label = %QuestionLabel
 @onready var _yes_button: Button = %YesButton
 @onready var _no_button: Button = %NoButton
+@onready var _quarter_button: Button = %QuarterButton
+@onready var _fragua_button: Button = %FraguaButton
 @onready var _controls_button: Button = %ControlsButton
 @onready var _controls_card: ControlsCard = %ControlsCard
 @onready var _preparing: Label = %PreparingLabel
@@ -46,14 +58,18 @@ func _ready() -> void:
 	_show_texts()
 	_continue_button.pressed.connect(continue_chosen.emit)
 	_new_game_button.pressed.connect(_on_new_game_pressed)
-	_yes_button.pressed.connect(new_game_chosen.emit)
+	_yes_button.pressed.connect(_begin_new)
 	_no_button.pressed.connect(_take_back)
+	_quarter_button.pressed.connect(beginning_chosen.emit.bind(Chapters.QUARTER))
+	_fragua_button.pressed.connect(beginning_chosen.emit.bind(Chapters.FRAGUA))
 	_controls_button.pressed.connect(_controls_card.open)
 
 
-## Shows the title, with Continue offered only when `can_continue`.
-func open(can_continue: bool) -> void:
+## Shows the title, with Continue offered only when `can_continue`, and New game offering the two
+## beginnings when `offers_beginnings`.
+func open(can_continue: bool, offers_beginnings: bool = false) -> void:
 	_has_save = can_continue
+	_offers_beginnings = offers_beginnings
 	_continue_button.visible = can_continue
 	_take_back()
 	visible = true
@@ -87,7 +103,12 @@ func is_storage_warning_shown() -> bool:
 
 ## Whether it asks if the save may be erased.
 func is_asking() -> bool:
-	return _question.visible
+	return _yes_button.visible
+
+
+## Whether it offers the two beginnings.
+func is_offering_beginnings() -> bool:
+	return _quarter_button.visible
 
 
 ## The middle of New game's place, where `No` stands while it asks, in the viewport's coordinates.
@@ -109,8 +130,8 @@ func _process(delta: float) -> void:
 	if _answer_wait > 0.0:
 		_answer_wait -= delta
 		if _answer_wait <= 0.0:
-			_yes_button.disabled = false
-			_no_button.disabled = false
+			for button: Button in _answers():
+				button.disabled = false
 	# The card, a child, reads Escape itself after this.
 	if not visible or _controls_card.is_open():
 		return
@@ -138,6 +159,9 @@ func _show_texts() -> void:
 	_question.text = tr("Erase the saved game?")
 	_yes_button.text = tr("Yes, begin anew")
 	_no_button.text = tr("No")
+	_question.text = tr("Where to begin?") if is_offering_beginnings() else tr("Erase the saved game?")
+	_quarter_button.text = tr("The burning quarter")
+	_fragua_button.text = tr("The Fragua")
 	_show_preparing_text()
 	_storage.text = tr("This browser is not keeping saves: progress lasts until the page is closed.")
 
@@ -151,21 +175,42 @@ func _show_preparing_text() -> void:
 
 func _on_new_game_pressed() -> void:
 	if not _has_save:
+		_begin_new()
+		return
+	_show_answers([_yes_button, _no_button], tr("Erase the saved game?"))
+
+
+## Begins a new game at the first chapter, or offers the two beginnings once the prologue is finished.
+func _begin_new() -> void:
+	if not _offers_beginnings:
 		new_game_chosen.emit()
 		return
-	_set_asking(true)
+	_show_answers([_quarter_button, _fragua_button], tr("Where to begin?"))
+
+
+## Shows `answers` in place of New game, under `question`, taking no press for `ANSWER_DELAY`.
+func _show_answers(answers: Array[Button], question: String) -> void:
+	_set_answers(answers)
+	_question.text = question
 	_answer_wait = ANSWER_DELAY
-	_yes_button.disabled = true
-	_no_button.disabled = true
+	for button: Button in answers:
+		button.disabled = true
 
 
 ## Puts New game back in place of the question.
 func _take_back() -> void:
-	_set_asking(false)
+	_set_answers([])
 	_answer_wait = 0.0
 
 
-func _set_asking(on: bool) -> void:
-	_new_game_button.visible = not on
-	for control: Control in [_question, _yes_button, _no_button]:
-		control.visible = on
+## Shows exactly `answers` of the answer buttons, with the question, or New game when none.
+func _set_answers(answers: Array[Button]) -> void:
+	var asking: bool = not answers.is_empty()
+	_new_game_button.visible = not asking
+	_question.visible = asking
+	for button: Button in _answers():
+		button.visible = answers.has(button)
+
+
+func _answers() -> Array[Button]:
+	return [_yes_button, _no_button, _quarter_button, _fragua_button]

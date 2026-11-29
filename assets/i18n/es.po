@@ -133,6 +133,15 @@ msgstr "Sí, empezar de nuevo"
 msgid "No"
 msgstr "No"
 
+msgid "Where to begin?"
+msgstr "¿Dónde empezar?"
+
+msgid "The burning quarter"
+msgstr "El barrio en llamas"
+
+msgid "The Fragua"
+msgstr "La Fragua"
+
 msgid "Preparing the cellars…"
 msgstr "Preparando los sótanos…"
 
