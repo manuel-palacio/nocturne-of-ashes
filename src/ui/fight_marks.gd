@@ -620,6 +620,11 @@ func _point(camera: Camera3D) -> void:
 			target = intent.unit
 		ClickIntent.Action.USE:
 			_hover_text = _use_text(intent.thing)
+		ClickIntent.Action.MOVE, ClickIntent.Action.NONE:
+			# A follower is named, and nothing more: a click there walks to the ground under her.
+			var figure: Follower = Picker.figure_at(camera, at)
+			if figure != null:
+				_hover_text = tr(figure.display_name)
 	if target != null and not _fight_on:
 		_hover_text = ""
 		return

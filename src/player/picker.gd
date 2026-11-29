@@ -9,6 +9,7 @@ const _RAY_LENGTH: float = 100.0
 const _WORLD_MASK: int = 0b001
 const _UNITS_MASK: int = 0b010
 const _INTERACT_MASK: int = 0b1000
+const _FIGURES_MASK: int = Follower.FIGURES_LAYER
 
 
 ## The first body on the "units" layer (2) under `screen`, or null.
@@ -21,6 +22,13 @@ static func unit_at(camera: Camera3D, screen: Vector2) -> Unit:
 static func interactable_at(camera: Camera3D, screen: Vector2) -> Interactable:
 	var hit: Dictionary = _cast(camera, screen, _INTERACT_MASK)
 	return null if hit.is_empty() else hit.collider as Interactable
+
+
+## The first follower on the "figures" layer (5) under `screen`, or null: only the pointer's label
+## looks for one; a click goes through it.
+static func figure_at(camera: Camera3D, screen: Vector2) -> Follower:
+	var hit: Dictionary = _cast(camera, screen, _FIGURES_MASK)
+	return null if hit.is_empty() else hit.collider as Follower
 
 
 ## The point on the "world" layer (1) under `screen`, else where the ray meets the plane Y = 0,

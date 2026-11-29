@@ -375,6 +375,11 @@ func is_cleared() -> bool:
 	return _encounter.is_cleared()
 
 
+## Who walks with the party without being in it: the `Party` node's followers.
+func followers() -> Array[Follower]:
+	return _party.followers
+
+
 ## Gives camera and input to `unit` and sets the other living members following it.
 ## Ignored unless `unit` is a living party member, and while Álvar is down.
 func select(unit: Unit) -> void:

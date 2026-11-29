@@ -7,6 +7,11 @@ extends Node
 ## state: a Gift learned is added to its member at once, and a member who joins is spawned in the room
 ## (the room only says where). Before the Turning (`GameState.mortal`) the leader is spawned mortal
 ## (`Unit.mortal`), and `GameState.turned` ends it. It knows nothing of enemies.
+##
+## Beside the members, the followers (`followers`, as `GameState.following()` names them): figures who
+## walk with the party without being in it, following the leader. They have no panel, cannot be
+## selected and arrive at each entry's follower place (`Room.follower_marker()`); one who begins to
+## follow mid-room arrives beside her character, as a member who joins does.
 
 ## A member became the selected one: a living one, or the leader when nobody lives.
 signal selection_changed(unit: Unit)
@@ -26,8 +31,15 @@ const SCENES: Dictionary = {
 	&"gonzalo": preload("res://scenes/units/gonzalo.tscn"),
 }
 
+## Each follower's scene, by `Follower.follower_id`.
+const FOLLOWER_SCENES: Dictionary = {
+	&"elena": preload("res://scenes/units/elena.tscn"),
+}
+
 ## In the order they were added, the leader first.
 var members: Array[Unit] = []
+## Who walks with the party without being in it, in `GameState.FOLLOWERS` order.
+var followers: Array[Follower] = []
 ## Álvar: the member whose `member_id` is `GameState.LEADER`.
 var leader: Unit
 var selected: Unit
@@ -53,6 +65,7 @@ func clear() -> void:
 			member.died.disconnect(_on_member_died)
 			member.revived.disconnect(_on_member_revived)
 	members.clear()
+	followers.clear()
 	_scene_gifts.clear()
 	leader = null
 	selected = null
@@ -105,6 +118,9 @@ func begin_room(state: GameState, room: Room, entry: Marker3D, parent: Node) -> 
 		_state.member_joined.disconnect(_on_member_joined)
 		_state.gift_learned.disconnect(_on_gift_learned)
 		_state.turned.disconnect(_on_turned)
+		_state.follower_joined.disconnect(_on_follower_joining)
+		_state.follower_joined.disconnect(_on_follower_joined)
+		_state.follower_left.disconnect(_on_follower_left)
 	_state = state
 	_room = room
 	_entry = entry
@@ -114,6 +130,13 @@ func begin_room(state: GameState, room: Room, entry: Marker3D, parent: Node) -> 
 	state.member_joined.connect(_on_member_joined, CONNECT_DEFERRED)
 	state.gift_learned.connect(_on_gift_learned, CONNECT_DEFERRED)
 	state.turned.connect(_on_turned, CONNECT_DEFERRED)
+	state.follower_joined.connect(_on_follower_joining)
+	state.follower_joined.connect(_on_follower_joined, CONNECT_DEFERRED)
+	state.follower_left.connect(_on_follower_left, CONNECT_DEFERRED)
+	for follower_id: StringName in state.following():
+		if _follower(follower_id) == null:
+			var marker: Node3D = room.follower_marker(entry) if entry != null else room
+			_spawn_follower(follower_id, marker.global_position)
 
 
 ## Stores each member's health and Blood in `state`; a fallen member's health as `Unit.risen_health()`.
@@ -308,6 +331,65 @@ func _on_gift_learned(member_id: StringName, _gift: StringName) -> void:
 		return
 	(unit.get_node(^"Gifts") as GiftUser).replace_gifts(_known_gifts(member_id, _state))
 	gifts_changed.emit(unit)
+
+
+## The follower `follower_id`, or null when she is not there.
+func follower(follower_id: StringName) -> Follower:
+	return _follower(follower_id)
+
+
+func _follower(follower_id: StringName) -> Follower:
+	for figure: Follower in followers:
+		if is_instance_valid(figure) and figure.follower_id == follower_id:
+			return figure
+	return null
+
+
+## Spawns the follower `follower_id` under the units' parent at `at`, following the leader.
+func _spawn_follower(follower_id: StringName, at: Vector3) -> Follower:
+	var figure: Follower = (FOLLOWER_SCENES[follower_id] as PackedScene).instantiate()
+	_parent.add_child(figure)
+	figure.global_position = at
+	(figure.get_node(^"Brain") as FollowerBrain).leader = leader
+	followers.append(figure)
+	followers.sort_custom(func(a: Follower, b: Follower) -> bool:
+		return GameState.FOLLOWERS.find(a.follower_id) < GameState.FOLLOWERS.find(b.follower_id))
+	return figure
+
+
+## Chooses, as `follower_id` begins to follow, where she will stand: beside her character while it is
+## still shown, as for a member who joins.
+func _on_follower_joining(follower_id: StringName) -> void:
+	if _follower(follower_id) != null or not is_instance_valid(_room) or _arrivals.has(follower_id):
+		return
+	var marker: Node3D = _room.follower_marker(_entry) if _entry != null else _room
+	_arrivals[follower_id] = _room.arrival_point(_follower_name(follower_id), marker)
+
+
+func _on_follower_joined(follower_id: StringName) -> void:
+	var arrival: Variant = _arrivals.get(follower_id)
+	_arrivals.erase(follower_id)
+	if _follower(follower_id) != null or not is_instance_valid(_room) or not _state.following().has(follower_id):
+		return
+	_spawn_follower(follower_id, arrival if arrival != null else _room.global_position)
+
+
+func _on_follower_left(follower_id: StringName) -> void:
+	var figure: Follower = _follower(follower_id)
+	if figure == null or _state.following().has(follower_id):
+		return
+	followers.erase(figure)
+	figure.get_parent().remove_child(figure)
+	figure.queue_free()
+
+
+## The name the scene of `follower_id` gives its figure, read without making one.
+static func _follower_name(follower_id: StringName) -> String:
+	var scene: SceneState = (FOLLOWER_SCENES[follower_id] as PackedScene).get_state()
+	for i: int in scene.get_node_property_count(0):
+		if scene.get_node_property_name(0, i) == &"display_name":
+			return scene.get_node_property_value(0, i)
+	return ""
 
 
 ## The Turning ends the leader's mortal mode; answered at the end of the frame, as a Rite learned is.

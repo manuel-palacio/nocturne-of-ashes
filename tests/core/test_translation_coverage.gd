@@ -20,7 +20,7 @@ const SPEAKER_CONTEXT: String = "dialogue"
 const NOT_TEXT: Array[String] = ["ENTRY_PREFIX", "ENEMY_PREFIX", "OPENING_CUE", "_ONLY_HOOKS",
 	"TEMP_SUFFIX", "PROBE_SUFFIX", "PUBLIC_FEATURE", "SUPPORTED", "BY_NAME", "SPEAKERS"]
 ## Texts that read the same in Spanish: names, "Alma", "No", and the pattern of a Rite and its target.
-const SAME_IN_BOTH: Array[String] = ["Alma", "No", "Malakor", "Zahra", "Gonzalo", "Íñigo", "Álvar", "%s — %s"]
+const SAME_IN_BOTH: Array[String] = ["Alma", "No", "Malakor", "Zahra", "Elena", "Gonzalo", "Íñigo", "Álvar", "%s — %s"]
 ## Exported properties of scenes and resources whose text reaches `tr()` in code.
 const TEXT_PROPERTIES: Array[String] = ["display_name", "locked_text", "later_text"]
 ## Node properties the engine translates by itself while the node's automatic translation is on.

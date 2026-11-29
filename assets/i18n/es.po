@@ -92,6 +92,9 @@ msgstr "Sargento"
 msgid "Zahra"
 msgstr "Zahra"
 
+msgid "Elena"
+msgstr "Elena"
+
 msgid "Gonzalo"
 msgstr "Gonzalo"
 
