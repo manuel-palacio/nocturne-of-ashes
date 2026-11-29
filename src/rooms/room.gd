@@ -18,6 +18,11 @@ const BESIDE_NPC: float = 2.0
 @export var room_id: StringName
 ## The enemy markers that get a sergeant instead of a crusader.
 @export var sergeant_spawns: Array[StringName] = []
+## Who stands at an enemy marker, by marker name: a kind of `Encounter.KINDS` (`&"crusader"`,
+## `&"sergeant"`…); a marker not named here holds a crusader, or a sergeant when in `sergeant_spawns`.
+@export var spawn_kinds: Dictionary = {}  # StringName marker -> StringName kind
+## What the enemy at a marker wears in place of its kind's own dress, by marker name.
+@export var spawn_dresses: Dictionary = {}  # StringName marker -> Dress
 ## The enemy markers whose enemies wait for the story to start their fight (`Encounter.wake()`), by
 ## marker name, which is also the enemy's name in a conversation's calls.
 @export var staged_spawns: Array[StringName] = []

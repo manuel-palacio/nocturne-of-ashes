@@ -23,6 +23,11 @@ signal scripted_fight_ended
 
 const CRUSADER: PackedScene = preload("res://scenes/units/crusader.tscn")
 const SERGEANT: PackedScene = preload("res://scenes/units/crusader_sergeant.tscn")
+## Every kind of enemy a room's marker can hold (`Room.spawn_kinds`), by name.
+const KINDS: Dictionary = {
+	&"crusader": CRUSADER,
+	&"sergeant": SERGEANT,
+}
 ## Seconds after the first blow of a room's fight before all its enemies are alerted.
 const ALERT_TIME: float = 10.0
 ## In a scripted fight no enemy goes under this share of its maximum health, and the fight ends once
@@ -91,8 +96,7 @@ func begin(room: Room, state: GameState, parent: Node) -> void:
 		if not member.was_hit.is_connected(_on_blow):
 			member.was_hit.connect(_on_blow)
 	for marker: Marker3D in markers:
-		var scene: PackedScene = SERGEANT if room.sergeant_spawns.has(StringName(marker.name)) else CRUSADER
-		var enemy: Unit = scene.instantiate()
+		var enemy: Unit = _make_enemy(room, StringName(marker.name))
 		enemy.set_meta(&"marker", StringName(marker.name))
 		if guard_strength < 1.0:
 			enemy.tire(guard_strength)
@@ -109,6 +113,24 @@ func begin(room: Room, state: GameState, parent: Node) -> void:
 		if state.has_flag(woken_flag(room.room_id, marker_name)):
 			woken.append(marker_name)
 	wake(woken)
+
+
+## The enemy for the marker `marker_name` of `room`: of the kind the room names for it (an unknown
+## kind is an error, and a crusader stands there), wearing the dress the room gives it, if any.
+func _make_enemy(room: Room, marker_name: StringName) -> Unit:
+	var scene: PackedScene = SERGEANT if room.sergeant_spawns.has(marker_name) else CRUSADER
+	if room.spawn_kinds.has(marker_name):
+		var kind: StringName = StringName(room.spawn_kinds[marker_name])
+		if KINDS.has(kind):
+			scene = KINDS[kind]
+		else:
+			push_error("Room %s puts an unknown kind %s at %s; a crusader stands there" % [room.room_id, kind, marker_name])
+	var enemy: Unit = scene.instantiate()
+	var dress := room.spawn_dresses.get(marker_name) as Dress
+	var visual := enemy.get_node_or_null(^"Visual") as UnitVisual
+	if dress != null and visual != null:
+		visual.dress = dress
+	return enemy
 
 
 ## The state flag recording that a conversation woke the staged enemy at `marker_name` of `room_id`

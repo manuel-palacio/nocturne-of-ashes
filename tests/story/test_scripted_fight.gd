@@ -354,3 +354,12 @@ func test_the_reading_aids_and_the_hints_pass_over_a_staged_enemy() -> void:
 	assert_false(staged.has_feed_mark())
 	await wait_seconds(1.0)
 	assert_false(shown.has(&"feed"), "a staged enemy teaches no feeding")
+
+
+func test_a_room_names_who_stands_at_each_marker_and_what_they_wear() -> void:
+	await _boot()
+	var first: Unit = _encounter().enemy_named(&"EnemySpawnAmbush1")
+	var second: Unit = _encounter().enemy_named(&"EnemySpawnAmbush2")
+	assert_false(Encounter.is_sergeant(first))
+	assert_eq((first.get_node("Visual") as UnitVisual).dress, preload("res://resources/dress/smith.tres"))
+	assert_true(Encounter.is_sergeant(second), "the kind the room names")
