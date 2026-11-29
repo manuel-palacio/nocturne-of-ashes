@@ -220,3 +220,78 @@ func test_four_long_spanish_choices_fit_wide_and_small() -> void:
 		assert_eq((box.find_child("HintLabel") as Label).text, "1–4 o clic")
 	get_tree().root.size = window_size
 	await wait_physics_frames(2)
+
+
+# --- The burning quarter ---
+
+## The first and the last line of each of the night's conversations in Spanish, on the night that sends
+## the boy to the gate and keeps Elena behind Álvar.
+const NIGHT_FIRST_AND_LAST: Dictionary = {
+	"opening": ["La Escuela queda pasado el pozo. Quiera Dios que no llegue tarde.",
+		"La Escuela queda pasado el pozo. Quiera Dios que no llegue tarde."],
+	"boy": ["¡Piedad, hermano! Piedad. Ya la he tirado, mira.", "La puerta del Tajo. Sí, hermano."],
+	"meeting": ["Una cruz de Calatrava. Así que han mandado a un fraile. Uno.", "Ve delante. Yo iré detrás de ti, sin estorbarte."],
+	"way_letter": ["No dejas de tocarte el cinto. La carta está a salvo, hermano.",
+		"Sé quién la escribió. Por eso la leeré en la puerta, y no antes."],
+	"way_south": ["Cuando el ejército marche al sur, ¿irás con él? ¿Con esos?", "Entonces ojalá sepas distinguirlos, allá abajo."],
+	"gate": ["La puerta está abierta, y nadie la guarda.", "Detrás de ti, pues."],
+	"fallen": ["¡Pasad, señora, pasad! ¡Yo cierro la puerta!", "Quieto, fraile. Morir es lo fácil."],
+}
+const BOY_CHOICES: Array[String] = ["Dejarlo huir", "Mandarlo a llevar agua a la puerta", "Acabar con él"]
+const GATE_CHOICES: Array[String] = ["Corre. Yo los contendré.", "Quédate detrás de mí."]
+
+
+## The night in `locale`, from New game to the Fragua, as `Night` plays it with `choices`: what each
+## conversation showed (speaker as shown, line, choices), by its cue, and the state at the Fragua.
+func _night(locale: String, choices: Dictionary) -> Dictionary:
+	Language.apply(locale)
+	main = Story.boot(self)
+	await wait_physics_frames(3)
+	main.new_game()
+	await VaultFight.settle(self, main)
+	var shown: Dictionary = {}
+	var night := Night.new(main, choices)
+	main.dialogue.line_shown.connect(func(_speaker: String, text: String, texts: Array[String]) -> void:
+		var hooks: StoryHooks = main.dialogue.get("_hooks")
+		var cue: String = hooks.cue if hooks != null else ""
+		if not shown.has(cue):
+			shown[cue] = []
+		(shown[cue] as Array).append([(_box().find_child("SpeakerLabel") as Label).text, text, texts.duplicate()]))
+	VaultFight.speed_up()
+	await night.play(self, 900.0, func(_n: Night) -> bool: return false)
+	VaultFight.slow_down()
+	await wait_physics_frames(3)
+	var result: Dictionary = {"shown": shown, "conscience": main.state.conscience,
+			"flags": main.state.to_dict()["flags"], "talked": night.talked}
+	Story.finish(main)
+	main.queue_free()
+	await wait_physics_frames(1)
+	return result
+
+
+func test_the_night_in_spanish_shows_the_catalogues_spanish_and_tells_the_same_story() -> void:
+	var choices: Dictionary = {"boy": 1, "gate": 1}
+	var spanish: Dictionary = await _night("es", choices)
+	var english: Dictionary = await _night("en", choices)
+	assert_eq(spanish["talked"], english["talked"], "the same conversations")
+	assert_eq(spanish["flags"], english["flags"], "the same flags")
+	assert_eq(spanish["conscience"], english["conscience"], "the same Alma")
+	var shown: Dictionary = spanish["shown"]
+	for cue: String in NIGHT_FIRST_AND_LAST:
+		assert_true(shown.has(cue), cue)
+		if shown.has(cue):
+			var lines: Array = shown[cue]
+			assert_eq([lines[0][1], lines[-1][1]], NIGHT_FIRST_AND_LAST[cue], cue)
+	var asked: Array = []
+	for cue: String in shown:
+		for line: Array in shown[cue]:
+			if not (line[2] as Array).is_empty():
+				asked.append(line[2])
+	assert_eq(asked, [BOY_CHOICES, GATE_CHOICES])
+	var speakers: Array = []
+	for cue: String in shown:
+		for line: Array in shown[cue]:
+			if not speakers.has(line[0]):
+				speakers.append(line[0])
+	assert_true(speakers.has("El muchacho"), "the boy's name in Spanish: %s" % [speakers])
+	assert_false(speakers.has("The boy"))

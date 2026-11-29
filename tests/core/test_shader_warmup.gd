@@ -99,7 +99,7 @@ func test_the_title_warms_both_rooms_and_a_new_game_stops_it() -> void:
 	assert_false(warmup.is_warming())
 	assert_false(title.is_preparing_shown(), "the stopped warmup's line is gone as a finished one's is")
 	assert_null(warmup.view())
-	assert_eq(main.room.room_id, &"haven")
+	assert_eq(main.room.room_id, &"quarter_street", "a new game begins in the burning quarter")
 	assert_eq(get_tree().get_nodes_in_group(&"interactables").filter(
 			func(node: Node) -> bool: return not main.is_ancestor_of(node)).size(), 0,
 			"no person or door of the warmup is left")

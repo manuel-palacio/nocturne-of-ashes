@@ -102,6 +102,10 @@ func _write_state(_args: Array) -> void:
 		"mortal": story != null and story.mortal,
 		# Who walks with the party: each follower's shown name and screen point.
 		"followers": _followers(view),
+		# The story card on show, and whether it takes an answer yet.
+		"card": _main.hud.is_story_card_open(),
+		# The room's marks (`Mark_…`): each its screen point and its world x and z.
+		"marks": _marks(view),
 	}
 	# The selected member's, under the names the single-character tests read.
 	if is_instance_valid(selected):
@@ -138,8 +142,12 @@ func _enemy_points(view: Vector2, marked_only: bool) -> Array[Array]:
 	if camera == null:
 		return points
 	var to_css: Vector2 = view / get_viewport().get_visible_rect().size
+	var encounter := _main.find_child("Encounter", false, false) as Encounter
 	for enemy: Unit in _main.enemies:
 		if not is_instance_valid(enemy) or not enemy.is_alive():
+			continue
+		# Those who stand waiting for the story are no foe to strike yet.
+		if encounter != null and encounter.is_staged(enemy):
 			continue
 		if marked_only and not enemy.has_feed_mark():
 			continue
@@ -211,6 +219,26 @@ func _followers(view: Vector2) -> Array[Dictionary]:
 			entry["at"] = [roundi(at.x), roundi(at.y)]
 		found.append(entry)
 	return found
+
+
+## Each of the room's marks (nodes named `Mark_…`, where the story places people): its screen point, as
+## `_people()` gives them, and where it stands in the world, flat: `{name: {"at": [x, y], "x": …, "z": …}}`.
+func _marks(view: Vector2) -> Dictionary:
+	var marks: Dictionary = {}
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if _main.room == null or camera == null:
+		return marks
+	var to_css: Vector2 = view / get_viewport().get_visible_rect().size
+	for node: Node in _main.room.get_children():
+		var mark := node as Node3D
+		if mark == null or not String(mark.name).begins_with("Mark_"):
+			continue
+		var entry: Dictionary = {"x": mark.global_position.x, "z": mark.global_position.z}
+		if not camera.is_position_behind(mark.global_position):
+			var at: Vector2 = camera.unproject_position(mark.global_position) * to_css
+			entry["at"] = [roundi(at.x), roundi(at.y)]
+		marks[String(mark.name)] = entry
+	return marks
 
 
 ## Each visible character's and door's screen point, `PERSON_HEIGHT` up, in CSS pixels relative to the

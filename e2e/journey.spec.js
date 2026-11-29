@@ -1,11 +1,12 @@
 // e2e/journey.spec.js
-// The story from New game to the last lock and back by Continue: the waking, the smith, Malakor before
+// The story from New game to the last lock and back by Continue: the burning quarter, the prologue
+// (the boy let run: Alma 8), then the waking, the smith, Malakor before
 // the party is gathered and the barred stair, the captive, Zahra and Gonzalo joining, Malakor's order
 // and the letter, the stair down, the vault fought to cleared, the closing card that says the story
 // rests there, the last lock, then a reload and Continue, which does not show the card again.
 // `calm=1` keeps it deterministic: the crusaders stand still and fall to the party's blows and feeds.
 const { test, expect } = require('@playwright/test');
-const { state, open, until, talkThrough, use, fightAsThePlayer } = require('./helpers');
+const { state, open, until, talkThrough, use, fightAsThePlayer, playTheNight } = require('./helpers');
 
 // Talks to `name`, taking choice `key` at each choice, and returns the lines spoken.
 async function talkTo(page, name, key) {
@@ -28,8 +29,12 @@ test('the story from New game to the last lock, and Continue after a reload', as
   const errors = await open(page, 'probe=1&fresh=1&title=1&calm=1');
   expect((await state(page)).title).toBe(true);
 
-  // New game, and the waking.
+  // New game: the burning quarter, played through as a mortal, then the waking.
   await page.keyboard.press('Enter');
+  await until(page, () => { window.nocturneProbe(); return window.nocturneState.room === 'quarter_street'; }, null, 30000);
+  const night = await playTheNight(page, 'clicking');
+  expect(night.rooms).toEqual(['quarter_street', 'gate_way']);
+  expect(night.mortalLapses).toBe(0);
   await until(page, talking, null, 30000);
   expect((await state(page)).speaker).toBe('Malakor');
   await talkThrough(page, '1');
@@ -51,10 +56,10 @@ test('the story from New game to the last lock, and Continue after a reload', as
   expect(s.room).toBe('haven');
   expect(s.notice).toBe('The stair is barred until Malakor says otherwise');
 
-  // The captive, left be: Conscience 7 → 8.
+  // The captive, left be: Alma 8 → 9.
   await talkTo(page, 'The captive', '3');
   s = await state(page);
-  expect(s.conscience).toBe(8);
+  expect(s.conscience).toBe(9);
   expect(s.flags).toEqual(expect.arrayContaining(['captive_done', 'captive_spared']));
 
   // Zahra and Gonzalo join.
@@ -66,10 +71,10 @@ test('the story from New game to the last lock, and Continue after a reload', as
   expect(s.party.map((m) => m.name)).toEqual(['Brother Álvar', 'Zahra', 'Gonzalo']);
   expect(s.flags).toEqual(expect.arrayContaining(['zahra_joined', 'gonzalo_joined']));
 
-  // Malakor's order, and the letter said to have burned: Conscience 8 → 9.
+  // Malakor's order, and the letter said to have burned: Alma 9 → 10.
   await talkTo(page, 'Malakor', '2');
   s = await state(page);
-  expect(s.conscience).toBe(9);
+  expect(s.conscience).toBe(10);
   expect(s.flags).toEqual(expect.arrayContaining(['order_given', 'kept_letter']));
   expect(s.flags).not.toContain('gave_letter');
 
@@ -113,8 +118,8 @@ test('the story from New game to the last lock, and Continue after a reload', as
   s = await state(page);
   expect(s.room).toBe('vault');
   expect(s.party.map((m) => m.name)).toEqual(['Brother Álvar', 'Zahra', 'Gonzalo']);
-  expect(s.conscience).toBe(9);
-  expect(s.flags).toEqual(expect.arrayContaining(['order_given', 'kept_letter', 'captive_spared']));
+  expect(s.conscience).toBe(10);
+  expect(s.flags).toEqual(expect.arrayContaining(['order_given', 'kept_letter', 'captive_spared', 'boy_spared']));
   expect(s.cleared).toBe(true);
   expect(s.enemies).toBe(0);
   expect(s.talking).toBe(false);

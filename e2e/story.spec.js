@@ -64,7 +64,7 @@ test('the title leads into a new game', async ({ page }) => {
   expect(s.room).toBe('');
   await page.screenshot({ path: 'build/e2e/title.png' });
   await page.keyboard.press('Enter');
-  await until(page, () => { window.nocturneProbe(); const t = window.nocturneState; return !t.title && t.room === 'haven'; });
+  await until(page, () => { window.nocturneProbe(); const t = window.nocturneState; return !t.title && t.room === 'quarter_street'; });
   expect(errors).toEqual([]);
 });
 

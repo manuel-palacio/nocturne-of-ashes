@@ -306,3 +306,131 @@ func test_at_the_tiring_floor_even_a_dry_spam_clicker_wins() -> void:
 	var runs: Array[Dictionary] = await _row("I dry spam clicker, guard at the floor", VaultFight.Start.DRY,
 			VaultFight.Kind.SPAM, _i_misses, true)
 	assert_eq(_i_misses(runs), [] as Array[String])
+
+
+# --- The night: a mortal Álvar's real fights in the burning quarter ---
+#
+# The plain clicker of the design (`Night`: the nearest enemy awake every 1.2 s, else on its way; never
+# a pause, never a step back) plays the night's four real fights in one go, as a newcomer meets them:
+# the looter at the door, the pair round the corner, then on the way to the gate two looters and three,
+# his health carried from fight to fight and mended only by what he recovers walking on
+# (`Unit.MORTAL_RECOVERY`). Each run is varied (`VaultFight.jitter()`, clicks aimed and walked a little
+# differently by the run's seed) and stops when the gate's conversation begins. A miss of any bar plays
+# the night again once from a fresh game with the same seeds, as `_row()` does.
+#
+# Bars, by the same rule as the vault's (one win looser than the worse of two 10-run passes, never
+# looser than the target):
+#
+#   row                    bar (of 10)                     measured (health)        target
+#   N1 the looter          won >= 9                        10 / 10 (114 / 114)      >= 9
+#   N2 the pair            won >= 9; median health >= 60   10 / 10 (99 / 99)        >= 9; half his health
+#   N3 two on the way      won >= 9                        10 / 10 (86 / 87)        >= 9
+#   N4 three on the way    won >= 9; median health 40-80   10 / 10 (59 / 58)        >= 9; a third to two thirds
+#
+# Measured with the looters at 45 health and a blow of 3 every 1.4 s (`scenes/units/looter.tscn`),
+# seeds 1000-1009 / 1010-1019. Before, at 50 health and 3 every 1.6 s, the three left him 43 (39 at the
+# least); at 45 and 1.6 s, 68. Every bar of "won" is at its target, as a 10 of 10 pass allows no looser.
+
+## Seconds of game time a night's run may take, to the gate.
+const NIGHT_LIMIT: float = 400.0
+## Álvar's health as a mortal, of which the three looters leave him a third to two thirds.
+const MORTAL_HEALTH: int = 120
+
+## The night's runs played in this run of the file: each the fights' records (`Night.fights`).
+var _night_played: Array = []
+
+
+func _night_run(seed_value: int) -> Array[Dictionary]:
+	if is_instance_valid(main):
+		Story.finish(main)
+		main.queue_free()
+		await wait_physics_frames(2)
+	seed(seed_value)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	main = Story.boot(self, Night.beginning([&"night_begun"]))
+	await wait_physics_frames(3)
+	await VaultFight.settle(self, main)
+	VaultFight.jitter(main, rng)
+	VaultFight.speed_up()
+	var night := Night.new(main)
+	night.rng = rng
+	await night.play(self, NIGHT_LIMIT, func(n: Night) -> bool: return n.talked.has("gate"))
+	VaultFight.slow_down()
+	return night.fights
+
+
+func _play_nights() -> Array:
+	var runs: Array = []
+	for run: int in _runs():
+		runs.append(await _night_run(_seed_base() + run))
+	return runs
+
+
+## The record of fight `index` in each of `runs`; a fight never reached counts as lost.
+static func _night_fight(runs: Array, index: int) -> Array[Dictionary]:
+	var fights: Array[Dictionary] = []
+	for run: Array in runs:
+		fights.append(run[index] if index < run.size() else {"outcome": "lost", "health": 0, "time": 0.0})
+	return fights
+
+
+static func _night_line(label: String, fights: Array[Dictionary]) -> String:
+	var won: Array[Dictionary] = fights.filter(func(f: Dictionary) -> bool: return f.outcome == "won")
+	return "BALANCE | %s | runs %d | won %d | median health %.0f (won) | median time %.1f s | %s" % [
+		label, fights.size(), won.size(), _median(_pick(won, "health")), _median(_pick(won, "time")),
+		" ".join(fights.map(func(f: Dictionary) -> String: return "%s%.0f" % [f.outcome.left(1), f.health])),
+	]
+
+
+## The night's bars each fight of `runs` misses, as messages.
+static func _night_misses(runs: Array) -> Array[String]:
+	var missed: Array[String] = []
+	for index: int in Night.FIGHTS.size():
+		var fights: Array[Dictionary] = _night_fight(runs, index)
+		var won: Array[Dictionary] = fights.filter(func(f: Dictionary) -> bool: return f.outcome == "won")
+		if won.size() < _at_least(0.9, fights.size()):
+			missed.append("the clicker wins the %s 9 of 10 (%d of %d)" % [Night.FIGHTS[index]["name"], won.size(), fights.size()])
+	var pair: float = _median(_pick(_night_fight(runs, 1), "health"))
+	if pair < MORTAL_HEALTH / 2.0:
+		missed.append("the pair leave him half his health (%.0f)" % pair)
+	var three: float = _median(_pick(_night_fight(runs, 3), "health"))
+	if three < MORTAL_HEALTH / 3.0 or three > MORTAL_HEALTH * 2.0 / 3.0:
+		missed.append("the three leave him a third to two thirds of his health (%.0f)" % three)
+	return missed
+
+
+func _nights() -> Array:
+	if not _night_played.is_empty():
+		return _night_played
+	var runs: Array = await _play_nights()
+	for index: int in Night.FIGHTS.size():
+		gut.p(_night_line("N%d the night, %s" % [index + 1, Night.FIGHTS[index]["name"]], _night_fight(runs, index)))
+	var missed: Array[String] = _night_misses(runs)
+	if not missed.is_empty():
+		gut.p("BALANCE | the night | first play missed: %s | replaying once" % "; ".join(missed))
+		runs = await _play_nights()
+		for index: int in Night.FIGHTS.size():
+			gut.p(_night_line("N%d the night, %s (replay)" % [index + 1, Night.FIGHTS[index]["name"]], _night_fight(runs, index)))
+	_night_played = runs
+	return runs
+
+
+func test_a_plain_clicker_wins_the_nights_first_fights() -> void:
+	var runs: Array = await _nights()
+	for index: int in [0, 1]:
+		var fights: Array[Dictionary] = _night_fight(runs, index)
+		var won: int = fights.filter(func(f: Dictionary) -> bool: return f.outcome == "won").size()
+		assert_gte(won, _at_least(0.9, fights.size()), "the %s" % Night.FIGHTS[index]["name"])
+	assert_gte(_median(_pick(_night_fight(runs, 1), "health")), MORTAL_HEALTH / 2.0, "the pair leave him half his health")
+
+
+func test_a_plain_clicker_wins_the_way_to_the_gate_the_second_fight_closer() -> void:
+	var runs: Array = await _nights()
+	for index: int in [2, 3]:
+		var fights: Array[Dictionary] = _night_fight(runs, index)
+		var won: int = fights.filter(func(f: Dictionary) -> bool: return f.outcome == "won").size()
+		assert_gte(won, _at_least(0.9, fights.size()), "the %s" % Night.FIGHTS[index]["name"])
+	var three: float = _median(_pick(_night_fight(runs, 3), "health"))
+	assert_between(three, MORTAL_HEALTH / 3.0, MORTAL_HEALTH * 2.0 / 3.0, "the three leave him a third to two thirds")
+	assert_lt(three, _median(_pick(_night_fight(runs, 2), "health")), "the second fight is the closer")

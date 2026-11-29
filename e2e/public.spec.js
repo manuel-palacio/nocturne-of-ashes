@@ -70,7 +70,7 @@ test('the test parameters do nothing: a save survives ?probe=1&fresh=1 and there
   await page.keyboard.press('Enter');
   await expect.poll(() => savedText(page), { timeout: 30000 }).not.toBeNull();
   const save = await savedText(page);
-  expect(JSON.parse(save).room).toBe('haven');
+  expect(JSON.parse(save).room).toBe('quarter_street');
   expect(errors).toEqual([]);
 
   // A visitor coming back: the title, with Continue.

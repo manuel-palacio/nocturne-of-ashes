@@ -586,7 +586,7 @@ func test_yes_begins_anew() -> void:
 	_title().find_child("YesButton").pressed.emit()
 	await wait_physics_frames(3)
 	assert_false(_title().is_open())
-	assert_eq(main.room.room_id, &"haven")
+	assert_eq(main.room.room_id, &"quarter_street", "a new game begins in the burning quarter")
 	assert_eq(main.state.conscience, 7)
 	assert_true(_title().find_child("NewGameButton").visible, "the title is as new when shown again")
 
@@ -596,7 +596,7 @@ func test_without_a_save_new_game_starts_at_once() -> void:
 	_title().find_child("NewGameButton").pressed.emit()
 	await wait_physics_frames(3)
 	assert_false(_title().is_open())
-	assert_eq(main.room.room_id, &"haven")
+	assert_eq(main.room.room_id, &"quarter_street", "a new game begins in the burning quarter")
 
 
 ## GUT draws its output on a layer over the test window, which takes the mouse where Yes stands:
@@ -652,7 +652,7 @@ func test_yes_takes_a_press_after_the_delay() -> void:
 	_press_at(_title().find_child("YesButton"))
 	await wait_physics_frames(3)
 	assert_false(_title().is_open())
-	assert_eq(main.room.room_id, &"haven")
+	assert_eq(main.room.room_id, &"quarter_street", "a new game begins in the burning quarter")
 	assert_eq(main.state.conscience, 7)
 
 

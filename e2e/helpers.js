@@ -95,4 +95,74 @@ async function use(page, name, done) {
   expect(done(await state(page)), `using ${name}`).toBe(true);
 }
 
-module.exports = { state, open, until, talkThrough, usable, clickTowards, use, fightAsThePlayer };
+// The burning quarter, the prologue, as a person plays it.
+// Where Álvar walks to in each room, in order, the next being the first still east of him.
+const WAYS = {
+  quarter_street: ['Mark_Pair', 'Mark_Boy'],
+  gate_way: ['Mark_Fight1', 'Mark_Talk1', 'Mark_Talk2', 'Mark_Fight2', 'Mark_Gate'],
+};
+
+// Seconds a line is on show before the reader goes on: about 230 words a minute, at least one second.
+const readingTime = (line) => Math.max(1, line.split(/\s+/).length / 230 * 60);
+
+// Plays the night from the title to the Fragua at `pace` ('reading' or 'clicking'), taking `answers`
+// (by the line before the choice: the first choice unless named). Returns what it saw.
+async function playTheNight(page, pace, answers = {}) {
+  const seen = { lines: [], mortalLapses: 0, rooms: [], fell: 0 };
+  let lastLine = '';
+  for (let round = 0; round < 1200; round++) {
+    const s = await state(page);
+    if (s.room === 'haven') return seen;
+    if (seen.rooms[seen.rooms.length - 1] !== s.room) seen.rooms.push(s.room);
+    if (!s.mortal || !s.party[0] || s.party[0].blood !== 0) seen.mortalLapses += 1;
+    if (s.fallen) {
+      seen.fell += 1;
+      await until(page, () => { window.nocturneProbe(); return window.nocturneState.fallen_ready; });
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(1500);
+      continue;
+    }
+    if (s.card) {
+      await page.waitForTimeout(pace === 'reading' ? 9000 : 1700);
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(400);
+      continue;
+    }
+    if (s.talking) {
+      if (!s.line || s.line === lastLine) { await page.waitForTimeout(150); continue; }
+      lastLine = s.line;
+      seen.lines.push(s.line);
+      await page.waitForTimeout(pace === 'reading' ? readingTime(s.line) * 1000 : 350);
+      const key = s.choices.length > 0 ? String((answers[s.line] || 0) + 1) : 'Enter';
+      await page.keyboard.press(key);
+      await page.waitForTimeout(150);
+      continue;
+    }
+    lastLine = '';
+    const foe = s.foes.find((at) => usable(at, s.view));
+    if (foe) {
+      await clickTowards(page, foe);
+      await page.waitForTimeout(1200);
+      continue;
+    }
+    const goal = nextGoal(s);
+    if (goal) await clickTowards(page, goal);
+    await page.waitForTimeout(goal ? 900 : 400);
+  }
+  throw new Error('the night did not reach the Fragua');
+}
+
+// Where Álvar walks on to: the next mark east of him, or the School's door once the street is quiet.
+function nextGoal(s) {
+  if (s.room === 'quarter_street' && s.cleared && s.people.SchoolDoor) return s.people.SchoolDoor;
+  const x = s.pos ? s.pos[0] : -100;
+  for (const name of WAYS[s.room] || []) {
+    const mark = s.marks[name];
+    if (!mark || !mark.at) continue;
+    const last = name === WAYS[s.room][WAYS[s.room].length - 1];
+    if (x < mark.x - 0.5 || (last && Math.hypot(x - mark.x, s.pos[1] - mark.z) > 1.5)) return mark.at;
+  }
+  return null;
+}
+
+module.exports = { state, open, until, talkThrough, usable, clickTowards, use, fightAsThePlayer, playTheNight };

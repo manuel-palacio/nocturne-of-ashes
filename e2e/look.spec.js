@@ -127,19 +127,19 @@ test('a first load has the title answering in under 20 seconds', { tag: '@alone'
   expect(at).toBeLessThan(20000);
 });
 
-test('New game pressed as soon as the title answers reaches the haven within 15 s of the page opening', { tag: '@alone' }, async ({ page }) => {
+test('New game pressed as soon as the title answers reaches the burning quarter within 15 s of the page opening', { tag: '@alone' }, async ({ page }) => {
   test.setTimeout(90000);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/?probe=1&fresh=1&title=1');
   const answered = await pageTimeWhen(page, answers.toString(), 60000);
   await page.keyboard.press('Enter');
-  const haven = await pageTimeWhen(page, (() => {
+  const quarter = await pageTimeWhen(page, (() => {
     window.nocturneProbe();
     const s = window.nocturneState;
-    return !s.title && s.room === 'haven';
+    return !s.title && s.room === 'quarter_street';
   }).toString(), 30000);
-  console.log(`title answers at ${(answered / 1000).toFixed(1)} s; the haven at ${(haven / 1000).toFixed(1)} s`);
-  expect(haven).toBeLessThan(15000);
+  console.log(`title answers at ${(answered / 1000).toFixed(1)} s; the burning quarter at ${(quarter / 1000).toFixed(1)} s`);
+  expect(quarter).toBeLessThan(15000);
 });
 
 test.describe('the frames for the owner', () => {
@@ -150,7 +150,8 @@ test.describe('the frames for the owner', () => {
     test.setTimeout(120000);
     const errors = await open(page, 'probe=1&fresh=1&title=1');
     await page.screenshot({ path: frame('title') });
-    await page.keyboard.press('Enter');
+    // The waking: a game begun in the Fragua (a new game begins in the burning quarter).
+    await open(page, 'probe=1&fresh=1');
     await until(page, () => { window.nocturneProbe(); return window.nocturneState.talking; }, null, 30000);
     await page.waitForTimeout(1500);
     await page.screenshot({ path: frame('waking') });

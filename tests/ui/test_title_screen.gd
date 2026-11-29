@@ -30,13 +30,14 @@ func test_without_a_save_only_new_game_is_offered() -> void:
 	assert_null(main.room)
 	assert_false(main.input.enabled)
 
-func test_new_game_enters_the_haven() -> void:
+func test_new_game_enters_the_burning_quarter_on_its_card() -> void:
 	await _boot_with_title(null)
 	_title().new_game_chosen.emit()
 	await wait_physics_frames(3)
 	assert_false(_title().is_open())
-	assert_eq(main.room.room_id, &"haven")
-	assert_true(main.input.enabled)
+	assert_eq(main.room.room_id, &"quarter_street")
+	assert_true(main.is_talking(), "the night's opening card holds the input")
+	assert_true(main.hud.is_story_card_open())
 
 func test_continue_restores_the_save() -> void:
 	var saved := GameState.skirmish()

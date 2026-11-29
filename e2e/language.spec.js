@@ -109,7 +109,8 @@ test.describe('the frames in Spanish', () => {
     await shot('title-800x500');
     await size(1280, 720);
 
-    await page.keyboard.press('Enter');
+    // The waking: a game begun in the Fragua (a new game begins in the burning quarter).
+    await open(page, 'probe=1&fresh=1&calm=1&lang=es');
     await until(page, talking, null, 30000);
     await page.waitForTimeout(1500);
     await shot('waking');
