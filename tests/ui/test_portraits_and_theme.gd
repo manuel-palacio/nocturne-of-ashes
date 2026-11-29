@@ -6,7 +6,8 @@ const GAME := preload("res://scenes/game.tscn")
 const HAVEN := preload("res://scenes/rooms/forge_haven.tscn")
 const BOX := preload("res://scenes/ui/dialogue_box.tscn")
 const THEME := preload("res://resources/ui/theme.tres")
-const PALETTES: Array[String] = ["alvar", "captive", "crusader", "gonzalo", "malakor", "sergeant", "smith", "zahra"]
+const PALETTES: Array[String] = ["alvar", "captive", "crusader", "gonzalo", "malakor", "sergeant", "smith", "zahra",
+		"elena", "boy", "man_at_arms"]
 ## How a palette's square may look under the portraits' lights: from this much dimmer to this much
 ## brighter, and this far off its colour once brought to its brightness.
 const PORTRAIT_DIMMEST: float = 0.35
@@ -323,6 +324,17 @@ func test_the_dialogue_box_shows_the_speakers_portrait_and_none_for_a_stranger()
 	runner.line_shown.emit("Somebody", "Who am I?", lines)
 	await wait_physics_frames(2)
 	assert_false(portrait.is_visible_in_tree())
+
+
+## The people of the burning quarter, by the names their conversations will give them (untranslated),
+## and the dress each wears.
+func test_the_nights_speakers_have_the_portraits_of_their_dresses() -> void:
+	var speakers: Dictionary = {"Elena": "elena", "The boy": "boy", "The man-at-arms": "man_at_arms"}
+	for speaker: String in speakers:
+		var dress: Dress = load("res://resources/dress/%s.tres" % speakers[speaker])
+		assert_not_null(Portraits.of_speaker(speaker), speaker)
+		assert_eq(Portraits.of_speaker(speaker), Portraits.of_dress(dress), speaker)
+		assert_eq(Portraits.of_speaker(speaker).resource_path, "res://assets/portraits/%s.png" % speakers[speaker])
 
 
 func test_every_speaker_in_the_haven_wears_the_portrait_of_their_dress() -> void:

@@ -8,10 +8,13 @@ extends RefCounted
 ## Each portrait, by its palette name.
 const BY_NAME: Dictionary[String, Texture2D] = {
 	"alvar": preload("res://assets/portraits/alvar.png"),
+	"boy": preload("res://assets/portraits/boy.png"),
 	"captive": preload("res://assets/portraits/captive.png"),
 	"crusader": preload("res://assets/portraits/crusader.png"),
+	"elena": preload("res://assets/portraits/elena.png"),
 	"gonzalo": preload("res://assets/portraits/gonzalo.png"),
 	"malakor": preload("res://assets/portraits/malakor.png"),
+	"man_at_arms": preload("res://assets/portraits/man_at_arms.png"),
 	"sergeant": preload("res://assets/portraits/sergeant.png"),
 	"smith": preload("res://assets/portraits/smith.png"),
 	"zahra": preload("res://assets/portraits/zahra.png"),
@@ -26,6 +29,9 @@ const SPEAKERS: Dictionary[String, String] = {
 	"The captive": "captive",
 	"Zahra": "zahra",
 	"Gonzalo": "gonzalo",
+	"Elena": "elena",
+	"The boy": "boy",
+	"The man-at-arms": "man_at_arms",
 }
 
 ## The portrait of whoever wears `dress`; null without a dress or a portrait for it.
