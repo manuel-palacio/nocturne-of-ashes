@@ -96,10 +96,10 @@ PALETTES = {
     # The captive: a torn, dirty undershirt, bare forearms, lower legs and feet; matted hair, a beard.
     "captive": ["#c9a084", "#3a2e24", "#b4ae9e", "#c9a084", "#968e7c", "#c29a7e", "#ad866a", "#6e624e",
                 "#d6cab6", "#3a2c1e", "#2c2218", "#946454", "#3a2e24", "#9a7462", "#9c7860", "#a08470"],
-    # Elena: a near-black wool gown with a wine cast, the white linen toca round head and neck (the
-    # trim square), a brown leather satchel and belt (the boots' square); skin a little lighter than
-    # Zahra's, dark brows. Her hose is the skirt's colour, as the long skirt's panels take it.
-    "elena": ["#c99e7e", "#2a1c16", "#2b1820", "#2a1a22", "#25141c", "#25141c", "#5e3c24", "#e6dfd0",
+    # Elena: a deep plum wool gown, the white linen toca round head and neck (the trim square), a
+    # light brown leather satchel and belt (the boots' square); skin a little lighter than Zahra's,
+    # dark brows. Her hose is the skirt's colour, as the long skirt's panels take it.
+    "elena": ["#c99e7e", "#2a1c16", "#4b2443", "#46213e", "#42203b", "#42203b", "#8a5c34", "#e6dfd0",
               "#e8decd", "#3a2416", "#1e140e", "#8e5048", "#2a1c16", "#a07458", "#9a6e52", "#b88e72"],
     # The Blood-Forged: blackened mail under a brown-black surcoat with no device, girt with a thin red
     # belt (the trim square); a dark hood (the hose square, as their hose); dark hair, dark stubble.

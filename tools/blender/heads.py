@@ -129,10 +129,10 @@ HEADS = {
                      nose=(0.026, 0.016, 1.654), brows=(0.009, -0.002), hair="cropped", hair_thick=0.003,
                      hairline=(1.77, 1.705, 1.6), moustache=True, lines=True),
     # Elena: a woman of about thirty, strong straight brows, a long straight nose, a mouth set firm;
-    # her hair close under the toca.
+    # her hair and ears under the toca.
     "elena": Head(width=0.075, jaw=0.059, cheek=0.006, chin=0.1, chin_y=1.582, face=0.112, back=0.104,
                   brow=0.006, nose=(0.027, 0.012, 1.65), mouth=(0.018, 0.0032, 1.623), eye=(0.015, 0.0072),
-                  brows=(0.0085, -0.001), hair="cropped", hair_thick=0.003, hairline=(1.79, 1.70, 1.6)),
+                  brows=(0.0085, -0.001), hair="cropped", hair_thick=0.003, hairline=(1.79, 1.70, 1.6), ears=False),
     # The Blood-Forged, under their hoods (no ears: the hood covers them). The first square and
     # heavy-jawed, dark hair cropped close, a dark short beard; the second gaunter, shorn, the brows
     # rising, lines.
