@@ -28,8 +28,30 @@ func test_the_vault_keeps_the_rigs_own_margin() -> void:
 	assert_almost_eq(main.rig.far_fraction, fresh.far_fraction, 0.0001)
 
 
-## A room may carry the camera's focus ahead of Álvar, toward the top of the screen, whichever way the
-## camera is turned.
+## A room may set the camera's distance and carry its focus ahead of Álvar: the streets do, so that the
+## row of fronts across the street is seen whole; a room that sets neither returns the camera to its
+## own distance, and the wheel still zooms from where a room put it.
+func test_a_street_sets_the_cameras_distance_and_look_ahead_and_the_cellars_restore_them() -> void:
+	var main: Main = Story.boot(self)
+	await wait_physics_frames(3)
+	var own: float = main.rig.distance
+	assert_eq(main.room.room_id, &"haven")
+	main.enter_room(&"quarter_street")
+	await wait_physics_frames(3)
+	var street: Room = main.room
+	assert_gt(street.camera_distance, 0.0, "the street sets a distance")
+	assert_almost_eq(main.rig.distance, street.camera_distance, 0.001)
+	assert_almost_eq(main.rig.look_ahead, street.camera_look_ahead, 0.001)
+	assert_almost_eq(main.rig.camera().position.length(), street.camera_distance, 0.01, "the camera stands there")
+	main.rig.zoom_by(-2)
+	assert_almost_eq(main.rig.distance, street.camera_distance - 2 * main.rig.zoom_step, 0.001, "the wheel zooms from it")
+	main.enter_room(&"haven")
+	await wait_physics_frames(3)
+	assert_almost_eq(main.rig.distance, own, 0.001, "the haven has the camera's own distance back")
+	assert_eq(main.rig.look_ahead, 0.0)
+	Story.finish(main)
+
+
 func test_the_look_ahead_carries_the_focus_up_the_screen_at_every_turn() -> void:
 	var rig: CameraRig = CameraRig.new()
 	var camera := Camera3D.new()

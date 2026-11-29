@@ -383,3 +383,137 @@ func test_the_school_door_leads_to_the_way_to_the_gate_and_the_gate_nowhere() ->
 		assert_eq(door.to_room, &"", "%s leads nowhere a player goes" % door_name)
 		assert_ne(door.locked_text, "", "%s says why" % door_name)
 	assert_false((way.get_node("TagusGate") as Door).shows_leaf, "the gate stands open")
+
+
+## The enemies that wait for the story in each street, by marker: the quarter's pair round the corner;
+## the second fight on the way and the two at the gate.
+const STAGED: Dictionary = {
+	&"quarter_street": [&"EnemySpawn2", &"EnemySpawn3"],
+	&"gate_way": [&"EnemySpawn3", &"EnemySpawn4", &"EnemySpawn5", &"EnemySpawn6", &"EnemySpawn7"],
+}
+
+
+func test_which_enemies_wait_for_the_story_is_pinned() -> void:
+	for room_id: StringName in STREETS:
+		var room: Room = autofree((load(STREETS[room_id]["scene"]) as PackedScene).instantiate())
+		assert_eq(room.staged_spawns, STAGED[room_id] as Array[StringName], room_id)
+
+
+func test_every_marker_and_door_can_be_walked_to_from_the_start() -> void:
+	for room_id: StringName in STREETS:
+		var room: Room = await _room(room_id)
+		var map: RID = room.get_world_3d().navigation_map
+		var start: Vector3 = room.entry(Room.START).global_position
+		for path: String in STREETS[room_id]["markers"] + STREETS[room_id]["doors"]:
+			var goal: Vector3 = _stand_point(room.get_node(path) as Node3D)
+			var route: PackedVector3Array = NavigationServer3D.map_get_path(map, start, goal, true)
+			var end: Vector3 = route[route.size() - 1] if route.size() > 0 else start
+			assert_lt(_flat(end).distance_to(_flat(goal)), 0.1, "%s: a path from the start to %s" % [room_id, path])
+		room.free()
+		await wait_physics_frames(1)
+
+
+## Whether a box `size` (x, height, z) standing on the floor at `at` touches a wall or a front.
+func _box_hits_walls(room: Node3D, at: Vector3, size: Vector3) -> bool:
+	var box := BoxShape3D.new()
+	box.size = size
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = box
+	query.collision_mask = 0b100
+	query.transform = Transform3D(Basis(), Vector3(at.x, 0.3 + size.y / 2, at.z))
+	return not room.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func test_the_streets_are_at_least_6_m_clear_and_the_fights_have_9_m() -> void:
+	# Where each street's fights are: its widest open spaces, 9 m by 9 m clear of walls.
+	var fights: Dictionary = {
+		&"quarter_street": ["Mark_Looter1", "Mark_Pair"],
+		&"gate_way": ["Mark_Fight1", "Mark_Fight2"],
+	}
+	var squares: Dictionary = {&"quarter_street": [Vector3(5, 0, 0)], &"gate_way": [Vector3(-6, 0, 0), Vector3(6, 0, 0)]}
+	for room_id: StringName in STREETS:
+		var room: Room = await _room(room_id)
+		var bounds: Rect2 = room.floor_rect
+		var x: float = bounds.position.x + 0.5
+		while x < bounds.end.x - 0.5:
+			assert_false(_box_hits_walls(room, Vector3(x, 0, 0), Vector3(0.5, 2.0, 5.98)), "%s: 6 m clear at x = %.1f" % [room_id, x])
+			x += 0.5
+		for centre: Vector3 in squares[room_id]:
+			assert_false(_box_hits_walls(room, centre, Vector3(8.98, 2.0, 8.98)), "%s: 9 m by 9 m clear about %s" % [room_id, centre])
+		for mark: String in fights[room_id]:
+			var at: Vector3 = room.get_node(mark).global_position
+			var nearest: Vector3 = squares[room_id][0]
+			for centre: Vector3 in squares[room_id]:
+				if _flat(centre).distance_to(_flat(at)) < _flat(nearest).distance_to(_flat(at)):
+					nearest = centre
+			if mark != "Mark_Looter1":
+				assert_lt(_flat(at).distance_to(_flat(nearest)), 4.5, "%s: %s is in a 9 m fight space" % [room_id, mark])
+		room.free()
+		await wait_physics_frames(1)
+
+
+func test_the_pair_cannot_be_seen_from_the_first_looters_door() -> void:
+	var room: Room = await _room(&"quarter_street")
+	var eye := Vector3(0, 1.6, 0)
+	var from: Vector3 = room.get_node("Mark_Looter1").global_position
+	for path: String in ["Mark_Pair", "EnemySpawn2", "EnemySpawn3"]:
+		var to: Vector3 = room.get_node(path).global_position
+		var query := PhysicsRayQueryParameters3D.create(Vector3(from.x, 0, from.z) + eye, Vector3(to.x, 0, to.z) + eye, 0b101)
+		assert_false(room.get_world_3d().direct_space_state.intersect_ray(query).is_empty(), "%s is round the corner" % path)
+
+
+func test_elenas_way_through_the_gate_is_clear_of_the_ambush() -> void:
+	var room: Room = await _room(&"gate_way")
+	var a: Vector2 = _flat(room.get_node("Mark_Gate").global_position)
+	var b: Vector2 = _flat(room.get_node("Mark_ElenaLeaves").global_position)
+	for path: String in ["Mark_Ambush1", "Mark_Ambush2", "Mark_Ambush3", "EnemySpawn6", "EnemySpawn7"]:
+		var at: Vector2 = _flat(room.get_node(path).global_position)
+		var on_way: Vector2 = Geometry2D.get_closest_point_to_segment(at, a, b)
+		assert_gt(at.distance_to(on_way), 1.2, "%s stands clear of her way" % path)
+	assert_lt(room.get_node("Mark_Ambush2").global_position.z, room.get_node("Mark_Gate").global_position.z,
+			"the Blood-Forged stand between Álvar and the gate")
+
+
+## Clear of the gift bar (56 px, bottom-anchored) with room for a unit's rings, on a 720 px frame, as in
+## the cellars; and right of the party panels or below them by the wall on the screen's left.
+const BOTTOM_CLEAR_PX: float = 80.0
+
+
+func test_a_unit_by_the_walls_stands_clear_of_the_gift_bar_and_the_party_panels_at_each_turn() -> void:
+	var window_size: Vector2i = get_tree().root.size
+	get_tree().root.size = Vector2i(1280, 720)
+	for room_id: StringName in STREETS:
+		await _story_in(room_id)
+		var map: RID = main.get_world_3d().navigation_map
+		var view: Vector2 = main.get_viewport().get_visible_rect().size
+		var lowest: float = view.y - BOTTOM_CLEAR_PX * view.y / 720.0
+		var panels: Rect2 = (main.hud.find_child("PartyColumn") as Control).get_global_rect()
+		var bounds: Rect2 = main.room.floor_bounds()
+		for turn: int in 4:
+			# The camera's place, along the floor, behind the focus; the wall nearest it, and the one on
+			# the screen's left.
+			var back := Vector3(sin(main.rig.rotation.y), 0, cos(main.rig.rotation.y))
+			var left := Vector3(-cos(main.rig.rotation.y), 0, sin(main.rig.rotation.y))
+			for along: float in [-0.3, 0.0, 0.3]:
+				var across: Vector3 = Vector3(bounds.get_center().x, 0, 0) + left * along * bounds.size.x
+				var near: Vector3 = NavigationServer3D.map_get_closest_point(map, across + back * 40.0)
+				# The gate's passage, past the walls' line, is Elena's alone, and only in a scene: held to
+				# the walkable edge along the walls, 0.4 m in.
+				var edge: Rect2 = bounds.grow(-0.4)
+				if not edge.grow(0.01).has_point(_flat(near)):
+					near = NavigationServer3D.map_get_closest_point(map, Vector3(clampf(near.x, edge.position.x, edge.end.x), 0,
+							clampf(near.z, edge.position.y, edge.end.y)))
+				main.player.global_position = near
+				main.rig.snap_to_target()
+				var feet: Vector2 = main.rig.camera().unproject_position(near)
+				assert_true(Rect2(Vector2.ZERO, view).has_point(feet), "%s turn %d: feet at %s on screen" % [room_id, turn, near])
+				assert_lte(feet.y, lowest, "%s turn %d: %s is %.0f px above the bottom" % [room_id, turn, near, view.y - feet.y])
+			var by_left: Vector3 = NavigationServer3D.map_get_closest_point(map, main.room.entry(Room.START).global_position + left * 40.0)
+			main.player.global_position = by_left
+			main.rig.snap_to_target()
+			var at: Vector2 = main.rig.camera().unproject_position(by_left)
+			assert_true(at.x > panels.end.x or at.y > panels.end.y, "%s turn %d: a unit at %s is drawn at %s, clear of the panels %s"
+					% [room_id, turn, by_left, at, panels])
+			main.rig.rotate_by(PI / 2)
+		await _end_story()
+	get_tree().root.size = window_size
