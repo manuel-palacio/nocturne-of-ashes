@@ -496,7 +496,9 @@ func _place() -> void:
 	for member: Unit in _party.members:
 		_add(member, false, camera, width)
 	for enemy: Unit in _encounter.enemies:
-		_add(enemy, true, camera, width)
+		# An enemy standing as scenery until the story wakes it is not in the fight.
+		if not _encounter.is_staged(enemy):
+			_add(enemy, true, camera, width)
 	_nudge()
 	# Only the HUD's parts near the marks need be looked at for each.
 	var all: Rect2 = _pool[0].whole if _count > 0 else Rect2()

@@ -338,3 +338,19 @@ func test_when_a_scripted_fight_ends_everyone_leaves_the_fight() -> void:
 	for member: Unit in main.party:
 		assert_eq(member.health_floor, 0, "the party's floors are gone")
 
+func test_the_reading_aids_and_the_hints_pass_over_a_staged_enemy() -> void:
+	await _boot()
+	var shown: Array[StringName] = []
+	(main.find_child("Hints") as Hints).shown.connect(func(id: StringName) -> void: shown.append(id))
+	main.state.set_flag(Hints.flag(&"pause"))
+	var staged: Unit = _ambushers()[1]
+	_encounter().wake([&"EnemySpawnAmbush1"] as Array[StringName])
+	staged.global_position = main.player.global_position + Vector3(2, 0, 0)
+	Arena.weaken(staged, 0.3)
+	main.rig.snap_to_target()
+	await wait_physics_frames(10)
+	assert_true(main.hud.fight_marks().is_fight_on())
+	assert_eq(main.hud.fight_marks().bar_rect(staged), Rect2(), "no bar over scenery")
+	assert_false(staged.has_feed_mark())
+	await wait_seconds(1.0)
+	assert_false(shown.has(&"feed"), "a staged enemy teaches no feeding")

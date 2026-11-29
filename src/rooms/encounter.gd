@@ -266,7 +266,7 @@ func enemies_alive() -> int:
 func update_feed_marks() -> void:
 	var feeder: Unit = _party.selected if _leader_alive() else null
 	for enemy: Unit in enemies:
-		enemy.set_feed_mark(feeder != null and feeder.can_feed_on(enemy))
+		enemy.set_feed_mark(feeder != null and not is_staged(enemy) and feeder.can_feed_on(enemy))
 
 
 func _physics_process(delta: float) -> void:

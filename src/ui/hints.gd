@@ -168,7 +168,7 @@ func _applies(id: StringName) -> bool:
 			return fighting and _sergeant_near()
 		&"feed":
 			return _fed_unhinted or _running_dry(leader) or _encounter.enemies.any(
-					func(enemy: Unit) -> bool: return enemy.has_feed_mark())
+					func(enemy: Unit) -> bool: return enemy.has_feed_mark() and not _encounter.is_staged(enemy))
 		&"dry":
 			return is_seen(&"feed") and _about(id) != null
 		&"door":
@@ -217,7 +217,7 @@ func _rite_ready(leader: Unit) -> bool:
 
 func _sergeant_near() -> bool:
 	for enemy: Unit in _encounter.enemies:
-		if not enemy.is_alive() or not Encounter.is_sergeant(enemy):
+		if not enemy.is_alive() or not Encounter.is_sergeant(enemy) or _encounter.is_staged(enemy):
 			continue
 		for member: Unit in _party.members:
 			var gap: Vector3 = enemy.global_position - member.global_position
