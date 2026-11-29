@@ -303,8 +303,8 @@ func test_no_hint_of_the_vaults_fight_applies_in_a_scripted_fight() -> void:
 	main.player.take_hit(600)  # 400 of 1000: under half, over a tenth
 	main.player.stats.spend_blood(main.player.stats.blood - 10)
 	await wait_seconds(Hints.RITE_DELAY + 3.0)
-	for id: StringName in [&"rites", &"feed", &"dry", &"fury", &"sergeant", &"door"]:
-		assert_false(shown.has(id), "no %s hint" % id)
+	assert_false(main.state.has_flag(Hints.flag(&"pause")), "the pause is still to be taught")
+	assert_eq(shown, [] as Array[StringName], "no hint at all in a scripted fight")
 
 
 func test_an_enemy_held_by_a_floor_cannot_be_fed_on() -> void:

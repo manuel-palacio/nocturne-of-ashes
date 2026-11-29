@@ -12,7 +12,7 @@ extends Node
 ## soon as it may and explains what just happened. Running dry, Álvar's alone (the companions' brains
 ## feed on their own), says "Feed" and so never comes before the feeding hint: when it falls due first,
 ## the feeding hint is due instead, and running dry waits its turn. While Álvar is mortal none of the
-## hints about the Blood (`BLOOD_HINTS`) applies.
+## hints about the Blood (`BLOOD_HINTS`) applies, and in a scripted fight none applies at all.
 ##
 ## In a story each hint seen is a flag of the state (`flag()`), kept by `Main.keep_flag()` so that a
 ## fall or a reload does not bring it back; a new game starts them afresh. In a skirmish, which has no
@@ -150,8 +150,8 @@ func _applies(id: StringName) -> bool:
 		return false
 	if leader.mortal and BLOOD_HINTS.has(id):
 		return false
-	# A fight that cannot be won or lost teaches nothing of the vault's.
-	if _encounter.is_scripted_fight_on() and id != &"pause":
+	# A fight that cannot be won or lost is a scene: it teaches nothing.
+	if _encounter.is_scripted_fight_on():
 		return false
 	if id == &"fury":
 		return _about(id) != null
