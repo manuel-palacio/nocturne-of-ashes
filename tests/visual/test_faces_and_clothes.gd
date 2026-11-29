@@ -17,6 +17,7 @@ const HEAD_BOUNDS: Dictionary = {
 	"alvar": [Vector3(-0.096, -0.038, -0.138), Vector3(0.096, 0.265, 0.116)],
 	"captive": [Vector3(-0.105, -0.039, -0.140), Vector3(0.105, 0.272, 0.130)],
 	"crusader": [Vector3(-0.094, -0.038, -0.138), Vector3(0.094, 0.266, 0.111)],
+	"elena": [Vector3(-0.089, -0.038, -0.139), Vector3(0.089, 0.267, 0.107)],
 	"gonzalo": [Vector3(-0.104, -0.038, -0.149), Vector3(0.104, 0.265, 0.117)],
 	"malakor": [Vector3(-0.110, -0.089, -0.139), Vector3(0.110, 0.279, 0.132)],
 	"sergeant": [Vector3(-0.095, -0.038, -0.140), Vector3(0.095, 0.266, 0.111)],
@@ -68,7 +69,7 @@ func _attachments(figure: UnitVisual) -> Array[Node]:
 
 func test_every_dress_wears_a_head_on_the_head_bone() -> void:
 	var dresses: Dictionary = _dresses()
-	assert_eq(dresses.size(), 8)
+	assert_eq(dresses.size(), 9)
 	for dress_name: String in dresses:
 		var dress: Dress = dresses[dress_name]
 		assert_not_null(dress.head, dress_name)
@@ -210,7 +211,7 @@ const SEAMS: Dictionary = {
 ## seam is the one that can.
 const ALL_SEAMS: Array[String] = ["chest over abdomen", "chest over left sleeve", "chest over right sleeve",
 		"left sleeve over elbow", "right sleeve over elbow"]
-const SKIRTED: Array[String] = ["alvar", "zahra", "malakor", "crusader", "sergeant"]
+const SKIRTED: Array[String] = ["alvar", "zahra", "malakor", "crusader", "sergeant", "elena"]
 const UNSKIRTED: Array[String] = ["captive", "gonzalo", "smith"]
 ## Outer vertices this far either side of a rim vertex along the axis make the section it must be in.
 const SLAB: float = 0.09
@@ -304,7 +305,7 @@ func test_no_seam_opens_in_the_bent_clips() -> void:
 			assert_eq(open, [] as Array[String], "%s: %s stays closed" % [dress_name, seam])
 			gut.p("%s %s: %s" % [dress_name, seam, "closed" if open.is_empty() else "; ".join(open)])
 			checked += 1
-	assert_eq(checked, 8 * ALL_SEAMS.size() + SKIRTED.size() + UNSKIRTED.size(), "seams checked")
+	assert_eq(checked, dresses.size() * ALL_SEAMS.size() + SKIRTED.size() + UNSKIRTED.size(), "seams checked")
 
 
 func test_every_material_of_a_figure_is_the_bodys_kind() -> void:

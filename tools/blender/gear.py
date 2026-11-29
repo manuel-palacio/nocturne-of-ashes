@@ -17,7 +17,8 @@ characters scale the whole model, gear and all.
 | sword, hammer, staff | DEF-hand.R | own (steel, wood, leather) |
 | shield, shield_large | DEF-hand.L | own |
 | helmet, mail_coif | DEF-head | own |
-| veil | DEF-head | the wearer's palette (`trim`) |
+| casket | DEF-hand.L | own (lead) |
+| veil, toca | DEF-head | the wearer's palette (`trim`) |
 | skirt_long | DEF-hips | the wearer's palette, its own squares (`skirt`; `hose` front and back) |
 | skirt_short, apron | DEF-hips | the wearer's palette (`skirt`) |
 | mantle | DEF-spine.003 | the wearer's palette (`tunic`) |
@@ -225,6 +226,40 @@ def veil() -> Piece:
     return p
 
 
+def toca() -> Piece:
+    """A linen wrap close round the head and the neck, the face left open from the brow to the chin and
+    closed round under it: no hanging veil, its ends tucked into the gown's neck. Rings whose half-arc
+    is 180 degrees go all the way round."""
+    p = Piece("toca", "DEF-head", True)
+    p.lathe([(1.868, 0.03, 0.035, -0.005, 180), (1.845, 0.074, 0.09, -0.005, 180), (1.805, 0.092, 0.118, -0.005, 180),
+             (1.785, 0.094, 0.122, -0.005, 150),
+             (1.72, 0.094, 0.127, -0.005, 140), (1.65, 0.093, 0.126, -0.002, 140), (1.6, 0.088, 0.12, 0.0, 150),
+             (1.572, 0.078, 0.116, 0.0, 180), (1.53, 0.072, 0.08, 0.01, 180), (1.5, 0.11, 0.07, 0.0, 180)],
+            14, closed=False, cap=True)
+    p.two_sided()
+    return p
+
+
+# Where the casket is held: gripped by its upper end in the left fist, hanging on past the fingers.
+# At rest the left hand points along -x, its palm down (-y); in `idle` its fingers point down beside
+# the thigh and the rest pose's front (-z) turns forward, so the casket's long side runs forward.
+FIST_L = (-0.09, -0.03, 0.0)
+CASKET = (0.14, 0.11, 0.21)  # along the fingers, through the palm, across the hand
+
+
+def casket() -> Piece:
+    """The small lead casket Elena never puts down: plain grey, a darker lid band at the hand's end
+    and a band round its middle."""
+    p = Piece("casket", "DEF-hand.L", False)
+    fist = add(BONES["DEF-hand.L"], FIST_L)
+    along, through, across = CASKET
+    centre = add(fist, (-along / 2 + 0.005, 0.0, 0.0))
+    p.box(centre, CASKET, MAIL)
+    p.box(add(fist, (-0.012, 0.0, 0.0)), (0.03, through + 0.014, across + 0.014), DARK_STEEL)  # the lid
+    p.box(add(centre, (-0.03, 0.0, 0.0)), (0.02, through + 0.008, across + 0.008), DARK_STEEL)  # a band
+    return p
+
+
 SKIRT_TOP = [(1.03, 0.175, 0.135, 0.0, 0), (0.92, 0.205, 0.165, 0.0, 0)]
 
 
@@ -298,7 +333,7 @@ def mantle() -> Piece:
 
 
 PIECES = [sword, hammer, staff, lambda: shield("shield", 0.85, 0.5), lambda: shield("shield_large", 1.05, 0.58),
-          helmet, mail_coif, veil, skirt_long, skirt_short, apron, mantle]
+          helmet, mail_coif, veil, skirt_long, skirt_short, apron, mantle, toca, casket]
 
 
 # ---- writing them ------------------------------------------------------------------------------

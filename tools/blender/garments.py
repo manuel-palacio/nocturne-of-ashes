@@ -38,6 +38,7 @@ show as bands of plates.
 | Inigo | `tunic` with sleeves to the elbow |
 | the captive | `shirt`: torn, open at the neck, ragged short sleeves and hem |
 | crusader, sergeant | `surcoat`: chest and abdomen in the surcoat's colour, mail at the shoulders and neck, `mail_sleeve`s |
+| Elena | `robe` sleeves; `elena_chest` with a satchel's strap from the left shoulder across the body, front and back; `elena_abdomen` with a belt, the strap's ends and the satchel at the back of the right hip (the boots' square) |
 """
 import math
 import sys
@@ -46,8 +47,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
 from gear import BONES  # noqa: E402
-from make_character import HOSE, REGION_NAMES, SKIN, SLEEVES, TRIM, TUNIC  # noqa: E402
-from wearable import Piece, add, export, mul, require_blender, sub, unit  # noqa: E402
+from make_character import BOOTS, HOSE, REGION_NAMES, SKIN, SLEEVES, TRIM, TUNIC  # noqa: E402
+from wearable import Piece, add, cross, export, mul, require_blender, sub, unit  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / "assets/gear"
 MAX_TRIANGLES = 600
@@ -344,7 +345,70 @@ def surcoat() -> list[Piece]:
     return pieces
 
 
-GARMENTS = [habit, robe, dark, tunic, shirt, surcoat]
+def torso_point(rings, y: float, degrees: float, out: float) -> tuple:
+    """The point of the torso lofted from `rings` (bottom to top) at height `y` and `degrees` round
+    from the front, `out` beyond its surface, outward across the vertical."""
+    y = min(max(y, rings[0][0]), rings[-1][0])
+    for lower, upper in zip(rings, rings[1:]):
+        if lower[0] <= y <= upper[0]:
+            t = (y - lower[0]) / (upper[0] - lower[0])
+            ring = tuple(a + (b - a) * t for a, b in zip(lower, upper))
+            break
+    centre, u, v, ru, rv = torso_section(*ring)
+    point = section_point(centre, u, v, ru, rv, degrees, SQUARE)
+    return add(point, mul(unit((point[0], 0.0, point[2] - centre[2])), out))
+
+
+def strap(p: Piece, rings, path, colour, width=0.032, out=0.01) -> None:
+    """A flat band lying `out` over the torso lofted from `rings`, along `path` of (height, degrees),
+    each step of the path cut in three so the band follows the torso's curve."""
+    fine = [path[0]]
+    for (y0, d0), (y1, d1) in zip(path, path[1:]):
+        fine += [(y0 + (y1 - y0) * k / 3, d0 + (d1 - d0) * k / 3) for k in (1, 2, 3)]
+    points = [torso_point(rings, y, d, out) for y, d in fine]
+    edges = []
+    for k, point in enumerate(points):
+        along = unit(sub(points[min(k + 1, len(points) - 1)], points[max(k - 1, 0)]))
+        outward = unit((point[0], 0.0, point[2]))
+        side = mul(unit(cross(along, outward)), width / 2)
+        edges.append((p.vertex(sub(point, side)), p.vertex(add(point, side)), outward))
+    for (a, b, n), (c, d, m) in zip(edges, edges[1:]):
+        p.face([a, b, d, c], add(n, m), colour)
+
+
+# Elena's satchel strap: over the left shoulder by the neck, across the chest to the right side, and
+# down the back to the same side; then on over the waist to the satchel at the back of the right hip.
+STRAP_FRONT = [(1.545, -90), (1.515, -62), (1.46, -38), (1.40, -14), (1.33, 12), (1.26, 40), (1.19, 72),
+               (1.15, 96)]
+STRAP_BACK = [(1.545, -90), (1.515, -118), (1.46, -142), (1.40, -166), (1.33, -192), (1.26, -220),
+              (1.19, -248), (1.15, -264)]
+SATCHEL_DEGREES = 128
+
+
+def elena() -> list[Piece]:
+    """Elena's gown above the skirt: plain wool, the satchel's strap over it, a belt; the satchel."""
+    def strapped(p: Piece):
+        strap(p, CHEST_RINGS, STRAP_FRONT, BOOTS)
+        strap(p, CHEST_RINGS, STRAP_BACK, BOOTS)
+
+    lower = abdomen("elena_abdomen", plain(TUNIC), belt=(BOOTS, 1.065, 1.035, 0.02))
+    # The strap's two ends meet at the right side and go on to the satchel, over the belt.
+    strap(lower, ABDOMEN_RINGS, [(1.17, 96), (1.12, 108), (1.06, 122)], BOOTS, out=0.026)
+    satchel(lower)
+    return [chest("elena_chest", plain(TUNIC), strapped), lower]
+
+
+def satchel(p: Piece) -> None:
+    """A leather satchel at the back of the right hip, its flap over the top half."""
+    a = math.radians(SATCHEL_DEGREES)
+    outward = (math.sin(a), 0.0, -math.cos(a))
+    across = (math.cos(a), 0.0, math.sin(a))
+    centre = add((0.0, 0.93, 0.01), mul(outward, 0.215))
+    p.box(centre, (0.2, 0.18, 0.06), BOOTS, (across, (0, 1, 0), outward))
+    p.box(add(centre, add((0, 0.04, 0), mul(outward, 0.008))), (0.21, 0.1, 0.06), BOOTS, (across, (0, 1, 0), outward))
+
+
+GARMENTS = [habit, robe, dark, tunic, shirt, surcoat, elena]
 
 
 def main() -> None:

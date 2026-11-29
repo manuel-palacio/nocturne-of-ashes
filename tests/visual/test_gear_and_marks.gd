@@ -21,6 +21,8 @@ const WORN: Dictionary = {
 	"smith": ["tunic_chest.glb", "tunic_abdomen.glb", "tunic_sleeve_l.glb", "tunic_sleeve_r.glb", "apron.glb",
 			"hammer.glb"],
 	"captive": ["shirt_chest.glb", "shirt_abdomen.glb", "shirt_sleeve_l.glb", "shirt_sleeve_r.glb"],
+	"elena": ["elena_chest.glb", "elena_abdomen.glb", "robe_sleeve_l.glb", "robe_sleeve_r.glb", "skirt_long.glb",
+			"toca.glb", "casket.glb"],
 }
 
 var main: Main
@@ -68,6 +70,21 @@ func test_each_character_wears_its_gear() -> void:
 		var dress: Dress = load("res://resources/dress/%s.tres" % dress_name)
 		var files: Array = dress.gear.map(func(piece: GearPiece) -> String: return piece.scene.resource_path.get_file())
 		assert_eq(files, WORN[dress_name], dress_name)
+
+func test_elena_wears_her_own_dress() -> void:
+	var elena: Node = autofree((load("res://scenes/units/elena.tscn") as PackedScene).instantiate())
+	assert_eq((elena.get_node("Visual") as UnitVisual).dress.resource_path, "res://resources/dress/elena.tres")
+
+
+## The casket is held in her left hand, and her satchel and its strap are part of her gown.
+func test_elena_carries_the_casket_in_her_hand() -> void:
+	var dress: Dress = load("res://resources/dress/elena.tres")
+	var casket: Array = dress.gear.filter(func(piece: GearPiece) -> bool: return piece.scene.resource_path.ends_with("casket.glb"))
+	assert_eq(casket.size(), 1)
+	if casket.size() == 1:
+		assert_eq((casket[0] as GearPiece).bone, &"DEF-hand.L")
+		assert_false((casket[0] as GearPiece).cloth, "lead, in its own colours")
+
 
 func test_gear_hangs_from_bones_and_stays_small() -> void:
 	await _skirmish()

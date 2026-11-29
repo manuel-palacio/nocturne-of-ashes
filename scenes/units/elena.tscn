@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://src/units/stats.gd" id="2_stats"]
 [ext_resource type="Script" path="res://src/units/follower.gd" id="3_follower"]
 [ext_resource type="Script" path="res://src/units/follower_brain.gd" id="4_brain"]
-[ext_resource type="Resource" path="res://resources/dress/zahra.tres" id="5_dress"]
+[ext_resource type="Resource" path="res://resources/dress/elena.tres" id="5_dress"]
 
 [sub_resource type="Resource" id="Resource_stats"]
 script = ExtResource("2_stats")
