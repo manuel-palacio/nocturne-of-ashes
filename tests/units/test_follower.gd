@@ -193,7 +193,7 @@ func test_her_character_is_hidden_by_the_call_that_makes_her_follow() -> void:
 	main.state.follow(&"elena")
 	await wait_physics_frames(3)
 	assert_false(npc.visible, "her character goes as she begins to follow, with no flag")
-	assert_lt(_flat(main.followers()[0], npc), 2.5, "she stands where her character stood")
+	assert_lt(_flat(main.followers()[0], npc), 0.3, "she stands where her character stood: no jump")
 	main.state.unfollow(&"elena")
 	await wait_physics_frames(3)
 	assert_true(npc.visible)

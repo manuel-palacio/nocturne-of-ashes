@@ -12,7 +12,7 @@ extends Node
 ## walk with the party without being in it, following the leader. They have no panel, cannot be
 ## selected and arrive at each entry's follower place (`Room.follower_marker()`), or, where it has
 ## none, `BEHIND` metres behind the leader, never on a companion's place; one who begins to follow
-## mid-room arrives beside her character, as a member who joins does, and her character goes (`Npc`).
+## mid-room stands where her character stood, and her character goes (`Npc`).
 
 ## A member became the selected one: a living one, or the leader when nobody lives.
 signal selection_changed(unit: Unit)
@@ -365,9 +365,14 @@ func _spawn_follower(follower_id: StringName, at: Vector3) -> Follower:
 func _on_follower_joining(follower_id: StringName) -> void:
 	if _follower(follower_id) != null or not is_instance_valid(_room) or _arrivals.has(follower_id):
 		return
+	# She is her character: she stands where it stood, and it goes.
 	var name: String = follower_name(follower_id)
-	var character_shown: bool = _room.npcs().any(func(npc: Npc) -> bool: return npc.visible and npc.label == name)
-	_arrivals[follower_id] = _room.arrival_point(name, _room) if character_shown else _follower_place()
+	var arrival: Vector3 = _follower_place()
+	for npc: Npc in _room.npcs():
+		if npc.visible and npc.label == name:
+			arrival = _on_navmesh(npc.global_position)
+			break
+	_arrivals[follower_id] = arrival
 
 
 func _on_follower_joined(follower_id: StringName) -> void:
@@ -376,6 +381,14 @@ func _on_follower_joined(follower_id: StringName) -> void:
 	if _follower(follower_id) != null or not is_instance_valid(_room) or not _state.following().has(follower_id):
 		return
 	_spawn_follower(follower_id, arrival if arrival != null else _follower_place())
+
+
+## The point of the room's navmesh nearest `point`, once the map has one.
+func _on_navmesh(point: Vector3) -> Vector3:
+	var map: RID = _room.get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(map) == 0:
+		return point
+	return NavigationServer3D.map_get_closest_point(map, point)
 
 
 ## Where a follower arrives at the entry: its follower place, else `BEHIND` metres behind the leader,
