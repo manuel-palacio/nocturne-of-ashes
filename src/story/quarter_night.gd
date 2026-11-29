@@ -140,6 +140,9 @@ func _way(state: GameState, room: Room) -> void:
 		elif _down(SECOND_FIGHT):
 			state.set_flag(FOUGHT)
 			state.entry = GATE_ENTRY
+			# The gate is a new point of entry: a reload comes back here with his health as it is now.
+			_party.record(state)
+			_party.remember_entry_vitals(state)
 			_checkpoint.call()
 		return
 	if not _gate_begun and _near(room, "Mark_Gate", GATE_NEAR) and _elena_near():

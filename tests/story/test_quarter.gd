@@ -356,6 +356,8 @@ func test_a_fall_in_each_real_fight_restarts_its_room() -> void:
 		assert_eq(main.room.room_id, fight["room"])
 		var entry: Marker3D = main.room.entry(main.state.entry)
 		assert_lt(Arena.flat(main.player.global_position, entry.global_position), 1.0, "%s: back at the entry" % fight["name"])
+		assert_eq(main.player.stats.health, main.player.stats.max_health,
+				"%s: with the health he entered the room with, whole" % fight["name"])
 		for other: Dictionary in Night.FIGHTS:
 			if other["room"] != fight["room"]:
 				continue

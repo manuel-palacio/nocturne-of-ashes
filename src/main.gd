@@ -270,11 +270,17 @@ func enter_room(room_id: StringName, entry: StringName = Room.START) -> void:
 
 
 ## Records the party's health and Blood in `state`, keeps it in memory and saves it. Does nothing in a
-## skirmish, while the title is open, or before a room is entered.
+## skirmish, while the title is open, or before a room is entered. In the prologue a checkpoint taken
+## inside a room (a conversation's end) keeps the health and Blood the party entered the room with, so
+## a fall restarts the room as it was entered, not a hurt Álvar against whole enemies; a new point of
+## entry within a room (`QuarterNight`, at the gate) first makes the present vitals the room's entry's
+## (`Party.remember_entry_vitals()`).
 func checkpoint() -> void:
 	if store == null or room == null or is_title_open():
 		return
 	_party.record(state)
+	if state.chapter == Chapters.QUARTER:
+		_party.restore_entry_vitals(state)
 	_last_checkpoint = state.to_dict()
 	_last_write_failed = not store.save(state)
 	if _last_write_failed:
