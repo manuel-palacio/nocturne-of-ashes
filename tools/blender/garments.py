@@ -38,6 +38,7 @@ show as bands of plates.
 | Inigo | `tunic` with sleeves to the elbow |
 | the captive | `shirt`: torn, open at the neck, ragged short sleeves and hem |
 | crusader, sergeant | `surcoat`: chest and abdomen in the surcoat's colour, mail at the shoulders and neck, `mail_sleeve`s |
+| the boy | `crossed_surcoat_chest`: the surcoat's chest cut loose, a cross on it (trim square); `surcoat_abdomen`; `robe` sleeves |
 | the man-at-arms | `robe` sleeves; `livery`: chest and abdomen quilted in rows, parted down the middle in the city's two colours (tunic and sleeves squares), belted |
 | Elena | `robe` sleeves; `elena_chest` with a satchel's strap from the left shoulder across the body, front and back; `elena_abdomen` with a belt, the strap's ends and the satchel at the back of the right hip (the boots' square) |
 """
@@ -332,13 +333,16 @@ def shirt() -> list[Piece]:
     return pieces
 
 
+def over_mail(y, degrees):
+    """A surcoat's colours: the surcoat's front and back, what is under it (the sleeves' square) at
+    the shoulders and round the neck."""
+    a = from_front(degrees)
+    return SLEEVES if y > 1.52 or (y > 1.3 and 55 < a < 125) else TUNIC
+
+
 def surcoat() -> list[Piece]:
     """The soldiers' surcoat over mail: the surcoat's colour front and back, mail (the sleeves'
     square) at the shoulders and round the neck; a belt; mail sleeves."""
-    def over_mail(y, degrees):
-        a = from_front(degrees)
-        return SLEEVES if y > 1.52 or (y > 1.3 and 55 < a < 125) else TUNIC
-
     pieces = [chest("surcoat_chest", over_mail),
               abdomen("surcoat_abdomen", plain(TUNIC), belt=(TRIM, 1.05, 1.015, 0.03))]
     for side, suffix in ((-1, "l"), (1, "r")):
@@ -410,6 +414,24 @@ def satchel(p: Piece) -> None:
     p.box(add(centre, add((0, 0.04, 0), mul(outward, 0.008))), (0.21, 0.1, 0.06), BOOTS, (across, (0, 1, 0), outward))
 
 
+LOOSE = 0.014  # how much further out the boy's surcoat hangs than a grown man's, below the shoulders
+CROSS_UPRIGHT = [(1.47, 0), (1.17, 0)]  # the cross on the boy's chest, as strap paths
+CROSS_ARM = [(1.38, -36), (1.38, 36)]
+
+
+def crossed_surcoat() -> list[Piece]:
+    """The boy's surcoat: a grown man's, cut loose on him (wider below the shoulders), with a cross
+    (the trim square) on the chest."""
+    loose = [(y, w + LOOSE, f + LOOSE, b + LOOSE, cz) if y <= 1.43 else (y, w, f, b, cz)
+             for y, w, f, b, cz in CHEST_RINGS]
+
+    def crossed(p: Piece):
+        strap(p, loose, CROSS_UPRIGHT, TRIM, width=0.05, out=0.012)
+        strap(p, loose, CROSS_ARM, TRIM, width=0.045, out=0.016)
+
+    return [chest("crossed_surcoat_chest", over_mail, crossed, rings=loose)]
+
+
 QUILT = 0.007  # how deep a quilted garment's stitched channels lie below its puffed rows
 
 
@@ -438,7 +460,7 @@ def livery() -> list[Piece]:
             abdomen("livery_abdomen", parted, belt=(TRIM, 1.05, 1.015, 0.03), rings=waist_rings)]
 
 
-GARMENTS = [habit, robe, dark, tunic, shirt, surcoat, elena, livery]
+GARMENTS = [habit, robe, dark, tunic, shirt, surcoat, crossed_surcoat, elena, livery]
 
 
 def main() -> None:

@@ -105,9 +105,10 @@ PALETTES = {
     # dark hair cropped close, dark stubble.
     "blood_forged": ["#c89878", "#1c1612", "#4a1013", "#2b2d32", "#420e11", "#36383c", "#1c1814", "#18120e",
                      "#dcd0be", "#2a1c14", "#1a1410", "#8a5446", "#1c1612", "#9a6c50", "#94684c", "#5e4c40"],
-    # The boy: a crusader's red surcoat over a linen shirt (the sleeves' square, which also colours
-    # his forearms), brown hose; fair hair, a fresh face.
-    "boy": ["#e2b696", "#c4a064", "#7c1616", "#cbc1a8", "#761414", "#5c4a3a", "#4a3426", "#3c2c1e",
+    # The boy: a crusader's surcoat of undyed, dirty linen (darker than Alvar's white habit) with a
+    # red cross (the trim square, which also girds it) over a greyer linen shirt (the sleeves'
+    # square, which also colours his forearms), brown hose; fair hair, a fresh face.
+    "boy": ["#e2b696", "#c4a064", "#bcae8c", "#a39a82", "#b6a886", "#5c4a3a", "#4a3426", "#a01c1c",
             "#eee4d4", "#3e5a72", "#a07c48", "#b8705e", "#c4a064", "#c49274", "#bc8c6c", "#d6ac8c"],
     # The man-at-arms of the city: a quilted tunic in its colours, dull green and buff, buff sleeves,
     # a green skirt; greying hair, a short grey beard; the eye white's linen also binds his head.

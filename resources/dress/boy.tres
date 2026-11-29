@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/characters/human/palette-boy.png" id="2_palette"]
 [ext_resource type="Script" path="res://src/units/gear_piece.gd" id="3_piece"]
 [ext_resource type="Resource" path="res://resources/gear/head_boy.tres" id="head"]
-[ext_resource type="Resource" path="res://resources/gear/surcoat_chest.tres" id="gear_surcoat_chest"]
+[ext_resource type="Resource" path="res://resources/gear/crossed_surcoat_chest.tres" id="gear_crossed_surcoat_chest"]
 [ext_resource type="Resource" path="res://resources/gear/surcoat_abdomen.tres" id="gear_surcoat_abdomen"]
 [ext_resource type="Resource" path="res://resources/gear/robe_sleeve_l.tres" id="gear_robe_sleeve_l"]
 [ext_resource type="Resource" path="res://resources/gear/robe_sleeve_r.tres" id="gear_robe_sleeve_r"]
@@ -15,5 +15,5 @@
 script = ExtResource("1_dress")
 palette = ExtResource("2_palette")
 head = ExtResource("head")
-gear = Array[ExtResource("3_piece")]([ExtResource("gear_surcoat_chest"), ExtResource("gear_surcoat_abdomen"), ExtResource("gear_robe_sleeve_l"), ExtResource("gear_robe_sleeve_r"), ExtResource("gear_skirt_short"), ExtResource("gear_sword")])
+gear = Array[ExtResource("3_piece")]([ExtResource("gear_crossed_surcoat_chest"), ExtResource("gear_surcoat_abdomen"), ExtResource("gear_robe_sleeve_l"), ExtResource("gear_robe_sleeve_r"), ExtResource("gear_skirt_short"), ExtResource("gear_sword")])
 height = 1.55
