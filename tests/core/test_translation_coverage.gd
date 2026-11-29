@@ -7,7 +7,9 @@ extends GutTest
 ## every string constant (the notices, hints, cards, prompts and controls are constants handed to
 ## `tr()` later), apart from the few in `NOT_TEXT`; in `scenes/` and `resources/`, the names, the doors'
 ## texts and the `text`, `tooltip_text` and `placeholder_text` of every node whose automatic translation
-## is on. A string with no letter in it ("?") is not counted. Static text on a node whose automatic
+## is on; and the title and body of every story card a conversation shows (`do card("…", "…")` in
+## `dialogue/*.dialogue`), which the interface's catalogue translates. A string with no letter in it
+## ("?") is not counted. Static text on a node whose automatic
 ## translation is off is never translated, so only the game's name may be there.
 
 const INTERFACE: String = "res://assets/i18n/es.po"
@@ -138,7 +140,31 @@ func _interface_texts() -> Dictionary:
 				var name: String = found.get_string(1)
 				if (name in TEXT_PROPERTIES or (name in NODE_TEXT_PROPERTIES and translated)) and _has_letter(text):
 					texts[text] = "%s (%s)" % [path, name]
+	texts.merge(_card_texts(_dialogue_files()))
 	return texts
+
+
+## The texts of the story cards the conversations at `paths` show, each with where it is: the string
+## arguments of each `card(…)` call.
+func _card_texts(paths: Array[String]) -> Dictionary:
+	var texts: Dictionary = {}
+	var call := RegEx.create_from_string("\\bcard\\(([^\\n]*)\\)")
+	var literal := RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*)\"")
+	for path: String in paths:
+		var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
+		for index: int in lines.size():
+			for found: RegExMatch in call.search_all(lines[index]):
+				for argument: RegExMatch in literal.search_all(found.get_string(1)):
+					var text: String = argument.get_string(1).c_unescape()
+					if _has_letter(text):
+						texts[text] = "%s:%d (card)" % [path, index + 1]
+	return texts
+
+
+func test_the_cards_texts_are_found_in_a_conversation() -> void:
+	var found: Dictionary = _card_texts(["res://tests/fixtures/test_scene.dialogue"] as Array[String])
+	assert_true(found.has("Here the descent rests"))
+	assert_true(found.has("The vault is quiet. The story rests here, for now."))
 
 
 ## Static texts in scenes on nodes whose automatic translation is off, each with where it is.
