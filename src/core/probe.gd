@@ -98,6 +98,10 @@ func _write_state(_args: Array) -> void:
 		"people": _people(view),
 		# What the pointer's label says over the world, as shown; empty for none.
 		"hover": _main.hud.fight_marks().hover_text(),
+		# Álvar before the Turning.
+		"mortal": story != null and story.mortal,
+		# Who walks with the party: each follower's shown name and screen point.
+		"followers": _followers(view),
 	}
 	# The selected member's, under the names the single-character tests read.
 	if is_instance_valid(selected):
@@ -194,6 +198,24 @@ func _title_point(view: Vector2) -> Array[int]:
 ## Each visible character's and door's screen point, `PERSON_HEIGHT` up, in CSS pixels relative to the
 ## canvas, whose size is `view`: a character under its untranslated label, a door under its node name.
 ## A point off screen is reported as it is, outside the canvas; only those behind the camera are left out.
+## Each follower's shown name and screen point, `PERSON_HEIGHT` up, in CSS pixels as `_people()` gives
+## them (no point for one behind the camera): `[{"name": …, "at": [x, y]}]`.
+func _followers(view: Vector2) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if _main.room == null or camera == null:
+		return found
+	var to_css: Vector2 = view / get_viewport().get_visible_rect().size
+	for figure: Follower in _main.followers():
+		var point: Vector3 = figure.global_position + Vector3.UP * PERSON_HEIGHT
+		var entry: Dictionary = {"name": tr(figure.display_name)}
+		if not camera.is_position_behind(point):
+			var at: Vector2 = camera.unproject_position(point) * to_css
+			entry["at"] = [roundi(at.x), roundi(at.y)]
+		found.append(entry)
+	return found
+
+
 func _people(view: Vector2) -> Dictionary:
 	var people: Dictionary = {}
 	var camera: Camera3D = get_viewport().get_camera_3d()

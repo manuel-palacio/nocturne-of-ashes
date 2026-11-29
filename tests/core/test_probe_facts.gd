@@ -53,3 +53,20 @@ func test_foe_details_tell_the_kinds_the_marks_the_attacks_and_the_stuns() -> vo
 	assert_true(details.any(func(d: Dictionary) -> bool: return d.kind == "sergeant" and d.attacking))
 	assert_true(details.any(func(d: Dictionary) -> bool: return d.kind == "crusader" and d.marked and d.stunned))
 	assert_false(details.any(func(d: Dictionary) -> bool: return d.kind == "crusader" and d.attacking))
+
+## The probe's followers, read with the probe pointed at a story with Elena following.
+func test_followers_tell_their_names_and_screen_points() -> void:
+	var state := GameState.new_game()
+	state.set_flag(&"met_malakor")
+	state.room = &"stage"
+	state.follow(&"elena")
+	var story: Main = Story.boot(self, state, false, {&"stage": preload("res://tests/fixtures/stage_room.tscn")})
+	await wait_physics_frames(5)
+	var probe: Node = get_node("/root/Probe")
+	probe._main = story
+	var found: Array[Dictionary] = probe._followers(Vector2(story.get_viewport().get_visible_rect().size))
+	assert_eq(found.size(), 1)
+	assert_eq(found[0]["name"], "Elena")
+	assert_true(found[0].has("at"))
+	probe._main = null
+	Story.finish(story)
