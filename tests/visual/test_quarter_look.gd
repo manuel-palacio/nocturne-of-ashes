@@ -274,6 +274,35 @@ func test_each_street_keeps_its_lights_particles_and_triangles_within_the_budget
 		await wait_physics_frames(1)
 
 
+func test_each_street_shares_the_environment_and_bakes_its_light_for_browsers() -> void:
+	var environment := load(ENVIRONMENT) as Environment
+	for room_id: StringName in STREETS:
+		var room: Node = autofree((load(STREETS[room_id]["scene"]) as PackedScene).instantiate())
+		var worlds: Array[Node] = room.find_children("*", "WorldEnvironment", true, false)
+		assert_eq(worlds.size(), 1, room_id)
+		if not worlds.is_empty():
+			assert_eq((worlds[0] as WorldEnvironment).environment.resource_path, ENVIRONMENT, "%s: the shared environment" % room_id)
+		var bakes: Array[Node] = room.find_children("*", "LightmapGI", true, false)
+		assert_eq(bakes.size(), 1, room_id)
+		if bakes.is_empty():
+			continue
+		var bake := bakes[0] as LightmapGI
+		assert_eq(bake.environment_mode, LightmapGI.ENVIRONMENT_MODE_CUSTOM_COLOR, room_id)
+		assert_eq(bake.environment_custom_color, environment.ambient_light_color, "%s: the fill's colour" % room_id)
+		assert_almost_eq(bake.environment_custom_energy, environment.ambient_light_energy, 0.0001, "%s: the fill's energy" % room_id)
+		var data: LightmapGIData = bake.light_data
+		assert_not_null(data, "%s: baked" % room_id)
+		if data == null:
+			continue
+		assert_eq(data.resource_path, String(STREETS[room_id]["scene"]).get_basename() + ".lmbake", room_id)
+		var textures: Array[TextureLayered] = data.get_lightmap_textures()
+		assert_gt(textures.size(), 0, "%s: the bake has its lightmap" % room_id)
+		for texture: TextureLayered in textures:
+			var import := ConfigFile.new()
+			assert_eq(import.load(texture.resource_path + ".import"), OK, texture.resource_path)
+			assert_eq(import.get_value("params", "compress/mode", -1), LOSSLESS, "%s is stored lossless" % texture.resource_path)
+
+
 func test_a_click_on_open_cobbles_orders_a_move_there() -> void:
 	# Where Álvar stands, and where the click is: in the quarter, along the street and across the square
 	# between the well and the cart; in the way to the gate, in each widening and before the gate.
