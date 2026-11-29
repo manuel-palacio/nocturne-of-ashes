@@ -227,8 +227,11 @@ func end_scene() -> void:
 
 # --- What waits for the conversation's end. ---
 
-## Asks for the staged enemies `names` to fight once the conversation ends.
+## Asks for the staged enemies `names` to fight once the conversation ends. A name of no staged enemy
+## is an error, which ends the conversation as a refused call does.
 func fight(names: Array[StringName]) -> void:
+	if not _all_staged(names):
+		return
 	_fight = names
 	_scripted = false
 
@@ -238,6 +241,8 @@ func fight(names: Array[StringName]) -> void:
 ## `staged_from` is the cue the conversation asking for it started at, where a reload begins again.
 func scripted_fight(names: Array[StringName], seconds: float, resource: Resource, cue: String,
 		staged_from: String = "") -> void:
+	if not _all_staged(names):
+		return
 	_fight = names
 	_scripted = true
 	_scripted_seconds = seconds
@@ -245,6 +250,20 @@ func scripted_fight(names: Array[StringName], seconds: float, resource: Resource
 	_then_cue = cue
 	_staging_resource = resource
 	_staging_cue = staged_from
+
+
+## Whether every one of `names` is a staged enemy of the room; an error naming the others when not.
+func _all_staged(names: Array[StringName]) -> bool:
+	var unknown: Array[String] = []
+	for marker_name: StringName in names:
+		var enemy: Unit = _encounter.enemy_named(marker_name)
+		if enemy == null or not _encounter.is_staged(enemy):
+			unknown.append(String(marker_name))
+	if names.is_empty() or not unknown.is_empty():
+		push_error("A conversation asked for a fight with %s, who %s no enemy waiting in this room"
+				% [", ".join(unknown) if not unknown.is_empty() else "nobody", "is" if unknown.size() <= 1 else "are"])
+		return false
+	return true
 
 
 ## Asks for the chapter to end once the conversation ends.

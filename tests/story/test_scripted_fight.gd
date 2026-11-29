@@ -248,3 +248,26 @@ func test_a_reload_in_the_middle_of_the_ambush_returns_to_its_conversation() -> 
 func test_a_page_reload_near_the_end_of_the_ambush_returns_to_its_conversation() -> void:
 	await _reload_into_the_ambush(3.2, true)
 
+
+
+func test_unknown_names_in_a_fight_end_the_conversation_as_a_refused_call() -> void:
+	await _boot()
+	main.talk(SCENE, "fight_unknown")
+	await wait_physics_frames(2)
+	main.dialogue.advance()
+	await wait_physics_frames(6)
+	assert_push_error("EnemySpawnNobody")
+	assert_false(main.is_talking())
+	for enemy: Unit in _ambushers():
+		assert_true(_encounter().is_staged(enemy), "nothing woke")
+
+
+func test_unknown_names_in_a_scripted_fight_end_the_conversation_too() -> void:
+	await _boot()
+	main.talk(SCENE, "ambush_unknown")
+	await wait_physics_frames(2)
+	main.dialogue.advance()
+	await wait_physics_frames(6)
+	assert_push_error("EnemySpawnNobody")
+	assert_false(main.is_talking())
+	assert_false(_encounter().is_scripted_fight_on())
