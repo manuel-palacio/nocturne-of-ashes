@@ -15,7 +15,7 @@ extends Node
 ## room), every wait in progress ends at once and nothing waits on: the screen is clear again, the card
 ## put away, every figure being walked held with the world again where it stands (a reload puts them
 ## all back at their places anyway), and the fights and chapter asked for are dropped. When it runs to
-## its end, the same is undone (a fade lifted gently), then what it asked for starts, at the end of
+## its end, the same is undone (a fade lifted gently, whatever else happens), then what it asked for starts, at the end of
 ## that frame: the chapter's end first, else the fight.
 ##
 ## What a fight asked for leaves in the state (`record_ending()`, before the conversation's checkpoint):
@@ -142,11 +142,13 @@ func conversation_ended() -> void:
 	_sequel_resource = _then_resource
 	_sequel_cue = _then_cue
 	_forget_asked()
+	# Control comes back to the player: the screen is lifted, whatever follows (a chapter that does
+	# not end, in the last chapter or a skirmish, leaves no dark behind; a new room clears it at once).
+	if _hud.fade() > 0.0:
+		_lift_fade()
 	if chapter_ends:
 		_finish_chapter.call_deferred()
 		return
-	if _hud.fade() > 0.0:
-		_lift_fade()
 	if fight.is_empty():
 		return
 	if scripted:

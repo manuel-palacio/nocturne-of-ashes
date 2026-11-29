@@ -251,3 +251,32 @@ func test_the_page_hidden_mid_walk_pauses_nothing_and_the_walk_ends() -> void:
 	main.page_hidden()
 	await wait_until(func() -> bool: return main.state.has_flag(&"walked"), 5.0)
 	assert_false(main.is_paused())
+
+
+## Plays the conversation at `cue` to its end, then waits for the screen to be lifted.
+func _play_to_end(cue: String) -> void:
+	await _talk(cue)
+	var guard: int = 0
+	while main.is_talking() and guard < 30:
+		guard += 1
+		await wait_physics_frames(6)
+		main.dialogue.advance()
+	await wait_seconds(SceneRunner.LIFT_TIME + 0.3)
+
+
+func test_the_end_of_the_chapter_in_the_last_chapter_leaves_the_screen_clear() -> void:
+	await _boot()
+	assert_eq(main.state.chapter, Chapters.FRAGUA)
+	await _play_to_end("fade_chapter")
+	assert_eq(main.room.room_id, &"stage", "there is no chapter after the last")
+	_assert_clean()
+
+
+func test_the_end_of_the_chapter_in_the_skirmish_leaves_the_screen_clear() -> void:
+	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_physics_frames(5)
+	await _play_to_end("fade_chapter")
+	assert_eq(main.room.room_id, &"vault")
+	assert_eq(main.hud.fade(), 0.0)
+	assert_false(main.is_talking())
