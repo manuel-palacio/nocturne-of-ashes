@@ -25,15 +25,18 @@ var _input: PlayerInput
 var _party: Party
 var _encounter: Encounter
 var _world_hold: WorldHold
+## Stages the scenes the conversations ask for; null where there is none.
+var _scene: SceneRunner
 var _room: Room
 var _state: GameState
 ## True while `stop()` ends a conversation, so that end is not reported as `ended`.
 var _stopping: bool = false
 
 
-## Called once by `Main`, before any room.
+## Called once by `Main`, before any room. `scene` stages what the conversations ask for.
 func setup(runner: DialogueRunner, input: PlayerInput, party: Party, encounter: Encounter,
-		world_hold: WorldHold) -> void:
+		world_hold: WorldHold, scene: SceneRunner = null) -> void:
+	_scene = scene
 	_runner = runner
 	_input = input
 	_party = party
@@ -51,7 +54,7 @@ func talk(resource: Resource, title: String) -> void:
 	# Held at once, even from the physics step of the unit using someone: held units stay in the
 	# physics space. Held before the start, so a conversation that ends at once releases it.
 	_world_hold.set_held(WorldHold.TALK, true)
-	_runner.start(resource, title, StoryHooks.new(_state, func() -> Unit: return _party.leader))
+	_runner.start(resource, title, StoryHooks.new(_state, func() -> Unit: return _party.leader, _scene))
 
 
 ## Starts the opening conversation when `enabled`, the room just started is `OPENING_ROOM` and

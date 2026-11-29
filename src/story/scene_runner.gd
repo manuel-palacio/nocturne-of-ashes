@@ -1,0 +1,334 @@
+class_name SceneRunner
+extends Node
+## Stages the story's scenes for `Main`: what a conversation's calls that take time do (walk someone to
+## a mark, wait, fade the screen, show a card, bring a follower to Álvar's side), and what they leave to
+## the conversation's end (a fight to start, the chapter to end). The calls reach it through the
+## `StoryHooks` of the conversation running; `StoryHooks` describes how a conversation writes them.
+##
+## Figures are named as a conversation names them: a party member by id (`"alvar"`), a follower by id
+## (`"elena"`), an enemy by the name of the marker it stood at (`"EnemySpawnAmbush1"`). Marks are any
+## node of the room by name (`"Mark_Gate"`). A name of nothing is an error, which ends the
+## conversation as a refused call does, and the game goes back to its last checkpoint.
+##
+## Nothing it does can outlive the conversation that asked for it. When the conversation ends in an
+## error, or is stopped by a room change or a reload (`reset()`, which `Main` calls on entering any
+## room), every wait in progress ends at once and nothing waits on: the screen is clear again, the card
+## put away, every figure being walked held with the world again where it stands (a reload puts them
+## all back at their places anyway), and the fights and chapter asked for are dropped. When it runs to
+## its end, the same is undone (a fade lifted gently), then what it asked for starts, at the end of
+## that frame: the chapter's end first, else the fight.
+
+## Seconds the screen takes to clear when a conversation ends faded.
+const LIFT_TIME: float = 0.4
+## A walk is given this many times the time its distance needs at the figure's pace, and this many
+## seconds more, before the figure is set down at the mark; so a figure kept from its mark by something
+## in the way never holds the scene.
+const WALK_ALLOWANCE: float = 2.0
+const WALK_SPARE: float = 2.0
+## A figure this near its mark, flat, in metres, has arrived.
+const ARRIVED: float = 0.6
+## A follower brought to Álvar stands this far from him, and is set down there if not there in time.
+const BESIDE: float = 1.5
+const BRING_TIME: float = 2.5
+
+## A scripted fight ended and the conversation that follows it has been asked for.
+signal scene_resumed
+
+var _party: Party
+var _encounter: Encounter
+var _world_hold: WorldHold
+var _hud: Hud
+## Answers the room the party is in.
+var _room: Callable
+## Starts a conversation: called with the dialogue resource and the cue, as `Main.talk()`.
+var _talk: Callable
+## Ends the chapter, as `Main.finish_chapter()`.
+var _finish_chapter: Callable
+## Counts the resets: a wait that began before the latest one ends at once.
+var _generation: int = 0
+## The figures being walked, each with whether its brain was on.
+var _walking: Dictionary = {}  # Unit -> bool
+## What the conversation running asked for at its end: the fight (its enemies' names, and for a
+## scripted one its seconds, its dialogue resource and the cue to go on at), and the chapter's end.
+var _fight: Array[StringName] = []
+var _scripted: bool = false
+var _scripted_seconds: float = 0.0
+var _then_resource: Resource
+var _then_cue: String = ""
+var _chapter_ends: bool = false
+## The scripted fight's sequel waits for its end: the resource and the cue.
+var _sequel_resource: Resource
+var _sequel_cue: String = ""
+
+
+## Called once by `Main`, before any room.
+func setup(party: Party, encounter: Encounter, world_hold: WorldHold, hud: Hud, room: Callable,
+		talk: Callable, finish_chapter: Callable) -> void:
+	_party = party
+	_encounter = encounter
+	_world_hold = world_hold
+	_hud = hud
+	_room = room
+	_talk = talk
+	_finish_chapter = finish_chapter
+	encounter.scripted_fight_ended.connect(_on_scripted_fight_ended)
+
+
+## Ends whatever is staged at once and forgets what was asked for: the conversation was stopped or
+## went wrong, or a room is being entered.
+func reset() -> void:
+	_generation += 1
+	_release_all()
+	_hud.set_fade(0.0)
+	_hud.hide_story_card()
+	_forget_asked()
+	_sequel_resource = null
+	_sequel_cue = ""
+
+
+## The conversation ran to its end: what it staged is undone and what it asked for starts, at the end
+## of the frame.
+func conversation_ended() -> void:
+	_generation += 1
+	_release_all()
+	_hud.hide_story_card()
+	var chapter_ends: bool = _chapter_ends
+	var fight: Array[StringName] = _fight.duplicate()
+	var scripted: bool = _scripted
+	var seconds: float = _scripted_seconds
+	_sequel_resource = _then_resource
+	_sequel_cue = _then_cue
+	_forget_asked()
+	if chapter_ends:
+		_finish_chapter.call_deferred()
+		return
+	if _hud.fade() > 0.0:
+		_lift_fade()
+	if fight.is_empty():
+		return
+	if scripted:
+		_begin_scripted_fight.call_deferred(fight, seconds)
+	else:
+		_wake.call_deferred(fight)
+
+
+## Whether something is being walked, faded or shown for the conversation running.
+func is_staging() -> bool:
+	return not _walking.is_empty() or _hud.fade() > 0.0 or _hud.is_story_card_open()
+
+
+# --- The calls that take time; each returns when done, or at once on a reset. ---
+
+## Walks the figure `figure_name` to the mark `mark_name`, the world held or not, and returns once it
+## is there (set down there if it takes too long).
+func walk(figure_name: String, mark_name: String) -> void:
+	var unit: Unit = figure(figure_name)
+	var place: Node3D = mark(mark_name)
+	if unit == null or place == null:
+		push_error("A conversation asked to walk %s to %s: %s" % [figure_name, mark_name,
+				"there is no such figure" if unit == null else "there is no such mark"])
+		return
+	await _walk_to(unit, place.global_position, -1.0)
+
+
+## Waits `seconds` of real time.
+func linger(seconds: float) -> void:
+	var generation: int = _generation
+	var until: int = Time.get_ticks_msec() + roundi(maxf(seconds, 0.0) * 1000.0)
+	while generation == _generation and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+
+
+## Fades the screen to black over `seconds`.
+func fade_out(seconds: float) -> void:
+	await _fade_to(1.0, seconds)
+
+
+## Fades the screen back from black over `seconds`.
+func fade_in(seconds: float) -> void:
+	await _fade_to(0.0, seconds)
+
+
+## Shows the story card with `title` and `body`, English source texts, and returns once it is closed.
+func card(title: String, body: String) -> void:
+	var generation: int = _generation
+	_hud.show_story_card(title, body)
+	while generation == _generation and _hud.is_story_card_open():
+		await get_tree().process_frame
+
+
+## Brings the follower `follower_name` to Álvar's side, walking, or set down there after `BRING_TIME`.
+func bring(follower_name: String) -> void:
+	var follower: Follower = _party.follower(StringName(follower_name))
+	var leader: Unit = _party.leader
+	if follower == null or leader == null:
+		push_error("A conversation asked to bring %s, who is not following" % follower_name)
+		return
+	var from: Vector3 = follower.global_position - leader.global_position
+	from.y = 0.0
+	var side: Vector3 = from.normalized() if from.length() > 0.01 else leader.global_transform.basis.z
+	var spot: Vector3 = _on_navmesh(leader.global_position + side * BESIDE)
+	if _flat(follower.global_position, spot) <= ARRIVED:
+		return
+	await _walk_to(follower, spot, BRING_TIME)
+
+
+## Ends the scene now, for the lines still to come: the screen clears, the card goes, and every figure
+## walked is held with the world again.
+func end_scene() -> void:
+	_generation += 1
+	_release_all()
+	_hud.set_fade(0.0)
+	_hud.hide_story_card()
+
+
+# --- What waits for the conversation's end. ---
+
+## Asks for the staged enemies `names` to fight once the conversation ends.
+func fight(names: Array[StringName]) -> void:
+	_fight = names
+	_scripted = false
+
+
+## Asks for a scripted fight of the staged enemies `names` once the conversation ends, lasting at most
+## `seconds`, after which the conversation at `cue` of `resource` begins.
+func scripted_fight(names: Array[StringName], seconds: float, resource: Resource, cue: String) -> void:
+	_fight = names
+	_scripted = true
+	_scripted_seconds = seconds
+	_then_resource = resource
+	_then_cue = cue
+
+
+## Asks for the chapter to end once the conversation ends.
+func end_chapter() -> void:
+	_chapter_ends = true
+
+
+# --- Names ---
+
+## The figure a conversation names `figure_name`: a party member, a follower, or an enemy by its
+## marker's name; null for none.
+func figure(figure_name: String) -> Unit:
+	var key := StringName(figure_name)
+	for member: Unit in _party.members:
+		if member.member_id == key:
+			return member
+	var follower: Follower = _party.follower(key)
+	if follower != null:
+		return follower
+	return _encounter.enemy_named(key)
+
+
+## The node of the room named `mark_name`, at any depth; null for none.
+func mark(mark_name: String) -> Node3D:
+	var room: Room = _room.call()
+	if room == null or mark_name.is_empty():
+		return null
+	return room.find_child(mark_name, true, false) as Node3D
+
+
+func _walk_to(unit: Unit, point: Vector3, allowed: float) -> void:
+	var generation: int = _generation
+	point = _on_navmesh(point)
+	if not _walking.has(unit):
+		var brain := unit.get_node_or_null(^"Brain") as CombatBrain
+		_walking[unit] = brain != null and brain.enabled
+		if brain != null:
+			brain.enabled = false
+	_world_hold.let_go(unit, true)
+	unit.order_move(point, Unit.Issuer.SYSTEM)
+	if allowed < 0.0:
+		allowed = _flat(unit.global_position, point) / maxf(unit.walk_speed(), 0.5) * WALK_ALLOWANCE + WALK_SPARE
+	var until: int = Time.get_ticks_msec() + roundi(allowed * 1000.0)
+	while generation == _generation and is_instance_valid(unit) and unit.is_alive():
+		if _flat(unit.global_position, point) <= ARRIVED:
+			break
+		if unit.current_order() != Unit.Order.MOVE or Time.get_ticks_msec() >= until:
+			unit.global_position = point
+			break
+		await get_tree().physics_frame
+	if generation != _generation or not is_instance_valid(unit):
+		return
+	_release(unit)
+
+
+## Holds `unit` with the world again, stopped, its brain as it was.
+func _release(unit: Unit) -> void:
+	if not _walking.has(unit):
+		return
+	var brain_was_on: bool = _walking[unit]
+	_walking.erase(unit)
+	if not is_instance_valid(unit):
+		return
+	if unit.current_order() == Unit.Order.MOVE and unit.order_issuer() == Unit.Issuer.SYSTEM:
+		unit.stop()
+	_world_hold.let_go(unit, false)
+	var brain := unit.get_node_or_null(^"Brain") as CombatBrain
+	if brain != null and brain_was_on:
+		brain.enabled = true
+
+
+func _release_all() -> void:
+	for unit: Variant in _walking.keys():
+		_release(unit)
+	_walking.clear()
+
+
+func _fade_to(alpha: float, seconds: float) -> void:
+	var generation: int = _generation
+	var from: float = _hud.fade()
+	var start: int = Time.get_ticks_msec()
+	var span: float = maxf(seconds, 0.0) * 1000.0
+	while generation == _generation:
+		var done: float = 1.0 if span <= 0.0 else clampf((Time.get_ticks_msec() - start) / span, 0.0, 1.0)
+		_hud.set_fade(lerpf(from, alpha, done))
+		if done >= 1.0:
+			return
+		await get_tree().process_frame
+
+
+## Clears a screen left faded by a conversation that ended, over `LIFT_TIME`.
+func _lift_fade() -> void:
+	await _fade_to(0.0, LIFT_TIME)
+
+
+func _forget_asked() -> void:
+	_fight = []
+	_scripted = false
+	_scripted_seconds = 0.0
+	_then_resource = null
+	_then_cue = ""
+	_chapter_ends = false
+
+
+func _wake(names: Array[StringName]) -> void:
+	_encounter.wake(names)
+
+
+func _begin_scripted_fight(names: Array[StringName], seconds: float) -> void:
+	_encounter.begin_scripted_fight(names, seconds)
+
+
+## The scripted fight is over: the conversation that follows it begins.
+func _on_scripted_fight_ended() -> void:
+	var resource: Resource = _sequel_resource
+	var cue: String = _sequel_cue
+	_sequel_resource = null
+	_sequel_cue = ""
+	if resource == null:
+		return
+	_talk.call(resource, cue)
+	scene_resumed.emit()
+
+
+## The point of the navmesh nearest `point`, once the map has one; `point` itself before.
+func _on_navmesh(point: Vector3) -> Vector3:
+	var map: RID = get_viewport().world_3d.navigation_map if get_viewport() != null else RID()
+	if not map.is_valid() or NavigationServer3D.map_get_iteration_id(map) == 0:
+		return point
+	return NavigationServer3D.map_get_closest_point(map, point)
+
+
+static func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()

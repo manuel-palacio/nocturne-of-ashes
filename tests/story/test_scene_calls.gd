@@ -1,0 +1,253 @@
+# tests/story/test_scene_calls.gd
+extends GutTest
+## The calls a conversation makes to stage a scene, in the stage room: each does what it says and the
+## conversation waits for it (past the runner's watchdog), its box stepped aside meanwhile; and each is
+## safe when the conversation is interrupted: a reload mid-walk, mid-fade or mid-card, or a call that
+## goes wrong, leaves nothing faded, held or half-moved, and the next conversation starts clean.
+
+const SCENE := preload("res://tests/fixtures/test_scene.dialogue")
+const STAGE: PackedScene = preload("res://tests/fixtures/stage_room.tscn")
+
+var main: Main
+
+
+func after_each() -> void:
+	Story.finish(main)
+
+
+func _boot(following: bool = true) -> void:
+	var state := GameState.new_game()
+	state.set_flag(&"met_malakor")
+	state.room = &"stage"
+	if following:
+		state.follow(&"elena")
+	main = Story.boot(self, state, false, {&"stage": STAGE})
+	await wait_physics_frames(5)
+
+
+func _elena() -> Follower:
+	return main.followers()[0]
+
+
+func _box() -> DialogueBox:
+	return main.find_child("DialogueBox") as DialogueBox
+
+
+func _mark(name: String) -> Node3D:
+	return main.room.find_child(name) as Node3D
+
+
+func _talk(cue: String) -> void:
+	main.talk(SCENE, cue)
+	await wait_physics_frames(2)
+
+
+## Goes on from the line on show.
+func _advance() -> void:
+	main.dialogue.advance()
+	await wait_physics_frames(2)
+
+
+func _flat(a: Vector3, b: Vector3) -> float:
+	return Arena.flat(a, b)
+
+
+## Nothing is left of a scene: no fade, no card, no figure let go, the world and input free.
+func _assert_clean() -> void:
+	assert_eq(main.hud.fade(), 0.0, "not faded")
+	assert_false(main.hud.is_story_card_open(), "no card")
+	assert_false(main.is_talking())
+	assert_false(main.find_child("WorldHold").is_held(), "the world is free")
+	for unit: Node in main.find_child("Units").get_children():
+		assert_eq(unit.process_mode, Node.PROCESS_MODE_INHERIT, "%s is held with the world" % unit.name)
+	assert_true(main.input.enabled)
+	assert_false(main.input.suspended)
+
+
+func test_walk_moves_her_to_the_mark_while_the_world_is_held_and_the_line_waits() -> void:
+	await _boot()
+	await _talk("walk")
+	await _advance()
+	await wait_physics_frames(5)
+	assert_true(main.is_talking())
+	assert_false(_box().visible, "the box steps aside while she walks")
+	assert_false(main.state.has_flag(&"walked"), "the line waits for her")
+	assert_eq(main.find_child("Units").process_mode, Node.PROCESS_MODE_DISABLED, "the world is held")
+	await wait_until(func() -> bool: return main.state.has_flag(&"walked"), 5.0)
+	assert_lt(_flat(_elena().global_position, _mark("Mark_B").global_position), SceneRunner.ARRIVED + 0.1)
+	await wait_physics_frames(3)
+	assert_true(_box().visible)
+	assert_eq(main.dialogue.line_text(), "There she is.")
+	assert_eq(_elena().process_mode, Node.PROCESS_MODE_INHERIT, "held with the world again")
+
+
+func test_a_walk_longer_than_the_watchdog_does_not_end_the_conversation() -> void:
+	await _boot()
+	await _talk("walk_far")
+	await _advance()
+	await wait_until(func() -> bool: return main.state.has_flag(&"walked"), 8.0)
+	await wait_physics_frames(3)
+	assert_true(main.is_talking())
+	assert_eq(main.dialogue.line_text(), "There.")
+
+
+func test_an_enemy_can_be_walked_too_and_stays_staged() -> void:
+	await _boot()
+	await _talk("walk_enemy")
+	await _advance()
+	await wait_until(func() -> bool: return main.state.has_flag(&"walked"), 8.0)
+	var enemy: Unit = main.find_child("Encounter").enemy_named(&"EnemySpawnAmbush1")
+	assert_lt(_flat(enemy.global_position, _mark("Mark_B").global_position), SceneRunner.ARRIVED + 0.1)
+	assert_true(main.find_child("Encounter").is_staged(enemy))
+
+
+func test_linger_waits_its_time() -> void:
+	await _boot()
+	await _talk("linger")
+	await _advance()
+	var started: int = Time.get_ticks_msec()
+	await wait_until(func() -> bool: return main.state.has_flag(&"lingered"), 5.0)
+	assert_gte(Time.get_ticks_msec() - started, 2300)
+	await wait_physics_frames(3)
+	assert_eq(main.dialogue.line_text(), "Done.")
+
+
+func test_the_screen_fades_out_and_in() -> void:
+	await _boot()
+	await _talk("fade")
+	await _advance()
+	await wait_until(func() -> bool: return main.state.has_flag(&"faded"), 2.0)
+	assert_eq(main.hud.fade(), 1.0)
+	await wait_physics_frames(3)
+	assert_eq(main.dialogue.line_text(), "In the dark.", "a line shows over the dark")
+	assert_true(_box().visible)
+	await _advance()
+	await wait_until(func() -> bool: return main.state.has_flag(&"lit"), 2.0)
+	assert_eq(main.hud.fade(), 0.0)
+
+
+func test_a_conversation_that_ends_dark_lifts_the_dark() -> void:
+	await _boot()
+	await _talk("fade_and_end")
+	await wait_until(func() -> bool: return main.dialogue.line_text() == "It ends dark.", 2.0)
+	assert_eq(main.hud.fade(), 1.0)
+	await _advance()
+	await wait_seconds(SceneRunner.LIFT_TIME + 0.2)
+	_assert_clean()
+
+
+func test_a_card_holds_the_conversation_until_it_is_closed() -> void:
+	await _boot()
+	await _talk("card")
+	await _advance()
+	await wait_physics_frames(3)
+	assert_true(main.hud.is_story_card_open())
+	assert_eq((main.hud.find_child("StoryCard") as StoryCard).text().get_slice("\n", 0), "Here the descent rests")
+	assert_false(_box().visible)
+	await wait_seconds(StoryCard.ANSWER_DELAY + 0.5)
+	assert_false(main.state.has_flag(&"read"), "the line waits for the card")
+	Input.action_press("confirm")
+	await wait_process_frames(2)
+	Input.action_release("confirm")
+	await wait_physics_frames(4)
+	assert_false(main.hud.is_story_card_open())
+	assert_true(main.state.has_flag(&"read"))
+	assert_eq(main.dialogue.line_text(), "Read.", "the key that closed the card did not skip the line")
+
+
+func test_bring_has_her_at_his_side_within_three_seconds() -> void:
+	await _boot()
+	_elena().global_position = Vector3(8, 0, -8)
+	await wait_physics_frames(2)
+	var started: int = Time.get_ticks_msec()
+	await _talk("bring")
+	await _advance()
+	await wait_until(func() -> bool: return main.state.has_flag(&"brought"), 4.0)
+	assert_lt(Time.get_ticks_msec() - started, 3000)
+	assert_lt(_flat(_elena().global_position, main.player.global_position), 2.2)
+
+
+func test_end_scene_clears_the_screen_at_once() -> void:
+	await _boot()
+	await _talk("end_scene")
+	await wait_until(func() -> bool: return main.dialogue.line_text() == "Clear again.", 2.0)
+	assert_eq(main.hud.fade(), 0.0)
+
+
+func test_end_chapter_waits_for_the_end_of_the_conversation() -> void:
+	var state: GameState = Chapters.beginning(Chapters.QUARTER)
+	state.room = &"stage"
+	main = Story.boot(self, state, true, {&"stage": STAGE})
+	await wait_physics_frames(5)
+	await _talk("chapter")
+	assert_eq(main.room.room_id, &"stage")
+	await _advance()
+	await wait_physics_frames(5)
+	assert_eq(main.room.room_id, &"haven")
+	assert_eq(main.state.chapter, Chapters.FRAGUA)
+	assert_true(main.store.has_finished(Chapters.PROLOGUE))
+
+
+# --- Interrupted ---
+
+func test_a_reload_mid_walk_leaves_nothing_half_moved() -> void:
+	await _boot()
+	await _talk("walk_far")
+	await _advance()
+	await wait_seconds(0.6)
+	assert_false(main.state.has_flag(&"walked"))
+	main.reload_checkpoint()
+	await wait_physics_frames(5)
+	_assert_clean()
+	assert_false(main.state.has_flag(&"walked"))
+	assert_lt(_flat(_elena().global_position, main.room.entry(&"start").get_node("Follower").global_position), 0.5,
+			"she is back at her place")
+	await wait_seconds(3.0)
+	assert_false(main.state.has_flag(&"walked"), "nothing of the old walk goes on")
+	await _talk("walk")
+	await _advance()
+	await wait_until(func() -> bool: return main.state.has_flag(&"walked"), 5.0)
+	assert_true(main.state.has_flag(&"walked"), "the next scene plays clean")
+
+
+func test_a_reload_mid_fade_leaves_the_screen_clear() -> void:
+	await _boot()
+	await _talk("fade")
+	await _advance()
+	await wait_seconds(0.25)
+	assert_between(main.hud.fade(), 0.01, 0.99)
+	main.reload_checkpoint()
+	await wait_physics_frames(5)
+	_assert_clean()
+	await wait_seconds(0.6)
+	assert_eq(main.hud.fade(), 0.0, "the old fade does not come back")
+
+
+func test_a_reload_mid_card_puts_it_away_and_frees_the_world() -> void:
+	await _boot()
+	await _talk("card")
+	await _advance()
+	await wait_physics_frames(3)
+	assert_true(main.hud.is_story_card_open())
+	main.reload_checkpoint()
+	await wait_physics_frames(5)
+	_assert_clean()
+	assert_false(main.state.has_flag(&"read"))
+
+
+func test_a_call_that_goes_wrong_ends_the_conversation_and_reloads_clean() -> void:
+	await _boot()
+	await _talk("broken_walk")
+	await _advance()
+	await wait_physics_frames(8)
+	assert_push_error("there is no such mark")
+	_assert_clean()
+
+
+func test_the_page_hidden_mid_walk_pauses_nothing_and_the_walk_ends() -> void:
+	await _boot()
+	await _talk("walk")
+	await _advance()
+	main.page_hidden()
+	await wait_until(func() -> bool: return main.state.has_flag(&"walked"), 5.0)
+	assert_false(main.is_paused())

@@ -142,6 +142,8 @@ var _falls: Dictionary = {}  # StringName -> int
 @onready var _travel: Travel = $Travel
 @onready var _hints: Hints = $Hints
 @onready var _warmup: ShaderWarmup = $ShaderWarmup
+## Stages the scenes conversations ask for; made at `_ready()`.
+var _scene: SceneRunner
 ## Only the story scene has one.
 @onready var _title: TitleScreen = get_node_or_null(^"TitleLayer/TitleScreen")
 
@@ -182,10 +184,18 @@ func _ready() -> void:
 	# A cleared room stays cleared even if Álvar falls right after.
 	room_cleared.connect(checkpoint)
 	room_cleared.connect(_on_room_cleared)
-	_conversation.setup(dialogue, input, _party, _encounter, _world_hold)
+	_scene = SceneRunner.new()
+	_scene.name = &"SceneRunner"
+	add_child(_scene)
+	_scene.setup(_party, _encounter, _world_hold, hud, func() -> Room: return room, talk, finish_chapter)
+	_conversation.setup(dialogue, input, _party, _encounter, _world_hold, _scene)
 	hud.bind_dialogue(dialogue)
 	# An ended conversation is a checkpoint, a stopped one is not, a failed one reloads the last (deferred).
 	_conversation.ended.connect(checkpoint)
+	# What a conversation staged is undone however it ends; what it asked for starts only after a
+	# normal end, once its checkpoint is taken.
+	_conversation.ended.connect(_scene.conversation_ended)
+	_conversation.failed.connect(_scene.reset)
 	_conversation.failed.connect(reload_checkpoint, CONNECT_DEFERRED)
 	room_started.connect(func() -> void: _conversation.play_opening(opening_enabled))
 	_travel.setup(input, _party, _encounter, hud, enter_room)
@@ -468,6 +478,7 @@ func _play(from: GameState) -> void:
 ## `enter_room()`, not by a reload or a restart, which picks the tired guard's line.
 func _enter(room_id: StringName, entry_name: StringName, through_door: bool = false) -> void:
 	_conversation.stop()
+	_scene.reset()
 	_put_closing_away()
 	hud.hide_story_card()
 	set_paused(false)

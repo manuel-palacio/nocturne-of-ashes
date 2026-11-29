@@ -1,0 +1,151 @@
+# tests/story/test_scripted_fight.gd
+extends GutTest
+## Fights a conversation starts, in the stage room. A plain one wakes the staged enemies, who come for
+## the party and can be beaten. A scripted one cannot be won or lost: no enemy goes under a tenth of
+## its health, Álvar never under 1; it ends by rule, once he is under a tenth or its time is up, with
+## no fall prompt, no reload and nobody dead, and the scene goes on with the conversation it names.
+## A reload in the middle of it forgets it.
+
+const SCENE := preload("res://tests/fixtures/test_scene.dialogue")
+const STAGE: PackedScene = preload("res://tests/fixtures/stage_room.tscn")
+
+var main: Main
+
+
+func after_each() -> void:
+	Story.finish(main)
+
+
+func _boot() -> void:
+	var state := GameState.new_game()
+	state.set_flag(&"met_malakor")
+	state.room = &"stage"
+	main = Story.boot(self, state, false, {&"stage": STAGE})
+	await wait_physics_frames(5)
+
+
+func _encounter() -> Encounter:
+	return main.find_child("Encounter") as Encounter
+
+
+func _ambushers() -> Array[Unit]:
+	return [_encounter().enemy_named(&"EnemySpawnAmbush1"), _encounter().enemy_named(&"EnemySpawnAmbush2")]
+
+
+## Plays the conversation at `cue` to its end.
+func _play(cue: String) -> void:
+	main.talk(SCENE, cue)
+	await wait_physics_frames(2)
+	var guard: int = 0
+	while main.is_talking() and guard < 20:
+		guard += 1
+		main.dialogue.advance()
+		await wait_physics_frames(2)
+	await wait_physics_frames(2)
+
+
+func test_staged_enemies_stand_as_scenery_until_woken() -> void:
+	await _boot()
+	for enemy: Unit in _ambushers():
+		assert_true(_encounter().is_staged(enemy))
+		assert_false(enemy.is_in_group(&"units"), "no brain sees them")
+		assert_eq(enemy.collision_layer, 0, "no click finds them")
+	main.player.global_position = _ambushers()[0].global_position + Vector3(-2, 0, 0)
+	await wait_seconds(1.0)
+	assert_false(main.fight_is_on(), "they do not come for him")
+	assert_false(_encounter().is_cleared(), "the room is not quiet while they stand")
+
+
+func test_a_plain_fight_wakes_them_and_they_can_be_beaten() -> void:
+	await _boot()
+	await _play("fight")
+	await wait_seconds(0.6)
+	for enemy: Unit in _ambushers():
+		assert_false(_encounter().is_staged(enemy))
+		assert_true(enemy.is_in_group(&"units"))
+		assert_eq(enemy.attack_target(), main.player, "they come for him at once, from across the room")
+	for enemy: Unit in _ambushers():
+		enemy.take_hit(Arena.LETHAL, main.player)
+	await wait_physics_frames(3)
+	assert_true(main.is_cleared())
+
+
+func test_a_scripted_fight_cannot_be_won_or_lost_and_ends_by_time() -> void:
+	await _boot()
+	var fallen_shown: Array[bool] = [false]
+	var rooms_started: Array[int] = [0]
+	main.room_started.connect(func() -> void: rooms_started[0] += 1)
+	await _play("ambush")
+	var started: int = Time.get_ticks_msec()
+	assert_true(_encounter().is_scripted_fight_on())
+	await wait_seconds(0.8)
+	for enemy: Unit in _ambushers():
+		enemy.take_hit(Arena.LETHAL, main.player)
+		assert_true(enemy.is_alive(), "his blows barely mark them")
+		assert_eq(enemy.stats.health, ceili(enemy.stats.max_health * Encounter.SCRIPTED_FLOOR))
+	main.player.take_hit(Arena.LETHAL)
+	assert_true(main.player.is_alive(), "he cannot die in it")
+	assert_eq(main.player.stats.health, 1)
+	while _encounter().is_scripted_fight_on() and Time.get_ticks_msec() - started < 10000:
+		fallen_shown[0] = fallen_shown[0] or main.hud.is_fallen_shown()
+		await wait_physics_frames(2)
+	assert_false(fallen_shown[0], "no fall prompt")
+	await wait_physics_frames(3)
+	assert_true(main.is_talking(), "the scene goes on")
+	assert_true(main.state.has_flag(&"after"))
+	assert_eq(rooms_started[0], 0, "no reload")
+	for enemy: Unit in _ambushers():
+		assert_true(enemy.is_alive(), "nobody dead")
+	assert_true(main.player.is_alive())
+
+
+func test_a_scripted_fight_ends_by_time_when_he_holds() -> void:
+	await _boot()
+	main.player.stats.max_health = 100000
+	main.player.stats.heal(100000)
+	await _play("ambush")
+	var started: int = Time.get_ticks_msec()
+	await wait_until(func() -> bool: return main.state.has_flag(&"after"), 8.0)
+	var took: int = Time.get_ticks_msec() - started
+	assert_between(took, 3500, 5500, "it lasts its four seconds")
+	assert_gt(main.player.stats.health * 10, main.player.stats.max_health)
+
+
+func test_a_scripted_fight_ends_once_he_is_under_a_tenth() -> void:
+	await _boot()
+	await _play("ambush_long")
+	await wait_seconds(0.5)
+	assert_false(main.state.has_flag(&"after"))
+	main.player.take_hit(main.player.stats.health - main.player.stats.max_health / 10 + 1)
+	await wait_physics_frames(5)
+	assert_true(main.state.has_flag(&"after"), "the scene takes over at once")
+	assert_false(main.fight_is_on(), "they stand down")
+	for enemy: Unit in _ambushers():
+		assert_null(enemy.attack_target())
+
+
+func test_the_time_of_a_scripted_fight_waits_while_the_world_is_paused() -> void:
+	await _boot()
+	main.player.stats.max_health = 100000
+	main.player.stats.heal(100000)
+	await _play("ambush")
+	main.set_paused(true)
+	await wait_seconds(5.0)
+	assert_false(main.state.has_flag(&"after"), "no time passes in the pause")
+	main.set_paused(false)
+	await wait_until(func() -> bool: return main.state.has_flag(&"after"), 6.0)
+	assert_true(main.state.has_flag(&"after"))
+
+
+func test_a_reload_mid_fight_forgets_it() -> void:
+	await _boot()
+	await _play("ambush")
+	await wait_seconds(1.0)
+	main.reload_checkpoint()
+	await wait_physics_frames(5)
+	assert_false(_encounter().is_scripted_fight_on())
+	for enemy: Unit in _ambushers():
+		assert_true(_encounter().is_staged(enemy), "they stand again as at the start")
+	await wait_seconds(4.5)
+	assert_false(main.state.has_flag(&"after"), "the old fight's sequel never comes")
+	assert_false(main.is_talking())

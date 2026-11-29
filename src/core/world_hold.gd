@@ -10,6 +10,9 @@ extends Node
 ## not for a conversation: the room stays alive while people talk. Held for a conversation alone, the
 ## units' figures stand at ease (`UnitVisual.at_ease`) rather than freezing mid-stride; for anything
 ## else, such as the pause, they freeze as they are.
+##
+## A unit can be let go while the world is held (`let_go()`), as a conversation walks someone across
+## the room: it processes whatever holds the rest, and walks as it walks, never at ease.
 
 ## The reason that holds the units but leaves the air moving.
 const TALK: StringName = &"talk"
@@ -18,6 +21,8 @@ var _units: Node
 var _encounter: Encounter
 var _air: Node
 var _reasons: Dictionary = {}  # StringName -> true
+## The units let go while the world is held.
+var _let_go: Dictionary = {}  # Unit -> true
 
 
 ## Called once, before anything is held: what to hold.
@@ -40,6 +45,22 @@ func set_held(reason: StringName, on: bool) -> void:
 	else:
 		_reasons.erase(reason)
 	_apply()
+
+
+## Lets `unit` move while the world is held, or holds it again with the rest.
+func let_go(unit: Unit, on: bool) -> void:
+	if not is_instance_valid(unit):
+		return
+	if on:
+		_let_go[unit] = true
+	else:
+		_let_go.erase(unit)
+	unit.process_mode = Node.PROCESS_MODE_ALWAYS if on else Node.PROCESS_MODE_INHERIT
+	_put_at_ease(unit)
+
+
+func is_let_go(unit: Unit) -> bool:
+	return _let_go.has(unit)
 
 
 func is_held() -> bool:
@@ -65,4 +86,4 @@ func _apply() -> void:
 func _put_at_ease(unit: Node) -> void:
 	var visual := unit.get_node_or_null(^"Visual") as UnitVisual
 	if visual != null:
-		visual.at_ease = is_held() and not is_air_held()
+		visual.at_ease = is_held() and not is_air_held() and not _let_go.has(unit)

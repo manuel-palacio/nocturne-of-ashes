@@ -47,6 +47,7 @@ func bind(runner: DialogueRunner) -> void:
 	runner.line_shown.connect(_show_line)
 	runner.line_retold.connect(_show_line)
 	runner.finished.connect(_close)
+	runner.staging.connect(_on_staging)
 
 
 func _process(_delta: float) -> void:
@@ -99,6 +100,13 @@ func _show_line(speaker: String, text: String, choices: Array[String]) -> void:
 		choice.pressed.connect(_runner.choose.bind(index), CONNECT_DEFERRED)
 		_choices.add_child(choice)
 	_show_hint()
+
+
+## While the conversation stages part of a scene the box steps aside; its next line brings it back,
+## and no key in the frame it comes back counts.
+func _on_staging(on: bool) -> void:
+	if on:
+		_close()
 
 
 func _close() -> void:

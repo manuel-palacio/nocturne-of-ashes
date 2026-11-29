@@ -83,6 +83,7 @@ var _fallen_at: int = 0
 @onready var _controls_card: ControlsCard = %ControlsCard
 @onready var _closing_card: ClosingCard = %ClosingCard
 @onready var _story_card: StoryCard = %StoryCard
+@onready var _fade: ColorRect = %Fade
 @onready var _fight_marks: FightMarks = %FightMarks
 ## Where the words of the paused line, the notice and the hint are drawn, in that order.
 @onready var _words: Array[ShownWords] = [ShownWords.new(_paused_label, TEXT_MARGIN),
@@ -300,6 +301,16 @@ func hide_closing() -> void:
 
 func is_closing_open() -> bool:
 	return _closing_card.is_open()
+
+
+## Darkens the screen under the dialogue box and the cards to `alpha`, from 0 (none) to 1 (black).
+func set_fade(alpha: float) -> void:
+	_fade.color.a = clampf(alpha, 0.0, 1.0)
+	_fade.visible = _fade.color.a > 0.0
+
+
+func fade() -> float:
+	return _fade.color.a if _fade.visible else 0.0
 
 
 ## Opens the story card with `title` and `body`, English source texts.

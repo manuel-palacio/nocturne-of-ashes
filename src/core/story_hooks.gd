@@ -1,24 +1,48 @@
 class_name StoryHooks
 extends RefCounted
-## The only object a conversation can call: reads and changes the story through a `GameState`, and
-## gives Blood to Álvar. Conversation files name these methods directly, e.g. `do set_flag("spared")`
-## or `[if conscience() >= 8 /]`. Names arrive from conversations as strings. Once revoked, at the
-## end of its conversation, every hook does nothing and answers 0 or false.
+## The only object a conversation can call: reads and changes the story through a `GameState`, gives
+## Blood to Álvar, and stages scenes through a `SceneRunner`. Conversation files name these methods
+## directly, e.g. `do set_flag("spared")` or `[if conscience() >= 8 /]`. Names arrive from
+## conversations as strings. Once revoked, at the end of its conversation, every hook does nothing and
+## answers 0 or false.
+##
+## The staging calls take time, and the conversation waits for each before its next line, its box
+## hidden meanwhile: `walk`, `linger`, `fade_out`, `fade_in`, `card`, `bring`. While one runs the hooks
+## are busy (`is_busy()`), and the runner's watchdog waits with them. If the conversation is stopped
+## or goes wrong meanwhile, the call returns at once and nothing it began is left (`SceneRunner`).
+## `fight`, `scripted_fight` and `end_chapter` take effect when the conversation has ended. Never use
+## the add-on's own `wait`: `linger` is the one the game knows how to interrupt.
+
+## The hooks became busy with a staging call, or free again.
+signal busy_changed(busy: bool)
+
+## The conversation the hooks were given to, a dialogue resource: where `scripted_fight()` goes on.
+var conversation: Resource
 
 var _state: GameState
 ## Returns Álvar's unit, or null when there is none; asked each time, so no stale unit is kept.
 var _alvar: Callable
+## Stages the scenes; null where there is none (the hooks then stage nothing).
+var _scene: SceneRunner
 var _revoked: bool = false
+## How many staging calls are under way.
+var _busy: int = 0
 
 
-func _init(state: GameState, alvar: Callable) -> void:
+func _init(state: GameState, alvar: Callable, scene: SceneRunner = null) -> void:
 	_state = state
 	_alvar = alvar
+	_scene = scene
 
 
-## New hooks on the same state and Álvar, not revoked.
+## New hooks on the same state, Álvar and scenes, not revoked and not busy.
 func copy() -> StoryHooks:
-	return StoryHooks.new(_state, _alvar)
+	return StoryHooks.new(_state, _alvar, _scene)
+
+
+## Whether a staging call is under way.
+func is_busy() -> bool:
+	return _busy > 0
 
 
 ## Makes every hook do nothing from now on.
@@ -94,6 +118,143 @@ func is_mortal() -> bool:
 	if _revoked:
 		return false
 	return _state.mortal
+
+
+## `follower` walks with the party from now on (`do follow("elena")`), arriving beside her character.
+func follow(follower: String) -> void:
+	if _revoked:
+		return
+	_state.follow(StringName(follower))
+
+
+## `follower` walks with the party no more; she is gone from the room at the end of the frame.
+func unfollow(follower: String) -> void:
+	if _revoked:
+		return
+	_state.unfollow(StringName(follower))
+
+
+func is_following(follower: String) -> bool:
+	if _revoked:
+		return false
+	return _state.following().has(StringName(follower))
+
+
+# --- Staging: these take time, and the next line waits for them. ---
+
+## Walks `figure` (a member's or a follower's id, or an enemy's marker name) to the room's node named
+## `mark`, and waits until it is there: `do walk("elena", "Mark_Gate")`.
+func walk(figure: String, mark: String) -> void:
+	if not _stages():
+		return
+	_begin()
+	await _scene.walk(figure, mark)
+	_end()
+
+
+## Waits `seconds`: `do linger(1.5)`.
+func linger(seconds: float) -> void:
+	if not _stages():
+		return
+	_begin()
+	await _scene.linger(seconds)
+	_end()
+
+
+## Fades the screen to black over `seconds`: `do fade_out(1.0)`. Lines said meanwhile show over it.
+func fade_out(seconds: float = 1.0) -> void:
+	if not _stages():
+		return
+	_begin()
+	await _scene.fade_out(seconds)
+	_end()
+
+
+## Fades the screen back over `seconds`: `do fade_in(1.0)`.
+func fade_in(seconds: float = 1.0) -> void:
+	if not _stages():
+		return
+	_begin()
+	await _scene.fade_in(seconds)
+	_end()
+
+
+## Shows a card, `title` and `body` as English source texts (their Spanish in the interface's
+## catalogue), and waits until the player closes it: `do card("Toledo, 1212", "The army…")`.
+func card(title: String, body: String = "") -> void:
+	if not _stages():
+		return
+	_begin()
+	await _scene.card(title, body)
+	_end()
+
+
+## Brings `follower` to Álvar's side, within `SceneRunner.BRING_TIME`: `do bring("elena")`.
+func bring(follower: String) -> void:
+	if not _stages():
+		return
+	_begin()
+	await _scene.bring(follower)
+	_end()
+
+
+## Ends the scene now: the screen clears, a card goes, the figures walked stand: `do end_scene()`.
+## The conversation's end does the same by itself.
+func end_scene() -> void:
+	if not _stages():
+		return
+	_scene.end_scene()
+
+
+# --- At the conversation's end ---
+
+## When the conversation ends, the staged enemies `enemies` (marker names, separated by commas) come
+## for the party: `do fight("EnemySpawnLooter1, EnemySpawnLooter2")`.
+func fight(enemies: String) -> void:
+	if not _stages():
+		return
+	_scene.fight(_names(enemies))
+
+
+## When the conversation ends, the staged enemies `enemies` fight a fight that cannot be won or lost,
+## ended by its rule or after `seconds`, and then the conversation at the cue `then_cue` of this file
+## begins: `do scripted_fight("EnemySpawnAmbush1, EnemySpawnAmbush2", 20, "fallen")`.
+func scripted_fight(enemies: String, seconds: float, then_cue: String) -> void:
+	if not _stages():
+		return
+	_scene.scripted_fight(_names(enemies), seconds, conversation, then_cue)
+
+
+## When the conversation ends, the chapter ends and the next begins at its start; the end of the
+## prologue is recorded on this browser: `do end_chapter()`.
+func end_chapter() -> void:
+	if not _stages():
+		return
+	_scene.end_chapter()
+
+
+func _stages() -> bool:
+	return not _revoked and _scene != null
+
+
+func _begin() -> void:
+	_busy += 1
+	if _busy == 1:
+		busy_changed.emit(true)
+
+
+func _end() -> void:
+	_busy -= 1
+	if _busy == 0:
+		busy_changed.emit(false)
+
+
+static func _names(list: String) -> Array[StringName]:
+	var names: Array[StringName] = []
+	for part: String in list.split(",", false):
+		if not part.strip_edges().is_empty():
+			names.append(StringName(part.strip_edges()))
+	return names
 
 
 ## Álvar's unit; null when he is not there or the hooks are revoked.

@@ -19,7 +19,9 @@ extends Node
 ## A conversation that goes wrong never holds the game: an error logged while a line is being found
 ## (a refused or missing call, a call with the wrong arguments) ends it at once, and so does waiting
 ## more than `WATCHDOG_SECONDS` for a line. The add-on reports those errors; the runner reports a
-## missing cue and the watchdog. `ended_in_error()` tells such an end from a normal one.
+## missing cue and the watchdog. `ended_in_error()` tells such an end from a normal one. While the
+## hooks stage a scene (a walk, a card: `StoryHooks.is_busy()`) the watchdog waits, counting again
+## from the moment they are done, and `staging` tells the box to step aside.
 
 ## A line is shown. `choices` lists the open choices in order; it is empty for a plain line.
 signal line_shown(speaker: String, text: String, choices: Array[String])
@@ -27,6 +29,8 @@ signal line_shown(speaker: String, text: String, choices: Array[String])
 signal line_retold(speaker: String, text: String, choices: Array[String])
 ## The conversation ended: it ran out, went wrong, or `stop()` was called.
 signal finished
+## The hooks began staging part of a scene, between two lines, or are done with it.
+signal staging(on: bool)
 
 ## Real seconds the runner waits for a line before it gives the conversation up.
 const WATCHDOG_SECONDS: float = 2.0
@@ -75,6 +79,8 @@ func _notification(what: int) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _waiting_since >= 0 and _hooks != null and _hooks.is_busy():
+		_waiting_since = Time.get_ticks_msec()
 	if _waiting_since >= 0 and Time.get_ticks_msec() - _waiting_since > WATCHDOG_SECONDS * 1000.0:
 		push_error("The conversation waited more than %.0f s for its next line; it is ended" % WATCHDOG_SECONDS)
 		_end(true)
@@ -88,6 +94,8 @@ func start(resource: Resource, title: String, hooks: StoryHooks) -> void:
 	_confine_the_add_on()
 	_resource = resource as DialogueResource
 	_hooks = hooks.copy()
+	_hooks.conversation = _resource
+	_hooks.busy_changed.connect(staging.emit)
 	_running = true
 	_ended_in_error = false
 	if _resource == null or not _resource.cues.has(title):
@@ -161,6 +169,7 @@ func _end(in_error: bool) -> void:
 	_choices = []
 	_resource = null
 	_hooks.revoke()
+	_hooks.busy_changed.disconnect(staging.emit)
 	_hooks = null
 	finished.emit()
 

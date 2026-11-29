@@ -1,0 +1,93 @@
+~ walk
+Smith: Watch her go.
+do walk("elena", "Mark_B")
+do set_flag("walked")
+Smith: There she is.
+=> END
+
+~ walk_far
+Smith: Far.
+do walk("elena", "Mark_A")
+do set_flag("walked")
+Smith: There.
+=> END
+
+~ walk_enemy
+Smith: Come here.
+do walk("EnemySpawnAmbush1", "Mark_B")
+do set_flag("walked")
+Smith: Good.
+=> END
+
+~ linger
+Smith: Wait.
+do linger(2.5)
+do set_flag("lingered")
+Smith: Done.
+=> END
+
+~ fade
+Smith: Dark.
+do fade_out(0.5)
+do set_flag("faded")
+Smith: In the dark.
+do fade_in(0.5)
+do set_flag("lit")
+Smith: Light.
+=> END
+
+~ fade_and_end
+do fade_out(0.3)
+Smith: It ends dark.
+=> END
+
+~ card
+Smith: Read this.
+do card("Here the descent rests", "The vault is quiet. The story rests here, for now.")
+do set_flag("read")
+Smith: Read.
+=> END
+
+~ bring
+Smith: Where is she?
+do bring("elena")
+do set_flag("brought")
+Smith: Here.
+=> END
+
+~ end_scene
+do fade_out(0.2)
+do end_scene()
+Smith: Clear again.
+=> END
+
+~ fight
+Smith: They come.
+do fight("EnemySpawnAmbush1, EnemySpawnAmbush2")
+=> END
+
+~ ambush
+Smith: You cannot win this.
+do scripted_fight("EnemySpawnAmbush1, EnemySpawnAmbush2", 4, "after")
+=> END
+
+~ ambush_long
+Smith: You cannot win this either.
+do scripted_fight("EnemySpawnAmbush1, EnemySpawnAmbush2", 60, "after")
+=> END
+
+~ after
+do set_flag("after")
+Smith: It is over.
+=> END
+
+~ chapter
+Smith: The night ends.
+do end_chapter()
+=> END
+
+~ broken_walk
+Smith: Walk where?
+do walk("elena", "Nowhere")
+Smith: Never heard.
+=> END
