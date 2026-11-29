@@ -305,3 +305,15 @@ func test_no_hint_of_the_vaults_fight_applies_in_a_scripted_fight() -> void:
 	await wait_seconds(Hints.RITE_DELAY + 3.0)
 	for id: StringName in [&"rites", &"feed", &"dry", &"fury", &"sergeant", &"door"]:
 		assert_false(shown.has(id), "no %s hint" % id)
+
+
+func test_an_enemy_held_by_a_floor_cannot_be_fed_on() -> void:
+	await _boot()
+	main.player.stats.spend_blood(40)
+	await _play("ambush_long")
+	var enemy: Unit = _ambushers()[0]
+	enemy.take_hit(Arena.LETHAL, main.player)
+	await wait_physics_frames(3)
+	assert_lte(enemy.stats.health * 5, enemy.stats.max_health, "weak enough to drink from")
+	assert_false(main.player.can_feed_on(enemy))
+	assert_false(enemy.has_feed_mark())
