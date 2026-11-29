@@ -848,7 +848,7 @@ WINDOW_DEPTH = 0.15  # how deep its reveal is
 
 def window_glow() -> Piece:
     """The glow of a fire inside a house, for the back of `house_front_b`'s open window: placed at the
-    house's origin, 0.95 m left of it and 0.14 m deep in the wall, it lies just in front of the
+    house's origin, 1 m left of it and 0.14 m deep in the wall, it lies just in front of the
     window's plastered back."""
     p = Piece("window_glow")
     half = (UPPER_WINDOW[1] - UPPER_WINDOW[0]) / 2
