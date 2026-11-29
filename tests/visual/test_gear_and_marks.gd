@@ -23,6 +23,20 @@ const WORN: Dictionary = {
 	"captive": ["shirt_chest.glb", "shirt_abdomen.glb", "shirt_sleeve_l.glb", "shirt_sleeve_r.glb"],
 	"elena": ["elena_chest.glb", "elena_abdomen.glb", "robe_sleeve_l.glb", "robe_sleeve_r.glb", "skirt_long.glb",
 			"toca.glb", "casket.glb"],
+	"blood_forged": ["surcoat_chest.glb", "surcoat_abdomen.glb", "mail_sleeve_l.glb", "mail_sleeve_r.glb",
+			"skirt_short.glb", "sword.glb"],
+	"blood_forged_shorn": ["surcoat_chest.glb", "surcoat_abdomen.glb", "mail_sleeve_l.glb", "mail_sleeve_r.glb",
+			"skirt_short.glb", "sword.glb"],
+	"boy": ["surcoat_chest.glb", "surcoat_abdomen.glb", "robe_sleeve_l.glb", "robe_sleeve_r.glb", "skirt_short.glb",
+			"sword.glb"],
+	"man_at_arms": ["livery_chest.glb", "livery_abdomen.glb", "robe_sleeve_l.glb", "robe_sleeve_r.glb",
+			"skirt_short.glb"],
+}
+## The enemies of the night, each a scene a room's marker can name: its dress, its name, and the
+## numbers it borrows for now (the Blood-Forged a sergeant's, the boy a crusader's).
+const NIGHT_ENEMIES: Dictionary = {
+	"res://scenes/units/blood_forged.tscn": ["blood_forged", "Blood-Forged", "res://scenes/units/crusader_sergeant.tscn"],
+	"res://scenes/units/boy.tscn": ["boy", "Boy", "res://scenes/units/crusader.tscn"],
 }
 
 var main: Main
@@ -84,6 +98,22 @@ func test_elena_carries_the_casket_in_her_hand() -> void:
 	if casket.size() == 1:
 		assert_eq((casket[0] as GearPiece).bone, &"DEF-hand.L")
 		assert_false((casket[0] as GearPiece).cloth, "lead, in its own colours")
+
+
+func test_the_nights_enemies_wear_their_dresses_and_borrow_their_numbers() -> void:
+	for path: String in NIGHT_ENEMIES:
+		var spec: Array = NIGHT_ENEMIES[path]
+		assert_true(ResourceLoader.exists(path), path)
+		if not ResourceLoader.exists(path):
+			continue
+		var enemy: Unit = autofree((load(path) as PackedScene).instantiate())
+		var borrowed: Unit = autofree((load(spec[2]) as PackedScene).instantiate())
+		assert_eq((enemy.get_node("Visual") as UnitVisual).dress.resource_path, "res://resources/dress/%s.tres" % spec[0])
+		assert_eq(enemy.display_name, spec[1])
+		assert_eq(enemy.faction, borrowed.faction, path)
+		assert_eq(enemy.stats.max_health, borrowed.stats.max_health, path)
+		assert_eq(enemy.move_speed, borrowed.move_speed, path)
+		assert_eq((enemy.get_node("Melee") as Node).get("damage"), (borrowed.get_node("Melee") as Node).get("damage"), path)
 
 
 func test_gear_hangs_from_bones_and_stays_small() -> void:

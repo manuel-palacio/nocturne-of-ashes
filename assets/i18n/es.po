@@ -98,6 +98,12 @@ msgstr "Cruzado"
 msgid "Sergeant"
 msgstr "Sargento"
 
+msgid "Blood-Forged"
+msgstr "Forjado en Sangre"
+
+msgid "Boy"
+msgstr "Muchacho"
+
 msgid "Zahra"
 msgstr "Zahra"
 

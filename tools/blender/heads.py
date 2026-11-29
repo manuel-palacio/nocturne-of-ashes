@@ -19,7 +19,8 @@ A head is one rigid piece, faceted and painted flat, closer to a carved saint th
 - a nose, a wedge from between the brows to its tip; ears, flat blocks on the sides;
 - hair as geometry: the skull's faces above the hairline are raised and coloured as hair (a cut, a
   tonsure, a bald crown with a fringe, matted hair, or a cut cropped close for headwear), and long
-  hair hangs as sheets made two-sided in geometry; a beard is raised the same way;
+  hair hangs as sheets made two-sided in geometry; a beard is raised the same way, and so is a
+  bandage, a band of the skull's faces round the head in the eye white's linen;
 - eyes, brows, mouth and lines painted: flat faces laid a few millimetres over the skull whose
   texture coordinates point at their own squares of the character's palette (eye white, iris, brow,
   lips, the shadowed socket).
@@ -58,6 +59,7 @@ NECK_RING = (1.535, 0.052, 0.034, 0.04)  # height, half-width, front, back
 LIFT_SOCKET, LIFT_EYE, LIFT_IRIS, LIFT_PAINT = 0.0015, 0.003, 0.0045, 0.002
 LIFT_BROW, LIFT_MOUSTACHE = 0.003, 0.005  # these stand as slabs
 BEARD_THICK = 0.009  # how far a full beard stands off the skin
+BANDAGE_LIFT = 0.003  # how far a bandage stands over the hair
 
 
 @dataclass(frozen=True)
@@ -91,6 +93,7 @@ class Head:
     stubble: tuple = (0.012, 98)        # how far below the nose's base stubble starts, and how far round it goes
     moustache: bool = False
     lines: bool = False                 # an older face's lines from nose to mouth
+    bandage: tuple = ()                 # a linen band round the head between these heights, in the eye white's square
 
 
 HEADS = {
@@ -129,6 +132,27 @@ HEADS = {
     "elena": Head(width=0.075, jaw=0.059, cheek=0.006, chin=0.1, chin_y=1.582, face=0.112, back=0.104,
                   brow=0.006, nose=(0.027, 0.012, 1.65), mouth=(0.018, 0.0032, 1.623), eye=(0.015, 0.0072),
                   brows=(0.0085, -0.001), hair="cropped", hair_thick=0.003, hairline=(1.79, 1.70, 1.6)),
+    # The Blood-Forged: bare heads, so they do not read as crusaders. The first square and heavy-jawed,
+    # dark hair cropped close, dark stubble; the second gaunter, his head shorn, the brows rising.
+    "blood_forged": Head(width=0.083, jaw=0.077, cheek=0.006, chin=0.108, square=3.0, brow=0.009,
+                         nose=(0.025, 0.017, 1.654), brows=(0.009, -0.003), hair="cropped", hair_thick=0.005,
+                         hairline=(1.772, 1.70, 1.6), beard="stubble", stubble=(0.012, 100)),
+    "blood_forged_shorn": Head(width=0.078, jaw=0.069, cheek=0.008, hollow=0.006, chin=0.104, crown_y=1.838,
+                               brow=0.01, nose=(0.027, 0.014, 1.652), mouth=(0.02, 0.0035, 1.622),
+                               brows=(0.008, 0.004), hair="cropped", hair_thick=0.002,
+                               hairline=(1.80, 1.715, 1.6), lines=True),
+    # The boy: a child's head, large for his body (the figure is scaled down to 1.55 m), round, a
+    # narrow jaw and small chin, large eyes set low, a small nose; fair hair, no beard.
+    "boy": Head(width=0.086, jaw=0.057, cheek=0.002, chin=0.096, chin_y=1.592, face=0.112, back=0.118,
+                brow=0.002, square=2.2, crown_y=1.858, eye_y=1.69, eye_x=0.035, eye=(0.019, 0.0098), iris=0.0076,
+                nose=(0.016, 0.011, 1.657), mouth=(0.016, 0.0042, 1.629), brows=(0.0055, 0.002),
+                hair="short", hair_thick=0.009, hairline=(1.772, 1.70, 1.6)),
+    # The man-at-arms of the city: older, a broad face, greying hair, a short beard and a moustache,
+    # lines; a linen bandage round his brow.
+    "man_at_arms": Head(width=0.081, jaw=0.073, cheek=0.005, chin=0.106, square=2.7, brow=0.008,
+                        nose=(0.026, 0.017, 1.653), brows=(0.009, -0.002), hair="short", hair_thick=0.006,
+                        hairline=(1.765, 1.70, 1.6), beard="stubble", stubble=(0.008, 104), moustache=True,
+                        lines=True, bandage=(1.75, 1.795)),
 }
 
 
@@ -207,6 +231,8 @@ def skull_colour(h: Head, degrees: float, y: float, band: int) -> int:
         hair = hair and y < 1.797
     elif h.hair == "bald":
         hair = hair and y < 1.735 and a > 62
+    if h.bandage and h.bandage[0] <= y <= h.bandage[1]:
+        return EYE_WHITE
     if hair:
         return HAIR
     if h.beard == "full" and y < h.nose[2] - 0.004 and a <= 104:
@@ -252,6 +278,9 @@ class Skull:
                 elif colour == BEARD:
                     for v in quad:
                         raised[v] = max(raised.get(v, 0.0), BEARD_THICK)
+                elif colour == EYE_WHITE:  # a bandage, standing over the hair it binds
+                    for v in quad:
+                        raised[v] = max(raised.get(v, 0.0), h.hair_thick + BANDAGE_LIFT)
         top = self.grid[-1]
         crown = skull_colour(h, 0.0, h.crown_y, len(self.grid))
         for i in range(count):

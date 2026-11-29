@@ -101,6 +101,18 @@ PALETTES = {
     # Zahra's, dark brows. Her hose is the skirt's colour, as the long skirt's panels take it.
     "elena": ["#c99e7e", "#2a1c16", "#2b1820", "#2a1a22", "#25141c", "#25141c", "#5e3c24", "#e6dfd0",
               "#e8decd", "#3a2416", "#1e140e", "#8e5048", "#2a1c16", "#a07458", "#9a6e52", "#b88e72"],
+    # The Blood-Forged: blackened mail under a dark red surcoat with no device, dark hose; bare heads,
+    # dark hair cropped close, dark stubble.
+    "blood_forged": ["#c89878", "#1c1612", "#4a1013", "#2b2d32", "#420e11", "#36383c", "#1c1814", "#18120e",
+                     "#dcd0be", "#2a1c14", "#1a1410", "#8a5446", "#1c1612", "#9a6c50", "#94684c", "#5e4c40"],
+    # The boy: a crusader's red surcoat over a linen shirt (the sleeves' square, which also colours
+    # his forearms), brown hose; fair hair, a fresh face.
+    "boy": ["#e2b696", "#c4a064", "#7c1616", "#cbc1a8", "#761414", "#5c4a3a", "#4a3426", "#3c2c1e",
+            "#eee4d4", "#3e5a72", "#a07c48", "#b8705e", "#c4a064", "#c49274", "#bc8c6c", "#d6ac8c"],
+    # The man-at-arms of the city: a quilted tunic in its colours, dull green and buff, buff sleeves,
+    # a green skirt; greying hair, a short grey beard; the eye white's linen also binds his head.
+    "man_at_arms": ["#c89676", "#5e544a", "#4c5a38", "#b9a476", "#4a5636", "#6a6250", "#3a2a1e", "#3a2a1c",
+                    "#dcd2c0", "#3a3020", "#4a4038", "#965a4e", "#7a7268", "#a07256", "#9a6c50", "#76706a"],
 }
 
 # Game name: (library clip, loops). `stagger` and `feed` are made by PINGPONG below.

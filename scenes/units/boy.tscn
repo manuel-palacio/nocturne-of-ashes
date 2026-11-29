@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/units/crusader.tscn" id="1_crusader"]
+[ext_resource type="Resource" path="res://resources/dress/boy.tres" id="2_dress"]
+
+[node name="Boy" instance=ExtResource("1_crusader")]
+display_name = "Boy"
+
+[node name="Visual" parent="." index="1"]
+dress = ExtResource("2_dress")

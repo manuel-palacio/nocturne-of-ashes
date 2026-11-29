@@ -38,6 +38,7 @@ show as bands of plates.
 | Inigo | `tunic` with sleeves to the elbow |
 | the captive | `shirt`: torn, open at the neck, ragged short sleeves and hem |
 | crusader, sergeant | `surcoat`: chest and abdomen in the surcoat's colour, mail at the shoulders and neck, `mail_sleeve`s |
+| the man-at-arms | `robe` sleeves; `livery`: chest and abdomen quilted in rows, parted down the middle in the city's two colours (tunic and sleeves squares), belted |
 | Elena | `robe` sleeves; `elena_chest` with a satchel's strap from the left shoulder across the body, front and back; `elena_abdomen` with a belt, the strap's ends and the satchel at the back of the right hip (the boots' square) |
 """
 import math
@@ -145,11 +146,12 @@ def two_sided_part(p: Piece, part: Piece) -> None:
 
 # ---- the torso ----------------------------------------------------------------------------------
 
-def chest(name: str, colour_of, collar=None) -> Piece:
+def chest(name: str, colour_of, collar=None, rings=None) -> Piece:
     """The chest from inside the abdomen to the neck, turned in round the neck joint. `colour_of(y,
-    degrees)` colours it; `collar(piece)` adds what stands round the neck."""
+    degrees)` colours it; `collar(piece)` adds what stands round the neck; `rings` replaces
+    `CHEST_RINGS`."""
     p = Piece(name, CHEST, False)
-    rings = CHEST_RINGS + [NECK, NECK_IN]
+    rings = (rings or CHEST_RINGS) + [NECK, NECK_IN]
     sections = [torso_section(*r) for r in rings]
     loft(p, sections, TORSO_SIDES, lambda band, d: colour_of((rings[band][0] + rings[band + 1][0]) / 2, d),
          SQUARE)
@@ -158,11 +160,11 @@ def chest(name: str, colour_of, collar=None) -> Piece:
     return p
 
 
-def abdomen(name: str, colour_of, hem=None, belt=None, jag=None) -> Piece:
+def abdomen(name: str, colour_of, hem=None, belt=None, jag=None, rings=None) -> Piece:
     """The waist, from inside the chest down into the skirt (or, with `hem`, flaring to the hips).
-    `belt` is `(colour, top, bottom, standing out)`."""
+    `belt` is `(colour, top, bottom, standing out)`; `rings` replaces `ABDOMEN_RINGS`."""
     p = Piece(name, ABDOMEN, False)
-    rings = list(reversed(ABDOMEN_RINGS))  # top down
+    rings = list(reversed(rings or ABDOMEN_RINGS))  # top down
     rings += list(reversed(hem)) if hem else [TUCKED]
     sections = [torso_section(*r) for r in rings]
     loft(p, sections, TORSO_SIDES, lambda band, d: colour_of((rings[band][0] + rings[band + 1][0]) / 2, d),
@@ -408,7 +410,35 @@ def satchel(p: Piece) -> None:
     p.box(add(centre, add((0, 0.04, 0), mul(outward, 0.008))), (0.21, 0.1, 0.06), BOOTS, (across, (0, 1, 0), outward))
 
 
-GARMENTS = [habit, robe, dark, tunic, shirt, surcoat, elena]
+QUILT = 0.007  # how deep a quilted garment's stitched channels lie below its puffed rows
+
+
+def quilted(rings, low: float, high: float) -> list:
+    """`rings` with a ring sunk `QUILT` between each two whose heights lie from `low` to `high`: the
+    channels of a quilted garment, between puffed rows."""
+    out = [rings[0]]
+    for lower, upper in zip(rings, rings[1:]):
+        if low <= lower[0] and upper[0] <= high:
+            y, w, f, b, cz = (a + (c - a) / 2 for a, c in zip(lower, upper))
+            out.append((y, w - QUILT, f - QUILT, b - QUILT, cz))
+        out.append(upper)
+    return out
+
+
+def livery() -> list[Piece]:
+    """The man-at-arms of the city: a quilted tunic in the city's two colours, parted down the middle,
+    green on his right (the tunic square) and buff on his left (the sleeves' square), belted; its
+    sleeves are the robe's, buff."""
+    def parted(_y, degrees):
+        return TUNIC if 0 < degrees % 360 < 180 else SLEEVES
+
+    chest_rings = quilted([CHEST_RINGS[0], (1.2, 0.159, 0.146, 0.128, 0.002)] + CHEST_RINGS[1:], 1.15, 1.43)
+    waist_rings = quilted([ABDOMEN_RINGS[0], (1.11, 0.142, 0.122, 0.113, 0.0)] + ABDOMEN_RINGS[1:], 1.06, 1.16)
+    return [chest("livery_chest", parted, rings=chest_rings),
+            abdomen("livery_abdomen", parted, belt=(TRIM, 1.05, 1.015, 0.03), rings=waist_rings)]
+
+
+GARMENTS = [habit, robe, dark, tunic, shirt, surcoat, elena, livery]
 
 
 def main() -> None:
