@@ -196,12 +196,12 @@ func _process(delta: float) -> void:
 			_tint(material)
 
 
-## The clip on show; a revived unit's fall played backwards is `death` too.
 ## Whether the model has the clip `clip_name`.
 func has_clip(clip_name: StringName) -> bool:
 	return _player != null and _player.has_animation(clip_name)
 
 
+## The clip on show; a revived unit's fall played backwards is `death` too.
 func clip() -> StringName:
 	return _clip
 
