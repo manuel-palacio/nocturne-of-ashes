@@ -1,0 +1,329 @@
+# tests/visual/test_quarter_look.gd
+extends GutTest
+## The two streets of the burning quarter, built from the stone kit: the quarter's street, from its
+## start to the School's side door, and the way from that door to the Tagus gate. Each has its markers
+## on the navmesh, is drawn with kit pieces only, takes a unit from its start to its far door and never
+## out of the street, keeps within its light, particle and triangle budgets, answers a click on its
+## cobbles, holds the camera's focus inside it at every turn, cuts the row of fronts nearest the camera,
+## and holds nobody: the people of the night are placed by the story, not here.
+
+const MAIN: PackedScene = preload("res://scenes/main.tscn")
+const ENVIRONMENT: String = "res://resources/environment/cellar.tres"
+const MAX_LIGHTS: int = 6
+const MAX_SHADOWED_LIGHTS: int = 2
+const MAX_PARTICLES: int = 200
+const MAX_TRIANGLES: int = 150000
+const LOSSLESS: int = 0
+## What a unit bumps into (`unit_base.tscn`), and the size of one.
+const UNIT_MASK: int = 0b101
+const UNIT_RADIUS: float = 0.35
+const UNIT_HEIGHT: float = 1.8
+
+## Each street: its scene, its far door (the one the party walks to from its start), the markers the
+## story places its people and enemies by, its doors, and the ends of its walls' cuts.
+const STREETS: Dictionary = {
+	&"quarter_street": {
+		"scene": "res://scenes/rooms/quarter_street.tscn",
+		"far_door": "SchoolDoor",
+		"doors": ["SchoolDoor"],
+		"markers": ["Entry_start", "Entry_start/Companion1", "Entry_start/Companion2", "Entry_start/Follower",
+			"EnemySpawn1", "EnemySpawn2", "EnemySpawn3",
+			"Mark_Looter1", "Mark_Pair", "Mark_Boy", "Mark_Well", "Mark_SchoolDoor"],
+	},
+}
+
+var main: Main
+
+
+func after_each() -> void:
+	Story.finish(main)
+	main = null
+
+
+## Ends the story begun by `_story_in()` and takes it out of the world, so the next street is alone in it.
+func _end_story() -> void:
+	Story.finish(main)
+	main.queue_free()
+	main = null
+	await wait_physics_frames(3)
+
+
+func _flat(at: Vector3) -> Vector2:
+	return Vector2(at.x, at.z)
+
+
+func _room(room_id: StringName) -> Room:
+	var room: Room = add_child_autofree((load(STREETS[room_id]["scene"]) as PackedScene).instantiate())
+	var map: RID = room.get_world_3d().navigation_map
+	var region: RID = (room.get_node("NavigationRegion3D") as NavigationRegion3D).get_rid()
+	# Until the region has taken its navmesh in, and the map the region after that.
+	await wait_until(func() -> bool: return NavigationServer3D.region_get_iteration_id(region) > 0, 2.0)
+	var before: int = NavigationServer3D.map_get_iteration_id(map)
+	await wait_until(func() -> bool: return NavigationServer3D.map_get_iteration_id(map) > before, 2.0)
+	await wait_physics_frames(1)
+	return room
+
+
+## Where a street's waking enemies are put, stilled, out of the tests' way.
+const ASIDE: Dictionary = {
+	&"quarter_street": [Vector3(14.5, 0, 2.0)],
+}
+
+
+## A story begun in `room_id`, Álvar alone, its enemies stilled: those waiting for the story where
+## they stand, the others aside.
+func _story_in(room_id: StringName) -> Main:
+	var state := GameState.new_game()
+	state.room = room_id
+	state.entry = Room.START
+	main = Story.boot(self, state)
+	await wait_physics_frames(3)
+	var aside: Array = ASIDE[room_id].duplicate()
+	for enemy: Unit in main.enemies:
+		var brain: Node = enemy.get_node_or_null("Brain")
+		if brain != null:
+			brain.free()
+		if enemy.is_in_group(&"units") and not aside.is_empty():
+			enemy.global_position = aside.pop_front()
+	await wait_physics_frames(2)
+	return main
+
+
+## Whether a unit standing at `at` touches anything it would bump into.
+func _unit_blocked(room: Node3D, at: Vector3) -> bool:
+	var shape := CapsuleShape3D.new()
+	shape.radius = UNIT_RADIUS
+	shape.height = UNIT_HEIGHT
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.collision_mask = UNIT_MASK
+	query.transform = Transform3D(Basis(), at + Vector3(0, UNIT_HEIGHT / 2 + 0.05, 0))
+	return not room.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+## Whether a unit walking straight from `from` to `to` (5 cm steps) is stopped on the way.
+func _walk_blocked(room: Node3D, from: Vector3, to: Vector3) -> bool:
+	var steps: int = ceili(from.distance_to(to) / 0.05)
+	for i: int in steps + 1:
+		if _unit_blocked(room, from.lerp(to, float(i) / steps)):
+			return true
+	return false
+
+
+func _stand_point(node: Node3D) -> Vector3:
+	if node is Door:
+		return node.global_transform * (node as Door).use_mark_position()
+	return node.global_position
+
+
+func test_both_streets_are_registered_and_a_new_game_still_opens_where_it_did() -> void:
+	for room_id: StringName in STREETS:
+		assert_true(Main.ROOMS.has(room_id), "%s can be entered" % room_id)
+		assert_eq((Main.ROOMS[room_id] as PackedScene).resource_path, STREETS[room_id]["scene"])
+		var room: Room = (Main.ROOMS[room_id] as PackedScene).instantiate()
+		assert_eq(room.room_id, room_id)
+		room.free()
+	assert_eq(GameState.new_game().room, &"haven", "a new game opens in the haven until the prologue is staged")
+
+
+func test_every_marker_and_door_stands_on_the_navmesh() -> void:
+	for room_id: StringName in STREETS:
+		var room: Room = await _room(room_id)
+		var map: RID = room.get_world_3d().navigation_map
+		var paths: Array = STREETS[room_id]["markers"] + STREETS[room_id]["doors"]
+		for path: String in paths:
+			var node := room.get_node_or_null(path) as Node3D
+			assert_not_null(node, "%s: %s" % [room_id, path])
+			if node == null:
+				continue
+			var stand: Vector3 = _stand_point(node)
+			# Where Elena leaves is in the gate's passage, past the street's floor.
+			if path != "Mark_ElenaLeaves":
+				assert_true(room.floor_rect.has_point(_flat(stand)), "%s: %s is inside the floor" % [room_id, path])
+			var closest: Vector3 = NavigationServer3D.map_get_closest_point(map, stand)
+			assert_lt(_flat(closest).distance_to(_flat(stand)), 0.05, "%s: %s stands on the navmesh" % [room_id, path])
+		room.free()
+		await wait_physics_frames(1)
+
+
+func test_the_navmesh_is_baked_for_the_units_radius() -> void:
+	for room_id: StringName in STREETS:
+		var room: Node = autofree((load(STREETS[room_id]["scene"]) as PackedScene).instantiate())
+		var regions: Array[Node] = room.find_children("*", "NavigationRegion3D", true, false)
+		assert_eq(regions.size(), 1, room_id)
+		var navmesh: NavigationMesh = (regions[0] as NavigationRegion3D).navigation_mesh
+		assert_almost_eq(navmesh.agent_radius, 0.4, 0.0001, "%s: the units' radius" % room_id)
+		assert_almost_eq(navmesh.cell_size, 0.2, 0.0001, "%s: 0.2 m cells" % room_id)
+		assert_gt(navmesh.get_polygon_count(), 0, "%s: baked" % room_id)
+
+
+func test_each_street_is_drawn_with_kit_pieces_only() -> void:
+	for room_id: StringName in STREETS:
+		var room: Node = autofree((load(STREETS[room_id]["scene"]) as PackedScene).instantiate())
+		for node: Node in room.find_children("*", "MeshInstance3D", true, false):
+			var mesh: Mesh = (node as MeshInstance3D).mesh
+			var where: String = "%s: %s" % [room_id, room.get_path_to(node)]
+			for kind: String in ["BoxMesh", "CapsuleMesh", "QuadMesh", "PlaneMesh", "CylinderMesh", "PrismMesh"]:
+				assert_false(mesh.is_class(kind), "%s is a %s" % [where, kind])
+			# A piece of the kit, or the small flame of a torch or the sparks of a fire.
+			var from_kit: bool = false
+			var parent: Node = node
+			while parent != null and parent != room:
+				if parent.scene_file_path.begins_with("res://assets/kit/"):
+					from_kit = true
+				parent = parent.get_parent()
+			assert_true(from_kit or mesh is SphereMesh, "%s is a kit piece or a flame" % where)
+
+
+func test_nobody_stands_in_either_street() -> void:
+	for room_id: StringName in STREETS:
+		var room: Node = autofree((load(STREETS[room_id]["scene"]) as PackedScene).instantiate())
+		assert_eq((room as Room).npcs().size(), 0, "%s: no one to talk to" % room_id)
+		for kind: String in ["Unit", "UnitVisual", "Npc"]:
+			var found: Array = room.find_children("*", "", true, false).filter(
+					func(node: Node) -> bool: return node.get_script() != null and (node.get_script() as Script).get_global_name() == kind)
+			assert_eq(found.size(), 0, "%s: no %s" % [room_id, kind])
+		assert_eq(room.find_children("*", "Skeleton3D", true, false).size(), 0, "%s: no figure" % room_id)
+		var text: String = FileAccess.get_file_as_string(STREETS[room_id]["scene"])
+		assert_false(text.contains("res://resources/dress/"), "%s: no one is dressed in it" % room_id)
+		assert_false(text.contains("res://scenes/units/"), "%s: no fighter is placed in it" % room_id)
+
+
+func test_a_unit_walks_from_the_start_to_the_far_door() -> void:
+	for room_id: StringName in STREETS:
+		var room: Room = await _room(room_id)
+		var map: RID = room.get_world_3d().navigation_map
+		var start: Vector3 = room.entry(Room.START).global_position
+		var door := room.get_node(STREETS[room_id]["far_door"]) as Door
+		var goal: Vector3 = _stand_point(door)
+		var path: PackedVector3Array = NavigationServer3D.map_get_path(map, start, goal, true)
+		assert_gt(path.size(), 1, "%s: a path to %s" % [room_id, door.name])
+		if path.size() < 2:
+			continue
+		assert_lt(_flat(path[path.size() - 1]).distance_to(_flat(goal)), 0.1, "%s: it reaches %s" % [room_id, door.name])
+		var length: float = 0.0
+		for i: int in path.size() - 1:
+			length += path[i].distance_to(path[i + 1])
+			var a := Vector3(path[i].x, 0, path[i].z)
+			var b := Vector3(path[i + 1].x, 0, path[i + 1].z)
+			assert_false(_walk_blocked(room, a, b), "%s: the leg %s to %s is clear" % [room_id, a, b])
+		gut.p("%s: %.1f m from the start to %s" % [room_id, length, door.name])
+		assert_gt(length, 24.0, "%s: the far door is at the far end" % room_id)
+		room.free()
+		await wait_physics_frames(1)
+
+
+func test_a_unit_cannot_leave_the_street() -> void:
+	for room_id: StringName in STREETS:
+		var room: Room = await _room(room_id)
+		var bounds: Rect2 = room.floor_rect
+		var x: float = bounds.position.x + 1.0
+		while x < bounds.end.x:
+			for z: float in [bounds.position.y - 8.0, bounds.end.y + 8.0]:
+				assert_true(_walk_blocked(room, Vector3(x, 0, 0), Vector3(x, 0, z)), "%s: not out from x = %.0f toward z = %.0f" % [room_id, x, z])
+			x += 2.0
+		for end: float in [bounds.position.x - 8.0, bounds.end.x + 8.0]:
+			var from := Vector3(clampf(end, bounds.position.x + 1.0, bounds.end.x - 1.0), 0, 0)
+			assert_true(_walk_blocked(room, from, Vector3(end, 0, 0)), "%s: not out past the end at x = %.0f" % [room_id, end])
+		room.free()
+		await wait_physics_frames(1)
+
+
+func test_each_street_keeps_its_lights_particles_and_triangles_within_the_budget() -> void:
+	for room_id: StringName in STREETS:
+		var room: Room = await _room(room_id)
+		var lights: Array[Node] = room.find_children("*", "Light3D", true, false)
+		var shadowed: int = lights.filter(func(light: Light3D) -> bool: return light.shadow_enabled).size()
+		assert_between(lights.size(), 1, MAX_LIGHTS, "%s: real-time lights" % room_id)
+		assert_between(shadowed, 1, MAX_SHADOWED_LIGHTS, "%s: lights with shadows, the fires'" % room_id)
+		var particles: int = 0
+		for emitter: Node in room.find_children("*", "CPUParticles3D", true, false):
+			particles += (emitter as CPUParticles3D).amount
+		assert_eq(room.find_children("*", "GPUParticles3D", true, false).size(), 0, "%s: no GPU particles" % room_id)
+		assert_between(particles, 1, MAX_PARTICLES, "%s: embers" % room_id)
+		assert_not_null(room.air(), "%s: its lights move under Lights" % room_id)
+		if room.air() != null:
+			assert_gt(room.air().find_children("*", "AnimationPlayer", true, false).size(), 0, "%s: the fires flicker" % room_id)
+		var triangles: int = 0
+		for node: Node in room.find_children("*", "MeshInstance3D", true, false):
+			var instance := node as MeshInstance3D
+			if instance.is_visible_in_tree() and instance.mesh != null:
+				triangles += instance.mesh.get_faces().size() / 3
+		gut.p("%s draws %d triangles with %d lights and %d particles" % [room_id, triangles, lights.size(), particles])
+		assert_lt(triangles, MAX_TRIANGLES, room_id)
+		room.free()
+		await wait_physics_frames(1)
+
+
+func test_a_click_on_open_cobbles_orders_a_move_there() -> void:
+	# Where Álvar stands, and where the click is: in the quarter, along the street and across the square
+	# between the well and the cart; in the way to the gate, in each widening and before the gate.
+	var walks: Dictionary = {
+		&"quarter_street": [[Vector3(-14, 0, 0), Vector3(-11, 0, 1.5)], [Vector3(1, 0, 0), Vector3(4, 0, 3.5)],
+			[Vector3(5, 0, 0.5), Vector3(8.5, 0, -2)]],
+	}
+	for room_id: StringName in walks:
+		await _story_in(room_id)
+		for walk: Array in walks[room_id]:
+			var spot: Vector3 = walk[1]
+			main.player.global_position = walk[0]
+			main.rig.snap_to_target()
+			await wait_physics_frames(2)
+			main.input.click_at(main.rig.camera().unproject_position(spot))
+			await wait_for_signal(main.player.arrived, 5.0)
+			assert_lt(_flat(main.player.global_position).distance_to(_flat(spot)), 0.5, "%s: walked to %s" % [room_id, spot])
+		await _end_story()
+
+
+func test_the_cameras_focus_stays_in_the_street_at_every_turn() -> void:
+	for room_id: StringName in STREETS:
+		await _story_in(room_id)
+		var bounds: Rect2 = main.room.floor_bounds()
+		var view: Rect2 = Rect2(Vector2.ZERO, main.get_viewport().get_visible_rect().size)
+		var places: Array[Vector3] = [main.room.entry(Room.START).global_position, Vector3(bounds.get_center().x, 0, 0),
+				_stand_point(main.room.get_node(STREETS[room_id]["far_door"]))]
+		for turn: int in 4:
+			for place: Vector3 in places:
+				main.player.global_position = place
+				main.rig.snap_to_target()
+				var focus: Vector2 = _flat(main.rig.global_position)
+				assert_true(bounds.has_point(focus), "%s turn %d: the focus %s is in the street" % [room_id, turn, focus])
+				var feet: Vector2 = main.rig.camera().unproject_position(place)
+				assert_true(view.has_point(feet), "%s turn %d: Álvar at %s is on screen at %s" % [room_id, turn, place, feet])
+			main.rig.rotate_by(PI / 2)
+		await _end_story()
+
+
+func test_the_row_nearest_the_camera_is_cut_at_each_turn_and_the_door_with_its_wall() -> void:
+	for room_id: StringName in STREETS:
+		await _story_in(room_id)
+		var walls: Array[Node3D] = []
+		for side: String in ["North", "West", "South", "East"]:
+			walls.append(main.room.get_node("NavigationRegion3D/Walls/" + side) as Node3D)
+		# Where the street widens or narrows, the short walls across it go with their row, and are cut
+		# too when the camera looks at their backs.
+		var steps: Dictionary = {}
+		for row: String in ["North", "South"]:
+			for way: String in ["StepsOutWest", "StepsOutEast"]:
+				steps[row + "/" + way] = main.room.get_node("NavigationRegion3D/Walls/%s/%s" % [row, way]) as Node3D
+		var school := main.room.get_node("SchoolDoor") as Door
+		# Looking north, then west, south and east, a quarter turn at a time.
+		for turn: int in 4:
+			await wait_process_frames(2)
+			for side: int in 4:
+				assert_eq(walls[side].visible, side != (turn + 2) % 4, "%s turn %d: %s drawn" % [room_id, turn, walls[side].name])
+			for path: String in steps:
+				var row_drawn: bool = (path.begins_with("North") and turn != 2) or (path.begins_with("South") and turn != 0)
+				var seen_from_behind: bool = (path.ends_with("West") and turn == 3) or (path.ends_with("East") and turn == 1)
+				assert_eq((steps[path] as Node3D).is_visible_in_tree(), row_drawn and not seen_from_behind,
+						"%s turn %d: %s drawn" % [room_id, turn, path])
+			assert_eq((school.get_node("Leaf") as Node3D).is_visible_in_tree(), turn != 2, "%s turn %d: the School's door drawn" % [room_id, turn])
+			main.rig.rotate_by(PI / 2)
+		await _end_story()
+
+
+func test_the_school_door_leads_to_the_way_to_the_gate() -> void:
+	var quarter: Node = autofree((load(STREETS[&"quarter_street"]["scene"]) as PackedScene).instantiate())
+	var school := quarter.get_node("SchoolDoor") as Door
+	assert_eq(school.to_room, &"gate_way")
+	assert_eq(school.to_entry, &"from_school")

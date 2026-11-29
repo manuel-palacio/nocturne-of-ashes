@@ -79,6 +79,9 @@ msgstr "La puerta oeste"
 msgid "The last lock"
 msgstr "El último cerrojo"
 
+msgid "The School's side door"
+msgstr "La puerta lateral de la Escuela"
+
 # Unit names
 msgid "Brother Álvar"
 msgstr "Hermano Álvar"

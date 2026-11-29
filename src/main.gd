@@ -38,6 +38,7 @@ signal chapter_begun(chapter: StringName)
 const ROOMS: Dictionary = {
 	&"vault": preload("res://scenes/rooms/vault_room.tscn"),
 	&"haven": preload("res://scenes/rooms/forge_haven.tscn"),
+	&"quarter_street": preload("res://scenes/rooms/quarter_street.tscn"),
 }
 
 ## Where the story rests for now: once this room is cleared, the closing card says so.
