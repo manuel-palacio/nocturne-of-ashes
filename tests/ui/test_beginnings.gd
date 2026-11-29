@@ -127,3 +127,5 @@ func test_the_choice_reads_in_spanish() -> void:
 	assert_eq((_title().find_child("QuestionLabel") as Label).text, "¿Dónde empezar?")
 	assert_eq(_button("QuarterButton").text, "El barrio en llamas")
 	assert_eq(_button("FraguaButton").text, "La Fragua")
+	TranslationServer.set_locale("en")
+	await wait_physics_frames(3)

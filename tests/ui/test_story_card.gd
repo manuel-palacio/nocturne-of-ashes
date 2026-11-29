@@ -103,6 +103,9 @@ func test_it_reads_in_spanish_and_follows_a_change_of_language() -> void:
 		TranslationServer.translate(TITLE), TranslationServer.translate(BODY),
 		TranslationServer.translate(StoryCard.HINT)]))
 	assert_ne(TranslationServer.translate(StoryCard.HINT), StoryCard.HINT)
+	# Back in English here, so the panels the change of language rebuilds are freed within the test.
+	TranslationServer.set_locale("en")
+	await wait_physics_frames(3)
 
 
 func test_a_room_change_puts_it_away() -> void:
