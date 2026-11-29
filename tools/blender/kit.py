@@ -32,7 +32,8 @@ for the camera to see from above; the vault is drawn only from below, so the cam
 | house_front | 4 x 0.5, 4 | a plastered house front on a stone plinth: a shut door, shuttered window above | walls |
 | house_front_b | 4 x 0.5, 4 | brick below a beam, plaster above: a shut door, a barred window, an open window above | walls |
 | window_glow | 0.9 x 0, from 2.75 to 3.5 | a fire's glow for the back of house_front_b's open window | nothing |
-| street_floor | 2 x 2, 0.1 below the floor | small worn setts | world |
+| street_floor, _b, _c | 2 x 2, 0.1 below the floor | setts, in four patches turned and shifted three ways | world |
+| street_drain | 2 x 2, 0.1 below the floor | setts either side of a sunk drain running along x | world |
 | eave | 2 x 1.65, from 3.85 to 4.95 | a roof's edge over a 4 m front or wall: fascia, tiles, round-tile ridges | nothing |
 | well | 1.6 x 1.6, 2.2 | a round well-head, posts, windlass and bucket | world (the curb) |
 | cart | 3.2 x 1.7, 1 | a two-wheeled cart, its bed of coals burning, the shafts down in front (+x) | world |
@@ -857,10 +858,60 @@ def window_glow() -> Piece:
     return p
 
 
-def street_floor() -> Piece:
-    """A 2 m square of the street: small worn setts (the flagstones' texture at a third of their size)."""
-    p = Piece("street_floor")
-    p.face([(-1, 0, -1), (1, 0, -1), (1, 0, 1), (-1, 0, 1)], (0, 1, 0), "stone", scale=(0.7, 0.7))
+SETT_SCALE = 1.6  # metres per repeat of the stone texture on the street: courses about 0.3 m, setts' size
+# Each street floor variant's four 1 m patches: a quarter turn of the texture, and its phase (u, v).
+SETT_PATCHES = {
+    "street_floor": [(0, 0.0, 0.0), (1, 0.37, 0.11), (1, 0.71, 0.53), (0, 0.19, 0.82)],
+    "street_floor_b": [(1, 0.53, 0.29), (0, 0.84, 0.66), (0, 0.08, 0.41), (1, 0.62, 0.95)],
+    "street_floor_c": [(0, 0.45, 0.73), (1, 0.12, 0.38), (0, 0.91, 0.17), (1, 0.27, 0.58)],
+}
+
+
+def setts(p: Piece, variant: str, x0: float, x1: float, z0: float, z1: float, y: float = 0.0) -> None:
+    """The top of a 2 m street square from (`x0`, `z0`) to (`x1`, `z1`), at `y`, laid in four patches
+    of setts, each with the stone texture at `SETT_SCALE`, turned and shifted its own way, so that no
+    course runs on from one patch to the next and the street reads as setts laid by hand, not as rows."""
+    k = 0
+    for i in range(2):
+        for j in range(2):
+            turn, du, dv = SETT_PATCHES[variant][k]
+            k += 1
+            ax, bx = x0 + (x1 - x0) * i / 2, x0 + (x1 - x0) * (i + 1) / 2
+            az, bz = z0 + (z1 - z0) * j / 2, z0 + (z1 - z0) * (j + 1) / 2
+            corners = [(ax, y, az), (bx, y, az), (bx, y, bz), (ax, y, bz)]
+            uvs = []
+            for cx, _, cz in corners:
+                u, v = cx / SETT_SCALE, -cz / SETT_SCALE
+                if turn:
+                    u, v = v, -u
+                uvs.append((u + du, v + dv))
+            p.face(corners, (0, 1, 0), "stone", uvs=uvs)
+
+
+def street_floor(name: str = "street_floor") -> Piece:
+    """A 2 m square of the street, in setts; three variants (`SETT_PATCHES`), each placed turned by a
+    quarter turn or not, so the floor does not repeat."""
+    p = Piece(name)
+    setts(p, name, -1, 1, -1, 1)
+    p.box((-1, -0.1, -1), (1, 0, 1), "stone", skip=("-y", "+y"))
+    p.collider((-1, -0.1, -1), (1, 0, 1))
+    return p
+
+
+def street_drain() -> Piece:
+    """A 2 m square of the street with its drain down the middle along x: a shallow channel 0.4 m wide,
+    sunk 4 cm and lined with long stones laid along it, setts either side."""
+    p = Piece("street_drain")
+    half, sink = 0.2, 0.04
+    for z0, z1 in ((-1, -half), (half, 1)):
+        p.face([(-1, 0, z0), (1, 0, z0), (1, 0, z1), (-1, 0, z1)], (0, 1, 0), "stone",
+               uvs=[(x / SETT_SCALE + 0.3, -z / SETT_SCALE + 0.6) for x, _, z in [(-1, 0, z0), (1, 0, z0), (1, 0, z1), (-1, 0, z1)]])
+    # The channel: its two sloping sides and its bed, the stones' courses running along it.
+    p.face([(-1, -sink, -0.08), (1, -sink, -0.08), (1, -sink, 0.08), (-1, -sink, 0.08)], (0, 1, 0), "stone", scale=(0.9, 0.3))
+    for sign in (-1, 1):
+        a, b = sorted((sign * half, sign * 0.08))
+        ya, yb = (0.0, -sink) if sign < 0 else (-sink, 0.0)
+        p.face([(-1, ya, a), (1, ya, a), (1, yb, b), (-1, yb, b)], (0, 1, -sign * 0.2), "stone", scale=(0.9, 0.3))
     p.box((-1, -0.1, -1), (1, 0, 1), "stone", skip=("-y", "+y"))
     p.collider((-1, -0.1, -1), (1, 0, 1))
     return p
@@ -1089,7 +1140,8 @@ def gate_leaf() -> Piece:
 
 PIECES = [floor_slab, lambda: wall("wall", "stone"), lambda: wall("wall_brick", "brick"), wall_corner, pillar, arch_horseshoe,
           arch_round, arch_segmental, vault_barrel, door_frame, door_leaf, stair_down, forge, embers, anvil, rack, barrel, bench, bars,
-          sconce, lock_seal, house_front, house_front_b, window_glow, street_floor, eave, well, cart, school_door, river_wall,
+          sconce, lock_seal, house_front, house_front_b, window_glow, street_floor, lambda: street_floor("street_floor_b"),
+          lambda: street_floor("street_floor_c"), street_drain, eave, well, cart, school_door, river_wall,
           gate_arch, gate_leaf]
 
 
