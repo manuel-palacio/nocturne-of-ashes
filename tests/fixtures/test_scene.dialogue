@@ -190,3 +190,16 @@ do end_chapter()
 do scripted_fight("EnemySpawnAmbush1", 4, "after")
 Smith: Never.
 => END
+
+~ kneel_then_end_scene
+do pose("alvar", "death")
+Smith: Down.
+do end_scene()
+Smith: The scene is over.
+=> END
+
+~ pose_nobody
+Smith: Who kneels?
+do pose("nobody", "death")
+Smith: Never.
+=> END

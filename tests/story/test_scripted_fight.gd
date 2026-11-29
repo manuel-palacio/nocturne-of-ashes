@@ -142,7 +142,7 @@ func test_the_time_of_a_scripted_fight_waits_while_the_world_is_paused() -> void
 	assert_true(main.state.has_flag(&"after"))
 
 
-func test_a_reload_mid_fight_forgets_it() -> void:
+func test_a_reload_mid_fight_plays_its_staging_conversation_again() -> void:
 	await _boot()
 	await _play("ambush")
 	await wait_seconds(1.0)
@@ -467,3 +467,19 @@ func test_a_conversation_cannot_ask_for_a_fight_and_the_end_of_the_chapter() -> 
 
 func test_nor_for_the_end_of_the_chapter_and_then_a_scripted_fight() -> void:
 	await _refused("chapter_and_fight")
+
+
+func test_an_unknown_kind_at_a_marker_is_an_error_and_a_crusader_stands_there() -> void:
+	var stage: Room = STAGE.instantiate()
+	stage.spawn_kinds[&"EnemySpawnAmbush1"] = &"dragon"
+	var packed := PackedScene.new()
+	packed.pack(stage)
+	stage.free()
+	var state := GameState.new_game()
+	state.set_flag(&"met_malakor")
+	state.room = &"stage"
+	main = Story.boot(self, state, false, {&"stage": packed})
+	await wait_physics_frames(5)
+	assert_push_error("unknown kind dragon")
+	var enemy: Unit = _encounter().enemy_named(&"EnemySpawnAmbush1")
+	assert_eq(enemy.scene_file_path, Encounter.CRUSADER.resource_path)

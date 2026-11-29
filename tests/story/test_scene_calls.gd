@@ -461,3 +461,26 @@ func test_a_pose_in_no_clip_is_a_refused_call() -> void:
 	await wait_physics_frames(6)
 	assert_push_error("no such clip")
 	_assert_clean()
+
+
+func test_end_scene_releases_a_pose_on_the_same_figure() -> void:
+	await _boot()
+	var alvar: Unit = main.player
+	await _talk("kneel_then_end_scene")
+	await wait_physics_frames(3)
+	assert_eq(_visual(alvar).posed, &"death")
+	await _advance()
+	await wait_physics_frames(3)
+	assert_eq(main.dialogue.line_text(), "The scene is over.")
+	assert_same(main.player, alvar, "the same unit, not a rebuilt one")
+	assert_eq(_visual(alvar).posed, &"")
+	assert_ne(_visual(alvar).clip(), &"death")
+
+
+func test_a_pose_of_nobody_is_a_refused_call() -> void:
+	await _boot()
+	await _talk("pose_nobody")
+	await _advance()
+	await wait_physics_frames(6)
+	assert_push_error("no such figure")
+	_assert_clean()

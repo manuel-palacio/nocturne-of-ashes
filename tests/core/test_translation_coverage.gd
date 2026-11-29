@@ -21,6 +21,8 @@ const SPEAKER_CONTEXT: String = "dialogue"
 ## feature names, locale codes, the portraits' keys and developer errors.
 const NOT_TEXT: Array[String] = ["ENTRY_PREFIX", "ENEMY_PREFIX", "OPENING_CUE", "_ONLY_HOOKS",
 	"TEMP_SUFFIX", "PROBE_SUFFIX", "PUBLIC_FEATURE", "SUPPORTED", "BY_NAME", "SPEAKERS"]
+## The key under which a story card that cannot be read is listed: it has no Spanish, so it fails.
+const BROKEN_CARD: String = "(unreadable card) "
 ## Texts that read the same in Spanish: names, "Alma", "No", and the pattern of a Rite and its target.
 const SAME_IN_BOTH: Array[String] = ["Alma", "No", "Malakor", "Zahra", "Elena", "Gonzalo", "Íñigo", "Álvar", "%s — %s"]
 ## Exported properties of scenes and resources whose text reaches `tr()` in code.
@@ -145,20 +147,41 @@ func _interface_texts() -> Dictionary:
 
 
 ## The texts of the story cards the conversations at `paths` show, each with where it is: the string
-## arguments of each `card(…)` call.
+## arguments of each `card(…)` call, which may run over several lines. A `card(` whose arguments are not
+## strings closed by `)` cannot be read: it is listed under the key `BROKEN_CARD` + where it is, so the
+## coverage test fails on it rather than miss its texts.
 func _card_texts(paths: Array[String]) -> Dictionary:
 	var texts: Dictionary = {}
-	var call := RegEx.create_from_string("\\bcard\\(([^\\n]*)\\)")
+	var opening := RegEx.create_from_string("\\bcard\\(")
+	var call := RegEx.create_from_string("\\bcard\\(\\s*((?:\"(?:[^\"\\\\]|\\\\.)*\"\\s*,?\\s*)*)\\)")
 	var literal := RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*)\"")
 	for path: String in paths:
-		var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
-		for index: int in lines.size():
-			for found: RegExMatch in call.search_all(lines[index]):
-				for argument: RegExMatch in literal.search_all(found.get_string(1)):
-					var text: String = argument.get_string(1).c_unescape()
-					if _has_letter(text):
-						texts[text] = "%s:%d (card)" % [path, index + 1]
+		var source: String = FileAccess.get_file_as_string(path)
+		var read: Dictionary = {}  # int start -> true
+		for found: RegExMatch in call.search_all(source):
+			read[found.get_start()] = true
+			var line: int = source.substr(0, found.get_start()).count("\n") + 1
+			for argument: RegExMatch in literal.search_all(found.get_string(1)):
+				var text: String = argument.get_string(1).c_unescape()
+				if _has_letter(text):
+					texts[text] = "%s:%d (card)" % [path, line]
+		for found: RegExMatch in opening.search_all(source):
+			if not read.has(found.get_start()):
+				var line: int = source.substr(0, found.get_start()).count("\n") + 1
+				texts[BROKEN_CARD + "%s:%d" % [path, line]] = "%s:%d (a card that cannot be read)" % [path, line]
 	return texts
+
+
+func test_a_card_over_several_lines_is_read_and_one_that_cannot_be_read_is_reported() -> void:
+	var path: String = "user://test_cards_%d.dialogue" % randi()
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string('~ start\ndo card("A title",\n\t"A body over the next line.")\ndo card(title_of("x"))\n=> END\n')
+	file.close()
+	var found: Dictionary = _card_texts([path] as Array[String])
+	DirAccess.remove_absolute(path)
+	assert_true(found.has("A title"))
+	assert_true(found.has("A body over the next line."))
+	assert_eq(found.keys().filter(func(key: String) -> bool: return key.begins_with(BROKEN_CARD)).size(), 1)
 
 
 func test_the_cards_texts_are_found_in_a_conversation() -> void:
