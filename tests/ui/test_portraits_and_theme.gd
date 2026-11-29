@@ -122,6 +122,17 @@ func test_a_portrait_exists_for_each_palette_at_256_px() -> void:
 		assert_lt(corner.get_luminance(), 0.12, path)
 
 
+## `tools/render_portraits.gd`, run with no names, renders each portrait the game shows and none for
+## a dress that has none (the Blood-Forged's).
+func test_the_portrait_tool_renders_only_the_games_portraits() -> void:
+	var tool: GDScript = load("res://tools/render_portraits.gd")
+	var names: PackedStringArray = tool.call(&"portrait_names")
+	var expected: Array = Portraits.BY_NAME.keys()
+	expected.sort()
+	assert_eq(Array(names), expected)
+	assert_false(names.has("blood_forged"))
+
+
 ## The portrait of `palette` as an image, decompressed.
 func _portrait_image(palette: String) -> Image:
 	var image: Image = (load("res://assets/portraits/%s.png" % palette) as Texture2D).get_image()

@@ -16,7 +16,9 @@ extends SceneTree
 ## towards its left (`TITLE_SHIFT`) and the face turned to the title's words stays clear of them, its
 ## edges fading out to transparent rather than to dark, so it melts into whatever ground the title has.
 ##
-## With no names it renders every dress in `resources/dress/`. It draws, so it needs a window (not
+## With no names it renders every portrait the game shows (`Portraits.BY_NAME`), each from the first
+## dress in `resources/dress/` with that palette: a dress whose palette has no portrait there, such as the
+## Blood-Forged's, is passed over. A new character's first portrait is asked for by name. It draws, so it needs a window (not
 ## `--headless`). Each figure is drawn at 1024 px and scaled down on the CPU; the figure's own faint
 ## light for dark rooms (`UnitVisual.LIFT`) is turned off here, so the lights alone model the face and
 ## it is not flattened. The key is held low enough that white cloth (a habit, a veil, a helmet) and a
@@ -84,7 +86,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var names: PackedStringArray = OS.get_cmdline_user_args()
 	if names.is_empty():
-		names = _all_names()
+		names = portrait_names()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	_viewport = _stage()
 	var failed: bool = false
@@ -109,13 +111,15 @@ func _save(image: Image, path: String) -> bool:
 	return true
 
 
-## Every dress's palette name, sorted.
-func _all_names() -> PackedStringArray:
+## The palette names a run with no names renders: each dress's in `resources/dress/` that has a
+## portrait in the game (`Portraits.BY_NAME`), once each, sorted.
+static func portrait_names() -> PackedStringArray:
 	var names: PackedStringArray = []
 	for file: String in DirAccess.get_files_at(DRESSES):
 		if file.ends_with(".tres"):
 			var dress := load(DRESSES + file) as Dress
-			if dress != null and dress.palette != null:
+			if dress != null and dress.palette != null and Portraits.BY_NAME.has(dress.palette_name()) \
+					and not names.has(dress.palette_name()):
 				names.append(dress.palette_name())
 	names.sort()
 	return names
