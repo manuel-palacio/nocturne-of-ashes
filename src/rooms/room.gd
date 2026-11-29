@@ -4,7 +4,8 @@ extends Node3D
 ## where its enemies stand. An entry is a `Marker3D` named `Entry_<name>` with two `Marker3D` children,
 ## `Companion1` and `Companion2`, for the companions, and may have a third, `Follower`, for whoever
 ## follows the party (`follower_marker()`); every room has `Entry_start`. Enemy markers are
-## `Marker3D` children named `EnemySpawn<N>`. The characters to talk to are `Npc` children. Its lights
+## `Marker3D` children named `EnemySpawn<N>`; those listed in `staged_spawns` wait for the story (see
+## `Encounter`). The characters to talk to are `Npc` children. Its lights
 ## and the air that moves with them are under `Lights` (see `air()`).
 
 const ENTRY_PREFIX: String = "Entry_"
@@ -16,6 +17,9 @@ const BESIDE_NPC: float = 2.0
 @export var room_id: StringName
 ## The enemy markers that get a sergeant instead of a crusader.
 @export var sergeant_spawns: Array[StringName] = []
+## The enemy markers whose enemies wait for the story to start their fight (`Encounter.wake()`), by
+## marker name, which is also the enemy's name in a conversation's calls.
+@export var staged_spawns: Array[StringName] = []
 ## The walkable floor inside the walls, in the room's own x and z (a `Rect2`'s y is z): the camera
 ## keeps its focus inside it. Without area the camera is not held in.
 @export var floor_rect: Rect2 = Rect2()

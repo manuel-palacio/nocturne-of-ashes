@@ -3,7 +3,8 @@ extends CharacterBody3D
 ## The body every character uses: carries out its orders through its `Orders`, takes hits, carries
 ## timed status effects, dies with its stats and can be revived. A blood-drinking unit feeds on
 ## weakened enemies through its `Feeder`, and its `Fury` takes it over when Blood is spent too low.
-## A `mortal` unit (Álvar before the Turning) has no Blood at all.
+## A `mortal` unit (Álvar before the Turning) has no Blood at all. A `health_floor` keeps a unit's
+## health from dropping under it, as in a fight that cannot be won or lost.
 
 signal died(unit: Unit)
 signal arrived
@@ -70,6 +71,8 @@ var mortal: bool = false:
 				var waking: int = stats.starting_blood if stats.starting_blood >= 0 else stats.max_blood
 				stats.gain_blood(waking - stats.blood)
 		mortal_changed.emit()
+## While above 0, no hit takes the unit's health under this.
+var health_floor: int = 0
 
 ## The share of its maximum health a fallen unit rises with, wherever it rises.
 const RISEN_HEALTH: float = 0.3
@@ -287,15 +290,19 @@ func walk_speed() -> float:
 	return move_speed * speed_multiplier()
 
 
-## Deals `amount`, scaled by the damage this unit takes, and never less than 1. Returns the health
-## removed, which `was_hit` also carries; 0 for amounts of 0 or less and for the dead. A killing blow
-## is announced as a hit before the death.
+## Deals `amount`, scaled by the damage this unit takes, and never less than 1, nor more than takes
+## the health down to `health_floor`. Returns the health removed, which `was_hit` also carries (a blow
+## stopped at the floor is still a blow, of 0); 0 for amounts of 0 or less and for the dead. A killing
+## blow is announced as a hit before the death.
 func take_hit(amount: int, source: Unit = null) -> int:
 	if amount <= 0 or not is_alive():
 		return 0
 	var health_before: int = stats.health
+	var dealt: int = maxi(roundi(amount * damage_taken_multiplier()), 1)
+	if health_floor > 0:
+		dealt = mini(dealt, maxi(stats.health - health_floor, 0))
 	_taking_hit = true
-	stats.take_damage(maxi(roundi(amount * damage_taken_multiplier()), 1))
+	stats.take_damage(dealt)
 	_taking_hit = false
 	var removed: int = health_before - stats.health
 	was_hit.emit(removed, source)

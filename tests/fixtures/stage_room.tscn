@@ -23,6 +23,7 @@ size = Vector3(2, 2, 2)
 [node name="StageRoom" type="Node3D"]
 script = ExtResource("1_room")
 room_id = &"stage"
+staged_spawns = Array[StringName]([&"EnemySpawnAmbush1", &"EnemySpawnAmbush2"])
 floor_rect = Rect2(-9, -9, 18, 18)
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]

@@ -7,14 +7,29 @@ extends Node
 ## one fight: when its first enemy falls, or `ALERT_TIME` seconds after the first blow lands on anyone,
 ## whichever comes first, every living enemy is alerted (`CombatBrain.alerted`) and comes for the party
 ## from wherever it stands. Nothing advances while Álvar is down or while `paused`.
+##
+## The enemies of the room's `staged_spawns` wait for the story: they stand as scenery, seen by no
+## brain and no click (out of the `&"units"` group, on no physics layer), until a conversation wakes
+## them by their markers' names (`wake()`), when they come for the party at once. A scripted fight
+## (`begin_scripted_fight()`) wakes them into a fight that cannot be won or lost: none of them goes
+## under a tenth of its health, no party member under 1, and it ends by rule, once Álvar is under a
+## tenth of his health or its time is up: they stand down, Álvar stops, and `scripted_fight_ended` is
+## emitted, at the end of that frame. No one falls in it, so there is no fall prompt and no reload.
 
 ## The room's last enemy fell. Not emitted for a room entered already cleared.
 signal cleared
+## A scripted fight ended by its rule; emitted at the end of the frame it ended in.
+signal scripted_fight_ended
 
 const CRUSADER: PackedScene = preload("res://scenes/units/crusader.tscn")
 const SERGEANT: PackedScene = preload("res://scenes/units/crusader_sergeant.tscn")
 ## Seconds after the first blow of a room's fight before all its enemies are alerted.
 const ALERT_TIME: float = 10.0
+## In a scripted fight no enemy goes under this share of its maximum health, and the fight ends once
+## Álvar is under it.
+const SCRIPTED_FLOOR: float = 0.1
+## The physics layer of a fighter that can be clicked (the "units" layer).
+const UNITS_LAYER: int = 0b10
 
 ## Seconds without a fight before fallen companions rise.
 @export var calm_time: float = 3.0
@@ -39,6 +54,11 @@ var _alerted: bool = false
 ## Seconds of fight since the first blow landed on an enemy or a party member, until the room is
 ## cleared; negative before it.
 var _since_first_blow: float = -1.0
+## The enemies still waiting for the story, by their markers' names.
+var _staged: Dictionary = {}  # StringName -> Unit
+## The enemies of the scripted fight under way, and its seconds left; empty and negative when none.
+var _scripted: Array[Unit] = []
+var _scripted_left: float = -1.0
 
 
 ## Follows `party`'s falls and selection. Called once, before anything else connects to `party`, so the
@@ -58,6 +78,9 @@ func begin(room: Room, state: GameState, parent: Node) -> void:
 	_calm_for = 0.0
 	_alerted = false
 	_since_first_blow = -1.0
+	_staged.clear()
+	_scripted.clear()
+	_scripted_left = -1.0
 	_cleared_flag = StringName("%s_cleared" % room.room_id)
 	var markers: Array[Marker3D] = room.enemy_markers()
 	var was_cleared: bool = state.has_flag(_cleared_flag)
@@ -70,12 +93,95 @@ func begin(room: Room, state: GameState, parent: Node) -> void:
 	for marker: Marker3D in markers:
 		var scene: PackedScene = SERGEANT if room.sergeant_spawns.has(StringName(marker.name)) else CRUSADER
 		var enemy: Unit = scene.instantiate()
+		enemy.set_meta(&"marker", StringName(marker.name))
 		if guard_strength < 1.0:
 			enemy.tire(guard_strength)
 		parent.add_child(enemy)
 		enemy.global_transform = marker.global_transform
 		enemy.was_hit.connect(_on_blow)
 		enemies.append(enemy)
+		if room.staged_spawns.has(StringName(marker.name)):
+			_stage(enemy)
+			_staged[StringName(marker.name)] = enemy
+
+
+## The enemy that stood at the marker `marker_name` when the room began (staged or not, standing or
+## fallen); null for none.
+func enemy_named(marker_name: StringName) -> Unit:
+	if _staged.has(marker_name):
+		return _staged[marker_name]
+	for enemy: Unit in enemies:
+		if enemy.has_meta(&"marker") and enemy.get_meta(&"marker") == marker_name:
+			return enemy
+	return null
+
+
+## Whether `enemy` waits for the story, standing as scenery.
+func is_staged(enemy: Unit) -> bool:
+	return _staged.values().has(enemy)
+
+
+## Wakes the staged enemies named `names` (their markers' names): they join the fight and come for the
+## party at once. Names of no staged enemy are ignored. Returns those woken.
+func wake(names: Array[StringName]) -> Array[Unit]:
+	var woken: Array[Unit] = []
+	for marker_name: StringName in names:
+		var enemy: Unit = _staged.get(marker_name)
+		if enemy == null or not is_instance_valid(enemy):
+			continue
+		_staged.erase(marker_name)
+		enemy.add_to_group(&"units")
+		enemy.collision_layer = UNITS_LAYER
+		var brain := enemy.get_node_or_null(^"Brain") as CombatBrain
+		if brain != null:
+			brain.alerted = true
+			brain.enabled = true
+		woken.append(enemy)
+	return woken
+
+
+## Wakes the staged enemies named `names` into a fight that cannot be won or lost, which ends by its
+## rule (Álvar under `SCRIPTED_FLOOR` of his health) or after `seconds` of fight; see `Encounter`.
+## Ignored while one is under way.
+func begin_scripted_fight(names: Array[StringName], seconds: float) -> void:
+	if is_scripted_fight_on():
+		return
+	_scripted = wake(names)
+	_scripted_left = maxf(seconds, 0.0)
+	for enemy: Unit in _scripted:
+		enemy.health_floor = maxi(ceili(enemy.stats.max_health * SCRIPTED_FLOOR), 1)
+	for member: Unit in _party.members:
+		member.health_floor = 1
+
+
+func is_scripted_fight_on() -> bool:
+	return _scripted_left >= 0.0
+
+
+## A staged enemy stands as scenery: no brain, no group, no layer.
+func _stage(enemy: Unit) -> void:
+	enemy.remove_from_group(&"units")
+	enemy.collision_layer = 0
+	var brain := enemy.get_node_or_null(^"Brain") as CombatBrain
+	if brain != null:
+		brain.enabled = false
+
+
+## The scripted fight ends: its enemies stand where they are, still and out of the fight, and Álvar
+## stops; the floors stay until the room is left.
+func _end_scripted_fight() -> void:
+	_scripted_left = -1.0
+	for enemy: Unit in _scripted:
+		if not is_instance_valid(enemy):
+			continue
+		var brain := enemy.get_node_or_null(^"Brain") as CombatBrain
+		if brain != null:
+			brain.enabled = false
+		enemy.stop()
+	_scripted.clear()
+	if _party.leader != null:
+		_party.leader.stop()
+	scripted_fight_ended.emit.call_deferred()
 
 
 ## True from the fall of the room's last enemy, or from entering a cleared room, until the next fight.
@@ -154,6 +260,11 @@ func _advance(delta: float) -> void:
 		return
 	if not _cleared and _since_first_blow >= 0.0:
 		_since_first_blow += delta
+	if is_scripted_fight_on():
+		_scripted_left -= delta
+		var leader: Unit = _party.leader
+		if _scripted_left <= 0.0 or leader.stats.health < leader.stats.max_health * SCRIPTED_FLOOR:
+			_end_scripted_fight()
 	if not _cleared and not _alerted:
 		if enemies_alive() < enemies.size() or _since_first_blow >= ALERT_TIME:
 			_alert()
