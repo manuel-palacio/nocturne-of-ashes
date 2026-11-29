@@ -401,3 +401,19 @@ func test_a_replay_of_a_cue_that_is_gone_is_dropped() -> void:
 
 func test_a_replay_of_something_that_is_not_a_conversation_is_dropped() -> void:
 	await _boot_with_replay("res://tests/fixtures/stage_room.tscn", "start")
+
+
+func test_a_plain_fight_after_a_scripted_one_can_be_won() -> void:
+	await _boot()
+	await _play("ambush_long")
+	await wait_seconds(0.3)
+	main.player.take_hit(main.player.stats.health - main.player.stats.max_health / 10 + 1)
+	await wait_physics_frames(5)
+	main.dialogue.stop()
+	await wait_physics_frames(2)
+	await _play("fight")
+	await wait_physics_frames(3)
+	for enemy: Unit in _ambushers():
+		assert_eq(enemy.health_floor, 0)
+		enemy.take_hit(Arena.LETHAL, main.player)
+		assert_false(enemy.is_alive(), "they can die now")

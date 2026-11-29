@@ -174,6 +174,8 @@ func wake(names: Array[StringName]) -> Array[Unit]:
 		if enemy == null or not is_instance_valid(enemy):
 			continue
 		_staged.erase(marker_name)
+		# Woken into a plain fight, an enemy left standing by a scripted one can fall again.
+		enemy.health_floor = 0
 		enemy.add_to_group(&"units")
 		enemy.collision_layer = UNITS_LAYER
 		var brain := enemy.get_node_or_null(^"Brain") as CombatBrain
