@@ -155,16 +155,70 @@ func test_a_card_holds_the_conversation_until_it_is_closed() -> void:
 	assert_eq(main.dialogue.line_text(), "Read.", "the key that closed the card did not skip the line")
 
 
-func test_bring_has_her_at_his_side_within_three_seconds() -> void:
+func _in_view(place: Vector3) -> bool:
+	return main.rig.camera().is_position_in_frustum(place + Vector3.UP)
+
+
+func test_bring_in_view_walks_her_to_his_side_within_three_seconds_without_a_jump() -> void:
 	await _boot()
-	_elena().global_position = Vector3(8, 0, -8)
+	main.rig.snap_to_target()
 	await wait_physics_frames(2)
+	# Four metres from him, somewhere the camera sees, whatever the window's shape.
+	for turn: int in 16:
+		var spot: Vector3 = main.player.global_position + Vector3(4, 0, 0).rotated(Vector3.UP, TAU * turn / 16.0)
+		if _in_view(spot) and _in_view(spot + Vector3.UP * 0.8):
+			_elena().global_position = spot
+			break
+	await wait_physics_frames(2)
+	assert_true(_in_view(_elena().global_position))
 	var started: int = Time.get_ticks_msec()
+	var longest: Array[float] = [0.0]
+	var last: Array[Vector3] = [_elena().global_position]
+	var watch := func() -> void:
+		longest[0] = maxf(longest[0], _flat(_elena().global_position, last[0]))
+		last[0] = _elena().global_position
+	get_tree().physics_frame.connect(watch)
 	await _talk("bring")
 	await _advance()
 	await wait_until(func() -> bool: return main.state.has_flag(&"brought"), 4.0)
+	get_tree().physics_frame.disconnect(watch)
 	assert_lt(Time.get_ticks_msec() - started, 3000)
 	assert_lt(_flat(_elena().global_position, main.player.global_position), 2.2)
+	assert_lt(longest[0], 0.3, "she walked; she never jumped")
+
+
+func test_bring_in_the_dark_sets_her_down_at_once() -> void:
+	await _boot()
+	_elena().global_position = Vector3(8, 0, 8)
+	await _talk("bring_dark")
+	var started: int = Time.get_ticks_msec()
+	await wait_until(func() -> bool: return main.state.has_flag(&"brought"), 2.0)
+	assert_lt(Time.get_ticks_msec() - started, 800)
+	assert_lt(_flat(_elena().global_position, main.player.global_position), 2.2)
+
+
+func test_bring_from_off_screen_sets_her_down_at_once() -> void:
+	await _boot()
+	_elena().global_position = Vector3(8.5, 0, 8.5)
+	main.rig.snap_to_target()
+	await wait_physics_frames(2)
+	assert_false(_in_view(_elena().global_position), "she starts off screen")
+	await _talk("bring")
+	await _advance()
+	await wait_until(func() -> bool: return main.state.has_flag(&"brought"), 1.0)
+	assert_true(main.state.has_flag(&"brought"))
+
+
+func test_a_walk_that_cannot_end_in_view_is_an_error_not_a_jump() -> void:
+	await _boot()
+	main.rig.snap_to_target()
+	_elena().move_speed = 0.05
+	await _talk("walk")
+	await _advance()
+	await wait_seconds(2.5)
+	assert_push_error("could not walk")
+	assert_gt(_flat(_elena().global_position, _mark("Mark_B").global_position), 2.0, "she was not set down at the mark")
+	_assert_clean()
 
 
 func test_end_scene_clears_the_screen_at_once() -> void:

@@ -191,7 +191,9 @@ func card(title: String, body: String = "") -> void:
 	_end()
 
 
-## Brings `follower` to Álvar's side, within `SceneRunner.BRING_TIME`: `do bring("elena")`.
+## Brings `follower` to Álvar's side: `do bring("elena")`. Set down at once only where nobody sees
+## it (after `fade_out`, or she off screen), else she walks there; a walk that cannot end in view is
+## an error.
 func bring(follower: String) -> void:
 	if not _stages():
 		return

@@ -27,15 +27,17 @@ extends Node
 ## Seconds the screen takes to clear when a conversation ends faded.
 const LIFT_TIME: float = 0.4
 ## A walk is given this many times the time its distance needs at the figure's pace, and this many
-## seconds more, before the figure is set down at the mark; so a figure kept from its mark by something
-## in the way never holds the scene.
+## seconds more. A figure that has not arrived by then, or whose walk is dropped, is set down at the
+## mark only where nobody sees it (`_unseen()`: the screen dark, or both it and the mark off screen);
+## in view, the walk is an error and the conversation is recovered, as for any refused call. Nobody is
+## ever seen jumping.
 const WALK_ALLOWANCE: float = 2.0
 const WALK_SPARE: float = 2.0
 ## A figure this near its mark, flat, in metres, has arrived.
 const ARRIVED: float = 0.6
-## A follower brought to Álvar stands this far from him, and is set down there if not there in time.
+## A follower brought to Álvar stands this far from him. She is set down there at once while the
+## screen is dark or she is off screen, and otherwise walks there.
 const BESIDE: float = 1.5
-const BRING_TIME: float = 2.5
 
 ## A scripted fight ended and the conversation that follows it has been asked for.
 signal scene_resumed
@@ -204,7 +206,8 @@ func card(title: String, body: String) -> void:
 		await get_tree().process_frame
 
 
-## Brings the follower `follower_name` to Álvar's side, walking, or set down there after `BRING_TIME`.
+## Brings the follower `follower_name` to Álvar's side: set down there at once while the screen is
+## dark or she is off screen, else walking there.
 func bring(follower_name: String) -> void:
 	var follower: Follower = _party.follower(StringName(follower_name))
 	var leader: Unit = _party.leader
@@ -217,7 +220,11 @@ func bring(follower_name: String) -> void:
 	var spot: Vector3 = _on_navmesh(leader.global_position + side * BESIDE)
 	if _flat(follower.global_position, spot) <= ARRIVED:
 		return
-	await _walk_to(follower, spot, BRING_TIME)
+	# Brought from off screen, she comes in from outside the frame as anyone may; seen, she walks.
+	if _unseen(follower.global_position, follower.global_position):
+		follower.global_position = spot
+		return
+	await _walk_to(follower, spot, -1.0)
 
 
 ## Ends the scene now, for the lines still to come: the screen clears, the card goes, and every figure
@@ -315,12 +322,30 @@ func _walk_to(unit: Unit, point: Vector3, allowed: float) -> void:
 		if _flat(unit.global_position, point) <= ARRIVED:
 			break
 		if unit.current_order() != Unit.Order.MOVE or Time.get_ticks_msec() >= until:
-			unit.global_position = point
+			if _unseen(unit.global_position, point):
+				unit.global_position = point
+			else:
+				push_error("%s could not walk to %s in view of the player" % [unit.name, point])
 			break
 		await get_tree().physics_frame
 	if generation != _generation or not is_instance_valid(unit):
 		return
 	_release(unit)
+
+
+## Whether a figure moved from `from` to `to` at once would be seen: not while the screen is dark, nor
+## when both places are off screen.
+func _unseen(from: Vector3, to: Vector3) -> bool:
+	if _hud.fade() >= 0.99:
+		return true
+	var camera: Camera3D = get_viewport().get_camera_3d() if get_viewport() != null else null
+	if camera == null:
+		return true
+	for place: Vector3 in [from, to]:
+		for height: float in [0.0, 1.8]:
+			if camera.is_position_in_frustum(place + Vector3.UP * height):
+				return false
+	return true
 
 
 ## Holds `unit` with the world again, stopped, its brain as it was.
