@@ -224,6 +224,23 @@ func leave(figure: String, mark: String) -> void:
 	_scene.leave(figure, mark)
 
 
+## Walks `figure` `metres` straight away from the figure `from`, and waits:
+## `do step_away("EnemySpawn4", "alvar", 2.5)`.
+func step_away(figure: String, from: String, metres: float) -> void:
+	if not _stages():
+		return
+	_begin()
+	await _scene.step_away(figure, from, metres)
+	_end()
+
+
+## Turns `figure` to face the figure `toward`: `do face("elena", "alvar")`.
+func face(figure: String, toward: String) -> void:
+	if not _stages():
+		return
+	_scene.face(figure, toward)
+
+
 ## Fells the enemy `figure` where it stands: `do fall("EnemySpawn4")`.
 func fall(figure: String) -> void:
 	if not _stages():

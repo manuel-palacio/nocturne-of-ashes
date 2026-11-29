@@ -227,18 +227,20 @@ func test_four_long_spanish_choices_fit_wide_and_small() -> void:
 ## The first and the last line of each of the night's conversations in Spanish, on the night that sends
 ## the boy to the gate and keeps Elena behind Álvar.
 const NIGHT_FIRST_AND_LAST: Dictionary = {
-	"opening": ["La Escuela queda pasado el pozo. Quiera Dios que no llegue tarde.",
-		"La Escuela queda pasado el pozo. Quiera Dios que no llegue tarde."],
-	"boy": ["¡Piedad, hermano! Piedad. Ya la he tirado, mira.", "La puerta del Tajo. Sí, hermano."],
-	"meeting": ["Una cruz de Calatrava. Así que han mandado a un fraile. Uno.", "Ve delante. Yo iré detrás de ti, sin estorbarte."],
+	"opening": ["La Escuela queda más allá del pozo. Quiera Dios que no llegue tarde.",
+		"La Escuela queda más allá del pozo. Quiera Dios que no llegue tarde."],
+	"boy": ["¡Piedad, hermano! Piedad. Ya la he tirado, mirad.", "La puerta del Tajo. Sí, hermano."],
+	"meeting": ["Calatrava. Así que han mandado a un fraile. Uno.", "Ve delante. Yo iré detrás de ti, sin estorbarte."],
 	"way_letter": ["No dejas de tocarte el cinto. La carta está a salvo, hermano.",
 		"Sé quién la escribió. Por eso la leeré en la puerta, y no antes."],
 	"way_south": ["Cuando el ejército marche al sur, ¿irás con él? ¿Con esos?", "Entonces ojalá sepas distinguirlos, allá abajo."],
-	"gate": ["La puerta está abierta, y nadie la guarda.", "Detrás de ti, pues."],
-	"fallen": ["¡Pasad, señora, pasad! ¡Yo cierro la puerta!", "Quieto, fraile. Morir es lo fácil."],
+	"gate": ["La puerta está abierta. ¿Dónde está la guardia?", "Detrás de ti, pues."],
+	"fallen": ["¡Pasad, señora, pasad! ¡Yo atranco por fuera!", "Quieto, fraile. Morir es lo fácil."],
 }
 const BOY_CHOICES: Array[String] = ["Dejarlo huir", "Mandarlo a llevar agua a la puerta", "Acabar con él"]
 const GATE_CHOICES: Array[String] = ["Corre. Yo los contendré.", "Quédate detrás de mí."]
+## Elena's last words to him, when she was not told to run, in Spanish.
+const FORGIVE_ME: String = "Perdóname, Álvar."
 
 
 ## The night in `locale`, from New game to the Fragua, as `Night` plays it with `choices`: what each
@@ -294,4 +296,5 @@ func test_the_night_in_spanish_shows_the_catalogues_spanish_and_tells_the_same_s
 			if not speakers.has(line[0]):
 				speakers.append(line[0])
 	assert_true(speakers.has("El muchacho"), "the boy's name in Spanish: %s" % [speakers])
+	assert_true((shown["fallen"] as Array).any(func(line: Array) -> bool: return line[1] == FORGIVE_ME), "her last words")
 	assert_false(speakers.has("The boy"))

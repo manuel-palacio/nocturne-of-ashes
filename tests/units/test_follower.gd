@@ -207,3 +207,20 @@ func test_she_has_no_bar_even_hurt_in_a_fight() -> void:
 	await wait_physics_frames(5)
 	assert_true(main.hud.fight_marks().is_fight_on())
 	assert_eq(main.hud.fight_marks().mark_rect(elena), Rect2())
+
+
+## Hostiles closing on the leader from two sides have their middle on him: she still finds a place
+## clear of both, rather than one between them.
+func test_with_enemies_on_two_sides_of_him_she_holds_back_clear_of_both() -> void:
+	arena = Arena.new(self)
+	var alvar: Unit = arena.spawn(Arena.ALVAR, Vector3(0, 0, 0))
+	var west: Unit = arena.spawn(Arena.CRUSADER, Vector3(-1.5, 0, 0))
+	var east: Unit = arena.spawn(Arena.CRUSADER, Vector3(1.5, 0, 0))
+	var elena: Follower = _elena_in_arena(Vector3(0, 0, 2.0))
+	var brain := elena.get_node("Brain") as FollowerBrain
+	brain.leader = alvar
+	await wait_physics_frames(3)
+	var hostiles: Array[Unit] = [west, east]
+	var spot: Vector3 = brain._hold_back_spot(hostiles)
+	assert_gte(Arena.flat(spot, west.global_position), FollowerBrain.KEEP_AWAY, "clear of the one")
+	assert_gte(Arena.flat(spot, east.global_position), FollowerBrain.KEEP_AWAY, "clear of the other")

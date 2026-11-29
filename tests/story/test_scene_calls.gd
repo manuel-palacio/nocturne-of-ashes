@@ -554,3 +554,46 @@ func test_swing_turns_a_node_and_the_line_waits_for_it() -> void:
 	assert_false(main.state.has_flag(&"swung"), "the line waits")
 	await wait_until(func() -> bool: return main.state.has_flag(&"swung"), 3.0)
 	assert_almost_eq(_mark("Mark_B").rotation_degrees.y, -90.0, 0.01)
+
+
+func test_step_away_walks_a_figure_back_from_another() -> void:
+	await _boot()
+	var enemy: Unit = main.find_child("Encounter").enemy_named(&"EnemySpawnAmbush1")
+	var before: float = _flat(enemy.global_position, main.player.global_position)
+	await _talk("step_away")
+	await _advance()
+	await wait_until(func() -> bool: return main.state.has_flag(&"stepped"), 6.0)
+	assert_between(_flat(enemy.global_position, main.player.global_position) - before, 1.8, 3.1, "two and a half metres back")
+
+
+func test_face_turns_a_figure_toward_another() -> void:
+	await _boot()
+	var enemy: Unit = main.find_child("Encounter").enemy_named(&"EnemySpawnAmbush1")
+	await _talk("face")
+	await wait_physics_frames(2)
+	var toward: Vector3 = main.player.global_position - enemy.global_position
+	toward.y = 0.0
+	var facing: Vector3 = -enemy.global_transform.basis.z
+	assert_gt(facing.normalized().dot(toward.normalized()), 0.95)
+
+
+func test_follow_waits_until_she_is_there_so_the_next_call_finds_her() -> void:
+	await _boot(false)
+	await _talk("follow_and_pose")
+	await wait_until(func() -> bool: return main.dialogue.line_text() == "She is here.", 3.0)
+	assert_eq(main.dialogue.line_text(), "She is here.", "no refused call")
+	assert_eq((_elena().get_node("Visual") as UnitVisual).posed, &"talk")
+
+
+func test_a_walk_its_mover_ends_a_little_short_has_arrived() -> void:
+	await _boot()
+	await _talk("walk_far_again")
+	await _advance()
+	var mark: Vector3 = _mark("Mark_A").global_position
+	await wait_until(func() -> bool: return _flat(_elena().global_position, mark) < SceneRunner.ENDED_NEAR - 0.1, 8.0)
+	assert_gt(_flat(_elena().global_position, mark), SceneRunner.ARRIVED, "still short of the mark")
+	_elena().stop()
+	await wait_until(func() -> bool: return main.state.has_flag(&"walked"), 2.0)
+	assert_true(main.state.has_flag(&"walked"), "taken as arrived, not as a refused walk")
+	await wait_physics_frames(3)
+	assert_eq(main.dialogue.line_text(), "There.")

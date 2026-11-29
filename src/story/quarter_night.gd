@@ -13,7 +13,8 @@ extends Node
 ##
 ## The way to the gate: the meeting with Elena on arriving; once the first fight is over and Álvar walks
 ## on past each of the marks `Mark_Talk1` and `Mark_Talk2` with no enemy awake near him and her beside
-## him, her two lines; after the second the three looters ahead wake. When they have fallen the way's
+## him, her two lines; after the second the three looters ahead wake (or sooner, if Álvar or the fight
+## comes within `SECOND_SEES` of them; her lines then wait for the quiet). When they have fallen the way's
 ## fights are behind the party (`FOUGHT`, which keeps the room's looters away on a reload, and a
 ## checkpoint at the gate's entry), and at the gate, with Elena beside him, the ambush begins. Until
 ## then Malakor and his two Blood-Forged wait unseen in the gate's passage (`SHADOWS`).
@@ -44,6 +45,8 @@ const SHADOWS: Dictionary = {&"EnemySpawn8": &"Mark_Shadow1", &"EnemySpawn6": &"
 const PAIR_NEAR: float = 10.0
 ## Álvar this near `Mark_Gate` begins the ambush.
 const GATE_NEAR: float = 3.5
+## The three ahead see a fight come this near them, flat, and come for Álvar.
+const SECOND_SEES: float = 7.0
 ## Elena speaks only with no enemy awake this near Álvar, and only with her this near him.
 const NO_ENEMY_NEAR: float = 12.0
 const ELENA_NEAR: float = 8.0
@@ -87,7 +90,7 @@ func begin_room(room: Room, state: GameState) -> void:
 		return
 	for marker_name: StringName in SHADOWS:
 		var enemy: Unit = _encounter.enemy_named(marker_name)
-		var shadow := room.find_child(String(SHADOWS[marker_name]), true, false) as Node3D
+		var shadow := room.get_node_or_null(NodePath(String(SHADOWS[marker_name]))) as Node3D
 		if enemy != null and shadow != null:
 			enemy.global_position = shadow.global_position
 			enemy.rotation.y = shadow.global_rotation.y
@@ -125,19 +128,23 @@ func _way(state: GameState, room: Room) -> void:
 	if not state.has_flag(MET_ELENA):
 		_talk.call(DIALOGUE, "meeting")
 		return
+	var first_down: bool = _down(FIRST_FIGHT)
+	# The three ahead wake after her second line, or before it if the fight comes to them: a fight
+	# dragged up to them, or Álvar walking into them.
+	if _staged(SECOND_FIGHT) and ((first_down and state.has_flag(SPOKE_OF_THE_SOUTH) and _passed(room, "Mark_Talk2"))
+			or _leader_near_any(SECOND_FIGHT, SECOND_SEES)):
+		_encounter.wake(SECOND_FIGHT)
+		return
+	if first_down and not state.has_flag(SPOKE_OF_THE_LETTER):
+		if _passed(room, "Mark_Talk1") and _quiet() and _elena_near():
+			_talk.call(DIALOGUE, "way_letter")
+		return
+	if first_down and not state.has_flag(SPOKE_OF_THE_SOUTH):
+		if _passed(room, "Mark_Talk2") and _quiet() and _elena_near():
+			_talk.call(DIALOGUE, "way_south")
+		return
 	if not state.has_flag(FOUGHT):
-		if not _down(FIRST_FIGHT):
-			return
-		if not state.has_flag(SPOKE_OF_THE_LETTER):
-			if _passed(room, "Mark_Talk1") and _quiet() and _elena_near():
-				_talk.call(DIALOGUE, "way_letter")
-		elif not state.has_flag(SPOKE_OF_THE_SOUTH):
-			if _passed(room, "Mark_Talk2") and _quiet() and _elena_near():
-				_talk.call(DIALOGUE, "way_south")
-		elif _staged(SECOND_FIGHT):
-			if _passed(room, "Mark_Talk2"):
-				_encounter.wake(SECOND_FIGHT)
-		elif _down(SECOND_FIGHT):
+		if first_down and _down(SECOND_FIGHT):
 			state.set_flag(FOUGHT)
 			state.entry = GATE_ENTRY
 			# The gate is a new point of entry: a reload comes back here with his health as it is now.
@@ -148,6 +155,15 @@ func _way(state: GameState, room: Room) -> void:
 	if not _gate_begun and _near(room, "Mark_Gate", GATE_NEAR) and _elena_near():
 		_gate_begun = true
 		_talk.call(DIALOGUE, "gate")
+
+
+## Whether Álvar stands within `radius` of a living enemy of `names`, flat.
+func _leader_near_any(names: Array[StringName], radius: float) -> bool:
+	for marker_name: StringName in names:
+		var enemy: Unit = _encounter.enemy_named(marker_name)
+		if enemy != null and enemy.is_alive() and _flat(enemy.global_position, _party.leader.global_position) <= radius:
+			return true
+	return false
 
 
 ## Whether every enemy of `names` there is has fallen (none there counts as fallen).
@@ -168,15 +184,15 @@ func _staged(names: Array[StringName]) -> bool:
 	return false
 
 
-## Whether Álvar stands within `radius` of the room's mark `mark_name`, flat.
+## Whether Álvar stands within `radius` of the room's mark `mark_name` (a child of the room), flat.
 func _near(room: Room, mark_name: String, radius: float) -> bool:
-	var place := room.find_child(mark_name, true, false) as Node3D
+	var place := room.get_node_or_null(NodePath(mark_name)) as Node3D
 	return place != null and _flat(_party.leader.global_position, place.global_position) <= radius
 
 
 ## Whether Álvar has come as far east as the room's mark `mark_name`: both streets run west to east.
 func _passed(room: Room, mark_name: String) -> bool:
-	var place := room.find_child(mark_name, true, false) as Node3D
+	var place := room.get_node_or_null(NodePath(mark_name)) as Node3D
 	return place != null and _party.leader.global_position.x >= place.global_position.x
 
 

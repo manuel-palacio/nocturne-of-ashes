@@ -177,6 +177,9 @@ spawn_kinds = {
 &"EnemySpawn4": &"boy"
 }
 staged_spawns = Array[StringName]([&"EnemySpawn2", &"EnemySpawn3", &"EnemySpawn4"])
+spawn_unless = {
+&"EnemySpawn4": &"boy_answered"
+}
 floor_rect = Rect2(-16, -5, 32, 10)
 camera_far_fraction = 0.15
 camera_distance = 36.0
@@ -1262,9 +1265,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.8, 0.3, -0.6)
 [node name="Mark_BoyRuns" type="Marker3D" parent="." unique_id=466875071]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.5, 0.3, 1)
 
-[node name="Mark_BoyFalls" type="Marker3D" parent="." unique_id=82513897]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.8, 0.3, 1.6)
-
 [node name="ManAtArms" type="StaticBody3D" parent="." unique_id=1789603719 instance=ExtResource("e20")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 6.5, 0, -2.05)
 collision_layer = 8
@@ -1286,7 +1286,7 @@ display_name = "The School's side door"
 to_room = &"gate_way"
 to_entry = &"from_school"
 needs_flags = Array[StringName]([&"quarter_street_cleared"])
-locked_text = "Barred from within. Not with looters at your back."
+locked_text = "Barred from within. They will not open with looters at your back."
 drawn_with = NodePath("../NavigationRegion3D/Walls/North/School1")
 leader_only = true
 

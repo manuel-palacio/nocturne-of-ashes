@@ -43,6 +43,9 @@ var each_step: Callable = Callable()
 var rng: RandomNumberGenerator
 ## The cues talked through, in order.
 var talked: Array[String] = []
+## When set, the name of a mark Álvar walks to before he strikes at all, the fight on his heels: an
+## escort that drags the fight along.
+var drag_to: String = ""
 
 var _clock: float = 0.0
 var _next_act: float = 0.0
@@ -142,6 +145,10 @@ func decide() -> void:
 	if alvar == null or not alvar.is_alive() or _clock < _next_act:
 		return
 	_next_act = _clock + ACT_EVERY
+	var dragged_to := main.room.get_node_or_null(NodePath(drag_to)) as Node3D if not drag_to.is_empty() else null
+	if dragged_to != null and alvar.global_position.x < dragged_to.global_position.x - 1.0:
+		_walk_towards(dragged_to.global_position)
+		return
 	var enemy: Unit = nearest_awake(alvar.global_position)
 	if enemy != null and click_unit(enemy):
 		return

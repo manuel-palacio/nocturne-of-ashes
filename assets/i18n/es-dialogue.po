@@ -61,8 +61,8 @@ msgstr "Elena. ¿Dónde está?"
 
 #. Malakor
 msgctxt "bck0morkntt2n_c4e2a9"
-msgid "Beyond my reach, for now. You died in the smoke, and I gave you my blood. That is the Turning."
-msgstr "Fuera de mi alcance, por ahora. Tú moriste entre el humo, y yo te di mi sangre. Eso es la Conversión."
+msgid "Beyond my reach, for now. You died at the gate, and I gave you my blood. That is the Turning."
+msgstr "Fuera de mi alcance, por ahora. Moriste en la puerta, y yo te di mi sangre. Eso es la Conversión."
 
 #. Malakor
 msgctxt "bck0morkntt2n_61e814"
@@ -328,19 +328,29 @@ msgstr "Mantén la hoja baja. Andando."
 #. Álvar
 msgctxt "quarter_0a1f3c"
 msgid "The School is past the well. God grant I am not too late."
-msgstr "La Escuela queda pasado el pozo. Quiera Dios que no llegue tarde."
+msgstr "La Escuela queda más allá del pozo. Quiera Dios que no llegue tarde."
 
 
 # quarter: boy
 #. The boy
 msgctxt "quarter_1b2e40"
 msgid "Mercy, brother! Mercy. I have thrown it down, look."
-msgstr "¡Piedad, hermano! Piedad. Ya la he tirado, mira."
+msgstr "¡Piedad, hermano! Piedad. Ya la he tirado, mirad."
 
 #. The boy
 msgctxt "quarter_1b5c71"
 msgid "They told us it was God's work. I only followed them in."
-msgstr "Nos dijeron que era obra de Dios. Yo solo entré detrás de ellos."
+msgstr "Nos dijeron que era obra de Dios. Yo solo he entrado detrás de ellos."
+
+#. Álvar
+msgctxt "quarter_1b8a02"
+msgid "There is blood on that blade, boy."
+msgstr "Esa espada tiene sangre, muchacho."
+
+#. The boy
+msgctxt "quarter_1b9c13"
+msgid "I did not... I did not look whose."
+msgstr "No... no miré de quién."
 
 #. choice
 msgctxt "quarter_1c0a12"
@@ -350,7 +360,7 @@ msgstr "Dejarlo huir"
 #. Álvar
 msgctxt "quarter_1c3d55"
 msgid "Run home, then. And pray for this street every night you have left."
-msgstr "Vete a casa, entonces. Y reza por esta calle cada noche que te quede."
+msgstr "Pues vete a casa. Y reza por esta calle cada noche que te quede."
 
 #. choice
 msgctxt "quarter_1d0b23"
@@ -374,8 +384,8 @@ msgstr "Acabar con él"
 
 #. Álvar
 msgctxt "quarter_1e5a97"
-msgid "He was the age of our novices at Calatrava."
-msgstr "Tenía la edad de nuestros novicios de Calatrava."
+msgid "He was the age of our novices."
+msgstr "Tenía la edad de nuestros novicios."
 
 
 # quarter: man_at_arms
@@ -385,9 +395,14 @@ msgid "Calatrava's cross. Late, brother, but welcome."
 msgstr "La cruz de Calatrava. Tarde, hermano, pero bienvenido."
 
 #. The man-at-arms
+msgctxt "quarter_2a2e51"
+msgid "The men from over the mountains did this. We held the end of the street until the families were up at the Alcázar. Most of them."
+msgstr "Esto es obra de los ultramontanos. Aguantamos al final de la calle hasta que las familias subieron al alcázar. Casi todas."
+
+#. The man-at-arms
 msgctxt "quarter_2a4b63"
-msgid "The School's side door is past the well, under the torch. The translators would not leave their books, not for anyone."
-msgstr "La puerta lateral de la Escuela está pasado el pozo, bajo la antorcha. Los traductores no quisieron dejar sus libros, ni por nadie."
+msgid "The School's side door is past the well, under the torch. The translators would not leave their books."
+msgstr "La puerta lateral de la Escuela está más allá del pozo, bajo la antorcha. Los traductores no han querido dejar sus libros por nada del mundo."
 
 #. Álvar
 msgctxt "quarter_2a8c27"
@@ -403,8 +418,8 @@ msgstr "Todavía no. Sigue. Ahí dentro hay alguien que vale más que mi pierna.
 # quarter: meeting
 #. Elena
 msgctxt "quarter_3a0f41"
-msgid "A cross of Calatrava. So they sent a friar. One."
-msgstr "Una cruz de Calatrava. Así que han mandado a un fraile. Uno."
+msgid "Calatrava. So they sent a friar. One."
+msgstr "Calatrava. Así que han mandado a un fraile. Uno."
 
 #. Álvar
 msgctxt "quarter_3a3b02"
@@ -423,8 +438,13 @@ msgstr "El barrio está ardiendo, y tú recogiendo libros."
 
 #. Elena
 msgctxt "quarter_3b4c19"
-msgid "Ptolemy. Ibn Sina. A Hebrew grammar no one else has. They go in the satchel or they go in the fire."
-msgstr "Ptolomeo. Ibn Sina. Una gramática hebrea que no tiene nadie más. O van al zurrón o van al fuego."
+msgid "Ptolemy. Ibn Sina. A Hebrew grammar: the man who wrote it put it in my hands at dusk and went back for his daughters."
+msgstr "Ptolomeo. Ibn Sina. Una gramática hebrea: quien la escribió me la puso en las manos al anochecer y volvió a por sus hijas."
+
+#. Elena
+msgctxt "quarter_3b4c2a"
+msgid "They go in the satchel or they go in the fire."
+msgstr "O van a la bolsa o van al fuego."
 
 #. Álvar
 msgctxt "quarter_3b7e84"
@@ -434,7 +454,7 @@ msgstr "¿Y la caja?"
 #. Elena
 msgctxt "quarter_3c1f56"
 msgid "Not a box. A casket of lead. The School has kept it shut since before my master's time, and it stays in my hands."
-msgstr "No es una caja. Es una arqueta de plomo. La Escuela la guarda cerrada desde antes de mi maestro, y de mis manos no sale."
+msgstr "No es una caja. Es una arqueta de plomo. La Escuela la guarda cerrada desde antes de los tiempos de mi maestro, y de mis manos no sale."
 
 #. Álvar
 msgctxt "quarter_3c5a29"
@@ -503,14 +523,29 @@ msgstr "Entonces ojalá sepas distinguirlos, allá abajo."
 
 # quarter: gate
 #. Elena
-msgctxt "quarter_5a1b65"
-msgid "The gate is open, and nobody guards it."
-msgstr "La puerta está abierta, y nadie la guarda."
+msgctxt "quarter_5a0a01"
+msgid "The gate is open. Where are the guards?"
+msgstr "La puerta está abierta. ¿Dónde está la guardia?"
+
+#. Elena
+msgctxt "quarter_5a0b02"
+msgid "No matter. We are here. Give me the letter, brother."
+msgstr "No importa. Hemos llegado. Dame la carta, hermano."
+
+#. Álvar
+msgctxt "quarter_5a0c03"
+msgid "Here."
+msgstr "Toma."
+
+#. Malakor
+msgctxt "quarter_5a0d04"
+msgid "Keep it, friar. She has no time to read."
+msgstr "Guárdala, fraile. Ya no tiene tiempo de leer."
 
 #. Malakor
 msgctxt "quarter_5a5c38"
-msgid "Brother Álvar of Calatrava. You have brought her a long way."
-msgstr "Hermano Álvar de Calatrava. La has traído desde muy lejos."
+msgid "Brother Álvar of Calatrava. You have brought her exactly where I wanted her."
+msgstr "Hermano Álvar de Calatrava. La has traído justo adonde yo quería."
 
 #. Álvar
 msgctxt "quarter_5a9d01"
@@ -556,13 +591,18 @@ msgstr "Detrás de ti, pues."
 # quarter: fallen
 #. The boy
 msgctxt "quarter_6a2f65"
-msgid "Through, lady, through! I have the gate!"
-msgstr "¡Pasad, señora, pasad! ¡Yo cierro la puerta!"
+msgid "Through, lady, through! I will bar it behind you!"
+msgstr "¡Pasad, señora, pasad! ¡Yo atranco por fuera!"
+
+#. Elena
+msgctxt "quarter_6a1e11"
+msgid "Forgive me, Álvar."
+msgstr "Perdóname, Álvar."
 
 #. Malakor
 msgctxt "quarter_6b3a38"
 msgid "Gone, and the casket with her. You held my Blood-Forged longer than a living man should."
-msgstr "Se ha ido, y la arqueta con ella. Has aguantado a mis Forjados en Sangre más de lo que debería un hombre vivo."
+msgstr "Se ha ido, y la arqueta con ella. Has resistido a mis Forjados en Sangre más de lo que debería resistir un hombre vivo."
 
 #. Malakor
 msgctxt "quarter_6b7b01"

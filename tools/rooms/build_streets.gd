@@ -430,6 +430,8 @@ func _quarter() -> String:
 	room.set("staged_spawns", [&"EnemySpawn2", &"EnemySpawn3", &"EnemySpawn4"] as Array[StringName])
 	room.set("spawn_kinds", {&"EnemySpawn1": &"looter", &"EnemySpawn2": &"looter", &"EnemySpawn3": &"looter",
 			&"EnemySpawn4": &"boy"})
+	# Once he has answered the boy is gone, even from a save taken before the street was quiet.
+	room.set("spawn_unless", {&"EnemySpawn4": &"boy_answered"})
 	_floor(region, _tiles(-16, 0, -3, 3) + _tiles(0, 10, -5, 5) + _tiles(10, 16, -3, 3), Rect2(-20, -9, 40, 18),
 			func(_tile: Vector2) -> bool: return false)
 	var walls := _group(region, "Walls")
@@ -498,17 +500,16 @@ func _quarter() -> String:
 	_marker(room, "Mark_Well", Vector3(6.5, 0, -1.8))
 	_marker(room, "Mark_SchoolDoor", Vector3(12.0, 0, -1.8))
 	# The boy who yields stands apart from the pair; let go, he runs back down the street into the dark;
-	# cut down, he steps back out of the cart's light and falls.
+	# cut down, he steps back from Álvar and falls.
 	_marker(room, "EnemySpawn4", Vector3(8.8, 0, -0.6))
 	_marker(room, "Mark_BoyRuns", Vector3(-15.5, 0, 1.0))
-	_marker(room, "Mark_BoyFalls", Vector3(10.8, 0, 1.6))
 	# The wounded man-at-arms of the city sits with his back to the well's curb, facing the street.
 	_npc("ManAtArms", Vector3(6.5, 0, -2.05), 180.0, "man_at_arms", "The man-at-arms", "man_at_arms", true)
 	var door := _door("SchoolDoor", Vector3(12, 0, -3.1), n["school"], "The School's side door")
 	door.to_room = &"gate_way"
 	door.to_entry = &"from_school"
 	door.needs_flags = [&"quarter_street_cleared"] as Array[StringName]
-	door.locked_text = "Barred from within. Not with looters at your back."
+	door.locked_text = "Barred from within. They will not open with looters at your back."
 	_finish(path)
 	_save_room(path)
 	return path
@@ -607,13 +608,16 @@ func _gate() -> String:
 	_entry("start", Vector3(-14.5, 0, -0.3), Vector3(-14.5, 0, 1.2), Vector3(-16, 0, 0.6), Vector3(-15.8, 0, -1.2))
 	_entry("from_school", Vector3(-14.5, 0, -0.3), Vector3(-14.5, 0, 1.2), Vector3(-16, 0, 0.6), Vector3(-15.8, 0, -1.2))
 	_marker(room, "Mark_SchoolDoor", Vector3(-15, 0, -1.8))
-	_marker(room, "EnemySpawn1", Vector3(-6.6, 0, -1.2))
-	_marker(room, "EnemySpawn2", Vector3(-5.3, 0, 1.3))
+	# The first two looters stand at the east end of the first widening, out of sight of the School's
+	# door, so the meeting has no one watching it; the three stand in the yard before the gate, out of
+	# sight of where Elena speaks.
+	_marker(room, "EnemySpawn1", Vector3(-3.6, 0, -1.6))
+	_marker(room, "EnemySpawn2", Vector3(-2.8, 0, 1.4))
 	_marker(room, "Mark_Fight1", Vector3(-6, 0, 0))
-	_marker(room, "EnemySpawn3", Vector3(5.4, 0, -2.0))
-	_marker(room, "EnemySpawn4", Vector3(6.8, 0, 0.2))
-	_marker(room, "EnemySpawn5", Vector3(5.6, 0, 2.4))
-	_marker(room, "Mark_Fight2", Vector3(6, 0, 0))
+	_marker(room, "EnemySpawn3", Vector3(9.8, 0, -2.0))
+	_marker(room, "EnemySpawn4", Vector3(11.0, 0, 0.4))
+	_marker(room, "EnemySpawn5", Vector3(9.9, 0, 2.6))
+	_marker(room, "Mark_Fight2", Vector3(10, 0, 0))
 	# At the gate: Álvar stops at Mark_Gate; the two Blood-Forged come out of the gate's shadow to
 	# either side, between him and the gate; Malakor stands back by the east leaf, watching. The way
 	# from Mark_Gate to where Elena leaves, straight up x = 13, stays clear of all three.
@@ -627,18 +631,24 @@ func _gate() -> String:
 	# Malakor (at Mark_Ambush1 when he stands out) and the boy by the barrels, carrying water, if he
 	# was sent here; where the three ambushers wait in the passage, unseen, until they come out.
 	_marker(room, "EnemySpawn8", Vector3(15.6, 0, -3.7))
-	_marker(room, "EnemySpawn9", Vector3(15.0, 0, 3.4))
+	_marker(room, "EnemySpawn9", Vector3(12.4, 0, -5.8))
 	_marker(room, "Mark_Shadow1", Vector3(13.0, 0, -5.75))
 	_marker(room, "Mark_Shadow2", Vector3(12.3, 0, -5.5))
 	_marker(room, "Mark_Shadow3", Vector3(13.7, 0, -5.5))
 	# Elena speaks as the party passes these, once the first fight is over.
-	_marker(room, "Mark_Talk1", Vector3(-3.5, 0, 0))
-	_marker(room, "Mark_Talk2", Vector3(-0.5, 0, 0))
+	_marker(room, "Mark_Talk1", Vector3(-6.5, 0, 0))
+	_marker(room, "Mark_Talk2", Vector3(0.5, 0, 0))
 	# Where Elena steps back to when Álvar faces the ambush: away from it, told to run, or behind him;
 	# where the boy pulls the east leaf to, after her.
 	_marker(room, "Mark_ElenaRuns", Vector3(9.0, 0, 2.0))
 	_marker(room, "Mark_ElenaBehind", Vector3(13.0, 0, 3.0))
-	_marker(room, "Mark_BoyLeaf", Vector3(12.7, 0, -3.6))
+	# The boy, sent to the gate with water, waits beyond it (EnemySpawn9, in the passage); at the fall he
+	# comes to its mouth, then goes out after her and bars it from the far side.
+	_marker(room, "Mark_GateMouth", Vector3(13.4, 0, -4.7))
+	# Where Elena walks to as she goes: the far end of the passage (beyond the navmesh, so she walks
+	# as deep into the arch's dark as anyone can).
+	_marker(room, "Mark_ElenaGone", Vector3(13, 0, -6.4))
+	_marker(room, "Mark_BoyOutside", Vector3(13.6, 0, -5.8))
 	# Once the way's fights are over the party comes back here, at the gate.
 	_entry("gate", Vector3(13, 0, -1.2), Vector3(12, 0, -0.2), Vector3(14, 0, -0.2), Vector3(12.2, 0, 0.4))
 	# Elena, at the School's door, packing; she follows once the meeting begins.

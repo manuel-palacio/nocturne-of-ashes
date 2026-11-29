@@ -99,20 +99,48 @@ func test_letting_the_boy_run_and_telling_her_to_run() -> void:
 	assert_eq(mortal_lapses, [] as Array[String], "mortal through the whole night")
 	await _assert_at_the_fragua(8, [&"boy_spared", &"told_elena_to_run"] as Array[StringName],
 			[&"boy_at_gate", &"boy_cut_down"] as Array[StringName])
+	# On to the vault's fight: its pause hint, taught in the street, does not come again.
+	var hints := main.find_child("Hints") as Hints
+	var shown: Array[StringName] = []
+	hints.shown.connect(func(id: StringName) -> void: shown.append(id))
+	main.enter_room(&"vault", &"from_haven")
+	await wait_seconds(Hints.GAP + 1.0)
+	assert_true(main.enemies_alive() > 0, "the vault's guard stands")
+	assert_false(shown.has(&"pause"), "the vault's pause hint is not shown again")
 	gut.p("the night in %.0f s of game time; fights %s" % [night.clock(), night.fights])
 
 
 func test_sending_the_boy_to_the_gate_and_keeping_her_behind() -> void:
-	var leaf_turn: Array[float] = []
+	var leaves: Array[Array] = []
+	var boy_in_the_yard: Array[String] = []
+	var elena_last: Array[Vector3] = []
 	var watch := func(n: Night) -> void:
-		if n.main.room.room_id == &"gate_way":
-			var leaf := n.main.room.find_child("GateLeafEast", true, false) as Node3D
-			leaf_turn.append(leaf.rotation_degrees.y)
+		if n.main.room.room_id != &"gate_way":
+			return
+		var west := n.main.room.find_child("GateLeafWest", true, false) as Node3D
+		var east := n.main.room.find_child("GateLeafEast", true, false) as Node3D
+		leaves.append([west.rotation_degrees.y, east.rotation_degrees.y])
+		var boy: Unit = _encounter().enemy_named(&"EnemySpawn9")
+		if boy != null and not n.talked.has("fallen") and boy.global_position.z > -5.0:
+			boy_in_the_yard.append("%.1f s at %s" % [n.clock(), boy.global_position])
+		var elena: Follower = n.main.followers()[0] if not n.main.followers().is_empty() else null
+		if elena != null and not elena.tree_exiting.is_connected(_remember_where.bind(elena, elena_last)):
+			elena.tree_exiting.connect(_remember_where.bind(elena, elena_last))
 	await _play_night({"boy": 1, "gate": 1}, watch)
 	await _assert_at_the_fragua(8, [&"boy_spared", &"boy_at_gate"] as Array[StringName],
 			[&"told_elena_to_run", &"boy_cut_down"] as Array[StringName])
-	assert_almost_eq(leaf_turn[0], -60.0, 0.5, "the east leaf stands open")
-	assert_almost_eq(leaf_turn[-1], -180.0, 0.5, "the boy pulled it shut after her")
+	assert_eq(boy_in_the_yard, [] as Array[String], "the boy waits beyond the gate until the fall")
+	assert_almost_eq(leaves[0][0], -120.0, 0.5, "the west leaf stands open")
+	assert_almost_eq(leaves[0][1], -60.0, 0.5, "the east leaf stands open")
+	assert_almost_eq(leaves[-1][0], 0.0, 0.5, "the boy shut the west leaf after her")
+	assert_almost_eq(leaves[-1][1], -180.0, 0.5, "and the east")
+	assert_eq(elena_last.size(), 1)
+	if not elena_last.is_empty():
+		assert_lt(elena_last[0].z, -5.2, "Elena is through the arch before she is gone")
+
+
+func _remember_where(figure: Node3D, into: Array[Vector3]) -> void:
+	into.append(figure.global_position)
 
 
 func test_cutting_the_boy_down() -> void:
@@ -130,17 +158,20 @@ func test_the_boy_is_never_struck_as_he_kneels() -> void:
 	boy.was_hit.connect(func(_amount: int, source: Unit) -> void: blows.append(source))
 	var night := Night.new(main, {"boy": 2})
 	var struck_as_he_kneels: Array[bool] = [false]
+	var knelt: Array[Vector3] = []
 	night.each_step = func(n: Night) -> void:
 		if n.main.player.attack_target() == boy:
 			struck_as_he_kneels[0] = true
+		if knelt.is_empty() and n.main.dialogue.line_text() == "There is blood on that blade, boy.":
+			knelt.append(boy.global_position)
 	await night.play(self, 200.0, func(n: Night) -> bool: return n.talked.has("boy") and not n.main.is_talking())
 	assert_true(night.talked.has("boy"))
 	assert_false(struck_as_he_kneels[0], "Álvar never went for him")
 	assert_eq(blows, [null] as Array[Unit], "the one blow is the fall the scene gives him, from no one")
 	assert_false(boy.is_alive())
-	var falls: Vector3 = main.room.find_child("Mark_BoyFalls").global_position
-	assert_lt(Arena.flat(boy.global_position, falls), SceneRunner.ARRIVED + 0.3, "he fell where he stepped back to")
-	assert_gt(Arena.flat(boy.global_position, main.room.find_child("Mark_Boy").global_position), 1.5, "a step away from where he knelt")
+	assert_eq(knelt.size(), 1, "he came to beg beside Álvar")
+	assert_lt(Arena.flat(knelt[0], main.player.global_position), 2.0, "beside Álvar")
+	assert_between(Arena.flat(boy.global_position, knelt[0]), 1.8, 3.0, "he fell a short step back from where he knelt")
 	await wait_physics_frames(10)
 	assert_true(main.is_cleared(), "the street is quiet")
 
@@ -170,7 +201,7 @@ func test_talking_to_the_man_at_arms_changes_nothing() -> void:
 		main.dialogue.advance()
 		lines += 1
 		await wait_physics_frames(2)
-	assert_eq(lines, 4)
+	assert_eq(lines, 5)
 	var after: Dictionary = main.state.to_dict()
 	assert_eq(after["flags"], before["flags"])
 	assert_eq(after["conscience"], before["conscience"])
@@ -302,7 +333,7 @@ func test_the_ambush_ends_by_health_and_by_time() -> void:
 ## with what it set undone.
 func test_a_reload_inside_the_ambush_returns_to_the_gate_conversation() -> void:
 	await _boot(_at_the_gate())
-	var first_line: String = "The gate is open, and nobody guards it."
+	var first_line: String = "The gate is open. Where are the guards?"
 	var points: Array[Callable] = [
 		func() -> bool: return main.dialogue.line_text() == first_line,
 		func() -> bool: return not main.dialogue.choice_texts().is_empty(),
@@ -387,10 +418,14 @@ func test_the_streets_hints_show_once_each_and_in_order() -> void:
 	await VaultFight.settle(self, main)
 	VaultFight.speed_up()
 	var night := Night.new(main)
-	await night.play(self, 200.0, func(n: Night) -> bool: return n.fights.size() >= 2)
-	assert_eq(shown.slice(0, 2), [&"move", &"pause"] as Array[StringName], "walk and strike, then the pause")
-	assert_eq(texts.slice(0, 2), ["Click the ground to walk. Click a foe to strike.",
-		"Space pauses: look, give an order, let it run."] as Array[String])
+	# In the pair's fight, once the pause has been taught, he is brought under half his health.
+	night.each_step = func(n: Night) -> void:
+		if shown.has(&"pause") and n.fights.size() == 1 and _encounter().fight_is_on() and n.main.player.stats.health > 50:
+			n.main.player.stats.take_damage(n.main.player.stats.health - 50)
+	await night.play(self, 200.0, func(n: Night) -> bool: return n.fights.size() >= 2 and shown.has(&"breath"))
+	assert_eq(shown.slice(0, 3), [&"move", &"pause", &"breath"] as Array[StringName], "walk and strike, the pause, stepping back")
+	assert_eq(texts.slice(0, 3), ["Click the ground to walk. Click a foe to strike.",
+		"Space pauses: look, give an order, let it run.", "Step back from a fight to catch your breath."] as Array[String])
 	for id: StringName in shown:
 		assert_eq(shown.count(id), 1, "%s once" % id)
 	assert_false(shown.has(&"door"), "no door hint for a mortal")
@@ -428,3 +463,61 @@ func test_the_published_builds_saves_still_load_where_they_were() -> void:
 		main.queue_free()
 		main = null
 		await wait_physics_frames(2)
+
+
+## The boy is at the gate only if he was sent there.
+func test_the_boy_stands_at_the_gate_only_if_he_was_sent_there() -> void:
+	for sent: bool in [false, true]:
+		var state: GameState = Night.at_the_way()
+		if sent:
+			state.set_flag(&"boy_at_gate")
+		main = Story.boot(self, state)
+		await wait_physics_frames(3)
+		assert_eq(_encounter().enemy_named(&"EnemySpawn9") != null, sent, "sent: %s" % sent)
+		Story.finish(main)
+		main.queue_free()
+		main = null
+		await wait_physics_frames(2)
+
+
+## A save written between the boy's answer and the street's quiet: the boy is not there again, the
+## street's fight is fought out, and the School's door opens.
+func test_a_save_after_the_boys_answer_still_leads_to_the_school() -> void:
+	var state: GameState = Night.beginning([&"night_begun", &"boy_answered", &"boy_spared"])
+	main = Story.boot(self, state)
+	await wait_physics_frames(3)
+	assert_null(_encounter().enemy_named(&"EnemySpawn4"), "the boy is gone")
+	for enemy: Unit in main.enemies:
+		enemy.take_hit(Arena.LETHAL)
+	await wait_physics_frames(5)
+	assert_true(main.is_cleared())
+	assert_true(main.state.has_flag(&"quarter_street_cleared"))
+	assert_false((main.room.get_node("SchoolDoor") as Door).is_locked(main.state), "the door opens")
+
+
+## An escort that drags the way's first fight east, up to where the three stand: they wake when the
+## fight comes to them, never beside Elena, and she keeps clear of every fight; the night goes on to
+## the gate, her two lines said once it is quiet.
+func test_dragging_the_first_fight_up_to_the_three_keeps_her_clear() -> void:
+	await _boot(Night.at_the_way())
+	var night := Night.new(main, {"gate": 0})
+	night.drag_to = "Mark_Fight2"
+	var nearest: Array[float] = [INF]
+	var at_waking: Array[float] = []
+	night.each_step = func(n: Night) -> void:
+		var elena: Follower = n.main.followers()[0] if not n.main.followers().is_empty() else null
+		if elena == null:
+			return
+		var three: Array = QuarterNight.SECOND_FIGHT.map(func(m: StringName) -> Unit: return _encounter().enemy_named(m))
+		if at_waking.is_empty() and three.any(func(e: Unit) -> bool: return e != null and not _encounter().is_staged(e)):
+			at_waking.append(three.map(func(e: Unit) -> float: return Arena.flat(e.global_position, elena.global_position)).min())
+		for enemy: Unit in n.main.enemies:
+			if enemy.is_alive() and not _encounter().is_staged(enemy) and n.main.fight_is_on():
+				nearest[0] = minf(nearest[0], Arena.flat(enemy.global_position, elena.global_position))
+	var why: String = await night.play(self, 400.0, func(n: Night) -> bool: return n.talked.has("gate"))
+	assert_eq(why, "done", "the gate's conversation began: %s" % [night.talked])
+	assert_false(at_waking.is_empty(), "the three woke")
+	if not at_waking.is_empty():
+		assert_gte(at_waking[0], ELENA_CLEAR, "not beside her")
+	assert_gte(nearest[0], ELENA_CLEAR, "she kept clear of every fight")
+	assert_true(night.talked.has("way_letter") and night.talked.has("way_south"), "her two lines were said")

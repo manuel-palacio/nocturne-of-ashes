@@ -1235,25 +1235,25 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3000002, 0, -0.90000004)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0.3, -1.8)
 
 [node name="EnemySpawn1" type="Marker3D" parent="." unique_id=342455355]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.6, 0.3, -1.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 0.3, -1.6)
 
 [node name="EnemySpawn2" type="Marker3D" parent="." unique_id=342455356]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.3, 0.3, 1.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0.3, 1.4)
 
 [node name="Mark_Fight1" type="Marker3D" parent="." unique_id=744158928]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.3, 0)
 
 [node name="EnemySpawn3" type="Marker3D" parent="." unique_id=342455357]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.4, 0.3, -2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.8, 0.3, -2)
 
 [node name="EnemySpawn4" type="Marker3D" parent="." unique_id=342455358]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, 0.3, 0.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0.3, 0.4)
 
 [node name="EnemySpawn5" type="Marker3D" parent="." unique_id=342455359]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 0.3, 2.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.9, 0.3, 2.6)
 
 [node name="Mark_Fight2" type="Marker3D" parent="." unique_id=744158929]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.3, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0.3, 0)
 
 [node name="Mark_Gate" type="Marker3D" parent="." unique_id=1984520494]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0.3, -1.2)
@@ -1280,7 +1280,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0.3, -5.7)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.6, 0.3, -3.7)
 
 [node name="EnemySpawn9" type="Marker3D" parent="." unique_id=342455363]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0.3, 3.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.4, 0.3, -5.8)
 
 [node name="Mark_Shadow1" type="Marker3D" parent="." unique_id=645224772]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0.3, -5.75)
@@ -1292,10 +1292,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.3, 0.3, -5.5)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.7, 0.3, -5.5)
 
 [node name="Mark_Talk1" type="Marker3D" parent="." unique_id=1080075338]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0.3, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 0.3, 0)
 
 [node name="Mark_Talk2" type="Marker3D" parent="." unique_id=1080075339]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.3, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.3, 0)
 
 [node name="Mark_ElenaRuns" type="Marker3D" parent="." unique_id=1350600602]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.3, 2)
@@ -1303,8 +1303,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.3, 2)
 [node name="Mark_ElenaBehind" type="Marker3D" parent="." unique_id=1279875452]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0.3, 3)
 
-[node name="Mark_BoyLeaf" type="Marker3D" parent="." unique_id=466641583]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.7, 0.3, -3.6)
+[node name="Mark_GateMouth" type="Marker3D" parent="." unique_id=130076475]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.4, 0.3, -4.7)
+
+[node name="Mark_ElenaGone" type="Marker3D" parent="." unique_id=1350198747]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0.3, -6.4)
+
+[node name="Mark_BoyOutside" type="Marker3D" parent="." unique_id=97230516]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 0.3, -5.8)
 
 [node name="Entry_gate" type="Marker3D" parent="." unique_id=992572949]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0.3, -1.2)

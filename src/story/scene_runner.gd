@@ -299,6 +299,30 @@ func leave(figure_name: String, mark_name: String) -> void:
 	_leaving[unit] = true
 
 
+## Walks the figure `figure_name` `metres` straight away from the figure `from_name`, as one steps
+## back from another, and returns once it is there.
+func step_away(figure_name: String, from_name: String, metres: float) -> void:
+	var unit: Unit = figure(figure_name)
+	var other: Unit = figure(from_name)
+	if unit == null or other == null or unit == other:
+		push_error("A conversation asked %s to step away from %s: there is no such figure" % [figure_name, from_name])
+		return
+	var away: Vector3 = unit.global_position - other.global_position
+	away.y = 0.0
+	var side: Vector3 = away.normalized() if away.length() > 0.01 else unit.global_transform.basis.z
+	await _walk_to(unit, unit.global_position + side * metres, -1.0)
+
+
+## Turns the figure `figure_name` to face the figure `toward_name`, where it stands.
+func face(figure_name: String, toward_name: String) -> void:
+	var unit: Unit = figure(figure_name)
+	var other: Unit = figure(toward_name)
+	if unit == null or other == null or unit == other:
+		push_error("A conversation asked %s to face %s: there is no such figure" % [figure_name, toward_name])
+		return
+	unit.face(other.global_position)
+
+
 ## Fells the enemy `figure_name` where it stands: it falls as anyone falls and lies there, and counts
 ## as fallen in the room's fight (a scripted fight's floor does not hold it).
 func fall(figure_name: String) -> void:

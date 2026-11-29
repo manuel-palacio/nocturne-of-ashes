@@ -198,7 +198,6 @@ func _process(delta: float) -> void:
 			_tint(material)
 
 
-## Whether the model has the clip `clip_name`.
 ## Stops drawing the figure's weapons (the gear pieces named in `WEAPONS`), as one throws a sword down;
 ## until the dress is worn again.
 func drop_weapon() -> void:
@@ -213,6 +212,7 @@ func shows_weapon() -> bool:
 		return StringName(attachment.name) in WEAPONS and attachment.visible)
 
 
+## Whether the model has the clip `clip_name`.
 func has_clip(clip_name: StringName) -> bool:
 	return _player != null and _player.has_animation(clip_name)
 

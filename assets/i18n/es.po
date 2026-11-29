@@ -185,8 +185,8 @@ msgstr "No mientras te domine la Furia."
 msgid "The stair is barred until Malakor says otherwise"
 msgstr "La escalera está cerrada hasta que Malakor diga otra cosa"
 
-msgid "Barred from within. Not with looters at your back."
-msgstr "Atrancada por dentro. No con saqueadores a tu espalda."
+msgid "Barred from within. They will not open with looters at your back."
+msgstr "Atrancada por dentro. No abrirán mientras tengas saqueadores a la espalda."
 
 msgid "The way out is the river gate."
 msgstr "La salida es la puerta del río."
@@ -308,10 +308,10 @@ msgid "The west door is a way out. The guard will close ranks again."
 msgstr "La puerta oeste es una salida. La guardia volverá a cerrar filas."
 
 msgid "Click the ground to walk. Click a foe to strike."
-msgstr "Haz clic en el suelo para andar. Haz clic en un enemigo para golpear."
+msgstr "Haz clic en el suelo para andar. Haz clic en un enemigo para atacarlo."
 
 msgid "Space pauses: look, give an order, let it run."
-msgstr "Espacio pausa: mira, da una orden y déjalo seguir."
+msgstr "Espacio pone el juego en pausa: mira, da una orden y déjalo seguir."
 
 msgid "Step back from a fight to catch your breath."
 msgstr "Apártate del combate para recobrar el aliento."
@@ -323,8 +323,8 @@ msgstr "Intro o clic para seguir"
 msgid "Toledo. The summer of 1212."
 msgstr "Toledo. Verano de 1212."
 
-msgid "The army that gathered to ride south has turned on the city's own Jewish quarter. A knight-friar of Calatrava goes in against the looters, carrying a letter for a translator of the School."
-msgstr "El ejército reunido para marchar al sur se ha vuelto contra la judería de la propia ciudad. Un freire de Calatrava entra a hacer frente a los saqueadores, con una carta para una traductora de la Escuela."
+msgid "Crusaders from beyond the mountains, come to ride south with the king, have turned on the city's Jewish quarter. A knight-friar of Calatrava goes in against them, carrying a letter for a translator of the School."
+msgstr "Los cruzados venidos de allende los Pirineos para marchar al sur con el rey se han vuelto contra la judería de la ciudad. Un freire de Calatrava entra a hacerles frente, con una carta para una traductora de la Escuela."
 
 msgid "He died there, in the smoke."
 msgstr "Allí murió, entre el humo."
