@@ -35,9 +35,12 @@ const WALK_ALLOWANCE: float = 2.0
 const WALK_SPARE: float = 2.0
 ## A figure this near its mark, flat, in metres, has arrived.
 const ARRIVED: float = 0.6
-## A follower brought to Álvar stands this far from him. She is set down there at once while the
-## screen is dark or she is off screen, and otherwise walks there.
+## A follower brought to Álvar stands this far from him. She is set down there at once only while the
+## screen is dark or both she and that place are off screen; otherwise she walks there, from the
+## last unseen point of her way when she starts off screen.
 const BESIDE: float = 1.5
+## The step, in metres, at which her way is searched for the point where it comes into view.
+const WAY_STEP: float = 0.5
 
 ## A scripted fight ended and the conversation that follows it has been asked for.
 signal scene_resumed
@@ -208,8 +211,7 @@ func card(title: String, body: String) -> void:
 		await get_tree().process_frame
 
 
-## Brings the follower `follower_name` to Álvar's side: set down there at once while the screen is
-## dark or she is off screen, else walking there.
+## Brings the follower `follower_name` to Álvar's side, as `BESIDE` describes: never seen appearing.
 func bring(follower_name: String) -> void:
 	var follower: Follower = _party.follower(StringName(follower_name))
 	var leader: Unit = _party.leader
@@ -222,10 +224,14 @@ func bring(follower_name: String) -> void:
 	var spot: Vector3 = _on_navmesh(leader.global_position + side * BESIDE)
 	if _flat(follower.global_position, spot) <= ARRIVED:
 		return
-	# Brought from off screen, she comes in from outside the frame as anyone may; seen, she walks.
-	if _unseen(follower.global_position, follower.global_position):
+	# Nobody sees either place (or the screen is dark): she is simply there.
+	if _unseen(follower.global_position, spot):
 		follower.global_position = spot
 		return
+	# Off screen and far, she is first set down where her way comes into view, out of sight still,
+	# and walks in from there.
+	if _unseen(follower.global_position, follower.global_position):
+		follower.global_position = _edge_of_view(follower.global_position, spot)
 	await _walk_to(follower, spot, -1.0)
 
 
@@ -371,6 +377,26 @@ func _unseen(from: Vector3, to: Vector3) -> bool:
 			if camera.is_position_in_frustum(place + Vector3.UP * height):
 				return false
 	return true
+
+
+## The last point of the way from `from` to `to` (on the navmesh, by its path) that is still off
+## screen, `WAY_STEP` apart; `from` itself when the way is seen at once.
+func _edge_of_view(from: Vector3, to: Vector3) -> Vector3:
+	var map: RID = get_viewport().world_3d.navigation_map
+	var path: PackedVector3Array = [from, to]
+	if NavigationServer3D.map_get_iteration_id(map) > 0:
+		path = NavigationServer3D.map_get_path(map, from, to, true)
+	var last_unseen: Vector3 = from
+	for index: int in range(1, path.size()):
+		var a: Vector3 = path[index - 1]
+		var b: Vector3 = path[index]
+		var steps: int = maxi(ceili(a.distance_to(b) / WAY_STEP), 1)
+		for step: int in range(1, steps + 1):
+			var point: Vector3 = a.lerp(b, float(step) / steps)
+			if not _unseen(point, point):
+				return last_unseen
+			last_unseen = point
+	return last_unseen
 
 
 ## Holds `unit` with the world again, stopped, its brain as it was.

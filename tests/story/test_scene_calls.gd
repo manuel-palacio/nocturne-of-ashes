@@ -197,16 +197,27 @@ func test_bring_in_the_dark_sets_her_down_at_once() -> void:
 	assert_lt(_flat(_elena().global_position, main.player.global_position), 2.2)
 
 
-func test_bring_from_off_screen_sets_her_down_at_once() -> void:
+func test_bring_from_off_screen_walks_her_in_and_she_never_appears_in_view() -> void:
 	await _boot()
 	_elena().global_position = Vector3(8.5, 0, 8.5)
 	main.rig.snap_to_target()
 	await wait_physics_frames(2)
 	assert_false(_in_view(_elena().global_position), "she starts off screen")
+	var jumps_in_view: Array[float] = [0.0]
+	var last: Array[Vector3] = [_elena().global_position]
+	var watch := func() -> void:
+		var now: Vector3 = _elena().global_position
+		if _in_view(now) or _in_view(now + Vector3.UP * 0.8):
+			jumps_in_view[0] = maxf(jumps_in_view[0], _flat(now, last[0]))
+		last[0] = now
+	get_tree().physics_frame.connect(watch)
 	await _talk("bring")
 	await _advance()
-	await wait_until(func() -> bool: return main.state.has_flag(&"brought"), 1.0)
+	await wait_until(func() -> bool: return main.state.has_flag(&"brought"), 6.0)
+	get_tree().physics_frame.disconnect(watch)
 	assert_true(main.state.has_flag(&"brought"))
+	assert_lt(_flat(_elena().global_position, main.player.global_position), 2.2)
+	assert_lt(jumps_in_view[0], 0.3, "she walked into view; she never appeared in it")
 
 
 func test_a_walk_that_cannot_end_in_view_is_an_error_not_a_jump() -> void:
