@@ -36,6 +36,18 @@ msgctxt "dialogue"
 msgid "Gonzalo"
 msgstr "Gonzalo"
 
+msgctxt "dialogue"
+msgid "Elena"
+msgstr "Elena"
+
+msgctxt "dialogue"
+msgid "The boy"
+msgstr "El muchacho"
+
+msgctxt "dialogue"
+msgid "The man-at-arms"
+msgstr "El hombre de armas"
+
 # waking
 #. Malakor
 msgctxt "bck0morkntt2n_bd3fca"
@@ -316,3 +328,248 @@ msgstr "Malakor dice que bajo contigo. Así que bajo."
 msgctxt "bck0morkntt2n_e91e97"
 msgid "Keep your blade low. Walk."
 msgstr "Mantén la hoja baja. Andando."
+
+# quarter: opening
+#. Álvar
+msgctxt "quarter_0a1f3c"
+msgid "The School is past the well. God grant I am not too late."
+msgstr "La Escuela queda pasado el pozo. Quiera Dios que no llegue tarde."
+
+
+# quarter: boy
+#. The boy
+msgctxt "quarter_1b2e40"
+msgid "Mercy, brother! Mercy. I have thrown it down, look."
+msgstr "¡Piedad, hermano! Piedad. Ya la he tirado, mira."
+
+#. The boy
+msgctxt "quarter_1b5c71"
+msgid "They told us it was God's work. I only followed them in."
+msgstr "Nos dijeron que era obra de Dios. Yo solo entré detrás de ellos."
+
+#. choice
+msgctxt "quarter_1c0a12"
+msgid "Let him run"
+msgstr "Dejarlo huir"
+
+#. Álvar
+msgctxt "quarter_1c3d55"
+msgid "Run home, then. And pray for this street every night you have left."
+msgstr "Vete a casa, entonces. Y reza por esta calle cada noche que te quede."
+
+#. choice
+msgctxt "quarter_1d0b23"
+msgid "Send him to carry water at the gate"
+msgstr "Mandarlo a llevar agua a la puerta"
+
+#. Álvar
+msgctxt "quarter_1d4e86"
+msgid "The sword stays here. Carry water to the Tagus gate, for whoever gets that far. Run."
+msgstr "La espada se queda aquí. Lleva agua a la puerta del Tajo, para los que lleguen hasta allí. Corre."
+
+#. The boy
+msgctxt "quarter_1d7f09"
+msgid "The Tagus gate. Yes, brother."
+msgstr "La puerta del Tajo. Sí, hermano."
+
+#. choice
+msgctxt "quarter_1e0c34"
+msgid "Cut him down"
+msgstr "Acabar con él"
+
+#. Álvar
+msgctxt "quarter_1e5a97"
+msgid "He was the age of our novices at Calatrava."
+msgstr "Tenía la edad de nuestros novicios de Calatrava."
+
+
+# quarter: man_at_arms
+#. The man-at-arms
+msgctxt "quarter_2a0d18"
+msgid "Calatrava's cross. Late, brother, but welcome."
+msgstr "La cruz de Calatrava. Tarde, hermano, pero bienvenido."
+
+#. The man-at-arms
+msgctxt "quarter_2a4b63"
+msgid "The School's side door is past the well, under the torch. The translators would not leave their books, not for anyone."
+msgstr "La puerta lateral de la Escuela está pasado el pozo, bajo la antorcha. Los traductores no quisieron dejar sus libros, ni por nadie."
+
+#. Álvar
+msgctxt "quarter_2a8c27"
+msgid "Can you walk?"
+msgstr "¿Puedes andar?"
+
+#. The man-at-arms
+msgctxt "quarter_2b1e90"
+msgid "Not yet. Go on. Someone in there is worth more than my leg."
+msgstr "Todavía no. Sigue. Ahí dentro hay alguien que vale más que mi pierna."
+
+
+# quarter: meeting
+#. Elena
+msgctxt "quarter_3a0f41"
+msgid "A cross of Calatrava. So they sent a friar. One."
+msgstr "Una cruz de Calatrava. Así que han mandado a un fraile. Uno."
+
+#. Álvar
+msgctxt "quarter_3a3b02"
+msgid "Brother Álvar. My prior sends a letter, for Elena of the School."
+msgstr "Hermano Álvar. Mi prior manda una carta para Elena, la de la Escuela."
+
+#. Elena
+msgctxt "quarter_3a6d75"
+msgid "I am Elena. Hold it a moment longer. These go first."
+msgstr "Elena soy yo. Guárdala un momento más. Primero van estos."
+
+#. Álvar
+msgctxt "quarter_3b0a38"
+msgid "The quarter is burning, and you are packing books."
+msgstr "El barrio está ardiendo, y tú recogiendo libros."
+
+#. Elena
+msgctxt "quarter_3b4c19"
+msgid "Ptolemy. Ibn Sina. A Hebrew grammar no one else has. They go in the satchel or they go in the fire."
+msgstr "Ptolomeo. Ibn Sina. Una gramática hebrea que no tiene nadie más. O van al zurrón o van al fuego."
+
+#. Álvar
+msgctxt "quarter_3b7e84"
+msgid "And the box?"
+msgstr "¿Y la caja?"
+
+#. Elena
+msgctxt "quarter_3c1f56"
+msgid "Not a box. A casket of lead. The School has kept it shut since before my master's time, and it stays in my hands."
+msgstr "No es una caja. Es una arqueta de plomo. La Escuela la guarda cerrada desde antes de mi maestro, y de mis manos no sale."
+
+#. Álvar
+msgctxt "quarter_3c5a29"
+msgid "What is in it?"
+msgstr "¿Qué hay dentro?"
+
+#. Elena
+msgctxt "quarter_3c8b92"
+msgid "Something that should stay shut. That is all I may say, and more than I should."
+msgstr "Algo que debe seguir cerrado. Es todo lo que puedo decir, y más de lo que debería."
+
+#. Álvar
+msgctxt "quarter_3d2c65"
+msgid "Your letter, then."
+msgstr "Tu carta, entonces."
+
+#. Elena
+msgctxt "quarter_3d6d38"
+msgid "At the gate. If we reach the gate. Keep it until then; your hands are steadier than mine tonight."
+msgstr "En la puerta. Si llegamos a la puerta. Guárdala hasta entonces; esta noche tus manos tiemblan menos que las mías."
+
+#. Álvar
+msgctxt "quarter_3e0e01"
+msgid "Then we go now. The Tagus gate, down by the river."
+msgstr "Entonces vámonos ya. A la puerta del Tajo, junto al río."
+
+#. Elena
+msgctxt "quarter_3e3f74"
+msgid "Walk ahead. I will keep behind you, and out of your way."
+msgstr "Ve delante. Yo iré detrás de ti, sin estorbarte."
+
+
+# quarter: way_letter
+#. Elena
+msgctxt "quarter_4a2b47"
+msgid "You keep touching your belt. The letter is safe, brother."
+msgstr "No dejas de tocarte el cinto. La carta está a salvo, hermano."
+
+#. Álvar
+msgctxt "quarter_4a6c10"
+msgid "Do you know what it says?"
+msgstr "¿Sabes lo que dice?"
+
+#. Elena
+msgctxt "quarter_4a9d83"
+msgid "I know who wrote it. That is why I will read it at the gate, and not before."
+msgstr "Sé quién la escribió. Por eso la leeré en la puerta, y no antes."
+
+
+# quarter: way_south
+#. Elena
+msgctxt "quarter_4b3e56"
+msgid "When the army rides south, will you ride with it? With them?"
+msgstr "Cuando el ejército marche al sur, ¿irás con él? ¿Con esos?"
+
+#. Álvar
+msgctxt "quarter_4b7f29"
+msgid "With my order, and with the king. Never with them."
+msgstr "Con mi orden, y con el rey. Con esos, nunca."
+
+#. Elena
+msgctxt "quarter_4c0a92"
+msgid "Then I hope you can tell them apart, out there."
+msgstr "Entonces ojalá sepas distinguirlos, allá abajo."
+
+
+# quarter: gate
+#. Elena
+msgctxt "quarter_5a1b65"
+msgid "The gate is open, and nobody guards it."
+msgstr "La puerta está abierta, y nadie la guarda."
+
+#. Malakor
+msgctxt "quarter_5a5c38"
+msgid "Brother Álvar of Calatrava. You have brought her a long way."
+msgstr "Hermano Álvar de Calatrava. La has traído desde muy lejos."
+
+#. Álvar
+msgctxt "quarter_5a9d01"
+msgid "Who are you, to know my name?"
+msgstr "¿Quién eres tú, que sabes mi nombre?"
+
+#. Malakor
+msgctxt "quarter_5b2e74"
+msgid "One who wants what the translator carries. Set down the casket, woman, and you may both walk on."
+msgstr "Alguien que quiere lo que lleva la traductora. Deja la arqueta en el suelo, mujer, y podréis seguir los dos."
+
+#. Elena
+msgctxt "quarter_5b6f47"
+msgid "Not for you. Not for anyone."
+msgstr "Ni para ti ni para nadie."
+
+#. Malakor
+msgctxt "quarter_5c0a10"
+msgid "Then the friar dies for a box he has never seen opened."
+msgstr "Entonces el fraile morirá por una caja que nunca ha visto abierta."
+
+#. choice
+msgctxt "quarter_5c4b83"
+msgid "Run. I will hold them."
+msgstr "Corre. Yo los contendré."
+
+#. Elena
+msgctxt "quarter_5c8c56"
+msgid "I will not forget it, Álvar."
+msgstr "No lo olvidaré, Álvar."
+
+#. choice
+msgctxt "quarter_5d1d29"
+msgid "Stay behind me."
+msgstr "Quédate detrás de mí."
+
+#. Elena
+msgctxt "quarter_5d5e92"
+msgid "Behind you, then."
+msgstr "Detrás de ti, pues."
+
+
+# quarter: fallen
+#. The boy
+msgctxt "quarter_6a2f65"
+msgid "Through, lady, through! I have the gate!"
+msgstr "¡Pasad, señora, pasad! ¡Yo cierro la puerta!"
+
+#. Malakor
+msgctxt "quarter_6b3a38"
+msgid "Gone, and the casket with her. You held my Blood-Forged longer than a living man should."
+msgstr "Se ha ido, y la arqueta con ella. Has aguantado a mis Forjados en Sangre más de lo que debería un hombre vivo."
+
+#. Malakor
+msgctxt "quarter_6b7b01"
+msgid "Lie still, friar. Dying is the easy part."
+msgstr "Quieto, fraile. Morir es lo fácil."

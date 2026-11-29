@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dbj75bs07nrbs"
+path="res://.godot/imported/quarter.dialogue-2d0d8aab50b6e868e2167023b6659b81.tres"
+
+[deps]
+
+source_file="res://dialogue/quarter.dialogue"
+dest_files=["res://.godot/imported/quarter.dialogue-2d0d8aab50b6e868e2167023b6659b81.tres"]
+
+[params]
+
+defaults=true

@@ -303,3 +303,16 @@ msgstr "La puerta oeste es una salida. La guardia volverá a cerrar filas."
 
 msgid "Enter or click to go on"
 msgstr "Intro o clic para seguir"
+
+# The story's cards, shown by the conversations (do card(…) in dialogue/*.dialogue)
+msgid "Toledo. The summer of 1212."
+msgstr "Toledo. Verano de 1212."
+
+msgid "The army that gathered to ride south has turned on the city's own Jewish quarter. A knight-friar of Calatrava goes in against the looters, carrying a letter for a translator of the School."
+msgstr "El ejército reunido para marchar al sur se ha vuelto contra la judería de la propia ciudad. Un freire de Calatrava entra a hacer frente a los saqueadores, con una carta para una traductora de la Escuela."
+
+msgid "He died there, in the smoke."
+msgstr "Allí murió, entre el humo."
+
+msgid "That was not the end of it."
+msgstr "Pero aquello no fue el final."
