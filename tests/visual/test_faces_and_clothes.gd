@@ -15,8 +15,8 @@ const HEAD_TRIANGLES: int = 900
 ## grown by more than `HEAD_PLACE` (half a centimetre) fails.
 const HEAD_BOUNDS: Dictionary = {
 	"alvar": [Vector3(-0.096, -0.038, -0.138), Vector3(0.096, 0.265, 0.116)],
-	"blood_forged": [Vector3(-0.099, -0.038, -0.139), Vector3(0.099, 0.268, 0.113)],
-	"blood_forged_shorn": [Vector3(-0.091, -0.038, -0.141), Vector3(0.091, 0.272, 0.110)],
+	"blood_forged": [Vector3(-0.087, -0.038, -0.139), Vector3(0.087, 0.268, 0.113)],
+	"blood_forged_shorn": [Vector3(-0.080, -0.038, -0.141), Vector3(0.080, 0.272, 0.110)],
 	"boy": [Vector3(-0.106, -0.038, -0.128), Vector3(0.106, 0.296, 0.127)],
 	"captive": [Vector3(-0.105, -0.039, -0.140), Vector3(0.105, 0.272, 0.130)],
 	"crusader": [Vector3(-0.094, -0.038, -0.138), Vector3(0.094, 0.266, 0.111)],

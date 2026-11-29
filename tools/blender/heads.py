@@ -93,6 +93,7 @@ class Head:
     stubble: tuple = (0.012, 98)        # how far below the nose's base stubble starts, and how far round it goes
     moustache: bool = False
     lines: bool = False                 # an older face's lines from nose to mouth
+    ears: bool = True                   # False under a close head-cloth, which would not cover them
     bandage: tuple = ()                 # a linen band round the head between these heights, in the eye white's square
 
 
@@ -132,15 +133,16 @@ HEADS = {
     "elena": Head(width=0.075, jaw=0.059, cheek=0.006, chin=0.1, chin_y=1.582, face=0.112, back=0.104,
                   brow=0.006, nose=(0.027, 0.012, 1.65), mouth=(0.018, 0.0032, 1.623), eye=(0.015, 0.0072),
                   brows=(0.0085, -0.001), hair="cropped", hair_thick=0.003, hairline=(1.79, 1.70, 1.6)),
-    # The Blood-Forged: bare heads, so they do not read as crusaders. The first square and heavy-jawed,
-    # dark hair cropped close, dark stubble; the second gaunter, his head shorn, the brows rising.
+    # The Blood-Forged, under their hoods (no ears: the hood covers them). The first square and
+    # heavy-jawed, dark hair cropped close, a dark short beard; the second gaunter, shorn, the brows
+    # rising, lines.
     "blood_forged": Head(width=0.083, jaw=0.077, cheek=0.006, chin=0.108, square=3.0, brow=0.009,
                          nose=(0.025, 0.017, 1.654), brows=(0.009, -0.003), hair="cropped", hair_thick=0.005,
-                         hairline=(1.772, 1.70, 1.6), beard="stubble", stubble=(0.012, 100)),
+                         hairline=(1.772, 1.70, 1.6), beard="stubble", stubble=(0.012, 100), ears=False),
     "blood_forged_shorn": Head(width=0.078, jaw=0.069, cheek=0.008, hollow=0.006, chin=0.104, crown_y=1.838,
                                brow=0.01, nose=(0.027, 0.014, 1.652), mouth=(0.02, 0.0035, 1.622),
                                brows=(0.008, 0.004), hair="cropped", hair_thick=0.002,
-                               hairline=(1.80, 1.715, 1.6), lines=True),
+                               hairline=(1.80, 1.715, 1.6), lines=True, ears=False),
     # The boy: a child's head, large for his body (the figure is scaled down to 1.55 m), round, a
     # narrow jaw and small chin, large eyes set low, a small nose; fair hair, no beard.
     "boy": Head(width=0.086, jaw=0.057, cheek=0.002, chin=0.096, chin_y=1.592, face=0.112, back=0.118,
@@ -420,7 +422,7 @@ def face_features(skull: Skull) -> None:
                   (0.03, base - 0.016), (0.019, base - 0.009), (0.0, base - 0.006), (-0.019, base - 0.009)]
         paint(skull, stache, LIFT_MOUSTACHE, BEARD, walls=True)
     nose(skull)
-    if not h.long_hair:  # long hair hangs over the ears
+    if h.ears and not h.long_hair:  # long hair hangs over the ears; a close head-cloth covers them
         for side in (1, -1):
             ear(skull, side)
 

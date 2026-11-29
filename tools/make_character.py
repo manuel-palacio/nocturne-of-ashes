@@ -101,9 +101,9 @@ PALETTES = {
     # Zahra's, dark brows. Her hose is the skirt's colour, as the long skirt's panels take it.
     "elena": ["#c99e7e", "#2a1c16", "#2b1820", "#2a1a22", "#25141c", "#25141c", "#5e3c24", "#e6dfd0",
               "#e8decd", "#3a2416", "#1e140e", "#8e5048", "#2a1c16", "#a07458", "#9a6e52", "#b88e72"],
-    # The Blood-Forged: blackened mail under a dark red surcoat with no device, dark hose; bare heads,
-    # dark hair cropped close, dark stubble.
-    "blood_forged": ["#c89878", "#1c1612", "#4a1013", "#2b2d32", "#420e11", "#36383c", "#1c1814", "#18120e",
+    # The Blood-Forged: blackened mail under a brown-black surcoat with no device, girt with a thin red
+    # belt (the trim square); a dark hood (the hose square, as their hose); dark hair, dark stubble.
+    "blood_forged": ["#c89878", "#1c1612", "#1f1915", "#2b2d32", "#1d1713", "#2a2420", "#1c1814", "#8a1a1c",
                      "#dcd0be", "#2a1c14", "#1a1410", "#8a5446", "#1c1612", "#9a6c50", "#94684c", "#5e4c40"],
     # The boy: a crusader's surcoat of undyed, dirty linen (darker than Alvar's white habit) with a
     # red cross (the trim square, which also girds it) over a greyer linen shirt (the sleeves'
