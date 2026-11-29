@@ -1,13 +1,22 @@
 class_name GameState
 extends RefCounted
 ## The story progress that outlives a room: Conscience, story flags, who has joined, the Gifts each
-## member knows, each member's health and Blood, and where the party is. Plain data; it knows nothing
-## of units, rooms or the scene tree. `to_dict()` and `from_dict()` turn it into JSON-safe data and back.
+## member knows, each member's health and Blood, and where the party is: the chapter (`Chapters`), the
+## room and the entry. Whether Álvar is still mortal (`mortal`, before the Turning), and who walks with
+## the party without being in it (`following()`). Plain data; it knows nothing of units, rooms or the
+## scene tree. `to_dict()` and `from_dict()` turn it into JSON-safe data and back; the chapter, the
+## mortal mode and the followers are optional there, so saves made before them still load (in the
+## Fragua, not mortal, nobody following).
 
 signal conscience_changed(value: int)
 signal flag_changed(key: StringName)
 signal member_joined(member: StringName)
 signal gift_learned(member: StringName, gift: StringName)
+## The Turning: Álvar is no longer mortal.
+signal turned
+## A figure began walking with the party (`follow()`), or stopped (`unfollow()`).
+signal follower_joined(follower: StringName)
+signal follower_left(follower: StringName)
 
 ## Format of `to_dict()`; data from any other version is not read.
 const VERSION: int = 1
@@ -27,15 +36,23 @@ const NO_VITALS := Vector2i(-1, -1)
 const VITALS_MAX: int = 10000
 ## The member who is always in the party.
 const LEADER: StringName = &"alvar"
+## Everyone who can walk with the party without being in it.
+const FOLLOWERS: Array[StringName] = [&"elena"]
 
 var conscience: int = CONSCIENCE_START
+## The chapter the party is in, one of `Chapters.ORDER`.
+var chapter: StringName = Chapters.FRAGUA
 var room: StringName
 var entry: StringName
+## Whether Álvar is still mortal: he has no Blood, no Rites, no feeding and no Fury, and nothing of
+## them shows. Ended by `turn()`.
+var mortal: bool = false
 
 var _flags: Dictionary = {}  # StringName -> true
 var _joined: Dictionary = {}  # StringName -> true
 var _gifts: Dictionary = {}  # StringName member -> {StringName gift: true}
 var _vitals: Dictionary = {}  # StringName member -> Vector2i
+var _followers: Dictionary = {}  # StringName follower -> true
 
 
 static func new_game() -> GameState:
@@ -102,6 +119,42 @@ func joined() -> Array[StringName]:
 	return result
 
 
+## The Turning: Álvar is mortal no more, and his Blood is the waking value (his starting Blood). His
+## health and everything else are as they were; the Rites are what the story grants him.
+func turn() -> void:
+	if not mortal:
+		return
+	mortal = false
+	var kept: Vector2i = vitals(LEADER)
+	if _vitals.has(LEADER):
+		set_vitals(LEADER, kept.x, -1)
+	turned.emit()
+
+
+## `follower` walks with the party from now on. Unknown names are ignored.
+func follow(follower: StringName) -> void:
+	if not FOLLOWERS.has(follower) or _followers.has(follower):
+		return
+	_followers[follower] = true
+	follower_joined.emit(follower)
+
+
+func unfollow(follower: StringName) -> void:
+	if not _followers.has(follower):
+		return
+	_followers.erase(follower)
+	follower_left.emit(follower)
+
+
+## Who walks with the party, in `FOLLOWERS` order.
+func following() -> Array[StringName]:
+	var result: Array[StringName] = []
+	for follower: StringName in FOLLOWERS:
+		if _followers.has(follower):
+			result.append(follower)
+	return result
+
+
 func learn(member: StringName, gift: StringName) -> void:
 	if not _is_gift_of(member, gift) or knows(member, gift):
 		return
@@ -153,13 +206,19 @@ func to_dict() -> Dictionary:
 		if _vitals.has(member):
 			var value: Vector2i = _vitals[member]
 			vitals_data[String(member)] = [value.x, value.y]
+	var followers: Array[String] = []
+	for follower: StringName in following():
+		followers.append(String(follower))
 	return {
 		"version": VERSION,
 		"conscience": conscience,
+		"chapter": String(chapter),
 		"room": String(room),
 		"entry": String(entry),
+		"mortal": mortal,
 		"flags": flags,
 		"joined": members,
+		"following": followers,
 		"gifts": gifts,
 		"vitals": vitals_data,
 	}
@@ -171,7 +230,9 @@ func to_dict() -> Dictionary:
 ## non-numeric one makes the data unusable, as does an empty `room` or `entry`. Unknown members and
 ## Gifts are dropped without looking at their values; `LEADER` is always joined; extra keys are
 ## ignored. `room` is not checked against the rooms that exist: the caller must, and fall back to a
-## new game's room when it does not.
+## new game's room when it does not. The optional fields: a missing `chapter` is the Fragua, as is an
+## unknown one; a missing `mortal` is false; a missing `following` is nobody, and unknown followers
+## are dropped; any of them of the wrong type makes the data unusable.
 static func from_dict(data: Variant) -> GameState:
 	if not data is Dictionary:
 		return null
@@ -192,11 +253,21 @@ static func from_dict(data: Variant) -> GameState:
 		return null
 	if not gifts_value is Dictionary or not vitals_value is Dictionary:
 		return null
+	var chapter_value: Variant = d.get("chapter", String(Chapters.FRAGUA))
+	var mortal_value: Variant = d.get("mortal", false)
+	var following_value: Variant = d.get("following", [])
+	if not _is_name(chapter_value) or not mortal_value is bool or not _is_name_list(following_value):
+		return null
 
 	var state := GameState.new()
 	state.conscience = _clamped_int(conscience_value, 0, CONSCIENCE_MAX)
 	state.room = StringName(room_value)
 	state.entry = StringName(entry_value)
+	state.chapter = StringName(chapter_value) if Chapters.has(StringName(chapter_value)) else Chapters.FRAGUA
+	state.mortal = mortal_value
+	for follower: Variant in following_value:
+		if FOLLOWERS.has(StringName(follower)):
+			state._followers[StringName(follower)] = true
 	for key: Variant in flags_value:
 		state._flags[StringName(key)] = true
 	state._joined[LEADER] = true
