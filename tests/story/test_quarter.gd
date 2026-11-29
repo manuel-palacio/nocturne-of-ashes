@@ -149,11 +149,14 @@ func test_the_boy_let_go_runs_off_and_is_gone() -> void:
 	await _boot(Night.beginning([&"night_begun"]))
 	var night := Night.new(main, {"boy": 0})
 	await night.play(self, 200.0, func(n: Night) -> bool: return n.talked.has("boy") and not n.main.is_talking())
-	await wait_physics_frames(60)
+	await wait_physics_frames(10)
 	assert_null(_encounter().enemy_named(&"EnemySpawn4"), "out of the room's fight")
 	assert_true(main.is_cleared(), "the street is quiet without him")
-	assert_eq(main.find_child("Units").get_children().filter(func(u: Node) -> bool: return u.name == "Boy").size(), 0,
-			"gone once out of sight")
+	var boys := func() -> int:
+		return main.find_child("Units").get_children().filter(func(u: Node) -> bool: return u.name == "Boy").size()
+	assert_eq(boys.call(), 1, "he runs off down the street, seen")
+	await wait_until(func() -> bool: return boys.call() == 0, 10.0)
+	assert_eq(boys.call(), 0, "gone once out of sight")
 
 
 func test_talking_to_the_man_at_arms_changes_nothing() -> void:

@@ -5,6 +5,7 @@ do set_flag("night_begun")
 => END
 
 ~ boy
+do walk("EnemySpawn4", "alvar")
 do disarm("EnemySpawn4")
 The boy: Mercy, brother! Mercy. I have thrown it down, look. [ID:quarter_1b2e40]
 The boy: They told us it was God's work. I only followed them in. [ID:quarter_1b5c71]
@@ -95,7 +96,7 @@ do scripted_fight("EnemySpawn6, EnemySpawn7", 20, "fallen")
 => END
 
 ~ fallen
-do pose("alvar", "stagger")
+do pose("alvar", "death")
 do walk("elena", "Mark_ElenaLeaves")
 do unfollow("elena")
 if has_flag("boy_at_gate")
