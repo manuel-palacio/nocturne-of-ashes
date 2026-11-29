@@ -17,6 +17,12 @@ extends Node
 ## all back at their places anyway), and the fights and chapter asked for are dropped. When it runs to
 ## its end, the same is undone (a fade lifted gently), then what it asked for starts, at the end of
 ## that frame: the chapter's end first, else the fight.
+##
+## What a fight asked for leaves in the state (`record_ending()`, before the conversation's checkpoint):
+## a plain fight's enemies are recorded as woken, so a fall or a reload finds the fight on again; a
+## scripted fight takes no checkpoint, and the conversation that staged it is recorded to be played
+## again from its start on entering the room (`GameState.replay`), until its sequel has run. So nothing
+## can be reloaded into the middle of a scripted fight, and its sequel runs once.
 
 ## Seconds the screen takes to clear when a conversation ends faded.
 const LIFT_TIME: float = 0.4
@@ -59,6 +65,11 @@ var _chapter_ends: bool = false
 ## The scripted fight's sequel waits for its end: the resource and the cue.
 var _sequel_resource: Resource
 var _sequel_cue: String = ""
+## The conversation that staged the scripted fight asked for, and its cue: played again on a reload.
+var _staging_resource: Resource
+var _staging_cue: String = ""
+## Whether the conversation running is a scripted fight's sequel.
+var _in_sequel: bool = false
 
 
 ## Called once by `Main`, before any room.
@@ -84,6 +95,38 @@ func reset() -> void:
 	_forget_asked()
 	_sequel_resource = null
 	_sequel_cue = ""
+	_in_sequel = false
+
+
+## Writes into `state`, the state of the room `room_id`, what the conversation that has just run to its
+## end asked for and a reload must keep, before its checkpoint; returns whether that checkpoint is to be
+## taken: not when it staged a scripted fight. A sequel run to its end clears the replay.
+func record_ending(state: GameState, room_id: StringName) -> bool:
+	if _in_sequel:
+		state.replay = {}
+		_in_sequel = false
+	if _fight.is_empty():
+		return true
+	if not _scripted:
+		for marker_name: StringName in _fight:
+			state.set_flag(Encounter.woken_flag(room_id, marker_name))
+		return true
+	if _staging_resource != null and not _staging_resource.resource_path.is_empty():
+		state.replay = {"room": String(room_id), "dialogue": _staging_resource.resource_path,
+				"cue": _staging_cue}
+	return false
+
+
+## Plays the conversation `state` asks to be played again in `room_id`, if any (`GameState.replay`).
+func replay_if_due(state: GameState, room_id: StringName) -> void:
+	if state.replay.is_empty() or StringName(state.replay["room"]) != room_id:
+		return
+	var resource: Resource = load(state.replay["dialogue"])
+	if resource == null:
+		push_warning("The conversation to play again, %s, is gone" % state.replay["dialogue"])
+		state.replay = {}
+		return
+	_talk.call(resource, state.replay["cue"])
 
 
 ## The conversation ran to its end: what it staged is undone and what it asked for starts, at the end
@@ -192,12 +235,16 @@ func fight(names: Array[StringName]) -> void:
 
 ## Asks for a scripted fight of the staged enemies `names` once the conversation ends, lasting at most
 ## `seconds`, after which the conversation at `cue` of `resource` begins.
-func scripted_fight(names: Array[StringName], seconds: float, resource: Resource, cue: String) -> void:
+## `staged_from` is the cue the conversation asking for it started at, where a reload begins again.
+func scripted_fight(names: Array[StringName], seconds: float, resource: Resource, cue: String,
+		staged_from: String = "") -> void:
 	_fight = names
 	_scripted = true
 	_scripted_seconds = seconds
 	_then_resource = resource
 	_then_cue = cue
+	_staging_resource = resource
+	_staging_cue = staged_from
 
 
 ## Asks for the chapter to end once the conversation ends.
@@ -318,6 +365,7 @@ func _on_scripted_fight_ended() -> void:
 	_sequel_cue = ""
 	if resource == null:
 		return
+	_in_sequel = true
 	_talk.call(resource, cue)
 	scene_resumed.emit()
 

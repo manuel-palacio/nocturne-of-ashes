@@ -193,13 +193,13 @@ func _ready() -> void:
 	_conversation.setup(dialogue, input, _party, _encounter, _world_hold, _scene)
 	hud.bind_dialogue(dialogue)
 	# An ended conversation is a checkpoint, a stopped one is not, a failed one reloads the last (deferred).
-	_conversation.ended.connect(checkpoint)
 	# What a conversation staged is undone however it ends; what it asked for starts only after a
-	# normal end, once its checkpoint is taken.
-	_conversation.ended.connect(_scene.conversation_ended)
+	# normal end, once it is in the state and its checkpoint is taken.
+	_conversation.ended.connect(_on_conversation_ended)
 	_conversation.failed.connect(_scene.reset)
 	_conversation.failed.connect(reload_checkpoint, CONNECT_DEFERRED)
 	room_started.connect(func() -> void: _conversation.play_opening(opening_enabled))
+	room_started.connect(func() -> void: _scene.replay_if_due(state, room.room_id))
 	_travel.setup(input, _party, _encounter, hud, enter_room)
 	_hints.setup(_party, _encounter, hud, _is_screen_taken, keep_flag)
 	hud.bind_fight(input, _party, _encounter, _is_screen_taken)
@@ -279,6 +279,29 @@ func keep_flag(flag: StringName) -> void:
 		return
 	var kept: GameState = GameState.from_dict(_last_checkpoint)
 	kept.set_flag(flag)
+	_last_checkpoint = kept.to_dict()
+	_last_write_failed = not store.save(kept)
+	if _last_write_failed:
+		push_warning("Could not write the save file %s" % store.path)
+
+
+## A conversation ran to its end: it is a checkpoint, with what it asked for in the state, unless it
+## staged a scripted fight; then only that it is to be played again on a reload is kept (`SceneRunner`).
+func _on_conversation_ended() -> void:
+	if _scene.record_ending(state, room.room_id):
+		checkpoint()
+	else:
+		_keep_replay()
+	_scene.conversation_ended()
+
+
+## Writes the state's `replay` into the last checkpoint and saves it, nothing else of the state, as
+## `keep_flag()` does for a flag.
+func _keep_replay() -> void:
+	if store == null or _last_checkpoint.is_empty():
+		return
+	var kept: GameState = GameState.from_dict(_last_checkpoint)
+	kept.replay = state.replay.duplicate()
 	_last_checkpoint = kept.to_dict()
 	_last_write_failed = not store.save(kept)
 	if _last_write_failed:

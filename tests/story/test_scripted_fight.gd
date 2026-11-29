@@ -153,4 +153,98 @@ func test_a_reload_mid_fight_forgets_it() -> void:
 		assert_true(_encounter().is_staged(enemy), "they stand again as at the start")
 	await wait_seconds(4.5)
 	assert_false(main.state.has_flag(&"after"), "the old fight's sequel never comes")
-	assert_false(main.is_talking())
+	assert_eq(main.dialogue.line_text(), "You cannot win this.", "its conversation waits to be played again")
+
+
+# --- The fights a conversation starts are part of the saved state ---
+
+func _fall_and_rise() -> void:
+	main.player.take_hit(Arena.LETHAL)
+	await wait_physics_frames(2)
+	assert_true(main.hud.is_fallen_shown())
+	await wait_until(func() -> bool: return main.hud.is_fallen_answerable(), Hud.FALLEN_DELAY + 1.0)
+	main.reload_checkpoint()
+	await wait_physics_frames(5)
+
+
+## The trigger is a plain talk, which does not play again: a fall in its fight still finds it on.
+func test_a_fall_in_a_fight_a_conversation_started_restarts_the_room_with_the_fight_on() -> void:
+	await _boot()
+	await _play("fight")
+	await wait_seconds(0.5)
+	assert_true(main.fight_is_on())
+	await _fall_and_rise()
+	assert_true(main.player.is_alive())
+	for enemy: Unit in _ambushers():
+		assert_false(_encounter().is_staged(enemy), "the fight is on again")
+		assert_true(enemy.is_in_group(&"units"))
+	await wait_seconds(0.6)
+	assert_true(main.fight_is_on())
+	for enemy: Unit in _ambushers():
+		enemy.take_hit(Arena.LETHAL, main.player)
+	await wait_physics_frames(3)
+	assert_true(main.is_cleared(), "and it can be won")
+
+
+func test_the_fight_is_on_after_a_page_reload_too() -> void:
+	await _boot()
+	await _play("fight")
+	var saved: GameState = main.store.load_state()
+	Story.finish(main)
+	main.queue_free()
+	main = Story.boot(self, saved, false, {&"stage": STAGE})
+	await wait_physics_frames(5)
+	for enemy: Unit in _ambushers():
+		assert_false(_encounter().is_staged(enemy))
+
+
+## Reloads at `seconds` into the scripted fight (0: as the conversation ends) and checks the game is
+## back at the start of the conversation that staged it, which can then be played through once.
+func _reload_into_the_ambush(seconds: float, page: bool) -> void:
+	await _boot()
+	var conscience: int = main.state.conscience
+	await _play("ambush")
+	if seconds > 0.0:
+		await wait_seconds(seconds)
+	if page:
+		var saved: GameState = main.store.load_state()
+		Story.finish(main)
+		main.queue_free()
+		main = Story.boot(self, saved, false, {&"stage": STAGE})
+		await wait_physics_frames(5)
+	else:
+		main.reload_checkpoint()
+		await wait_physics_frames(5)
+	assert_false(_encounter().is_scripted_fight_on())
+	assert_true(main.is_talking(), "the staging conversation plays again")
+	assert_eq(main.dialogue.line_text(), "You cannot win this.")
+	for enemy: Unit in _ambushers():
+		assert_true(_encounter().is_staged(enemy))
+	main.player.stats.max_health = 100000
+	main.player.stats.heal(100000)
+	main.dialogue.advance()
+	await wait_physics_frames(3)
+	await wait_until(func() -> bool: return main.state.has_flag(&"after"), 8.0)
+	while main.is_talking():
+		main.dialogue.advance()
+		await wait_physics_frames(2)
+	assert_eq(main.state.conscience, conscience + 1, "the sequel ran once")
+	assert_true(main.state.replay.is_empty())
+	assert_true(main.store.load_state().replay.is_empty(), "the replay is over once the sequel has run")
+	main.reload_checkpoint()
+	await wait_physics_frames(5)
+	assert_false(main.is_talking(), "nothing plays again after the sequel")
+	assert_eq(main.state.conscience, conscience + 1)
+
+
+func test_a_reload_as_the_ambush_begins_returns_to_its_conversation() -> void:
+	await _reload_into_the_ambush(0.0, false)
+
+
+func test_a_reload_in_the_middle_of_the_ambush_returns_to_its_conversation() -> void:
+	await _reload_into_the_ambush(1.5, false)
+
+
+func test_a_page_reload_near_the_end_of_the_ambush_returns_to_its_conversation() -> void:
+	await _reload_into_the_ambush(3.2, true)
+

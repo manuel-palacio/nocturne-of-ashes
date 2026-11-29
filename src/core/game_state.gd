@@ -6,7 +6,8 @@ extends RefCounted
 ## the party without being in it (`following()`). Plain data; it knows nothing of units, rooms or the
 ## scene tree. `to_dict()` and `from_dict()` turn it into JSON-safe data and back; the chapter, the
 ## mortal mode and the followers are optional there, so saves made before them still load (in the
-## Fragua, not mortal, nobody following).
+## Fragua, not mortal, nobody following). So is `replay`, the conversation to play again on entering
+## a room: one that staged a scripted fight whose sequel has not run yet.
 
 signal conscience_changed(value: int)
 signal flag_changed(key: StringName)
@@ -47,6 +48,10 @@ var entry: StringName
 ## Whether Álvar is still mortal: he has no Blood, no Rites, no feeding and no Fury, and nothing of
 ## them shows. Ended by `turn()`.
 var mortal: bool = false
+## The conversation to play from its start on entering the room it names, until the scripted fight it
+## staged has had its sequel: `{"room": …, "dialogue": a dialogue file's path, "cue": …}`, all
+## strings; empty for none.
+var replay: Dictionary = {}
 
 var _flags: Dictionary = {}  # StringName -> true
 var _joined: Dictionary = {}  # StringName -> true
@@ -219,6 +224,7 @@ func to_dict() -> Dictionary:
 		"flags": flags,
 		"joined": members,
 		"following": followers,
+		"replay": replay.duplicate(),
 		"gifts": gifts,
 		"vitals": vitals_data,
 	}
@@ -256,7 +262,10 @@ static func from_dict(data: Variant) -> GameState:
 	var chapter_value: Variant = d.get("chapter", String(Chapters.FRAGUA))
 	var mortal_value: Variant = d.get("mortal", false)
 	var following_value: Variant = d.get("following", [])
+	var replay_value: Variant = d.get("replay", {})
 	if not _is_name(chapter_value) or not mortal_value is bool or not _is_name_list(following_value):
+		return null
+	if not _is_replay(replay_value):
 		return null
 
 	var state := GameState.new()
@@ -265,6 +274,9 @@ static func from_dict(data: Variant) -> GameState:
 	state.entry = StringName(entry_value)
 	state.chapter = StringName(chapter_value) if Chapters.has(StringName(chapter_value)) else Chapters.FRAGUA
 	state.mortal = mortal_value
+	for key: String in ["room", "dialogue", "cue"]:
+		if not (replay_value as Dictionary).is_empty():
+			state.replay[key] = String(replay_value[key])
 	for follower: Variant in following_value:
 		if FOLLOWERS.has(StringName(follower)):
 			state._followers[StringName(follower)] = true
@@ -335,6 +347,19 @@ static func _is_place(value: Variant) -> bool:
 
 static func _is_name(value: Variant) -> bool:
 	return value is String or value is StringName
+
+
+## Whether `value` is an empty dictionary or one with a room, a dialogue and a cue, each a name.
+static func _is_replay(value: Variant) -> bool:
+	if not value is Dictionary:
+		return false
+	var d: Dictionary = value
+	if d.is_empty():
+		return true
+	for key: String in ["room", "dialogue", "cue"]:
+		if not _is_place(d.get(key)):
+			return false
+	return true
 
 
 static func _is_name_list(value: Variant) -> bool:

@@ -18,6 +18,8 @@ signal busy_changed(busy: bool)
 
 ## The conversation the hooks were given to, a dialogue resource: where `scripted_fight()` goes on.
 var conversation: Resource
+## The cue it was started at.
+var cue: String = ""
 
 var _state: GameState
 ## Returns Álvar's unit, or null when there is none; asked each time, so no stale unit is kept.
@@ -222,7 +224,7 @@ func fight(enemies: String) -> void:
 func scripted_fight(enemies: String, seconds: float, then_cue: String) -> void:
 	if not _stages():
 		return
-	_scene.scripted_fight(_names(enemies), seconds, conversation, then_cue)
+	_scene.scripted_fight(_names(enemies), seconds, conversation, then_cue, cue)
 
 
 ## When the conversation ends, the chapter ends and the next begins at its start; the end of the

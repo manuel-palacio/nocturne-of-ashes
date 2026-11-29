@@ -103,6 +103,18 @@ func begin(room: Room, state: GameState, parent: Node) -> void:
 		if room.staged_spawns.has(StringName(marker.name)):
 			_stage(enemy)
 			_staged[StringName(marker.name)] = enemy
+	# A fight a conversation started is part of the state: it is on again after a fall or a reload.
+	var woken: Array[StringName] = []
+	for marker_name: StringName in _staged:
+		if state.has_flag(woken_flag(room.room_id, marker_name)):
+			woken.append(marker_name)
+	wake(woken)
+
+
+## The state flag recording that a conversation woke the staged enemy at `marker_name` of `room_id`
+## into a fight (`fight()`), so that the fight is on again after a fall or a reload.
+static func woken_flag(room_id: StringName, marker_name: StringName) -> StringName:
+	return StringName("%s_woken_%s" % [room_id, marker_name])
 
 
 ## The enemy that stood at the marker `marker_name` when the room began (staged or not, standing or

@@ -78,7 +78,58 @@ do scripted_fight("EnemySpawnAmbush1, EnemySpawnAmbush2", 60, "after")
 
 ~ after
 do set_flag("after")
+do change_conscience(1)
 Smith: It is over.
+=> END
+
+~ fight_unknown
+Smith: Who?
+do fight("EnemySpawnAmbush1, EnemySpawnNobody")
+Smith: Never heard.
+=> END
+
+~ ambush_unknown
+Smith: Who?
+do scripted_fight("EnemySpawnNobody", 4, "after")
+Smith: Never heard.
+=> END
+
+~ fade_chapter
+do fade_out(0.2)
+Smith: The end, in the dark.
+do end_chapter()
+=> END
+
+~ fade_twice
+do fade_out(0.2)
+Smith: Dark, then the end.
+=> END
+
+~ fade_again
+do fade_out(0.3)
+do set_flag("dark_again")
+Smith: Dark again.
+=> END
+
+~ walk_then_fight
+Smith: Watch.
+do fight("EnemySpawnAmbush1")
+do walk("elena", "Mark_A")
+Smith: Too late.
+=> END
+
+~ chapter_late
+Smith: The night ends.
+do end_chapter()
+do linger(2)
+Smith: Not yet.
+=> END
+
+~ bring_dark
+do fade_out(0.2)
+do bring("elena")
+do set_flag("brought")
+Smith: Here.
 => END
 
 ~ chapter

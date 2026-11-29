@@ -105,3 +105,16 @@ func test_unknown_chapters_and_followers_are_dropped_and_wrong_types_are_unusabl
 		var broken: Dictionary = GameState.new_game().to_dict()
 		broken[pair[0]] = pair[1]
 		assert_null(GameState.from_dict(broken), str(pair))
+
+
+func test_the_conversation_to_play_again_survives_a_save_and_is_optional() -> void:
+	var state := GameState.new_game()
+	state.replay = {"room": "gate_way", "dialogue": "res://dialogue/quarter.dialogue", "cue": "gate"}
+	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
+	assert_eq(back.replay, state.replay)
+	var data: Dictionary = GameState.new_game().to_dict()
+	data.erase("replay")
+	assert_true(GameState.from_dict(data).replay.is_empty())
+	for broken: Variant in ["gate", {"room": "gate_way"}, {"room": 1, "dialogue": "d", "cue": "c"}]:
+		data["replay"] = broken
+		assert_null(GameState.from_dict(data), str(broken))

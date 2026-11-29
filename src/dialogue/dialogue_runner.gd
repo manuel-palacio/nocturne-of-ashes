@@ -95,6 +95,7 @@ func start(resource: Resource, title: String, hooks: StoryHooks) -> void:
 	_resource = resource as DialogueResource
 	_hooks = hooks.copy()
 	_hooks.conversation = _resource
+	_hooks.cue = title
 	_hooks.busy_changed.connect(staging.emit)
 	_running = true
 	_ended_in_error = false
