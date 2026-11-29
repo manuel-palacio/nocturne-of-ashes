@@ -1,8 +1,7 @@
 ~ waking
 Malakor: You wake. Good. Not all of them do. [ID:bck0morkntt2n_bd3fca]
 Álvar: Elena. Where is she? [ID:bck0morkntt2n_b02d6f]
-Malakor: The woman you guarded got away through the Tagus gate, and what she carried went with her. [ID:bck0morkntt2n_bb27fa]
-Malakor: You did not. My people cut you down in the burning quarter. You died there, in the smoke, and I gave you my blood. That is the Turning. [ID:bck0morkntt2n_d18ac0]
+Malakor: Beyond my reach, for now. You died in the smoke, and I gave you my blood. That is the Turning. [ID:bck0morkntt2n_c4e2a9]
 Malakor: You belong to the Blood-Forged now. This forge is your house, and I am its master. [ID:bck0morkntt2n_61e814]
 Malakor: Take this. Iron in the sinew, when you call on the Blood. The first of your Rites. [ID:bck0morkntt2n_d47144]
 do learn("alvar", "iron_sinew")

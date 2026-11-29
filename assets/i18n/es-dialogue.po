@@ -60,14 +60,9 @@ msgid "Elena. Where is she?"
 msgstr "Elena. ¿Dónde está?"
 
 #. Malakor
-msgctxt "bck0morkntt2n_bb27fa"
-msgid "The woman you guarded got away through the Tagus gate, and what she carried went with her."
-msgstr "La mujer a la que guardabas escapó por la puerta del Tajo, y lo que llevaba se fue con ella."
-
-#. Malakor
-msgctxt "bck0morkntt2n_d18ac0"
-msgid "You did not. My people cut you down in the burning quarter. You died there, in the smoke, and I gave you my blood. That is the Turning."
-msgstr "Tú no. Los míos te abatieron en el barrio en llamas. Allí moriste, entre el humo, y yo te di mi sangre. Eso es la Conversión."
+msgctxt "bck0morkntt2n_c4e2a9"
+msgid "Beyond my reach, for now. You died in the smoke, and I gave you my blood. That is the Turning."
+msgstr "Fuera de mi alcance, por ahora. Tú moriste entre el humo, y yo te di mi sangre. Eso es la Conversión."
 
 #. Malakor
 msgctxt "bck0morkntt2n_61e814"
