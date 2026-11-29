@@ -271,3 +271,37 @@ func test_unknown_names_in_a_scripted_fight_end_the_conversation_too() -> void:
 	assert_push_error("EnemySpawnNobody")
 	assert_false(main.is_talking())
 	assert_false(_encounter().is_scripted_fight_on())
+
+
+func test_no_door_opens_during_a_scripted_fight() -> void:
+	await _boot()
+	await _play("ambush_long")
+	await wait_physics_frames(3)
+	var door: Door = main.room.find_child("WestDoor") as Door
+	main.player.global_position = door.global_position + Vector3(1.5, 0, 0)
+	door.use(main.player)
+	await wait_physics_frames(3)
+	assert_eq(main.hud.notice(), Travel.NO_WAY_TEXT)
+	assert_eq(main.room.room_id, &"stage")
+	assert_true(_encounter().is_scripted_fight_on())
+	TranslationServer.set_locale("es")
+	assert_eq(TranslationServer.translate(Travel.NO_WAY_TEXT), "No hay forma de pasar entre ellos.")
+	TranslationServer.set_locale("en")
+	await wait_physics_frames(3)
+
+
+func test_no_hint_of_the_vaults_fight_applies_in_a_scripted_fight() -> void:
+	await _boot()
+	main.state.learn(&"alvar", &"iron_sinew")
+	main.state.learn(&"alvar", &"baleful_eye")
+	await wait_physics_frames(2)
+	var shown: Array[StringName] = []
+	(main.find_child("Hints") as Hints).shown.connect(func(id: StringName) -> void: shown.append(id))
+	main.player.stats.max_health = 1000
+	main.player.stats.heal(1000)
+	await _play("ambush_long")
+	main.player.take_hit(600)  # 400 of 1000: under half, over a tenth
+	main.player.stats.spend_blood(main.player.stats.blood - 10)
+	await wait_seconds(Hints.RITE_DELAY + 3.0)
+	for id: StringName in [&"rites", &"feed", &"dry", &"fury", &"sergeant", &"door"]:
+		assert_false(shown.has(id), "no %s hint" % id)

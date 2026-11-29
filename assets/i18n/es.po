@@ -164,6 +164,9 @@ msgstr "Este navegador no guarda las partidas: el progreso dura hasta que se cie
 msgid "Not while they are upon you"
 msgstr "No mientras los tengas encima"
 
+msgid "There is no way past them."
+msgstr "No hay forma de pasar entre ellos."
+
 msgid "Not while the Fury has you."
 msgstr "No mientras te domine la Furia."
 

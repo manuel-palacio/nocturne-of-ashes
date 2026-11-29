@@ -17,6 +17,8 @@ const FIGHT_TEXT: String = "Not while they are upon you"
 const BREAK_AWAY: float = 3.0
 ## In the Fury where no enemy lives, as in the Fragua, nobody is upon him: the Fury is named.
 const FURY_TEXT: String = "Not while the Fury has you."
+## In a scripted fight no door opens: the scene plays to its end.
+const NO_WAY_TEXT: String = "There is no way past them."
 
 var _input: PlayerInput
 var _party: Party
@@ -57,6 +59,8 @@ func _take(door: Door) -> void:
 
 ## The notice for going through `door` now, or empty when the party may go.
 func _refusal(door: Door) -> String:
+	if _encounter.is_scripted_fight_on():
+		return NO_WAY_TEXT
 	if _encounter.enemy_within(_party.leader.global_position, BREAK_AWAY):
 		return FIGHT_TEXT
 	if _party.leader_in_fury() and _encounter.enemies_alive() == 0:

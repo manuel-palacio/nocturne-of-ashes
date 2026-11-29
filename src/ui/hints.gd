@@ -150,6 +150,9 @@ func _applies(id: StringName) -> bool:
 		return false
 	if leader.mortal and BLOOD_HINTS.has(id):
 		return false
+	# A fight that cannot be won or lost teaches nothing of the vault's.
+	if _encounter.is_scripted_fight_on() and id != &"pause":
+		return false
 	if id == &"fury":
 		return _about(id) != null
 	# Enemies standing as scenery until the story wakes them are no fight to teach.
