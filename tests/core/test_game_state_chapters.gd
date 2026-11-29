@@ -127,3 +127,7 @@ func test_the_end_of_a_chapter_leaves_its_followers_behind_unless_told() -> void
 	state = Chapters.beginning(Chapters.QUARTER)
 	state.follow(&"elena")
 	assert_eq(Chapters.hand_over(state, true).following(), [&"elena"] as Array[StringName])
+
+
+func test_the_stub_handed_over_is_exactly_todays_new_game() -> void:
+	assert_eq(Chapters.hand_over(Chapters.beginning(Chapters.QUARTER)).to_dict(), GameState.new_game().to_dict())

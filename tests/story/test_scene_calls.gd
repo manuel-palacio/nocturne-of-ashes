@@ -346,3 +346,65 @@ func test_a_new_fade_soon_after_a_dark_ending_is_not_undone_by_the_lifting() -> 
 	await wait_until(func() -> bool: return main.state.has_flag(&"dark_again"), 2.0)
 	await wait_seconds(SceneRunner.LIFT_TIME + 0.2)
 	assert_eq(main.hud.fade(), 1.0, "the new dark holds")
+
+
+func test_a_reload_mid_linger_leaves_nothing_waiting() -> void:
+	await _boot()
+	await _talk("linger")
+	await _advance()
+	await wait_seconds(0.5)
+	main.reload_checkpoint()
+	await wait_physics_frames(5)
+	_assert_clean()
+	await wait_seconds(2.5)
+	assert_false(main.state.has_flag(&"lingered"), "the old wait goes on nowhere")
+
+
+func test_a_reload_mid_bring_leaves_her_at_her_place() -> void:
+	await _boot()
+	main.rig.snap_to_target()
+	for turn: int in 16:
+		var spot: Vector3 = main.player.global_position + Vector3(4, 0, 0).rotated(Vector3.UP, TAU * turn / 16.0)
+		if _in_view(spot) and _in_view(spot + Vector3.UP * 0.8):
+			_elena().global_position = spot
+			break
+	await wait_physics_frames(2)
+	await _talk("bring")
+	await _advance()
+	await wait_seconds(0.1)
+	assert_false(main.state.has_flag(&"brought"))
+	main.reload_checkpoint()
+	await wait_physics_frames(5)
+	_assert_clean()
+	assert_lt(_flat(_elena().global_position, main.room.entry(&"start").get_node("Follower").global_position), 0.5)
+	await wait_seconds(2.0)
+	assert_false(main.state.has_flag(&"brought"))
+
+
+func test_a_fight_asked_for_by_a_conversation_interrupted_never_starts() -> void:
+	await _boot()
+	await _talk("walk_then_fight")
+	await _advance()
+	await wait_seconds(0.4)
+	main.reload_checkpoint()
+	await wait_physics_frames(5)
+	await wait_seconds(0.5)
+	var encounter: Encounter = main.find_child("Encounter")
+	assert_true(encounter.is_staged(encounter.enemy_named(&"EnemySpawnAmbush1")))
+	assert_false(main.fight_is_on())
+
+
+func test_the_end_of_a_chapter_asked_for_by_a_conversation_interrupted_never_comes() -> void:
+	var state: GameState = Chapters.beginning(Chapters.QUARTER)
+	state.room = &"stage"
+	main = Story.boot(self, state, true, {&"stage": STAGE})
+	await wait_physics_frames(5)
+	await _talk("chapter_late")
+	await _advance()
+	await wait_seconds(0.5)
+	main.reload_checkpoint()
+	await wait_physics_frames(5)
+	await wait_seconds(2.0)
+	assert_eq(main.room.room_id, &"stage")
+	assert_eq(main.state.chapter, Chapters.QUARTER)
+	assert_false(main.store.has_finished(Chapters.PROLOGUE))

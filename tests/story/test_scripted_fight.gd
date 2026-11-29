@@ -75,7 +75,7 @@ func test_a_plain_fight_wakes_them_and_they_can_be_beaten() -> void:
 	assert_true(main.is_cleared())
 
 
-func test_a_scripted_fight_cannot_be_won_or_lost_and_ends_by_time() -> void:
+func test_a_scripted_fight_cannot_be_won_or_lost_and_ends_once_he_is_down() -> void:
 	await _boot()
 	var fallen_shown: Array[bool] = [false]
 	var rooms_started: Array[int] = [0]
