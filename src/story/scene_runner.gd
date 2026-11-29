@@ -68,6 +68,8 @@ var _sequel_cue: String = ""
 ## The conversation that staged the scripted fight asked for, and its cue: played again on a reload.
 var _staging_resource: Resource
 var _staging_cue: String = ""
+## Counts the fades begun: a fade gives way to any begun after it.
+var _fade_token: int = 0
 ## Whether the conversation running is a scripted fight's sequel.
 var _in_sequel: bool = false
 
@@ -343,12 +345,16 @@ func _release_all() -> void:
 	_walking.clear()
 
 
+## Fades the screen to `alpha` over `seconds`; a later fade, the lifting after a conversation's end
+## among them, takes over from it (each has its own token), and so does a reset.
 func _fade_to(alpha: float, seconds: float) -> void:
+	_fade_token += 1
+	var token: int = _fade_token
 	var generation: int = _generation
 	var from: float = _hud.fade()
 	var start: int = Time.get_ticks_msec()
 	var span: float = maxf(seconds, 0.0) * 1000.0
-	while generation == _generation:
+	while generation == _generation and token == _fade_token:
 		var done: float = 1.0 if span <= 0.0 else clampf((Time.get_ticks_msec() - start) / span, 0.0, 1.0)
 		_hud.set_fade(lerpf(from, alpha, done))
 		if done >= 1.0:

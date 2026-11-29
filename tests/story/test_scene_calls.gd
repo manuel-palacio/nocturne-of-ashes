@@ -280,3 +280,15 @@ func test_the_end_of_the_chapter_in_the_skirmish_leaves_the_screen_clear() -> vo
 	assert_eq(main.room.room_id, &"vault")
 	assert_eq(main.hud.fade(), 0.0)
 	assert_false(main.is_talking())
+
+
+func test_a_new_fade_soon_after_a_dark_ending_is_not_undone_by_the_lifting() -> void:
+	await _boot()
+	await _talk("fade_twice")
+	await wait_until(func() -> bool: return main.dialogue.line_text() == "Dark, then the end.", 2.0)
+	await _advance()
+	assert_false(main.is_talking())
+	await _talk("fade_again")
+	await wait_until(func() -> bool: return main.state.has_flag(&"dark_again"), 2.0)
+	await wait_seconds(SceneRunner.LIFT_TIME + 0.2)
+	assert_eq(main.hud.fade(), 1.0, "the new dark holds")
