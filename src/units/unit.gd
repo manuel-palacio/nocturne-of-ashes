@@ -3,6 +3,7 @@ extends CharacterBody3D
 ## The body every character uses: carries out its orders through its `Orders`, takes hits, carries
 ## timed status effects, dies with its stats and can be revived. A blood-drinking unit feeds on
 ## weakened enemies through its `Feeder`, and its `Fury` takes it over when Blood is spent too low.
+## A `mortal` unit (Álvar before the Turning) has no Blood at all.
 
 signal died(unit: Unit)
 signal arrived
@@ -18,6 +19,8 @@ signal feed_broken
 signal interacted(target: Interactable)
 signal fury_started
 signal fury_ended
+## `mortal` changed.
+signal mortal_changed
 
 @export var stats: Stats
 @export var faction: StringName = &"player"
@@ -46,6 +49,28 @@ enum Order { NONE, MOVE, ATTACK, FEED, INTERACT }
 ## Who gave an order: the player, the unit's brain, or the game itself, as the Fury does.
 enum Issuer { NONE, PLAYER, BRAIN, SYSTEM }
 
+## Whether the unit is mortal: it drinks no Blood (no feeding, no Fury, whatever `drinks_blood` its
+## scene gives) and its Blood is 0; whoever shows the unit shows nothing of the Blood. Set before the
+## unit enters the tree, its Blood is emptied as it is made; ending it gives the unit its starting
+## Blood, the waking value.
+var mortal: bool = false:
+	set(value):
+		if value == mortal:
+			return
+		mortal = value
+		if mortal:
+			_drinks_by_nature = drinks_blood
+			drinks_blood = false
+		else:
+			drinks_blood = _drinks_by_nature
+		if is_node_ready():
+			if mortal:
+				stats.spend_blood(stats.blood)
+			else:
+				var waking: int = stats.starting_blood if stats.starting_blood >= 0 else stats.max_blood
+				stats.gain_blood(waking - stats.blood)
+		mortal_changed.emit()
+
 ## The share of its maximum health a fallen unit rises with, wherever it rises.
 const RISEN_HEALTH: float = 0.3
 ## How fast a walking unit turns to face where it goes, in radians per second.
@@ -61,6 +86,8 @@ var _feed_mark: bool = false
 var _tuned_max_health: int = 0
 ## The melee blow this unit was tuned with, before `tire()`; 0 when it was never tired.
 var _tuned_blow: int = 0
+## Whether the unit drank Blood before it was made mortal.
+var _drinks_by_nature: bool = false
 
 @onready var _mover: Mover = $Mover
 @onready var _orders: Orders = $Orders
@@ -76,6 +103,8 @@ func _ready() -> void:
 	# Each instance gets its own copy; reset() applies the scene's maximums, which _init cannot see.
 	stats = stats.duplicate() if stats != null else Stats.new()
 	stats.reset()
+	if mortal:
+		stats.spend_blood(stats.blood)
 	stats.died.connect(_on_stats_died)
 	_effects.changed.connect(effects_changed.emit)
 	# The unit emits what its orders report.

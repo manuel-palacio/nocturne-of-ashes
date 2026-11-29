@@ -124,6 +124,8 @@ func bind_party(party: Array[Unit]) -> void:
 		panel.bind(member)
 		panel.pressed.connect(member_pressed.emit)
 		_panels.append(panel)
+		if not member.mortal_changed.is_connected(_on_mortal_changed):
+			member.mortal_changed.connect(_on_mortal_changed.bind(member))
 
 
 ## Shows the Conscience of `state` and follows its changes, dropping the state shown before; hides it
@@ -196,13 +198,16 @@ func bind_dialogue(runner: DialogueRunner) -> void:
 	_dialogue_box.bind(runner)
 
 
-## Marks `unit`'s panel and fills the Gift bar with its Gifts.
+## Marks `unit`'s panel and fills the Gift bar with its Gifts; a mortal has no Gift bar.
 func show_selected(unit: Unit) -> void:
 	_selected = unit
 	_targeting_index = -1
 	for panel: PartyMemberPanel in _panels:
 		panel.set_selected(panel.unit() == unit)
 	_clear(_gift_buttons)
+	_gift_bar.visible = not unit.mortal
+	if unit.mortal:
+		return
 	var gifts := unit.get_node_or_null(^"Gifts") as GiftUser
 	if gifts == null:
 		return
@@ -385,6 +390,12 @@ func _fade_cleared(delta: float) -> void:
 func _on_controls_toggled(open: bool) -> void:
 	_dialogue_box.set_process(not open)
 	controls_toggled.emit(open)
+
+
+## A member turned (or was made mortal): the Gift bar shows what it now has.
+func _on_mortal_changed(member: Unit) -> void:
+	if member == _selected and is_instance_valid(member):
+		show_selected(member)
 
 
 func _on_conscience_changed(_value: int) -> void:

@@ -11,7 +11,8 @@ extends Node
 ## before the feeding hint has shown makes that hint due as if an enemy were marked, so it comes as
 ## soon as it may and explains what just happened. Running dry, Álvar's alone (the companions' brains
 ## feed on their own), says "Feed" and so never comes before the feeding hint: when it falls due first,
-## the feeding hint is due instead, and running dry waits its turn.
+## the feeding hint is due instead, and running dry waits its turn. While Álvar is mortal none of the
+## hints about the Blood (`BLOOD_HINTS`) applies.
 ##
 ## In a story each hint seen is a flag of the state (`flag()`), kept by `Main.keep_flag()` so that a
 ## fall or a reload does not bring it back; a new game starts them afresh. In a skirmish, which has no
@@ -31,6 +32,8 @@ const RITE_DELAY: float = 4.0
 const SERGEANT_NEAR: float = 6.0
 ## Every hint, most urgent first.
 const ORDER: Array[StringName] = [&"door", &"sergeant", &"feed", &"rites", &"dry", &"fury", &"pause"]
+## The hints about the Blood, the Rites, feeding and the Fury: none applies to a mortal Álvar.
+const BLOOD_HINTS: Array[StringName] = [&"sergeant", &"feed", &"rites", &"dry", &"fury"]
 ## Each hint's text, an English source text; `%s` is the member it is about.
 const TEXTS: Dictionary = {
 	&"pause": "Space pauses the fight: give your orders, then let it run.",
@@ -144,6 +147,8 @@ func _remember(id: StringName) -> void:
 func _applies(id: StringName) -> bool:
 	var leader: Unit = _party.leader
 	if not leader.is_alive():
+		return false
+	if leader.mortal and BLOOD_HINTS.has(id):
 		return false
 	if id == &"fury":
 		return _about(id) != null

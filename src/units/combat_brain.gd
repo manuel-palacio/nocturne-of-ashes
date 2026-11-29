@@ -119,8 +119,9 @@ func _think() -> void:
 		# Someone has claimed it as a meal; the meal is not the brain's to spoil.
 		_unit.stop()
 		return
-	# While on its own feed the unit uses no Gift, which would most likely land on the meal.
-	if uses_gifts and not players_order and not feeding_own:
+	# While on its own feed the unit uses no Gift, which would most likely land on the meal. A mortal
+	# has neither.
+	if uses_gifts and not _unit.mortal and not players_order and not feeding_own:
 		if _feed():
 			return
 		if _use_a_gift():

@@ -7,7 +7,7 @@ extends PanelContainer
 ## A member in trouble shows it on the panel: its frame pulses red while the member is under a third
 ## of health in a fight (`in_fight`, set by the HUD), and a small emptied drop (an outline only) shows
 ## by the name while the member is short of Blood (under a third): not the full drop beside a foe,
-## which says he can be drunk from.
+## which says he can be drunk from. A mortal member (`Unit.mortal`) shows no Blood bar and no drop.
 
 ## The panel was clicked; the click is consumed, so it gives no order in the world.
 signal pressed(unit: Unit)
@@ -65,7 +65,7 @@ func blood_drop() -> MarkShapes.DropLook:
 
 ## Whether the member is under `TROUBLE_SHARE` of Blood: a drop shows by the name.
 func is_short_of_blood() -> bool:
-	return (is_instance_valid(_unit) and _unit.is_alive()
+	return (is_instance_valid(_unit) and _unit.is_alive() and not _unit.mortal
 			and _unit.stats.blood < _unit.stats.max_blood * TROUBLE_SHARE)
 
 
@@ -100,9 +100,16 @@ func bind(unit: Unit) -> void:
 	for changed: Signal in [unit.fury_started, unit.fury_ended, unit.feed_broken]:
 		changed.connect(_show_state)
 	unit.fed.connect(_show_state.unbind(1))
+	unit.mortal_changed.connect(_show_blood_bar)
+	_show_blood_bar()
 	_on_health_changed(unit.stats.health, unit.stats.max_health)
 	_on_blood_changed(unit.stats.blood, unit.stats.max_blood)
 	_show_state()
+
+
+func _show_blood_bar() -> void:
+	_blood_bar.visible = not _unit.mortal
+	queue_redraw()
 
 
 func unit() -> Unit:

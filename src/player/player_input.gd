@@ -201,9 +201,9 @@ func targeting_gift() -> int:
 
 ## Uses the controlled unit's SELF Gift at `index` at once; opens targeting for a targeted Gift that is
 ## ready apart from its target. Pressing the Gift being targeted closes targeting. A Gift that is not
-## ready is ignored.
+## ready is ignored, and so is every Gift of a mortal unit.
 func press_gift(index: int) -> void:
-	if not enabled or suspended or unit == null:
+	if not enabled or suspended or unit == null or unit.mortal:
 		return
 	if index == _targeting:
 		cancel_targeting()

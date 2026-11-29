@@ -5,7 +5,8 @@ extends Node
 ## fallen when asked. Builds members from a `GameState` (their Gifts and vitals), writes their vitals
 ## back, and keeps their vitals as a room was entered for a restart. While a room is live it follows the
 ## state: a Gift learned is added to its member at once, and a member who joins is spawned in the room
-## (the room only says where). It knows nothing of enemies.
+## (the room only says where). Before the Turning (`GameState.mortal`) the leader is spawned mortal
+## (`Unit.mortal`), and `GameState.turned` ends it. It knows nothing of enemies.
 
 ## A member became the selected one: a living one, or the leader when nobody lives.
 signal selection_changed(unit: Unit)
@@ -74,7 +75,10 @@ func spawn(member_id: StringName, marker: Node3D, state: GameState, parent: Node
 	_scene_gifts[member_id] = gift_user.gifts.duplicate()
 	gift_user.gifts = _known_gifts(member_id, state)
 	var vitals: Vector2i = state.vitals(member_id)
-	if vitals.y >= 0:
+	var mortal: bool = member_id == GameState.LEADER and state.mortal
+	unit.mortal = mortal
+	# A mortal has no Blood to keep: his scene's starting Blood stays, for the Turning to give him.
+	if vitals.y >= 0 and not mortal:
 		# Set as the starting Blood, so the unit begins with it and its Fury sees no fall into it.
 		var stats: Stats = unit.stats.duplicate()
 		stats.starting_blood = vitals.y
@@ -100,6 +104,7 @@ func begin_room(state: GameState, room: Room, entry: Marker3D, parent: Node) -> 
 		_state.member_joined.disconnect(_on_member_joining)
 		_state.member_joined.disconnect(_on_member_joined)
 		_state.gift_learned.disconnect(_on_gift_learned)
+		_state.turned.disconnect(_on_turned)
 	_state = state
 	_room = room
 	_entry = entry
@@ -108,6 +113,7 @@ func begin_room(state: GameState, room: Room, entry: Marker3D, parent: Node) -> 
 	state.member_joined.connect(_on_member_joining)
 	state.member_joined.connect(_on_member_joined, CONNECT_DEFERRED)
 	state.gift_learned.connect(_on_gift_learned, CONNECT_DEFERRED)
+	state.turned.connect(_on_turned, CONNECT_DEFERRED)
 
 
 ## Stores each member's health and Blood in `state`; a fallen member's health as `Unit.risen_health()`.
@@ -302,6 +308,12 @@ func _on_gift_learned(member_id: StringName, _gift: StringName) -> void:
 		return
 	(unit.get_node(^"Gifts") as GiftUser).replace_gifts(_known_gifts(member_id, _state))
 	gifts_changed.emit(unit)
+
+
+## The Turning ends the leader's mortal mode; answered at the end of the frame, as a Rite learned is.
+func _on_turned() -> void:
+	if leader != null and is_instance_valid(leader) and not _state.mortal:
+		leader.mortal = false
 
 
 func _on_member_revived(unit: Unit) -> void:
