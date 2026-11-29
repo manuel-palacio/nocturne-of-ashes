@@ -29,12 +29,27 @@ for the camera to see from above; the vault is drawn only from below, so the cam
 | bars | 2 x 0.06, 2.4 | an iron grille | walls (blocks units, not clicks) |
 | sconce | 0.16 x 0.4, from 1.9 to 2.6 | an iron torch bracket; its back is flat at z = -0.2 | nothing |
 | lock_seal | 1.4 x 0.3, 2.4 | a stone slab barred by iron, a great padlock | nothing (the door scene's body does) |
+| house_front | 4 x 0.5, 4 | a plastered house front on a stone plinth: a shut door, shuttered window above | walls |
+| house_front_b | 4 x 0.5, 4 | brick below a beam, plaster above: a shut door, a barred window, an open window above | walls |
+| window_glow | 0.9 x 0, from 2.75 to 3.5 | a fire's glow for the back of house_front_b's open window | nothing |
+| street_floor | 2 x 2, 0.1 below the floor | small worn setts | world |
+| eave | 2 x 1.65, from 3.85 to 4.95 | a roof's edge over a 4 m front or wall: fascia, tiles, round-tile ridges | nothing |
+| well | 1.6 x 1.6, 2.2 | a round well-head, posts, windlass and bucket | world (the curb) |
+| cart | 3.2 x 1.7, 1 | a two-wheeled cart, its bed of coals burning, the shafts down in front (+x) | world |
+| school_door | 4 x 0.5, 4 | a stone front, a 1.4 x 2.4 doorway under a horseshoe arch in an alfiz, shut behind | walls |
+| river_wall | 2 x 1.5, 6.8 | the city wall over the river: a sloping foot, merlons on its far side | walls |
+| gate_arch | 4 x 1.5, 6.8 | the river wall pierced by a 2.6 m horseshoe arch; its passage is shut at the far end | walls |
+| gate_leaf | 1.3 x 0.12, 3 | a gate leaf of thick planks and iron bands; its origin is its hinge, its edge at x = 0 | walls |
 
 The arch bays carry their own jambs (half a pier each side, with the pillar's plinth and impost), so a
 row of bays is an arcade whose neighbouring jambs make the piers; the impost is at 2 m, as on the
 pillar. A segmental arch is a third of a circle, so it rises 1.5 m over its 5.2 m opening and stays
 under the bay's top. A horseshoe arch's curve continues a third of its radius below its centre line, so the opening
 is narrower at the impost (1.2 m) than at its widest (1.27 m).
+
+The street pieces stand on the same grid: a house front is two wall lengths, an eave sits on top of
+any 4 m front or wall, and the river wall and its gate stand 1.5 m thick with their face at
+z = 0.75. A house that burns is a house_front_b with a window_glow in its open window.
 
 Materials: each face uses one of six shared materials, by name: stone, brick, plaster, wood, iron, and
 ember (the glowing coals, which light themselves).
@@ -276,13 +291,16 @@ def pillar() -> Piece:
 # ---- arches --------------------------------------------------------------------------------------
 
 def arch_bay(name: str, half: float, opening: float, below: float, ring: float, voussoirs: int,
-             ring_materials: list, wall_material: str, alfiz: bool, chamfer: float) -> Piece:
-    """A bay `2 * half` wide, `HEIGHT` tall and `2 * BAY_HALF` thick, open below an arch whose curve
-    meets the jambs `opening` either side of the middle at the impost. The curve continues `below`
+             ring_materials: list, wall_material: str, alfiz: bool, chamfer: float, impost: float = IMPOST,
+             height: float = HEIGHT, bay_half: float = BAY_HALF, layer: str = "world") -> Piece:
+    """A bay `2 * half` wide, `height` tall and `2 * bay_half` thick, open below an arch whose curve
+    meets the jambs `opening` either side of the middle at the `impost`. The curve continues `below`
     (a fraction of its radius) under its centre line: 0 for a round arch, a third for a horseshoe; a
     negative fraction starts it above, for a segmental arch.
     The ring of `voussoirs`, `ring` deep, stands `PROUD` of both faces, cycling through
-    `ring_materials`; with `alfiz`, a brick frame round it encloses a plastered field."""
+    `ring_materials`; with `alfiz`, a brick frame round it encloses a plastered field. Its jambs block
+    movement on `layer`."""
+    IMPOST, HEIGHT, BAY_HALF = impost, height, bay_half  # the module's measures, as this bay has them
     p = Piece(name)
     start = math.asin(below)  # how far below the centre line the curve begins
     r = opening / math.cos(start)
@@ -380,7 +398,7 @@ def arch_bay(name: str, half: float, opening: float, below: float, ring: float, 
         skip = ("-y", "+x" if sign > 0 else "-x")
         p.box((lo_x, 0, -BAY_HALF - 0.02), (hi_x, 0.3, BAY_HALF + 0.02), "stone", skip=skip)
         p.box((lo_x, IMPOST - 0.2, -BAY_HALF - 0.02), (hi_x, IMPOST, BAY_HALF + 0.02), "stone", skip=skip)
-        p.collider((lo_x, 0, -BAY_HALF), (hi_x, IMPOST, BAY_HALF))
+        p.collider((lo_x, 0, -BAY_HALF), (hi_x, IMPOST, BAY_HALF), layer)
     if alfiz:  # the frame itself, in brick, standing out of the face
         for side in (1, -1):
             z0, z1 = sorted((side * BAY_HALF, side * (BAY_HALF + raised)))
@@ -678,9 +696,401 @@ def sconce() -> Piece:
     return p
 
 
+# ---- the street ----------------------------------------------------------------------------------
+
+def holed_face(p: Piece, x0: float, x1: float, y0: float, y1: float, z: float, holes, material: str) -> None:
+    """The rectangle from (`x0`, `y0`) to (`x1`, `y1`) at depth `z`, looking toward +z, less the
+    rectangular `holes` ((x0, x1, y0, y1) each): cut into columns at the holes' sides, each column a
+    face for each run between holes."""
+    xs = sorted({x0, x1} | {h[i] for h in holes for i in (0, 1)})
+    ys = sorted({y0, y1} | {h[i] for h in holes for i in (2, 3)})
+    for xa, xb in zip(xs, xs[1:]):
+        start = None
+        for ya, yb in zip(ys, ys[1:]):
+            inside = any(h[0] <= xa and xb <= h[1] and h[2] <= ya and yb <= h[3] for h in holes)
+            if not inside and start is None:
+                start = ya
+            if inside and start is not None:
+                p.face([(xa, start, z), (xb, start, z), (xb, ya, z), (xa, ya, z)], (0, 0, 1), material)
+                start = None
+        if start is not None:
+            p.face([(xa, start, z), (xb, start, z), (xb, y1, z), (xa, y1, z)], (0, 0, 1), material)
+
+
+def recess(p: Piece, x0: float, x1: float, y0: float, y1: float, z: float, depth: float, material: str,
+           back: str | None) -> None:
+    """The reveals of an opening from (`x0`, `y0`) to (`x1`, `y1`) in a face at `z`, `depth` deep, and
+    its back in `back` (none when the opening is left open)."""
+    zb = z - depth
+    p.face([(x0, y0, zb), (x0, y0, z), (x0, y1, z), (x0, y1, zb)], (1, 0, 0), material)
+    p.face([(x1, y0, zb), (x1, y0, z), (x1, y1, z), (x1, y1, zb)], (-1, 0, 0), material)
+    p.face([(x0, y1, zb), (x1, y1, zb), (x1, y1, z), (x0, y1, z)], (0, -1, 0), material)
+    if y0 > 0:
+        p.face([(x0, y0, zb), (x1, y0, zb), (x1, y0, z), (x0, y0, z)], (0, 1, 0), material)
+    if back is not None:
+        p.face([(x0, y0, zb), (x1, y0, zb), (x1, y1, zb), (x0, y1, zb)], (0, 0, 1), back)
+
+
+def planked_door(p: Piece, x0: float, x1: float, y1: float, z: float) -> None:
+    """A shut street door of planks from `x0` to `x1`, `y1` high, its face at `z`: planks with a dark
+    joint between each, two iron straps with nails, and a ring."""
+    planks = 4
+    width = (x1 - x0) / planks
+    for i in range(planks):
+        a, b = x0 + i * width + 0.008, x0 + (i + 1) * width - 0.008
+        p.face([(a, 0, z), (b, 0, z), (b, y1, z), (a, y1, z)], (0, 0, 1), "wood", scale=(2.0, 2.0))
+    p.face([(x0, 0, z - 0.01), (x1, 0, z - 0.01), (x1, y1, z - 0.01), (x0, y1, z - 0.01)], (0, 0, 1), "iron")
+    for y in (0.45, y1 - 0.5):
+        p.box((x0 + 0.05, y - 0.03, z), (x1 - 0.05, y + 0.03, z + 0.012), "iron", skip=("-z",))
+        for k in range(4):
+            stud(p, x0 + 0.15 + k * (x1 - x0 - 0.3) / 3, y, z + 0.012, size=0.018, height=0.015)
+    p.box((x1 - 0.22, 1.02, z), (x1 - 0.14, 1.1, z + 0.02), "iron", skip=("-z",))
+
+
+def jamb_stones(p: Piece, x_in: float, side: int, top: float, z: float, proud: float) -> None:
+    """Dressed stones, long and short in turn, up the side `side` (-1 left, 1 right) of an opening whose
+    edge is at `x_in`, to `top`, standing `proud` of the face at `z`."""
+    joint = 0.012
+    y = 0.0
+    k = 0
+    while y < top - 0.05:
+        height = min(0.55 if k % 2 == 0 else 0.5, top - y)
+        width = 0.28 if k % 2 == 0 else 0.2
+        lo_x, hi_x = sorted((x_in, x_in + side * width))
+        p.box((lo_x, y, z), (hi_x, y + height - joint, z + proud), "stone", skip=("-y", "-z"))
+        y += height
+        k += 1
+
+
+def house_ends_and_top(p: Piece, half: float, material: str) -> None:
+    """The top of a front `2 * half` wide and its ends, for a run of fronts that stops short of anything."""
+    z = WALL_HALF
+    p.face([(-half, HEIGHT, -z), (half, HEIGHT, -z), (half, HEIGHT, z), (-half, HEIGHT, z)], (0, 1, 0), material)
+    for sign in (-1, 1):
+        x = sign * half
+        p.face([(x, 0, -z), (x, 0, z), (x, HEIGHT, z), (x, HEIGHT, -z)], (sign, 0, 0), material)
+
+
+def house_front() -> Piece:
+    """A plastered house front, 4 m wide, on a stone plinth: a shut planked door in a dressed stone
+    frame left of the middle, and above to the right a window with its shutters closed."""
+    p = Piece("house_front")
+    z = WALL_HALF
+    door = (-1.3, -0.1, 0.0, 2.2)
+    window = (0.4, 1.3, 2.45, 3.35)
+    holed_face(p, -2, 2, 0.5, HEIGHT, z, [(door[0] - 0.3, door[1] + 0.3, 0, 2.5), window], "plaster")
+    holed_face(p, -2, 2, 0, 0.5, z, [(door[0] - 0.3, door[1] + 0.3, 0, 2.5)], "stone")
+    # The door's surround: jamb stones each side and a lintel, the wall's face behind them in stone.
+    p.face([(door[0] - 0.3, 0, z), (door[0], 0, z), (door[0], 2.5, z), (door[0] - 0.3, 2.5, z)], (0, 0, 1), "stone")
+    p.face([(door[1], 0, z), (door[1] + 0.3, 0, z), (door[1] + 0.3, 2.5, z), (door[1], 2.5, z)], (0, 0, 1), "stone")
+    p.face([(door[0], door[3], z), (door[1], door[3], z), (door[1], 2.5, z), (door[0], 2.5, z)], (0, 0, 1), "stone")
+    jamb_stones(p, door[0], -1, door[3], z, 0.05)
+    jamb_stones(p, door[1], 1, door[3], z, 0.05)
+    p.box((door[0] - 0.3, door[3], z), (door[1] + 0.3, 2.55, z + 0.05), "stone", skip=("-z",))
+    recess(p, door[0], door[1], 0, door[3], z, 0.14, "stone", None)
+    planked_door(p, door[0], door[1], door[3], z - 0.14)
+    # The window: shut shutters in a shallow reveal, on a stone sill.
+    recess(p, window[0], window[1], window[2], window[3], z, 0.12, "stone", "iron")
+    mid = (window[0] + window[1]) / 2
+    for lo_x, hi_x in ((window[0] + 0.01, mid - 0.012), (mid + 0.012, window[1] - 0.01)):
+        p.box((lo_x, window[2] + 0.01, z - 0.1), (hi_x, window[3] - 0.01, z - 0.07), "wood", skip=("-z", "-y"),
+              scale=(1.0, 1.0))
+        for y in (window[2] + 0.18, window[3] - 0.18):
+            p.box((lo_x + 0.03, y - 0.03, z - 0.07), (hi_x - 0.03, y + 0.03, z - 0.05), "wood", skip=("-z",), turn=True)
+    p.box((window[0] - 0.1, window[2] - 0.08, z), (window[1] + 0.1, window[2], z + 0.08), "stone", skip=("-z",))
+    house_ends_and_top(p, 2.0, "plaster")
+    p.collider((-2, 0, -z), (2, HEIGHT, z), "walls")
+    return p
+
+
+def house_front_b() -> Piece:
+    """A house front, 4 m wide, of brick below a timber beam and plaster above: a shut planked door
+    right of the middle under a brick lintel, a barred window low on the left, and over it a window
+    whose shutters stand open against the wall, its back plastered (where a fire inside shows, see
+    `window_glow`)."""
+    p = Piece("house_front_b")
+    z = WALL_HALF
+    beam = 2.6
+    door = (0.3, 1.5, 0.0, 2.25)
+    low = (-1.5, -0.7, 1.0, 1.8)
+    high = UPPER_WINDOW
+    holed_face(p, -2, 2, 0, beam, z, [door, low], "brick")
+    holed_face(p, -2, 2, beam, HEIGHT, z, [high], "plaster")
+    p.box((-2, beam - 0.08, z), (2, beam + 0.08, z + 0.06), "wood", skip=("-z",), turn=True)
+    for sign in (-1, 1):  # timber posts up the upper storey's ends
+        lo_x, hi_x = sorted((sign * 2.0, sign * 1.85))
+        p.box((lo_x, beam + 0.08, z), (hi_x, HEIGHT, z + 0.04), "wood", skip=("-z", "+y"))
+    p.box((door[0] - 0.12, door[3], z), (door[1] + 0.12, door[3] + 0.22, z + 0.04), "brick", skip=("-z",), turn=True)
+    recess(p, door[0], door[1], 0, door[3], z, 0.16, "brick", None)
+    planked_door(p, door[0], door[1], door[3], z - 0.16)
+    # The low window: a grille of square bars in a reveal, dark behind.
+    recess(p, low[0], low[1], low[2], low[3], z, 0.15, "brick", "iron")
+    for k in range(4):
+        x = low[0] + 0.1 + k * (low[1] - low[0] - 0.2) / 3
+        p.box((x - 0.015, low[2], z - 0.06), (x + 0.015, low[3], z - 0.03), "iron", skip=("-y", "+y", "-z"))
+    p.box((low[0], 1.38, z - 0.06), (low[1], 1.42, z - 0.03), "iron", skip=("-x", "+x", "-z"))
+    p.box((low[0] - 0.08, low[2] - 0.07, z), (low[1] + 0.08, low[2], z + 0.06), "stone", skip=("-z",))
+    # The high window, open: its reveal and plastered back, the two shutters folded back on the wall.
+    recess(p, high[0], high[1], high[2], high[3], z, WINDOW_DEPTH, "plaster", "plaster")
+    width = (high[1] - high[0]) / 2
+    for lo_x, hi_x in ((high[0] - width - 0.02, high[0] - 0.02), (high[1] + 0.02, high[1] + width + 0.02)):
+        p.box((lo_x, high[2], z), (hi_x, high[3], z + 0.04), "wood", skip=("-z",), scale=(1.0, 1.0))
+        p.box((lo_x + 0.04, high[2] + 0.15, z + 0.04), (hi_x - 0.04, high[2] + 0.21, z + 0.06), "wood", skip=("-z",), turn=True)
+    p.box((high[0] - 0.08, high[2] - 0.07, z), (high[1] + 0.08, high[2], z + 0.08), "stone", skip=("-z",))
+    house_ends_and_top(p, 2.0, "plaster")
+    p.collider((-2, 0, -z), (2, HEIGHT, z), "walls")
+    return p
+
+
+UPPER_WINDOW = (-1.45, -0.55, 2.75, 3.5)  # house_front_b's open window: x from, to, y from, to
+WINDOW_DEPTH = 0.15  # how deep its reveal is
+
+
+def window_glow() -> Piece:
+    """The glow of a fire inside a house, for the back of `house_front_b`'s open window: placed at the
+    house's origin, 0.95 m left of it and 0.14 m deep in the wall, it lies just in front of the
+    window's plastered back."""
+    p = Piece("window_glow")
+    half = (UPPER_WINDOW[1] - UPPER_WINDOW[0]) / 2
+    p.face([(-half, UPPER_WINDOW[2], 0), (half, UPPER_WINDOW[2], 0), (half, UPPER_WINDOW[3], 0), (-half, UPPER_WINDOW[3], 0)],
+           (0, 0, 1), "ember")
+    return p
+
+
+def street_floor() -> Piece:
+    """A 2 m square of the street: small worn setts (the flagstones' texture at a third of their size)."""
+    p = Piece("street_floor")
+    p.face([(-1, 0, -1), (1, 0, -1), (1, 0, 1), (-1, 0, 1)], (0, 1, 0), "stone", scale=(0.7, 0.7))
+    p.box((-1, -0.1, -1), (1, 0, 1), "stone", skip=("-y", "+y"))
+    p.collider((-1, -0.1, -1), (1, 0, 1))
+    return p
+
+
+def eave(width: float = 2.0) -> Piece:
+    """The edge of a roof over a 4 m wall or front, so the run ends against the night as eaves do: a
+    timber fascia 0.4 m out over the street, and the roof rising behind at about thirty degrees, its
+    tiles laid in rows with a ridge of round tiles down each joint."""
+    p = Piece("eave")
+    half = width / 2
+    front, back = (0.65, 4.0), (-1.0, 4.9)  # (z, y) of the roof's lower and upper edges
+    slope = math.dist(front, back)
+    su, sv = 1.0, 0.5
+    p.face([(-half, front[1], front[0]), (half, front[1], front[0]), (half, back[1], back[0]), (-half, back[1], back[0])],
+           (0, 1, 0.5), "brick", uvs=[(-half / su, 0), (half / su, 0), (half / su, slope / sv), (-half / su, slope / sv)])
+    # The fascia under the roof's front edge, and the gable ends of the roof.
+    p.box((-half, 3.85, WALL_HALF), (half, 4.0, front[0]), "wood", skip=("-z", "+y"), turn=True)
+    for sign in (-1, 1):
+        x = sign * half
+        p.face([(x, 4.0, front[0]), (x, 4.0, back[0]), (x, back[1], back[0])], (sign, 0, 0), "plaster")
+    # Round tiles down the roof, each a ridge 0.05 m high over a joint.
+    along = unit((0.0, back[1] - front[1], back[0] - front[0]))
+    normal = unit((0.0, front[0] - back[0], back[1] - front[1]))
+    lift = mul(normal, 0.05)
+    count = round(width / 0.25)
+    for k in range(count):
+        x = -half + (k + 0.5) * width / count
+        lo, hi = (x, front[1], front[0]), (x, back[1], back[0])
+        for side in (-1, 1):
+            edge_lo, edge_hi = add(lo, (side * 0.07, 0, 0)), add(hi, (side * 0.07, 0, 0))
+            p.face([edge_lo, edge_hi, add(hi, lift), add(lo, lift)], add((side, 0, 0), normal), "brick",
+                   uvs=[(0, 0), (slope / sv, 0), (slope / sv, 0.1), (0, 0.1)])
+        p.face([add(lo, (-0.07, 0, 0)), add(lo, (0.07, 0, 0)), add(lo, lift)], mul(along, -1), "brick")
+    return p
+
+
+def well() -> Piece:
+    """A round stone well-head with water dark inside it, two posts and a beam, a windlass and a
+    bucket hanging on its rope."""
+    p = Piece("well")
+    sides, outer, inner, top = 12, 0.78, 0.56, 0.8
+    p.lathe([(0.0, outer), (top, outer)], sides, "stone", turn=15)
+    p.lathe([(0.35, inner), (top, inner)], sides, "stone", turn=15, inward=True)
+    for i in range(sides):  # the curb's top, a ring
+        a, b = math.radians(15) + 2 * math.pi * i / sides, math.radians(15) + 2 * math.pi * (i + 1) / sides
+        p.face([(outer * math.cos(a), top, outer * math.sin(a)), (outer * math.cos(b), top, outer * math.sin(b)),
+                (inner * math.cos(b), top, inner * math.sin(b)), (inner * math.cos(a), top, inner * math.sin(a))], (0, 1, 0), "stone")
+    p.face([(inner * math.cos(math.radians(15) + 2 * math.pi * i / sides), 0.35, inner * math.sin(math.radians(15) + 2 * math.pi * i / sides))
+            for i in range(sides)], (0, 1, 0), "iron")  # the water
+    for sign in (-1, 1):
+        x = sign * 0.66
+        p.box((x - 0.06, top, -0.06), (x + 0.06, 2.05, 0.06), "wood", skip=("-y",))
+    p.box((-0.78, 2.05, -0.07), (0.78, 2.2, 0.07), "wood", turn=True)
+    p.beam((-0.6, 1.72, 0.0), (0.6, 1.72, 0.0), 0.12, 0.12, "wood")  # the windlass
+    p.box((0.6, 1.69, -0.02), (0.75, 1.75, 0.02), "iron")  # its crank
+    p.beam((0.1, 1.68, 0.0), (0.1, 1.22, 0.0), 0.02, 0.02, "wood", up=(0, 0, 1))  # the rope
+    p.lathe([(0.98, 0.1), (1.22, 0.13)], 8, "wood", centre=(0.1, 0.0))  # the bucket
+    p.lathe([(1.22, 0.13), (1.22, 0.11)], 8, "iron", centre=(0.1, 0.0))
+    p.colliders.append(("world", [(0.8 * math.cos(math.pi * i / 4), y, 0.8 * math.sin(math.pi * i / 4))
+                        for i in range(8) for y in (0.0, top)]))
+    return p
+
+
+def wheel(p: Piece, x: float, y: float, z: float, radius: float) -> None:
+    """A spoked cart wheel in the plane x-y at `z`: a rim of twelve felloes, six spokes and a hub."""
+    rim = 0.07
+    points = [(x + radius * math.cos(2 * math.pi * i / 12), y + radius * math.sin(2 * math.pi * i / 12), z) for i in range(13)]
+    for a, b in zip(points, points[1:]):
+        p.beam(a, b, rim, 0.08, "wood", up=(0, 0, 1), caps=False)
+    for i in range(6):
+        a = 2 * math.pi * (i + 0.5) / 6
+        p.beam((x, y, z), (x + (radius - rim / 2) * math.cos(a), y + (radius - rim / 2) * math.sin(a), z), 0.04, 0.04, "wood",
+               up=(0, 0, 1), caps=False)
+    side = 1 if z > 0 else -1
+    p.box((x - 0.09, y - 0.09, min(z, z + side * 0.1)), (x + 0.09, y + 0.09, max(z, z + side * 0.1)), "wood")
+
+
+def cart() -> Piece:
+    """A two-wheeled cart, whole, burning: its bed full of glowing coals and charred boards, the
+    shafts down on the cobbles in front (+x)."""
+    p = Piece("cart")
+    radius = 0.5
+    bed = (-1.6, 0.2)  # x of its back and front
+    p.box((bed[0], 0.55, -0.6), (bed[1], 0.65, 0.6), "wood", turn=True)  # the floor of the bed
+    for sign in (-1, 1):  # its sides, and the boards at back and front
+        lo_z, hi_z = sorted((sign * 0.6, sign * 0.54))
+        p.box((bed[0], 0.65, lo_z), (bed[1], 0.95, hi_z), "wood", skip=("-y",), turn=True)
+    for x0, x1 in ((bed[0], bed[0] + 0.06), (bed[1] - 0.06, bed[1])):
+        p.box((x0, 0.65, -0.54), (x1, 0.9, 0.54), "wood", skip=("-y",))
+    # The load, burning: a bed of coals with lumps standing up, and boards fallen across it.
+    level = 0.75
+    p.face([(bed[0] + 0.06, level, -0.54), (bed[1] - 0.06, level, -0.54), (bed[1] - 0.06, level, 0.54), (bed[0] + 0.06, level, 0.54)],
+           (0, 1, 0), "ember")
+    for i in range(7):
+        for j in range(4):
+            x, zz = bed[0] + 0.22 + 0.22 * i, -0.39 + 0.26 * j
+            h = 0.05 + 0.07 * ((i * 5 + j * 3) % 4) / 3
+            base = [(x - 0.1, level, zz - 0.1), (x + 0.1, level, zz - 0.1), (x + 0.1, level, zz + 0.1), (x - 0.1, level, zz + 0.1)]
+            tip = (x + 0.02 * ((i + j) % 3 - 1), level + h, zz)
+            for a, b in zip(base, base[1:] + base[:1]):
+                p.face([a, b, tip], sub(mul(add(a, b), 0.5), (x, level - 0.1, zz)), "ember")
+    for (x0, z0), (x1, z1) in (((-1.45, -0.4), (-0.3, 0.35)), ((-1.0, 0.45), (0.05, -0.2)), ((-1.5, 0.1), (-0.8, -0.5))):
+        p.beam((x0, level + 0.06, z0), (x1, level + 0.12, z1), 0.12, 0.04, "wood")
+    for sign in (-1, 1):
+        wheel(p, -0.7, radius, sign * 0.71, radius - 0.035)
+    p.beam((-0.7, radius, -0.7), (-0.7, radius, 0.7), 0.08, 0.08, "wood", up=(1, 0, 0))  # the axle
+    for sign in (-1, 1):
+        p.beam((bed[1] - 0.3, 0.6, sign * 0.42), (1.56, 0.06, sign * 0.36), 0.08, 0.08, "wood", up=(0, 0, 1))
+    p.collider((bed[0], 0, -0.85), (bed[1], 1.0, 0.85))
+    p.collider((bed[1], 0, -0.48), (1.6, 0.6, 0.48))
+    return p
+
+
+def school_door() -> Piece:
+    """The side door of the School: a stone front 4 m wide, its doorway (1.4 by 2.4, for the door
+    scene's leaf) in dressed stone under a horseshoe arch of stone and brick in an alfiz, a plastered
+    field round the arch. A wall stands behind the doorway, so the door is the only way through."""
+    p = Piece("school_door")
+    z = WALL_HALF
+    hw, h = 0.7, 2.4
+    below = 1 / 3
+    start = math.asin(below)
+    r = hw / math.cos(start)
+    cy = h + r * below
+    ring, outer = 0.25, r + 0.25
+    x_in, top = outer + 0.04, cy + outer + 0.04
+    x_out, top_out = x_in + 0.08, top + 0.08
+    holed_face(p, -2, 2, 0, HEIGHT, z, [(-x_out, x_out, h, top_out), (-hw - 0.28, hw + 0.28, 0, h)], "stone")
+    # Behind the jamb stones and in the alfiz: the wall, the plastered field.
+    for sign in (-1, 1):
+        lo_x, hi_x = sorted((sign * hw, sign * (hw + 0.28)))
+        p.face([(lo_x, 0, z), (hi_x, 0, z), (hi_x, h, z), (lo_x, h, z)], (0, 0, 1), "stone")
+        lo_x, hi_x = sorted((sign * x_in, sign * x_out))
+        p.box((lo_x, h, z), (hi_x, top, z + 0.025), "brick", skip=("-z", "-y", "+y"))
+    p.box((-x_out, top, z), (x_out, top_out, z + 0.025), "brick", skip=("-z",), turn=True)
+    p.face([(-x_in, h, z), (x_in, h, z), (x_in, top, z), (-x_in, top, z)], (0, 0, 1), "plaster")
+    # The ring, alternating stone and brick, standing proud; within it, over the door, the tympanum.
+    voussoirs = 13
+    angles = [-start + (math.pi + 2 * start) * k / (2 * voussoirs) for k in range(2 * voussoirs + 1)]
+    front = z + 0.04
+
+    def at(radius, a, depth):
+        return (radius * math.cos(a), cy + radius * math.sin(a), depth)
+
+    p.face([(-hw, h, z + 0.005)] + [at(r, a, z + 0.005) for a in reversed(angles)][1:-1] + [(hw, h, z + 0.005)], (0, 0, 1), "plaster")
+    for v in range(voussoirs):
+        material = ("stone", "brick")[v % 2]
+        angs = angles[2 * v:2 * v + 3]
+        su, sv = SCALE[material]
+        rim = [(r, a) for a in angs] + [(outer, a) for a in reversed(angs)]
+        p.face([at(rho, a, front) for rho, a in rim], (0, 0, 1), material,
+               uvs=[((rho - r) / su, (r + outer) / 2 * a / sv) for rho, a in rim])
+        for rho, out in ((r, -1), (outer, 1)):
+            for a, b in zip(angs, angs[1:]):
+                mid = (a + b) / 2
+                p.face([at(rho, a, z), at(rho, b, z), at(rho, b, front), at(rho, a, front)], (out * math.cos(mid), out * math.sin(mid), 0),
+                       material)
+    # Dressed stones up the jambs, the imposts the arch springs from, the doorway's reveals.
+    for sign in (-1, 1):
+        jamb_stones(p, sign * hw, sign, h - 0.12, z, 0.05)
+        lo_x, hi_x = sorted((sign * (hw - 0.04), sign * (hw + 0.34)))
+        p.box((lo_x, h - 0.12, z), (hi_x, h, z + 0.06), "stone", skip=("-z",))
+    recess(p, -hw, hw, 0, h, z, 2 * WALL_HALF, "stone", None)
+    house_ends_and_top(p, 2.0, "stone")
+    p.collider((-2, 0, -z), (-hw, HEIGHT, z), "walls")
+    p.collider((hw, 0, -z), (2, HEIGHT, z), "walls")
+    p.collider((-hw, h, -z), (hw, HEIGHT, z), "walls")
+    p.collider((-hw, 0, -z), (hw, h, -z + 0.1), "walls")
+    return p
+
+
+RIVER_HALF = 0.75  # half the river wall's thickness
+RIVER_HEIGHT = 6.0  # to its wall-walk
+
+
+def battlements(p: Piece, half: float) -> None:
+    """Merlons along the river side (-z) of a wall-walk `2 * half` long, one to each metre."""
+    for k in range(round(2 * half)):
+        x = -half + k + 0.5
+        p.box((x - 0.27, RIVER_HEIGHT, -RIVER_HALF), (x + 0.27, RIVER_HEIGHT + 0.8, -RIVER_HALF + 0.45), "stone", skip=("-y",))
+
+
+def river_wall() -> Piece:
+    """The city wall over the river, 2 m of it: big coursed stone on a sloping foot, 6 m to the
+    wall-walk, merlons along its far side."""
+    p = Piece("river_wall")
+    z, foot, batter = RIVER_HALF, 1.2, 0.15
+    big = (3.0, 1.5)
+    p.face([(-1, foot, z), (1, foot, z), (1, RIVER_HEIGHT, z), (-1, RIVER_HEIGHT, z)], (0, 0, 1), "stone", scale=big)
+    p.face([(-1, 0, z + batter), (1, 0, z + batter), (1, foot, z), (-1, foot, z)], (0, 0.12, 1), "stone", scale=big)
+    p.face([(-1, RIVER_HEIGHT, -z), (1, RIVER_HEIGHT, -z), (1, RIVER_HEIGHT, z), (-1, RIVER_HEIGHT, z)], (0, 1, 0), "stone", scale=big)
+    for sign in (-1, 1):
+        x = sign * 1.0
+        p.face([(x, 0, -z), (x, 0, z + batter), (x, foot, z), (x, RIVER_HEIGHT, z), (x, RIVER_HEIGHT, -z)], (sign, 0, 0), "stone",
+               scale=big)
+    battlements(p, 1.0)
+    p.collider((-1, 0, -z), (1, RIVER_HEIGHT, z), "walls")
+    p.collider((-1, 0, z), (1, foot, z + batter), "walls")
+    return p
+
+
+def gate_arch() -> Piece:
+    """The Tagus gate: 4 m of the river wall pierced by a horseshoe arch 2.6 m wide, its voussoirs of
+    stone and brick in an alfiz, merlons above. The passage under it runs through the wall's thickness
+    to the dark beyond, where a barrier on the walls layer keeps units in (the river is not shown)."""
+    p = arch_bay("gate_arch", half=2.0, opening=1.3, below=1 / 3, ring=0.4, voussoirs=17, ring_materials=["stone", "brick"],
+                 wall_material="stone", alfiz=True, chamfer=0.015, impost=3.0, height=RIVER_HEIGHT, bay_half=RIVER_HALF,
+                 layer="walls")
+    battlements(p, 2.0)
+    p.collider((-1.3, 0, -RIVER_HALF), (1.3, 3.0, -RIVER_HALF + 0.2), "walls")
+    return p
+
+
+def gate_leaf() -> Piece:
+    """One leaf of the Tagus gate, 1.3 m wide and 3 m high, of thick planks with iron bands both sides:
+    its origin is its hinge (its edge at x = 0), so it swings about it."""
+    p = Piece("gate_leaf")
+    t = 0.06
+    p.box((0, 0, -t), (1.3, 3.0, t), "wood", skip=("-y",), scale=(2.0, 2.0))
+    for y in (0.4, 1.5, 2.6):
+        p.box((0.02, y - 0.05, -t - 0.015), (1.28, y + 0.05, t + 0.015), "iron", skip=("-x",))
+    p.collider((0, 0, -t), (1.3, 3.0, t), "walls")
+    return p
+
+
 PIECES = [floor_slab, lambda: wall("wall", "stone"), lambda: wall("wall_brick", "brick"), wall_corner, pillar, arch_horseshoe,
           arch_round, arch_segmental, vault_barrel, door_frame, door_leaf, stair_down, forge, embers, anvil, rack, barrel, bench, bars,
-          sconce, lock_seal]
+          sconce, lock_seal, house_front, house_front_b, window_glow, street_floor, eave, well, cart, school_door, river_wall,
+          gate_arch, gate_leaf]
 
 
 # ---- writing them --------------------------------------------------------------------------------

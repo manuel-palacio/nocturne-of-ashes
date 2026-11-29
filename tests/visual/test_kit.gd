@@ -31,14 +31,29 @@ const BOUNDS: Dictionary = {
 	"bars": [Vector3(-1, 0, -0.03), Vector3(1, 2.4, 0.03)],
 	"sconce": [Vector3(-0.08, 1.9, -0.2), Vector3(0.08, 2.6, 0.2)],
 	"lock_seal": [Vector3(-0.7, 0, -0.15), Vector3(0.7, 2.4, 0.15)],
+	"house_front": [Vector3(-2, 0, -0.25), Vector3(2, 4, 0.33)],
+	"house_front_b": [Vector3(-2, 0, -0.25), Vector3(2, 4, 0.33)],
+	"window_glow": [Vector3(-0.45, 2.75, 0), Vector3(0.45, 3.5, 0)],
+	"street_floor": [Vector3(-1, -0.1, -1), Vector3(1, 0, 1)],
+	"eave": [Vector3(-1, 3.85, -1.0), Vector3(1, 4.9, 0.65)],
+	"well": [Vector3(-0.8, 0, -0.8), Vector3(0.8, 2.2, 0.8)],
+	"cart": [Vector3(-1.6, 0, -0.85), Vector3(1.6, 1.0, 0.85)],
+	"school_door": [Vector3(-2, 0, -0.25), Vector3(2, 4, 0.33)],
+	"river_wall": [Vector3(-1, 0, -0.75), Vector3(1, 6.8, 0.9)],
+	"gate_arch": [Vector3(-2, 0, -0.78), Vector3(2, 6.8, 0.78)],
+	"gate_leaf": [Vector3(0, 0, -0.07), Vector3(1.3, 3.0, 0.07)],
 }
-## Pieces that block nothing: the vault is overhead, the sconce and the seal lie flat on a wall, the
-## embers lie in the forge's pan, and a door's own body (`scenes/rooms/door.tscn`) does the door's blocking.
-const OPEN: Array[String] = ["vault_barrel", "door_leaf", "sconce", "lock_seal", "embers"]
+## Pieces that block nothing: the vault and the eaves are overhead, the sconce, the seal and a burning
+## window's glow lie flat on a wall, the embers lie in the forge's pan, and a door's own body
+## (`scenes/rooms/door.tscn`) does the door's blocking.
+const OPEN: Array[String] = ["vault_barrel", "door_leaf", "sconce", "lock_seal", "embers", "eave", "window_glow"]
 ## Blocking pieces a click passes through, to whatever lies beyond: the wall nearest the camera is
 ## not drawn, a grille is seen through, and a click on the stairwell means the floor. The others stop a
 ## click where they stand.
-const CLICK_THROUGH: Array[String] = ["wall", "wall_brick", "wall_corner", "door_frame", "bars", "stair_down"]
+## The house fronts, the School's door, the river wall, its gate and the gate's open leaves are walls
+## too, cut like them.
+const CLICK_THROUGH: Array[String] = ["wall", "wall_brick", "wall_corner", "door_frame", "bars", "stair_down",
+	"house_front", "house_front_b", "school_door", "river_wall", "gate_arch", "gate_leaf"]
 ## The click ray tests only this layer (`Picker`).
 const WORLD_LAYER: int = 0b001
 const WALLS_LAYER: int = 0b100
@@ -206,7 +221,8 @@ func test_a_click_on_the_stairwell_lands_on_the_floor_plane() -> void:
 func test_a_unit_walks_through_the_openings_and_not_through_walls_piers_bars_or_the_stair() -> void:
 	var pieces: Dictionary = {}
 	var slot: int = 0
-	for piece_name: String in ["arch_horseshoe", "arch_round", "door_frame", "wall", "wall_corner", "pillar", "bars", "stair_down"]:
+	for piece_name: String in ["arch_horseshoe", "arch_round", "door_frame", "wall", "wall_corner", "pillar", "bars", "stair_down",
+			"house_front", "house_front_b", "school_door", "river_wall", "gate_arch", "well", "cart"]:
 		pieces[piece_name] = _placed(piece_name, slot)
 		slot += 1
 	await wait_physics_frames(1)
@@ -225,6 +241,17 @@ func test_a_unit_walks_through_the_openings_and_not_through_walls_piers_bars_or_
 	for x: float in [-2.0, 2.0]:
 		assert_true(_walk_blocked(pieces["stair_down"], Vector3(x, 0, 0), Vector3(0, 0, 0)), "not in over its side from x = %d" % x)
 	assert_true(_walk_blocked(pieces["stair_down"], Vector3(0, 0, -3), Vector3(0, 0, -1)), "not in from behind, over its low end")
+	# The street's pieces: a house's door is shut and the School's is a `Door`'s to open, so neither
+	# lets a unit through; the gate's passage takes a unit in, under the arch, but not out beyond it.
+	for solid: String in ["house_front", "house_front_b", "river_wall"]:
+		for x: float in [-0.8, 0.0, 0.8]:
+			assert_true(_walk_blocked(pieces[solid], Vector3(x, 0, 2), Vector3(x, 0, -2)), "not through %s at x = %.1f" % [solid, x])
+	assert_true(_walk_blocked(pieces["school_door"], Vector3(0, 0, 2), Vector3(0, 0, -2)), "not through the School's doorway")
+	assert_false(_walk_blocked(pieces["gate_arch"], Vector3(0, 0, 2), Vector3(0, 0, -0.1)), "into the gate's passage")
+	assert_true(_walk_blocked(pieces["gate_arch"], Vector3(0, 0, 2), Vector3(0, 0, -2)), "not out beyond the gate")
+	assert_true(_walk_blocked(pieces["gate_arch"], Vector3(-1.7, 0, 2), Vector3(-1.7, 0, -2)), "not through the gate's wall")
+	for prop: String in ["well", "cart"]:
+		assert_true(_walk_blocked(pieces[prop], Vector3(-3, 0, 0), Vector3(3, 0, 0)), "not through the %s" % prop)
 
 
 func test_pieces_draw_only_with_the_shared_materials_and_textures() -> void:
