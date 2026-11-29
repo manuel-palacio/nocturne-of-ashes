@@ -129,3 +129,62 @@ func test_the_choice_reads_in_spanish() -> void:
 	assert_eq(_button("FraguaButton").text, "La Fragua")
 	TranslationServer.set_locale("en")
 	await wait_physics_frames(3)
+
+
+func _tap(action: StringName) -> void:
+	Input.action_press(action)
+	await wait_process_frames(2)
+	Input.action_release(action)
+	await wait_process_frames(2)
+
+
+func test_enter_does_what_new_game_does_once_the_prologue_is_finished() -> void:
+	await _boot_with_title(null, true)
+	await _tap(&"confirm")
+	assert_true(_title().is_open(), "Enter opens the two beginnings, as the button does")
+	assert_true(_title().is_offering_beginnings())
+	await wait_seconds(TitleScreen.ANSWER_DELAY + 0.2)
+	await _tap(&"confirm")
+	await _tap(&"pause")
+	assert_true(_title().is_open(), "while they are on show Enter answers nothing")
+	assert_true(_title().is_offering_beginnings())
+
+
+func test_enter_begins_at_once_before_the_prologue_is_finished() -> void:
+	await _boot_with_title(null, false)
+	await _tap(&"confirm")
+	assert_false(_title().is_open())
+
+
+func test_with_a_save_enter_still_continues() -> void:
+	await _boot_with_title(GameState.skirmish(), true)
+	await _tap(&"confirm")
+	assert_eq(main.room.room_id, &"vault")
+
+
+## The question stands over the middle of the two answers, and the title around them does not move,
+## in English and in Spanish.
+func test_the_beginnings_move_nothing_and_their_question_is_centred_over_them() -> void:
+	for locale: String in ["en", "es"]:
+		await _boot_with_title(null, true)
+		TranslationServer.set_locale(locale)
+		await wait_physics_frames(2)
+		var watched: Array[String] = ["TitleLabel", "ControlsButton", "NewGameSlot", "QuestionLine"]
+		var before: Array[Rect2] = []
+		for name: String in watched:
+			before.append((_title().find_child(name) as Control).get_global_rect())
+		_button("NewGameButton").pressed.emit()
+		await wait_physics_frames(3)
+		for index: int in watched.size():
+			assert_eq((_title().find_child(watched[index]) as Control).get_global_rect(), before[index],
+					"%s does not move (%s)" % [watched[index], locale])
+		var question := _title().find_child("QuestionLabel") as Label
+		var pair: Rect2 = _button("QuarterButton").get_global_rect().merge(_button("FraguaButton").get_global_rect())
+		assert_almost_eq(question.get_global_rect().get_center().x, pair.get_center().x, 2.0,
+				"the question is centred over its answers (%s)" % locale)
+		TranslationServer.set_locale("en")
+		await wait_physics_frames(3)
+		main.store.forget_finished()
+		Story.finish(main)
+		main.queue_free()
+		await wait_physics_frames(2)

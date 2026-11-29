@@ -2,7 +2,8 @@ class_name TitleScreen
 extends Control
 ## The title: the game's name over Álvar's portrait, large and dim, then Continue (only when a save
 ## can be continued), New game and Controls. The `confirm` action chooses Continue when it is offered
-## and New game otherwise. No control takes keyboard focus, so Space and Enter stay game keys; only
+## and otherwise does what pressing New game does; while the two beginnings are on show it does
+## nothing. No control takes keyboard focus, so Space and Enter stay game keys; only
 ## the buttons stop the mouse.
 ##
 ## New game starts at once when there is no save to lose. When there is, the first press asks first:
@@ -17,6 +18,8 @@ extends Control
 ## Yes after the question, offers two beginnings in the same places: `Where to begin?` above, `The
 ## burning quarter` in the button's place and `The Fragua` to its right, with the same delay; Escape
 ## takes them back too. Before that New game begins at the first chapter, as it always did.
+## The question stands centred over its two answers (shifted right in the scene by half the space the
+## answer to the right of the button's place takes), not over the column.
 ##
 ## Texts: the buttons and the question have automatic translation off in the scene and get their text
 ## from `tr()` in code, set again when the language changes. The game's name is not translated.
@@ -138,12 +141,12 @@ func _process(delta: float) -> void:
 	# Polled rather than read from events, so presses made with Input.action_press count too.
 	if Input.is_action_just_pressed(&"cancel"):
 		_take_back()
-	if not Input.is_action_just_pressed(&"confirm"):
+	if not Input.is_action_just_pressed(&"confirm") or is_offering_beginnings():
 		return
 	if _continue_button.visible:
 		continue_chosen.emit()
 	else:
-		new_game_chosen.emit()
+		_on_new_game_pressed()
 
 
 func _notification(what: int) -> void:
