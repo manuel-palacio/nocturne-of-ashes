@@ -363,3 +363,41 @@ func test_a_room_names_who_stands_at_each_marker_and_what_they_wear() -> void:
 	assert_false(Encounter.is_sergeant(first))
 	assert_eq((first.get_node("Visual") as UnitVisual).dress, preload("res://resources/dress/smith.tres"))
 	assert_true(Encounter.is_sergeant(second), "the kind the room names")
+
+
+func test_a_scripted_fight_followed_by_no_such_cue_is_refused_at_once() -> void:
+	await _boot()
+	main.talk(SCENE, "ambush_bad_cue")
+	await wait_physics_frames(2)
+	main.dialogue.advance()
+	await wait_physics_frames(6)
+	assert_push_error("nowhere")
+	assert_false(main.is_talking())
+	assert_false(_encounter().is_scripted_fight_on())
+	assert_true(main.state.replay.is_empty())
+
+
+## A save asks to play again something that is not there any more: it is said once and forgotten.
+func _boot_with_replay(dialogue: String, cue: String) -> void:
+	var state := GameState.new_game()
+	state.set_flag(&"met_malakor")
+	state.room = &"stage"
+	state.replay = {"room": "stage", "dialogue": dialogue, "cue": cue}
+	main = Story.boot(self, state, false, {&"stage": STAGE})
+	await wait_physics_frames(5)
+	assert_push_warning("is not there")
+	assert_false(main.is_talking())
+	assert_true(main.state.replay.is_empty())
+	assert_true(main.store.load_state().replay.is_empty(), "the checkpoint goes on without it")
+
+
+func test_a_replay_of_a_file_that_is_gone_is_dropped() -> void:
+	await _boot_with_replay("res://dialogue/no_such_file.dialogue", "start")
+
+
+func test_a_replay_of_a_cue_that_is_gone_is_dropped() -> void:
+	await _boot_with_replay(SCENE.resource_path, "no_such_cue")
+
+
+func test_a_replay_of_something_that_is_not_a_conversation_is_dropped() -> void:
+	await _boot_with_replay("res://tests/fixtures/stage_room.tscn", "start")

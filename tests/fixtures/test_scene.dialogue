@@ -160,3 +160,9 @@ Smith: Dance.
 do pose("alvar", "dance")
 Smith: Never.
 => END
+
+~ ambush_bad_cue
+Smith: And then?
+do scripted_fight("EnemySpawnAmbush1", 4, "nowhere")
+Smith: Never.
+=> END

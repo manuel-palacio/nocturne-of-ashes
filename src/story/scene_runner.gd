@@ -126,16 +126,22 @@ func record_ending(state: GameState, room_id: StringName) -> bool:
 	return false
 
 
-## Plays the conversation `state` asks to be played again in `room_id`, if any (`GameState.replay`).
+## Plays the conversation `state` asks to be played again in `room_id`, if any (`GameState.replay`). One
+## whose file is gone, is not a conversation or has lost its cue is not played: that is said once, the
+## replay is forgotten, and the game goes on from its checkpoint.
 func replay_if_due(state: GameState, room_id: StringName) -> void:
 	if state.replay.is_empty() or StringName(state.replay["room"]) != room_id:
 		return
-	var resource: Resource = load(state.replay["dialogue"])
-	if resource == null:
-		push_warning("The conversation to play again, %s, is gone" % state.replay["dialogue"])
+	var path: String = state.replay["dialogue"]
+	var cue: String = state.replay["cue"]
+	var dialogue: DialogueResource = null
+	if path.begins_with("res://") and ResourceLoader.exists(path):
+		dialogue = load(path) as DialogueResource
+	if dialogue == null or not dialogue.cues.has(cue):
+		push_warning("The conversation to play again, %s at %s, is not there; going on without it" % [path, cue])
 		state.replay = {}
 		return
-	_talk.call(resource, state.replay["cue"])
+	_talk.call(dialogue, cue)
 
 
 ## The conversation ran to its end: what it staged is undone and what it asked for starts, at the end
@@ -284,6 +290,10 @@ func fight(names: Array[StringName]) -> void:
 func scripted_fight(names: Array[StringName], seconds: float, resource: Resource, cue: String,
 		staged_from: String = "") -> void:
 	if not _all_staged(names):
+		return
+	var dialogue := resource as DialogueResource
+	if dialogue == null or not dialogue.cues.has(cue):
+		push_error("A conversation asked for a scripted fight followed by the cue %s, which its file does not have" % cue)
 		return
 	_fight = names
 	_scripted = true
