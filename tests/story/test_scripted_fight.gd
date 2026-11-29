@@ -317,3 +317,24 @@ func test_an_enemy_held_by_a_floor_cannot_be_fed_on() -> void:
 	assert_lte(enemy.stats.health * 5, enemy.stats.max_health, "weak enough to drink from")
 	assert_false(main.player.can_feed_on(enemy))
 	assert_false(enemy.has_feed_mark())
+
+
+func test_when_a_scripted_fight_ends_everyone_leaves_the_fight() -> void:
+	await _boot()
+	await _play("ambush_long")
+	await wait_seconds(0.5)
+	main.player.take_hit(main.player.stats.health - main.player.stats.max_health / 10 + 1)
+	await wait_physics_frames(5)
+	main.dialogue.stop()
+	await wait_physics_frames(3)
+	for enemy: Unit in _ambushers():
+		assert_true(_encounter().is_staged(enemy), "they stand there, out of the fight")
+		assert_true(enemy.is_alive())
+	assert_eq(_encounter().enemies_awake(), 0)
+	assert_false(main.fight_is_on())
+	assert_false(main.hud.fight_marks().is_fight_on(), "no reading aids")
+	for panel: PartyMemberPanel in main.hud.panels():
+		assert_false(panel.in_fight, "no panel in a fight")
+	for member: Unit in main.party:
+		assert_eq(member.health_floor, 0, "the party's floors are gone")
+

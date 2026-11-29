@@ -189,18 +189,20 @@ func _stage(enemy: Unit) -> void:
 		brain.enabled = false
 
 
-## The scripted fight ends: its enemies stand where they are, still and out of the fight, and Álvar
-## stops; the floors stay until the room is left.
+## The scripted fight ends: its enemies stand where they are, staged again (out of the fight, still,
+## seen by no one) while the scene plays on, keeping their floors; Álvar stops and the party's floors
+## go.
 func _end_scripted_fight() -> void:
 	_scripted_left = -1.0
 	for enemy: Unit in _scripted:
 		if not is_instance_valid(enemy):
 			continue
-		var brain := enemy.get_node_or_null(^"Brain") as CombatBrain
-		if brain != null:
-			brain.enabled = false
 		enemy.stop()
+		_stage(enemy)
+		_staged[enemy.get_meta(&"marker")] = enemy
 	_scripted.clear()
+	for member: Unit in _party.members:
+		member.health_floor = 0
 	if _party.leader != null:
 		_party.leader.stop()
 	scripted_fight_ended.emit.call_deferred()
