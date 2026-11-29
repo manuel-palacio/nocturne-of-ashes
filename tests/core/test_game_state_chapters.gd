@@ -118,3 +118,12 @@ func test_the_conversation_to_play_again_survives_a_save_and_is_optional() -> vo
 	for broken: Variant in ["gate", {"room": "gate_way"}, {"room": 1, "dialogue": "d", "cue": "c"}]:
 		data["replay"] = broken
 		assert_null(GameState.from_dict(data), str(broken))
+
+
+func test_the_end_of_a_chapter_leaves_its_followers_behind_unless_told() -> void:
+	var state: GameState = Chapters.beginning(Chapters.QUARTER)
+	state.follow(&"elena")
+	assert_eq(Chapters.hand_over(state).following(), [] as Array[StringName])
+	state = Chapters.beginning(Chapters.QUARTER)
+	state.follow(&"elena")
+	assert_eq(Chapters.hand_over(state, true).following(), [&"elena"] as Array[StringName])

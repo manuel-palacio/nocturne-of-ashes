@@ -55,14 +55,18 @@ static func beginning(chapter: StringName) -> GameState:
 	return state
 
 
-## `state` moved on to the next chapter, at its start: everything it carries (Alma, flags, who has
-## joined, Rites, followers) is kept, and leaving the mortal chapter turns Álvar (`GameState.turn()`).
-## Unchanged after the last chapter.
-static func hand_over(state: GameState) -> GameState:
+## `state` moved on to the next chapter, at its start: what it carries (Alma, flags, who has joined,
+## Rites) is kept, and leaving the mortal chapter turns Álvar (`GameState.turn()`). Its followers stay
+## behind unless `keep_followers`: Elena does not walk into the Fragua. Unchanged after the last
+## chapter.
+static func hand_over(state: GameState, keep_followers: bool = false) -> GameState:
 	var after: StringName = next(state.chapter)
 	if after.is_empty():
 		return state
 	state.chapter = after
+	if not keep_followers:
+		for follower: StringName in state.following():
+			state.unfollow(follower)
 	if state.mortal and not is_mortal(after):
 		state.turn()
 	_place_at_start(state)
