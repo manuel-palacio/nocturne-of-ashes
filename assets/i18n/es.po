@@ -82,6 +82,9 @@ msgstr "El último cerrojo"
 msgid "The School's side door"
 msgstr "La puerta lateral de la Escuela"
 
+msgid "The Tagus gate"
+msgstr "La puerta del Tajo"
+
 # Unit names
 msgid "Brother Álvar"
 msgstr "Hermano Álvar"
@@ -166,6 +169,12 @@ msgstr "No mientras te domine la Furia."
 
 msgid "The stair is barred until Malakor says otherwise"
 msgstr "La escalera está cerrada hasta que Malakor diga otra cosa"
+
+msgid "The way out is the river gate."
+msgstr "La salida es la puerta del río."
+
+msgid "Beyond the gate lie the river and the dark."
+msgstr "Más allá de la puerta están el río y la oscuridad."
 
 msgid "The last lock does not yield. Not yet."
 msgstr "El último cerrojo no cede. Aún no."

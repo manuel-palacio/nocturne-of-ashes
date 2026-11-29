@@ -30,6 +30,16 @@ const STREETS: Dictionary = {
 			"EnemySpawn1", "EnemySpawn2", "EnemySpawn3",
 			"Mark_Looter1", "Mark_Pair", "Mark_Boy", "Mark_Well", "Mark_SchoolDoor"],
 	},
+	&"gate_way": {
+		"scene": "res://scenes/rooms/gate_way.tscn",
+		"far_door": "TagusGate",
+		"doors": ["SchoolDoor", "TagusGate"],
+		"markers": ["Entry_start", "Entry_start/Companion1", "Entry_start/Companion2", "Entry_start/Follower",
+			"Entry_from_school", "Entry_from_school/Companion1", "Entry_from_school/Companion2", "Entry_from_school/Follower",
+			"EnemySpawn1", "EnemySpawn2", "EnemySpawn3", "EnemySpawn4", "EnemySpawn5", "EnemySpawn6", "EnemySpawn7",
+			"Mark_SchoolDoor", "Mark_Fight1", "Mark_Fight2", "Mark_Gate", "Mark_Ambush1", "Mark_Ambush2", "Mark_Ambush3",
+			"Mark_ElenaLeaves"],
+	},
 }
 
 var main: Main
@@ -67,6 +77,7 @@ func _room(room_id: StringName) -> Room:
 ## Where a street's waking enemies are put, stilled, out of the tests' way.
 const ASIDE: Dictionary = {
 	&"quarter_street": [Vector3(14.5, 0, 2.0)],
+	&"gate_way": [Vector3(0.5, 0, 2.2), Vector3(1.8, 0, 2.2)],
 }
 
 
@@ -229,6 +240,14 @@ func test_a_unit_cannot_leave_the_street() -> void:
 		await wait_physics_frames(1)
 
 
+func test_through_the_gate_a_unit_goes_as_far_as_elena_does_and_no_further() -> void:
+	var room: Room = await _room(&"gate_way")
+	var leaves: Vector3 = room.get_node("Mark_ElenaLeaves").global_position
+	var gate: Vector3 = room.get_node("Mark_Gate").global_position
+	assert_false(_walk_blocked(room, Vector3(leaves.x, 0, gate.z), Vector3(leaves.x, 0, leaves.z)), "into the gate, to where she leaves")
+	assert_true(_walk_blocked(room, Vector3(leaves.x, 0, gate.z), Vector3(leaves.x, 0, leaves.z - 6.0)), "not out beyond it")
+
+
 func test_each_street_keeps_its_lights_particles_and_triangles_within_the_budget() -> void:
 	for room_id: StringName in STREETS:
 		var room: Room = await _room(room_id)
@@ -261,6 +280,8 @@ func test_a_click_on_open_cobbles_orders_a_move_there() -> void:
 	var walks: Dictionary = {
 		&"quarter_street": [[Vector3(-14, 0, 0), Vector3(-11, 0, 1.5)], [Vector3(1, 0, 0), Vector3(4, 0, 3.5)],
 			[Vector3(5, 0, 0.5), Vector3(8.5, 0, -2)]],
+		&"gate_way": [[Vector3(-14, 0, 0), Vector3(-11, 0, 1.5)], [Vector3(-3, 0, 0), Vector3(-6, 0, -3)],
+			[Vector3(4, 0, 0), Vector3(7, 0, 3)], [Vector3(12, 0, 1), Vector3(13, 0, -2.5)]],
 	}
 	for room_id: StringName in walks:
 		await _story_in(room_id)
@@ -322,8 +343,14 @@ func test_the_row_nearest_the_camera_is_cut_at_each_turn_and_the_door_with_its_w
 		await _end_story()
 
 
-func test_the_school_door_leads_to_the_way_to_the_gate() -> void:
+func test_the_school_door_leads_to_the_way_to_the_gate_and_the_gate_nowhere() -> void:
 	var quarter: Node = autofree((load(STREETS[&"quarter_street"]["scene"]) as PackedScene).instantiate())
 	var school := quarter.get_node("SchoolDoor") as Door
 	assert_eq(school.to_room, &"gate_way")
 	assert_eq(school.to_entry, &"from_school")
+	var way: Node = autofree((load(STREETS[&"gate_way"]["scene"]) as PackedScene).instantiate())
+	for door_name: String in ["SchoolDoor", "TagusGate"]:
+		var door := way.get_node(door_name) as Door
+		assert_eq(door.to_room, &"", "%s leads nowhere a player goes" % door_name)
+		assert_ne(door.locked_text, "", "%s says why" % door_name)
+	assert_false((way.get_node("TagusGate") as Door).shows_leaf, "the gate stands open")
