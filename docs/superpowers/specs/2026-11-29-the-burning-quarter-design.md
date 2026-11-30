@@ -45,9 +45,11 @@ vault asks for everything at once.
 
 ## The two beats, as played **(call throughout)**
 
-**A card.** "Toledo. The summer of 1212. The army that gathered to ride south has turned on the
-city's own Jewish quarter. A knight-friar of Calatrava goes in against the looters, carrying a
-letter for a translator of the School." Enter or click.
+**A card.** "Toledo. The summer of 1212." / "Crusaders from beyond the mountains, come to ride south
+with the king, have turned on the city's Jewish quarter. A knight-friar of Calatrava goes in against
+them, carrying a letter for a translator of the School." Enter or click. (Corrected for history from
+an earlier text that blamed the whole army: in 1212 the attackers were the crusaders from beyond the
+Pyrenees, and Toledo's knights defended the quarter.)
 
 **1. The street.** A narrow street of the quarter at night: house fronts, a well, a cart on fire,
 embers. Álvar alone. His panel shows health only; there is no Rite bar.
@@ -72,9 +74,11 @@ three), still winnable by plain clicking, the second closer.
 - Between the fights she speaks twice, unprompted, a line or two each: about the letter she has
   not read, and about what he will do when the army rides south. No choice here; this is who she is.
 
-**The gate.** The gate stands open and nobody guards it. Three figures come out of its shadow:
-Malakor and two of the Blood-Forged. A conversation: Malakor wants the casket, and knows Álvar's
-name. The player answers once: "Run. I will hold them." or "Stay behind me." (remembered; Elena
+**The gate.** The gate stands open and nobody guards it. Elena: "The gate is open. Where are the
+guards?" / "No matter. We are here. Give me the letter, brother." Álvar: "Here." Only then do three
+figures come out of its shadow, Malakor and two of the Blood-Forged: "Keep it, friar. She has no time
+to read." / "Brother Álvar of Calatrava. You have brought her exactly where I wanted her." A
+conversation: Malakor wants the casket, and knows Álvar's name. The player answers once: "Run. I will hold them." or "Stay behind me." (remembered; Elena
 speaks of it when she is met again at the last lock).
 - **The fight that cannot be won.** Álvar against the two; Malakor watches. They do not fall. The
   health bars the game now draws show it at once: his blows barely mark them. There is no fall
