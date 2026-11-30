@@ -95,6 +95,8 @@ func _write_state(_args: Array) -> void:
 		"saved": _main.store != null and _main.store.has_save(),
 		"asking": _title() != null and _title().is_asking(),
 		"new_game": _title_point(view),
+		# While the title offers the two beginnings: each one's button middle, in CSS pixels.
+		"beginnings": _beginnings(view),
 		"people": _people(view),
 		# What the pointer's label says over the world, as shown; empty for none.
 		"hover": _main.hud.fight_marks().hover_text(),
@@ -201,6 +203,22 @@ func _title_point(view: Vector2) -> Array[int]:
 		return []
 	var at: Vector2 = title.new_game_point() * view / get_viewport().get_visible_rect().size
 	return [roundi(at.x), roundi(at.y)]
+
+
+## The title's two beginnings, by name ("quarter", "fragua"), each its button's middle in CSS pixels
+## relative to the canvas, while it offers them; empty otherwise.
+func _beginnings(view: Vector2) -> Dictionary:
+	var title: TitleScreen = _title()
+	if title == null or not title.is_open() or not title.is_offering_beginnings():
+		return {}
+	var to_css: Vector2 = view / get_viewport().get_visible_rect().size
+	var found: Dictionary = {}
+	for pair: Array in [["quarter", "QuarterButton"], ["fragua", "FraguaButton"]]:
+		var button := title.find_child(pair[1], true, false) as Control
+		if button != null and button.is_visible_in_tree():
+			var at: Vector2 = button.get_global_rect().get_center() * to_css
+			found[pair[0]] = [roundi(at.x), roundi(at.y)]
+	return found
 
 
 ## Each follower's shown name and screen point, `PERSON_HEIGHT` up, in CSS pixels as `_people()` gives
