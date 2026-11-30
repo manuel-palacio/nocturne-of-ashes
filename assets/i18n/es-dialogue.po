@@ -397,7 +397,7 @@ msgstr "La cruz de Calatrava. Tarde, hermano, pero bienvenido."
 #. The man-at-arms
 msgctxt "quarter_2a2e51"
 msgid "The men from over the mountains did this. We held the end of the street until the families were up at the Alcázar. Most of them."
-msgstr "Esto es obra de los ultramontanos. Aguantamos al final de la calle hasta que las familias subieron al alcázar. Casi todas."
+msgstr "Esto es obra de los ultramontanos. Aguantamos al final de la calle hasta que las familias subieron al Alcázar. Casi todas."
 
 #. The man-at-arms
 msgctxt "quarter_2a4b63"
