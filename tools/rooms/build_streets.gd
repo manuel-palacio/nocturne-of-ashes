@@ -627,7 +627,6 @@ func _gate() -> String:
 	_marker(room, "Mark_Ambush3", Vector3(14.5, 0, -2.9))
 	_marker(room, "EnemySpawn6", Vector3(11.5, 0, -2.9))
 	_marker(room, "EnemySpawn7", Vector3(14.5, 0, -2.9))
-	_marker(room, "Mark_ElenaLeaves", Vector3(13, 0, -5.7))
 	# Malakor (at Mark_Ambush1 when he stands out) and the boy by the barrels, carrying water, if he
 	# was sent here; where the three ambushers wait in the passage, unseen, until they come out.
 	_marker(room, "EnemySpawn8", Vector3(15.6, 0, -3.7))

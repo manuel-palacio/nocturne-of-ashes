@@ -638,3 +638,19 @@ func test_walk_out_takes_her_off_the_floor_and_out_of_view() -> void:
 	assert_true(_elena().is_physics_processing(), "her own moving given back")
 	await wait_physics_frames(3)
 	assert_eq(main.dialogue.line_text(), "Gone.")
+
+
+## A walk out to no mark, or of no figure, is a refused call: nobody moves, and nothing after it runs.
+func test_walk_out_to_no_mark_or_of_no_figure_is_a_refused_call() -> void:
+	for pair: Array in [["walk_out_nowhere", "no such mark"], ["walk_out_nobody", "no such figure"]]:
+		await _boot()
+		var at: Vector3 = _elena().global_position
+		await _talk(pair[0])
+		await _advance()
+		await wait_physics_frames(6)
+		assert_push_error(pair[1])
+		assert_false(main.state.has_flag(&"walked_out"), "%s: nothing after it ran" % pair[0])
+		assert_lt(_flat(_elena().global_position, at), 0.3, "%s: she did not move" % pair[0])
+		Story.finish(main)
+		main.queue_free()
+		await wait_physics_frames(2)

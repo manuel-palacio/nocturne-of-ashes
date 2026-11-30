@@ -38,8 +38,7 @@ const STREETS: Dictionary = {
 		"markers": ["Entry_start", "Entry_start/Companion1", "Entry_start/Companion2", "Entry_start/Follower",
 			"Entry_from_school", "Entry_from_school/Companion1", "Entry_from_school/Companion2", "Entry_from_school/Follower",
 			"EnemySpawn1", "EnemySpawn2", "EnemySpawn3", "EnemySpawn4", "EnemySpawn5", "EnemySpawn6", "EnemySpawn7",
-			"Mark_SchoolDoor", "Mark_Fight1", "Mark_Fight2", "Mark_Gate", "Mark_Ambush1", "Mark_Ambush2", "Mark_Ambush3",
-			"Mark_ElenaLeaves"],
+			"Mark_SchoolDoor", "Mark_Fight1", "Mark_Fight2", "Mark_Gate", "Mark_Ambush1", "Mark_Ambush2", "Mark_Ambush3"],
 	},
 }
 
@@ -149,9 +148,7 @@ func test_every_marker_and_door_stands_on_the_navmesh() -> void:
 			if node == null:
 				continue
 			var stand: Vector3 = _stand_point(node)
-			# Where Elena leaves is in the gate's passage, past the street's floor.
-			if path != "Mark_ElenaLeaves":
-				assert_true(room.floor_rect.has_point(_flat(stand)), "%s: %s is inside the floor" % [room_id, path])
+			assert_true(room.floor_rect.has_point(_flat(stand)), "%s: %s is inside the floor" % [room_id, path])
 			var closest: Vector3 = NavigationServer3D.map_get_closest_point(map, stand)
 			assert_lt(_flat(closest).distance_to(_flat(stand)), 0.05, "%s: %s stands on the navmesh" % [room_id, path])
 		room.free()
@@ -243,12 +240,18 @@ func test_a_unit_cannot_leave_the_street() -> void:
 		await wait_physics_frames(1)
 
 
-func test_through_the_gate_a_unit_goes_as_far_as_elena_does_and_no_further() -> void:
+## Elena goes out by `walk_out`: through the passage as far as the floor goes, then on beyond it to
+## `Mark_ElenaGone`, off the floor in the dark north of the gate. A unit walks into the passage but no
+## further.
+func test_through_the_gate_a_unit_walks_into_the_passage_and_elenas_mark_lies_beyond_the_floor() -> void:
 	var room: Room = await _room(&"gate_way")
-	var leaves: Vector3 = room.get_node("Mark_ElenaLeaves").global_position
+	var gone: Vector3 = room.get_node("Mark_ElenaGone").global_position
 	var gate: Vector3 = room.get_node("Mark_Gate").global_position
-	assert_false(_walk_blocked(room, Vector3(leaves.x, 0, gate.z), Vector3(leaves.x, 0, leaves.z)), "into the gate, to where she leaves")
-	assert_true(_walk_blocked(room, Vector3(leaves.x, 0, gate.z), Vector3(leaves.x, 0, leaves.z - 6.0)), "not out beyond it")
+	var passage_end: Vector3 = NavigationServer3D.map_get_closest_point(room.get_world_3d().navigation_map, gone)
+	assert_lt(passage_end.z, room.get_node("TagusGate").global_position.z, "the floor runs into the passage")
+	assert_false(_walk_blocked(room, Vector3(gone.x, 0, gate.z), Vector3(gone.x, 0, passage_end.z)), "into the gate, to the passage's end")
+	assert_true(_walk_blocked(room, Vector3(gone.x, 0, gate.z), Vector3(gone.x, 0, gone.z)), "not out to where she goes")
+	assert_gt(_flat(gone).distance_to(_flat(passage_end)), 3.0, "her mark lies well beyond the floor")
 
 
 func test_each_street_keeps_its_lights_particles_and_triangles_within_the_budget() -> void:
@@ -468,7 +471,7 @@ func test_the_pair_cannot_be_seen_from_the_first_looters_door() -> void:
 func test_elenas_way_through_the_gate_is_clear_of_the_ambush() -> void:
 	var room: Room = await _room(&"gate_way")
 	var a: Vector2 = _flat(room.get_node("Mark_Gate").global_position)
-	var b: Vector2 = _flat(room.get_node("Mark_ElenaLeaves").global_position)
+	var b: Vector2 = _flat(room.get_node("Mark_ElenaGone").global_position)
 	for path: String in ["Mark_Ambush1", "Mark_Ambush2", "Mark_Ambush3", "EnemySpawn6", "EnemySpawn7"]:
 		var at: Vector2 = _flat(room.get_node(path).global_position)
 		var on_way: Vector2 = Geometry2D.get_closest_point_to_segment(at, a, b)

@@ -280,3 +280,17 @@ do walk_out("elena", "Mark_Out")
 do set_flag("walked_out")
 Smith: Gone.
 => END
+
+~ walk_out_nowhere
+Smith: Out where?
+do walk_out("elena", "Nowhere")
+do set_flag("walked_out")
+Smith: Never.
+=> END
+
+~ walk_out_nobody
+Smith: Who goes?
+do walk_out("nobody", "Mark_A")
+do set_flag("walked_out")
+Smith: Nobody.
+=> END
