@@ -41,6 +41,8 @@ const FIRST_FIGHT: Array[StringName] = [&"EnemySpawn1", &"EnemySpawn2"]
 const SECOND_FIGHT: Array[StringName] = [&"EnemySpawn3", &"EnemySpawn4", &"EnemySpawn5"]
 ## Where Malakor and the two Blood-Forged wait in the gate's passage until they come out of it.
 const SHADOWS: Dictionary = {&"EnemySpawn8": &"Mark_Shadow1", &"EnemySpawn6": &"Mark_Shadow2", &"EnemySpawn7": &"Mark_Shadow3"}
+## Who waits in the gate's passage unseen: the ambushers and the boy sent to the gate.
+const UNSEEN: Array[StringName] = [&"EnemySpawn6", &"EnemySpawn7", &"EnemySpawn8", &"EnemySpawn9"]
 ## Álvar this near the pair's corner, flat, in metres, wakes them.
 const PAIR_NEAR: float = 10.0
 ## Álvar this near `Mark_Gate` begins the ambush.
@@ -94,6 +96,13 @@ func begin_room(room: Room, state: GameState) -> void:
 		if enemy != null and shadow != null:
 			enemy.global_position = shadow.global_position
 			enemy.rotation.y = shadow.global_rotation.y
+	# The passage is not dark enough from the game's camera: whoever waits in it is not drawn until a
+	# scene walks them out (`SceneRunner.walk()`).
+	for marker_name: StringName in UNSEEN:
+		var enemy: Unit = _encounter.enemy_named(marker_name)
+		var visual := enemy.get_node_or_null(^"Visual") as Node3D if enemy != null else null
+		if visual != null:
+			visual.visible = false
 
 
 func _physics_process(_delta: float) -> void:

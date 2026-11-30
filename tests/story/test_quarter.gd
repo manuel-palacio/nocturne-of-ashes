@@ -521,3 +521,34 @@ func test_dragging_the_first_fight_up_to_the_three_keeps_her_clear() -> void:
 		assert_gte(at_waking[0], ELENA_CLEAR, "not beside her")
 	assert_gte(nearest[0], ELENA_CLEAR, "she kept clear of every fight")
 	assert_true(night.talked.has("way_letter") and night.talked.has("way_south"), "her two lines were said")
+
+
+## At the gate nobody waiting in its passage is drawn while Elena asks for the letter; Malakor and the
+## two come out after; the boy sent to the gate is not drawn until the fall.
+func test_the_gate_holds_its_ambush_and_the_boy_out_of_sight_until_their_moments() -> void:
+	var state: GameState = _at_the_gate()
+	state.set_flag(&"boy_at_gate")
+	await _boot(state)
+	var drawn := func(marker_name: StringName) -> bool:
+		return (_encounter().enemy_named(marker_name).get_node("Visual") as Node3D).visible
+	var seen_while_asking: Array[String] = []
+	var boy_seen_before_the_fall: Array[bool] = [false]
+	var fight: Array[int] = [0]
+	var night := Night.new(main, {"gate": 0})
+	night.each_step = func(n: Night) -> void:
+		var line: String = n.main.dialogue.line_text()
+		if line in ["The gate is open. Where are the guards?", "No matter. We are here. Give me the letter, brother.", "Here."]:
+			for marker_name: StringName in [&"EnemySpawn6", &"EnemySpawn7", &"EnemySpawn8", &"EnemySpawn9"]:
+				if drawn.call(marker_name):
+					seen_while_asking.append(String(marker_name))
+		if _encounter().is_scripted_fight_on():
+			fight[0] = 1
+		elif fight[0] == 1:
+			fight[0] = 2
+		if fight[0] < 2 and drawn.call(&"EnemySpawn9"):
+			boy_seen_before_the_fall[0] = true
+	var why: String = await night.play(self, 200.0, func(n: Night) -> bool: return n.talked.has("fallen") and drawn.call(&"EnemySpawn9"))
+	assert_eq(why, "done")
+	assert_eq(seen_while_asking, [] as Array[String], "nobody in the passage is seen while she asks")
+	assert_true(drawn.call(&"EnemySpawn8") and drawn.call(&"EnemySpawn6") and drawn.call(&"EnemySpawn7"), "they came out")
+	assert_false(boy_seen_before_the_fall[0], "the boy appears only at the fall")

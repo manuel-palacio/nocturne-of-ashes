@@ -108,6 +108,8 @@ do scripted_fight("EnemySpawn6, EnemySpawn7", 20, "fallen")
 
 ~ fallen
 do pose("alvar", "death")
+do walk("elena", "Mark_Gate")
+do face("elena", "alvar")
 if has_flag("boy_at_gate")
 	do walk("EnemySpawn9", "Mark_GateMouth")
 	The boy: Through, lady, through! I will bar it behind you! [ID:quarter_6a2f65]
@@ -119,10 +121,12 @@ if has_flag("boy_at_gate")
 	do walk("EnemySpawn9", "Mark_BoyOutside")
 	do swing("GateLeafWest", 0, 0.9)
 	do swing("GateLeafEast", -180, 0.9)
+do fade_out(0.8)
 do unfollow("elena")
-do walk("EnemySpawn6", "Mark_Ambush2")
-do walk("EnemySpawn7", "Mark_Ambush3")
+do step_away("EnemySpawn6", "alvar", 2.5)
+do step_away("EnemySpawn7", "alvar", 2.5)
 do walk("EnemySpawn8", "alvar")
+do fade_in(0.8)
 Malakor: Gone, and the casket with her. You held my Blood-Forged longer than a living man should. [ID:quarter_6b3a38]
 Malakor: Lie still, friar. Dying is the easy part. [ID:quarter_6b7b01]
 do fade_out(1.5)

@@ -26,7 +26,8 @@ extends Node
 
 ## Seconds the screen takes to clear when a conversation ends faded.
 const LIFT_TIME: float = 0.4
-## A walk is given this many times the time its distance needs at the figure's pace, and this many
+## On a screen faded to black a walk sets the figure down at once. Otherwise a walk is given this many
+## times the time its distance needs at the figure's pace, and this many
 ## seconds more. A figure that has not arrived by then, or whose walk is dropped, is set down at the
 ## mark only where nobody sees it (`_unseen()`: the screen dark, or both it and the mark off screen);
 ## in view, the walk is an error and the conversation is recovered, as for any refused call. Nobody is
@@ -507,12 +508,22 @@ func is_leaving(unit: Unit) -> bool:
 
 func _walk_to(unit: Unit, point: Vector3, allowed: float) -> void:
 	var generation: int = _generation
+	# A figure kept out of sight until its moment (`QuarterNight`'s ambushers in the gate's dark) is
+	# seen once it walks.
+	var visual := unit.get_node_or_null(^"Visual") as Node3D
+	if visual != null and not visual.visible:
+		visual.visible = true
 	point = _on_navmesh(point)
 	if not _walking.has(unit):
 		var brain := unit.get_node_or_null(^"Brain") as CombatBrain
 		_walking[unit] = brain != null and brain.enabled
 		if brain != null:
 			brain.enabled = false
+	# On a dark screen nobody sees the walk: the figure is simply there, as `bring` sets her down.
+	if _hud.fade() >= 0.99:
+		unit.global_position = point
+		_release(unit)
+		return
 	_world_hold.let_go(unit, true)
 	unit.order_move(point, Unit.Issuer.SYSTEM)
 	if allowed < 0.0:

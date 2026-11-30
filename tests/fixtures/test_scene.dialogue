@@ -266,3 +266,10 @@ do walk("elena", "Mark_A")
 do set_flag("walked")
 Smith: There.
 => END
+
+~ walk_in_the_dark
+do fade_out(0.2)
+do walk("elena", "Mark_A")
+do set_flag("walked")
+Smith: In the dark, there.
+=> END

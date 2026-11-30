@@ -597,3 +597,22 @@ func test_a_walk_its_mover_ends_a_little_short_has_arrived() -> void:
 	assert_true(main.state.has_flag(&"walked"), "taken as arrived, not as a refused walk")
 	await wait_physics_frames(3)
 	assert_eq(main.dialogue.line_text(), "There.")
+
+
+func test_a_walk_on_a_dark_screen_sets_her_down_at_once() -> void:
+	await _boot()
+	await _talk("walk_in_the_dark")
+	await wait_until(func() -> bool: return main.state.has_flag(&"walked"), 1.5)
+	assert_true(main.state.has_flag(&"walked"), "no walking time in the dark")
+	assert_lt(_flat(_elena().global_position, _mark("Mark_A").global_position), SceneRunner.ARRIVED)
+
+
+## A figure kept from sight is drawn once a scene walks it.
+func test_a_hidden_figure_is_seen_once_it_walks() -> void:
+	await _boot()
+	var enemy: Unit = main.find_child("Encounter").enemy_named(&"EnemySpawnAmbush1")
+	(enemy.get_node("Visual") as Node3D).visible = false
+	await _talk("walk_enemy")
+	await _advance()
+	await wait_physics_frames(3)
+	assert_true((enemy.get_node("Visual") as Node3D).visible)
