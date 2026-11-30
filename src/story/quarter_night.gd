@@ -19,6 +19,8 @@ extends Node
 ## checkpoint at the gate's entry), and at the gate, with Elena beside him, the ambush begins. Until
 ## then Malakor and his two Blood-Forged wait unseen in the gate's passage (`SHADOWS`).
 
+## Loaded with the game: a new game's first moment is this file's opening card, so the street needs it
+## the moment New game is pressed.
 const DIALOGUE: Resource = preload("res://dialogue/quarter.dialogue")
 const STREET: StringName = &"quarter_street"
 const GATE_WAY: StringName = &"gate_way"

@@ -23,7 +23,9 @@ signal scripted_fight_ended
 
 const CRUSADER: PackedScene = preload("res://scenes/units/crusader.tscn")
 const SERGEANT: PackedScene = preload("res://scenes/units/crusader_sergeant.tscn")
-## Every kind of enemy a room's marker can hold (`Room.spawn_kinds`), by name.
+## Every kind of enemy a room's marker can hold (`Room.spawn_kinds`), by name. Loaded with the game,
+## not on entering a room: a new game begins in the burning quarter's street, whose first looter stands
+## there from the moment New game is pressed.
 const KINDS: Dictionary = {
 	&"crusader": CRUSADER,
 	&"sergeant": SERGEANT,
