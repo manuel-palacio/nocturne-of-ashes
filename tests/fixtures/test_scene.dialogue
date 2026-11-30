@@ -273,3 +273,10 @@ do walk("elena", "Mark_A")
 do set_flag("walked")
 Smith: In the dark, there.
 => END
+
+~ walk_out
+Smith: Out.
+do walk_out("elena", "Mark_Out")
+do set_flag("walked_out")
+Smith: Gone.
+=> END

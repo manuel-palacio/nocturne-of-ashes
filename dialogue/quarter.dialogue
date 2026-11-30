@@ -116,7 +116,7 @@ if has_flag("boy_at_gate")
 if not has_flag("told_elena_to_run")
 	Elena: Forgive me, Álvar. [ID:quarter_6a1e11]
 do release("elena")
-do walk("elena", "Mark_ElenaGone")
+do walk_out("elena", "Mark_ElenaGone")
 if has_flag("boy_at_gate")
 	do walk("EnemySpawn9", "Mark_BoyOutside")
 	do swing("GateLeafWest", 0, 0.9)

@@ -1307,7 +1307,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0.3, 1.8)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.4, 0.3, -4.7)
 
 [node name="Mark_ElenaGone" type="Marker3D" parent="." unique_id=1350198747]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0.3, -6.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0.3, -10)
 
 [node name="Mark_BoyOutside" type="Marker3D" parent="." unique_id=97230516]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 0.3, -5.8)

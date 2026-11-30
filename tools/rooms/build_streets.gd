@@ -645,9 +645,9 @@ func _gate() -> String:
 	# The boy, sent to the gate with water, waits beyond it (EnemySpawn9, in the passage); at the fall he
 	# comes to its mouth, then goes out after her and bars it from the far side.
 	_marker(room, "Mark_GateMouth", Vector3(13.4, 0, -4.7))
-	# Where Elena walks to as she goes: the far end of the passage (beyond the navmesh, so she walks
-	# as deep into the arch's dark as anyone can).
-	_marker(room, "Mark_ElenaGone", Vector3(13, 0, -6.4))
+	# Where Elena goes: through the passage and on beyond the gate, off the floor and into the dark
+	# past the top of the view (`walk_out`).
+	_marker(room, "Mark_ElenaGone", Vector3(13, 0, -10.0))
 	_marker(room, "Mark_BoyOutside", Vector3(13.6, 0, -5.8))
 	# Once the way's fights are over the party comes back here, at the gate.
 	_entry("gate", Vector3(13, 0, -1.2), Vector3(12, 0, -0.2), Vector3(14, 0, -0.2), Vector3(12.2, 0, 0.4))

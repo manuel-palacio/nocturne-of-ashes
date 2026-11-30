@@ -224,6 +224,16 @@ func leave(figure: String, mark: String) -> void:
 	_scene.leave(figure, mark)
 
 
+## Walks `figure` out of the room towards `mark`, beyond the floor (through a gateway, into the dark),
+## and waits until nobody sees it: `do walk_out("elena", "Mark_ElenaGone")`.
+func walk_out(figure: String, mark: String) -> void:
+	if not _stages():
+		return
+	_begin()
+	await _scene.walk_out(figure, mark)
+	_end()
+
+
 ## Walks `figure` `metres` straight away from the figure `from`, and waits:
 ## `do step_away("EnemySpawn4", "alvar", 2.5)`.
 func step_away(figure: String, from: String, metres: float) -> void:

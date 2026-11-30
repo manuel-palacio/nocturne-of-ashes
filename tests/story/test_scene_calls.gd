@@ -616,3 +616,25 @@ func test_a_hidden_figure_is_seen_once_it_walks() -> void:
 	await _advance()
 	await wait_physics_frames(3)
 	assert_true((enemy.get_node("Visual") as Node3D).visible)
+
+
+## Walking out: by the floor as far as it goes, then on beyond it towards a mark off the navmesh, until
+## nobody sees her; the line after waits for it.
+func test_walk_out_takes_her_off_the_floor_and_out_of_view() -> void:
+	await _boot()
+	var out := Marker3D.new()
+	out.name = &"Mark_Out"
+	main.room.add_child(out)
+	out.global_position = _elena().global_position + Vector3(0.0, 0.0, -40.0)
+	var floor_end: Vector3 = NavigationServer3D.map_get_closest_point(main.get_world_3d().navigation_map, out.global_position)
+	await _talk("walk_out")
+	await _advance()
+	await wait_until(func() -> bool: return main.state.has_flag(&"walked_out"), 20.0)
+	assert_true(main.state.has_flag(&"walked_out"), "the line waited for her, and went on")
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var at: Vector3 = _elena().global_position
+	assert_false(camera.is_position_in_frustum(at) or camera.is_position_in_frustum(at + Vector3.UP * 1.8), "out of view")
+	assert_gt(_flat(at, floor_end), 0.5, "beyond the floor's end")
+	assert_true(_elena().is_physics_processing(), "her own moving given back")
+	await wait_physics_frames(3)
+	assert_eq(main.dialogue.line_text(), "Gone.")

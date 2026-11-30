@@ -300,6 +300,42 @@ func leave(figure_name: String, mark_name: String) -> void:
 	_leaving[unit] = true
 
 
+## Walks the figure `figure_name` out of the room towards the mark `mark_name`, which lies beyond the
+## floor one can walk (as through a gateway into the dark): by the navmesh as far as it goes, then
+## straight on at its walking pace, off the navmesh and through nothing, and returns once nobody sees it
+## (`_unseen()`) or it is at the mark. Its own moving is held meanwhile; it is let go where it ends.
+func walk_out(figure_name: String, mark_name: String) -> void:
+	var unit: Unit = figure(figure_name)
+	var place: Node3D = mark(mark_name)
+	if unit == null or place == null:
+		push_error("A conversation asked to walk %s out to %s: %s" % [figure_name, mark_name,
+				"there is no such figure" if unit == null else "there is no such mark"])
+		return
+	var generation: int = _generation
+	await _walk_to(unit, place.global_position, -1.0)
+	if generation != _generation or not is_instance_valid(unit) or not unit.is_alive():
+		return
+	_world_hold.let_go(unit, true)
+	unit.set_physics_process(false)
+	var speed: float = maxf(unit.walk_speed(), 0.5)
+	while generation == _generation and is_instance_valid(unit):
+		var way: Vector3 = place.global_position - unit.global_position
+		way.y = 0.0
+		if way.length() <= ARRIVED or _unseen(unit.global_position, unit.global_position):
+			break
+		var step: Vector3 = way.normalized() * speed
+		# The velocity is what its figure walks by; the body itself is moved here, as nothing holds it.
+		unit.velocity = step
+		unit.rotation.y = atan2(-step.x, -step.z)
+		unit.global_position += step * get_physics_process_delta_time()
+		await _ticked
+	if not is_instance_valid(unit):
+		return
+	unit.velocity = Vector3.ZERO
+	unit.set_physics_process(true)
+	_world_hold.let_go(unit, false)
+
+
 ## Walks the figure `figure_name` `metres` straight away from the figure `from_name`, as one steps
 ## back from another, and returns once it is there.
 func step_away(figure_name: String, from_name: String, metres: float) -> void:

@@ -91,10 +91,13 @@ func _assert_at_the_fragua(alma: int, flags: Array[StringName], not_flags: Array
 
 func test_letting_the_boy_run_and_telling_her_to_run() -> void:
 	var mortal_lapses: Array[String] = []
+	var elena_last: Array[Dictionary] = []
 	var watch := func(n: Night) -> void:
 		if n.main.state.chapter == Chapters.QUARTER and not (n.main.state.mortal and n.main.player.mortal):
 			mortal_lapses.append("%s at %.1f s" % [n.main.room.room_id, n.clock()])
+		_watch_her_go(n, elena_last)
 	var night: Night = await _play_night({"boy": 0, "gate": 0}, watch)
+	_assert_she_went_out_of_view(elena_last)
 	assert_eq(night.talked, ["opening", "boy", "meeting", "way_letter", "way_south", "gate", "fallen"] as Array[String])
 	assert_eq(mortal_lapses, [] as Array[String], "mortal through the whole night")
 	await _assert_at_the_fragua(8, [&"boy_spared", &"told_elena_to_run"] as Array[StringName],
@@ -113,19 +116,17 @@ func test_letting_the_boy_run_and_telling_her_to_run() -> void:
 func test_sending_the_boy_to_the_gate_and_keeping_her_behind() -> void:
 	var leaves: Array[Array] = []
 	var boy_in_the_yard: Array[String] = []
-	var elena_last: Array[Vector3] = []
+	var elena_last: Array[Dictionary] = []
 	var watch := func(n: Night) -> void:
 		if n.main.room.room_id != &"gate_way":
 			return
+		_watch_her_go(n, elena_last)
 		var west := n.main.room.find_child("GateLeafWest", true, false) as Node3D
 		var east := n.main.room.find_child("GateLeafEast", true, false) as Node3D
 		leaves.append([west.rotation_degrees.y, east.rotation_degrees.y])
 		var boy: Unit = _encounter().enemy_named(&"EnemySpawn9")
 		if boy != null and not n.talked.has("fallen") and boy.global_position.z > -5.0:
 			boy_in_the_yard.append("%.1f s at %s" % [n.clock(), boy.global_position])
-		var elena: Follower = n.main.followers()[0] if not n.main.followers().is_empty() else null
-		if elena != null and not elena.tree_exiting.is_connected(_remember_where.bind(elena, elena_last)):
-			elena.tree_exiting.connect(_remember_where.bind(elena, elena_last))
 	await _play_night({"boy": 1, "gate": 1}, watch)
 	await _assert_at_the_fragua(8, [&"boy_spared", &"boy_at_gate"] as Array[StringName],
 			[&"told_elena_to_run", &"boy_cut_down"] as Array[StringName])
@@ -134,13 +135,32 @@ func test_sending_the_boy_to_the_gate_and_keeping_her_behind() -> void:
 	assert_almost_eq(leaves[0][1], -60.0, 0.5, "the east leaf stands open")
 	assert_almost_eq(leaves[-1][0], 0.0, 0.5, "the boy shut the west leaf after her")
 	assert_almost_eq(leaves[-1][1], -180.0, 0.5, "and the east")
-	assert_eq(elena_last.size(), 1)
-	if not elena_last.is_empty():
-		assert_lt(elena_last[0].z, -5.2, "Elena is through the arch before she is gone")
+	_assert_she_went_out_of_view(elena_last)
 
 
-func _remember_where(figure: Node3D, into: Array[Vector3]) -> void:
-	into.append(figure.global_position)
+## Watches for Elena's going in the way to the gate: where she was, and whether the camera saw her, when
+## she was taken away.
+func _watch_her_go(n: Night, into: Array[Dictionary]) -> void:
+	var elena: Follower = n.main.followers()[0] if not n.main.followers().is_empty() else null
+	if elena != null and not elena.tree_exiting.is_connected(_remember_where.bind(elena, into)):
+		elena.tree_exiting.connect(_remember_where.bind(elena, into))
+
+
+func _remember_where(figure: Node3D, into: Array[Dictionary]) -> void:
+	if main.room == null or main.room.room_id != &"gate_way":
+		return
+	var camera: Camera3D = main.rig.camera()
+	var at: Vector3 = figure.global_position
+	into.append({"at": at, "seen": camera.is_position_in_frustum(at) or camera.is_position_in_frustum(at + Vector3.UP * 1.8)})
+
+
+## She went through the arch and on out of the camera's view before she was taken away.
+func _assert_she_went_out_of_view(elena_last: Array[Dictionary]) -> void:
+	assert_eq(elena_last.size(), 1, "she was taken away once, at the gate")
+	if elena_last.is_empty():
+		return
+	assert_lt((elena_last[0]["at"] as Vector3).z, -6.5, "through the arch and beyond: %s" % elena_last[0])
+	assert_false(elena_last[0]["seen"], "out of view before she is gone: %s" % elena_last[0])
 
 
 func test_cutting_the_boy_down() -> void:
