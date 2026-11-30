@@ -105,6 +105,17 @@ func begin_room(room: Room, state: GameState) -> void:
 			visual.visible = false
 
 
+## Whether the street's opening (its card and Álvar's first line) is still to come: the street is
+## entered with its first looter awake, and nothing may be taught before the night has begun.
+func opening_due() -> bool:
+	if not enabled or not _state.is_valid():
+		return false
+	var state: GameState = _state.call()
+	var room: Room = _room.call()
+	return (state != null and room != null and state.chapter == Chapters.QUARTER and room.room_id == STREET
+			and not state.has_flag(BEGUN))
+
+
 func _physics_process(_delta: float) -> void:
 	if not enabled or not _state.is_valid():
 		return

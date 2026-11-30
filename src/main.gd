@@ -214,7 +214,8 @@ func _ready() -> void:
 	room_started.connect(func() -> void: _conversation.play_opening(opening_enabled))
 	room_started.connect(func() -> void: _scene.replay_if_due(state, room.room_id))
 	_travel.setup(input, _party, _encounter, hud, enter_room)
-	_hints.setup(_party, _encounter, hud, _is_screen_taken, keep_flag)
+	# No hint before the street's opening card, which the street's first frame does not yet show.
+	_hints.setup(_party, _encounter, hud, func() -> bool: return _is_screen_taken() or _night.opening_due(), keep_flag)
 	hud.bind_fight(input, _party, _encounter, _is_screen_taken)
 	if boot == Boot.STORY and store == null:
 		store = SaveStore.new()

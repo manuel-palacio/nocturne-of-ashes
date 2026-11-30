@@ -441,6 +441,26 @@ func test_the_streets_hints_show_once_each_and_in_order() -> void:
 	assert_true(hints.is_seen(&"pause"), "the vault's pause hint will not come again")
 
 
+## On a new game the first looter is awake from the street's first frame, but the move hint waits for
+## the opening card and Álvar's line, and is then on show where the player can read it.
+func test_the_move_hint_comes_after_the_opening_card() -> void:
+	main = Story.boot(self)
+	var hints := main.find_child("Hints") as Hints
+	var held_when_shown: Array[bool] = []
+	hints.shown.connect(func(id: StringName) -> void:
+		if id == &"move":
+			held_when_shown.append(main.is_talking() or main.find_child("StoryCard", true, false).is_open()))
+	await wait_physics_frames(3)
+	main.new_game()
+	await VaultFight.settle(self, main)
+	var night := Night.new(main)
+	await night.play(self, 60.0, func(_n: Night) -> bool: return not held_when_shown.is_empty())
+	assert_eq(held_when_shown, [false] as Array[bool], "shown once, over nothing")
+	assert_true(night.talked.has("opening"), "after the opening")
+	await wait_physics_frames(3)
+	assert_eq(main.hud.notice(), Hints.TEXTS[&"move"], "on show")
+
+
 func test_the_published_builds_saves_still_load_where_they_were() -> void:
 	for file: String in DirAccess.get_files_at(FIXTURES):
 		if file.get_extension() != "json":
