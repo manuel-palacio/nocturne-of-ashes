@@ -325,7 +325,7 @@ func test_at_the_tiring_floor_even_a_dry_spam_clicker_wins() -> void:
 #   N1 the looter          won >= 9                        10 / 10 (114 / 114)      >= 9
 #   N2 the pair            won >= 9; median health >= 60   10 / 10 (99 / 99)        >= 9; half his health
 #   N3 two on the way      won >= 9                        10 / 10 (87 / 88)        >= 9
-#   N4 three on the way    won >= 9; median health 40-80   10 / 10 (58 / 62)        >= 9; a third to two thirds
+#   N4 three on the way    won >= 9; median health 40-80   10 / 10 (58 / 52)        >= 9; a third to two thirds
 #
 # Measured again after the way's looters moved (the first two to the east end of the first widening,
 # the three to the yard before the gate) and a fall began restarting a room with its entry health.
