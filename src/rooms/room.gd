@@ -5,7 +5,8 @@ extends Node3D
 ## `Companion1` and `Companion2`, for the companions, and may have a third, `Follower`, for whoever
 ## follows the party (`follower_marker()`; without one she arrives behind the leader); every room has
 ## `Entry_start`. Enemy markers are
-## `Marker3D` children named `EnemySpawn<N>`; those listed in `staged_spawns` wait for the story (see
+## `Marker3D` children whose names begin `EnemySpawn` (`ENEMY_PREFIX`; the prologue's streets say who
+## stands there: `EnemySpawnBoy`, `EnemySpawnLooter1`); those listed in `staged_spawns` wait for the story (see
 ## `Encounter`). The characters to talk to are `Npc` children. Its lights
 ## and the air that moves with them are under `Lights` (see `air()`).
 
