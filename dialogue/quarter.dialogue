@@ -7,6 +7,7 @@ do set_flag("night_begun")
 ~ boy
 do walk("EnemySpawn4", "alvar")
 do disarm("EnemySpawn4")
+do shift_view(0, 3)
 The boy: Mercy, brother! Mercy. I have thrown it down, look. [ID:quarter_1b2e40]
 The boy: They told us it was God's work. I only followed them in. [ID:quarter_1b5c71]
 Álvar: There is blood on that blade, boy. [ID:quarter_1b8a02]

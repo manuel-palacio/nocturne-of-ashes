@@ -17,9 +17,14 @@ const ELENA_CLEAR: float = 4.0
 const ELENA_BESIDE: float = 2.5
 
 var main: Main
+## The window's size before a test that sets its own, given back in `after_each()`.
+var _window_size: Vector2i = Vector2i.ZERO
 
 
 func after_each() -> void:
+	if _window_size != Vector2i.ZERO:
+		get_tree().root.size = _window_size
+		_window_size = Vector2i.ZERO
 	VaultFight.slow_down()
 	Story.finish(main)
 	# The game takes some nodes out of the tree and frees them at the frame's end (the choice buttons
@@ -808,6 +813,29 @@ func test_the_three_ahead_come_in_through_the_gate_and_never_appear_in_view() ->
 		main.queue_free()
 		await wait_process_frames(2)
 	get_tree().root.size = window_size
+
+
+## At the boy's choice, with its three answers open, the boy and Álvar both stand clear above the
+## dialogue box (their feet above its top edge), at 16:9.
+func test_at_the_boys_choice_he_and_alvar_stand_clear_of_the_box() -> void:
+	_window_size = get_tree().root.size
+	get_tree().root.size = Vector2i(1280, 720)
+	await _boot(Night.beginning([&"night_begun"]))
+	var night := Night.new(main, {"boy": 0})
+	var why: String = await night.play(self, 200.0, func(n: Night) -> bool:
+		return not n.main.dialogue.choice_texts().is_empty())
+	assert_eq(why, "done")
+	VaultFight.slow_down()
+	# Once the box has grown to hold its answers and the view has settled.
+	await wait_seconds(1.0)
+	var camera: Camera3D = main.rig.camera()
+	var box := main.find_child("DialogueBox") as Control
+	var boy: Unit = _encounter().enemy_named(&"EnemySpawn4")
+	var top: float = box.get_global_rect().position.y
+	assert_eq(main.dialogue.choice_texts().size(), 3)
+	for pair: Array in [["Álvar", main.player], ["the boy", boy]]:
+		var feet: float = camera.unproject_position((pair[1] as Unit).global_position).y
+		assert_lt(feet, top - 20.0, "%s's feet (%.0f) above the box's top (%.0f)" % [pair[0], feet, top])
 
 
 ## At the fall Álvar lies with no selection ring, and the camera's focus moves south over the fade so
