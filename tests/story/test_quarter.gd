@@ -1128,3 +1128,25 @@ func test_the_boy_let_go_runs_on_out_of_view_through_another_conversation() -> v
 	assert_false(main.is_talking(), "the other conversation has ended")
 	await wait_until(func() -> bool: return not is_instance_valid(boy[0]) or not boy[0].is_inside_tree(), 15.0)
 	assert_false(is_instance_valid(boy[0]) and boy[0].is_inside_tree(), "he is gone, not stopped in view")
+
+
+## An escort that drags the street's first looter east, up to the corner where the pair stand: the pair
+## wake when the fight comes within their sight, rather than stand by inert in view; the boy yields only
+## once both have fallen, and the street goes on to its end.
+func test_dragging_the_first_looter_east_wakes_the_pair() -> void:
+	await _boot(Night.beginning([&"night_begun"]))
+	var night := Night.new(main, {"boy": 0})
+	night.drag_to = "Mark_Boy"
+	var looter_up_when_pair_woke: Array[bool] = []
+	var boy_before_pair_down: Array[bool] = []
+	night.each_step = func(n: Night) -> void:
+		var pair: Array = QuarterNight.PAIR.map(func(m: StringName) -> Unit: return _encounter().enemy_named(m))
+		var looter: Unit = _encounter().enemy_named(QuarterNight.LOOTER)
+		if looter_up_when_pair_woke.is_empty() and pair.any(func(e: Unit) -> bool: return e != null and not _encounter().is_staged(e)):
+			looter_up_when_pair_woke.append(looter != null and looter.is_alive())
+		if n.talked.has("boy") and boy_before_pair_down.is_empty():
+			boy_before_pair_down.append(pair.any(func(e: Unit) -> bool: return e != null and e.is_alive()))
+	var why: String = await night.play(self, 300.0, func(n: Night) -> bool: return n.main.is_cleared())
+	assert_eq(why, "done", "the street was cleared: fights %s, talked %s" % [night.fights, night.talked])
+	assert_eq(looter_up_when_pair_woke, [true] as Array[bool], "the pair woke while the looter he dragged still stood")
+	assert_eq(boy_before_pair_down, [false] as Array[bool], "the boy yielded only once both had fallen")

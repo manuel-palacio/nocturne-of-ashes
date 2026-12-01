@@ -7,8 +7,9 @@ extends ChapterScript
 ## again.
 ##
 ## The quarter's street: the opening card on arriving; the pair round the corner wake once the first
-## looter has fallen and Álvar comes near them (woken by this script, not by a conversation, so a fall
-## restarts the street whole); once both have fallen, the boy who yields. The man-at-arms by the well
+## looter has fallen and Álvar comes near them, or sooner if the fight comes within `PAIR_SEES` of them
+## (woken by this script, not by a conversation, so a fall restarts the street whole); once both have
+## fallen, the boy who yields. The man-at-arms by the well
 ## is the room's own character, and the School's door is barred until the street is quiet.
 ##
 ## The way to the gate: the meeting with Elena on arriving; once the first fight is over and Álvar walks
@@ -53,6 +54,8 @@ const OUTSIDE: StringName = &"Mark_ElenaGone"
 const OUTSIDE_SPACING: float = 0.9
 ## Álvar this near the pair's corner, flat, in metres, wakes them.
 const PAIR_NEAR: float = 10.0
+## The pair see a fight come this near them, flat (Álvar, or an enemy awake), and come for Álvar.
+const PAIR_SEES: float = 5.0
 ## Álvar this near `Mark_Gate` begins the ambush.
 const GATE_NEAR: float = 3.5
 ## The three ahead see a fight come this near them, flat, and come for Álvar.
@@ -106,7 +109,13 @@ func opening_due() -> bool:
 func tick(state: GameState, room: Room) -> void:
 	if room.room_id == GATE_WAY:
 		_keep_the_three_unseen()
-	if _encounter.is_scripted_fight_on() or not _free.call():
+	if _encounter.is_scripted_fight_on():
+		return
+	# A fight dragged up to the pair wakes them whatever else is on: a fight is no time to stand by.
+	if room.room_id == STREET and state.has_flag(BEGUN) and _staged(PAIR) and _fight_near(PAIR, PAIR_SEES):
+		_encounter.wake(PAIR)
+		return
+	if not _free.call():
 		return
 	if room.room_id == STREET:
 		_street(state, room)
@@ -118,6 +127,8 @@ func _street(state: GameState, room: Room) -> void:
 	if not state.has_flag(BEGUN):
 		_talk.call(DIALOGUE, "opening")
 		return
+	# The pair wake once the first looter has fallen and Álvar comes near (or sooner, in `tick()`, if
+	# the fight comes within their sight).
 	if _staged(PAIR) and _down([LOOTER]) and _near(room, "Mark_Pair", PAIR_NEAR):
 		_encounter.wake(PAIR)
 		return
@@ -214,6 +225,21 @@ func _leader_near_any(names: Array[StringName], radius: float) -> bool:
 		var enemy: Unit = _encounter.enemy_named(marker_name)
 		if enemy != null and enemy.is_alive() and SceneRunner.flat(enemy.global_position, _party.leader.global_position) <= radius:
 			return true
+	return false
+
+
+## Whether Álvar, or a living enemy awake, stands within `radius` of a living enemy of `names`, flat.
+func _fight_near(names: Array[StringName], radius: float) -> bool:
+	for marker_name: StringName in names:
+		var enemy: Unit = _encounter.enemy_named(marker_name)
+		if enemy == null or not enemy.is_alive():
+			continue
+		if SceneRunner.flat(enemy.global_position, _party.leader.global_position) <= radius:
+			return true
+		for other: Unit in _encounter.enemies:
+			if (other.is_alive() and not _encounter.is_staged(other)
+					and SceneRunner.flat(other.global_position, enemy.global_position) <= radius):
+				return true
 	return false
 
 
