@@ -82,27 +82,66 @@ func test_stop_frees_the_room_being_drawn() -> void:
 	assert_null(warmup.view(), "nothing more is drawn")
 
 
-func test_the_title_warms_both_rooms_and_a_new_game_stops_it() -> void:
+## A New game pressed before the warm-up is over does not stop it: the street is the game's to draw
+## now, and the rooms still to come are warmed while the world is held (the opening card, a
+## conversation, a pause), never while the player has control; nothing of them can be used meanwhile.
+func test_a_new_game_keeps_warming_the_other_rooms_while_the_world_is_held() -> void:
 	main = GAME.instantiate()
 	main.store = SaveStore.new()
 	main.store.path = "user://test_warmup_%d.json" % randi()
 	main.store.clear()
-	main.opening_enabled = false
 	add_child_autofree(main)
 	var warmup := main.find_child("ShaderWarmup") as ShaderWarmup
 	var title := main.find_child("TitleScreen") as TitleScreen
 	assert_true(warmup.is_warming(), "warming behind the title")
 	assert_true(title.is_preparing_shown(), "the title says so")
-	await wait_until(func() -> bool: return warmup.view() != null, 2.0)
+	var drawn: Array[StringName] = []
+	var drawn_free: Array[StringName] = []
+	warmup.stepped.connect(func(_done: int, _total: int) -> void:
+		var view: SubViewport = warmup.view()
+		if view == null:
+			return
+		var id: StringName = (view.get_child(0) as Room).room_id
+		if drawn.is_empty() or drawn.back() != id:
+			drawn.append(id)
+		if not main.find_child("WorldHold").is_held():
+			drawn_free.append(id))
 	title.new_game_chosen.emit()
 	await wait_physics_frames(2)
-	assert_false(warmup.is_warming())
-	assert_false(title.is_preparing_shown(), "the stopped warmup's line is gone as a finished one's is")
-	assert_null(warmup.view())
 	assert_eq(main.room.room_id, &"quarter_street", "a new game begins in the burning quarter")
-	assert_eq(get_tree().get_nodes_in_group(&"interactables").filter(
-			func(node: Node) -> bool: return not main.is_ancestor_of(node)).size(), 0,
-			"no person or door of the warmup is left")
+	assert_false(title.is_preparing_shown(), "the title's line is gone with the title")
+	assert_true(main.hud.is_story_card_open(), "the opening card is up")
+	await wait_until(func() -> bool: return not warmup.is_warming(), 5.0)
+	assert_false(warmup.is_warming(), "the rest are warmed while the card is up")
+	assert_true(main.hud.is_story_card_open(), "before it is dismissed")
+	assert_eq(drawn, [&"gate_way", &"haven", &"vault"] as Array[StringName], "all but the street the game draws")
+	assert_eq(drawn_free, [] as Array[StringName], "nothing drawn while the player has control")
+	assert_null(warmup.view())
+
+
+## While the player has control the warm-up waits, drawing nothing; it goes on once the world is held.
+func test_the_warm_up_waits_while_the_player_has_control() -> void:
+	var warmup: ShaderWarmup = add_child_autofree(ShaderWarmup.new())
+	var held: Array[bool] = [false]
+	warmup.start([HAVEN])
+	warmup.only_while = func() -> bool: return held[0]
+	await wait_process_frames(ShaderWarmup.TITLE_FRAMES + 10)
+	assert_true(warmup.is_warming())
+	assert_null(warmup.view(), "nothing drawn while not held")
+	held[0] = true
+	await wait_until(func() -> bool: return not warmup.is_warming(), 3.0)
+	assert_false(warmup.is_warming(), "done once held")
+
+
+## A warm-up room's doors and people take no part in the game: none is among the interactables.
+func test_a_warm_up_rooms_doors_and_people_are_not_the_games() -> void:
+	var warmup: ShaderWarmup = add_child_autofree(ShaderWarmup.new())
+	warmup.start([HAVEN])
+	await wait_until(func() -> bool: return warmup.view() != null, 2.0)
+	var theirs: Array[Node] = warmup.view().find_children("*", "Interactable", true, false)
+	assert_gt(theirs.size(), 0, "the haven has people and doors")
+	for node: Node in theirs:
+		assert_false(node.is_in_group(&"interactables"), "%s is not the game's" % node.name)
 
 
 ## Behind the title the street a new game begins in is warmed first, so a New game pressed early finds

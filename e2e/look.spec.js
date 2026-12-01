@@ -174,6 +174,43 @@ test('after the warm-up the burning quarter shows with no frame held', async ({ 
   expect(errors).toEqual([]);
 });
 
+// New game pressed the moment the title answers, the warm-up not yet over: it goes on behind the held
+// world (the opening card, read for a few seconds, and the conversations), so the way to the gate,
+// reached at a clicking pace, shows with no frame held either.
+test('after an immediate New game the way to the gate shows with no frame held', async ({ page }) => {
+  test.setTimeout(300000);
+  await page.addInitScript(() => {
+    window.__frames = [];
+    const tick = () => { window.__frames.push(performance.now()); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+  const errors = await open(page, 'probe=1&fresh=1&title=1');
+  await page.keyboard.press('Enter');
+  await until(page, () => { window.nocturneProbe(); return window.nocturneState.card; }, null, 30000);
+  await page.waitForTimeout(6000);
+  let from = null;
+  let longest = null;
+  const reached = 'reached the way to the gate';
+  await playTheNight(page, 'clicking', { 'I did not... I did not look whose.': 1 }, async (s) => {
+    if (s.room !== 'gate_way') {
+      from = await page.evaluate(() => performance.now());
+      return;
+    }
+    await page.waitForTimeout(3000);
+    longest = await page.evaluate((since) => {
+      const t = window.__frames.filter((x) => x >= since);
+      let worst = 0;
+      for (let i = 1; i < t.length; i++) worst = Math.max(worst, t[i] - t[i - 1]);
+      return Math.round(worst);
+    }, from);
+    throw new Error(reached);
+  }).catch((e) => { if (e.message !== reached) throw e; });
+  console.log(`the way to the gate after an immediate New game: the longest frame ${longest} ms`);
+  expect(longest).not.toBeNull();
+  expect(longest).toBeLessThan(500);
+  expect(errors).toEqual([]);
+});
+
 test.describe('the frames for the owner', () => {
   test.use({ deviceScaleFactor: 2 });
   fs.mkdirSync('build/e2e', { recursive: true });

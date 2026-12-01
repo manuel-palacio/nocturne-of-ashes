@@ -502,7 +502,11 @@ func _locale_chosen_before_start() -> bool:
 ## Makes `from` the state and enters its room at its entry, or a new game's room and entry, with a
 ## warning, when its room does not exist; then saves. Closes the title first.
 func _play(from: GameState) -> void:
-	_warmup.stop()
+	# A warm-up still going goes on behind the game, a step at a time while the world is held (the
+	# opening card, a conversation, a pause), never while the player has control.
+	if _warmup.is_warming():
+		_warmup.go_on_behind(_world_hold.is_held)
+		_title.show_preparing(false)
 	if is_title_open():
 		_title.close()
 		_world_hold.set_held(&"title", false)
@@ -530,6 +534,7 @@ func _enter(room_id: StringName, entry_name: StringName, through_door: bool = fa
 	input.cancel_targeting()
 	_clear_units()
 	_load_room(room_id)
+	_warmup.drop(rooms[room_id])
 	var arrived_at: StringName = _spawn_party(entry_name)
 	_encounter.guard_strength = guard_strength()
 	_encounter.begin(room, state, _units)

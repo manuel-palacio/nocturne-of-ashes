@@ -39,6 +39,11 @@ enum Step { KIT, PIECES, SHADOWS, PEOPLE, AIR, DONE }
 ## Steps drawn for each room: the frame with only the ring, then one for each `Step` before `DONE`.
 const STEPS_PER_ROOM: int = 1 + Step.DONE
 
+## When set, the warm-up draws only while this answers true (the game behind it: while its world is
+## held); otherwise it waits, its view not drawn. Unset, it always draws (behind the title). Set it
+## after `start()`, which clears it.
+var only_while: Callable = Callable()
+
 var _waiting: Array[PackedScene] = []
 var _title_frames: int = 0
 var _warming: bool = false
@@ -89,7 +94,27 @@ func view() -> SubViewport:
 	return _view
 
 
+## Goes on behind the game: from now on draws only while `allowed` answers true (`only_while`), and
+## not before `TITLE_FRAMES` frames have passed, so the game's own first frames come first.
+func go_on_behind(allowed: Callable) -> void:
+	only_while = allowed
+	_title_frames = TITLE_FRAMES
+
+
+## Takes `room` out of the rooms still to be drawn, as the game is drawing it itself now.
+func drop(room: PackedScene) -> void:
+	if _waiting.has(room):
+		_waiting.erase(room)
+		_total -= STEPS_PER_ROOM
+
+
 func _process(_delta: float) -> void:
+	if only_while.is_valid() and not only_while.call():
+		if _view != null:
+			_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		return
+	if _view != null:
+		_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	# What was shown in the last frame has been drawn at its end (the engine draws after processing).
 	if _title_frames > 0:
 		_title_frames -= 1
@@ -165,6 +190,10 @@ func _fill(view: SubViewport, room: PackedScene) -> void:
 	var instance: Node = room.instantiate()
 	view.add_child(instance)
 	view.move_child(instance, 0)
+	# Its doors and people are drawn, never used: out of the game's interactables, and still.
+	for node: Node in instance.find_children("*", "Interactable", true, false):
+		node.remove_from_group(&"interactables")
+		node.process_mode = Node.PROCESS_MODE_DISABLED
 	_kit.clear()
 	_pieces.clear()
 	_people.clear()
@@ -211,6 +240,7 @@ static func _normal_mapped(thing: GeometryInstance3D) -> bool:
 
 
 func _halt() -> void:
+	only_while = Callable()
 	_waiting.clear()
 	_free_view()
 	_warming = false
