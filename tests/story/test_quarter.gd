@@ -741,6 +741,42 @@ func test_her_two_lines_come_apart_with_no_looter_standing_in_view() -> void:
 	assert_eq(in_view, [] as Array[String], "no looter standing in view while she speaks")
 
 
+## The three ahead, waiting by the gate unseen, never appear in view as they wake, at 16:9 and on a 21:9
+## window: none is first drawn where the camera sees it; they come in through the arch, and all three
+## reach Álvar.
+func test_the_three_ahead_come_in_through_the_gate_and_never_appear_in_view() -> void:
+	var window_size: Vector2i = get_tree().root.size
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(2520, 1080)]:
+		get_tree().root.size = size
+		await _boot(Night.at_the_way())
+		var encounter: Encounter = _encounter()
+		var drawn: Dictionary = {}
+		var appeared_in_view: Array[String] = []
+		var reached: Dictionary = {}
+		var night := Night.new(main, {})
+		night.next_fight = 2
+		night.each_step = func(n: Night) -> void:
+			for marker_name: StringName in [&"EnemySpawn3", &"EnemySpawn4", &"EnemySpawn5"]:
+				var enemy: Unit = encounter.enemy_named(marker_name)
+				if enemy == null:
+					continue
+				var shown: bool = (enemy.get_node("Visual") as Node3D).visible
+				if shown and not drawn.get(marker_name, false) and _any_of_him_in_view(enemy.global_position):
+					appeared_in_view.append("%s at %s" % [marker_name, enemy.global_position])
+				drawn[marker_name] = shown
+				if enemy.is_alive() and Arena.flat(enemy.global_position, n.main.player.global_position) < 2.0:
+					reached[marker_name] = true
+		await night.play(self, 200.0, func(_n: Night) -> bool: return reached.size() == 3)
+		assert_eq(appeared_in_view, [] as Array[String], "none appeared in view at %s" % size)
+		assert_eq(reached.size(), 3, "all three came at Álvar at %s" % size)
+		VaultFight.slow_down()
+		Story.finish(main)
+		main.process_mode = Node.PROCESS_MODE_DISABLED
+		main.queue_free()
+		await wait_process_frames(2)
+	get_tree().root.size = window_size
+
+
 ## At the fall Álvar lies with no selection ring, and the camera's focus moves south over the fade so
 ## the dialogue box does not hide him while Malakor speaks.
 func test_at_the_fall_he_lies_clear_of_the_box_with_no_ring() -> void:
@@ -767,3 +803,4 @@ func test_at_the_fall_he_lies_clear_of_the_box_with_no_ring() -> void:
 	assert_lt((seen[0]["at"] as Vector2).y, seen[0]["box_top"] - 30.0, "above the box: %s" % [seen[0]])
 	# In the upper half of the view, whatever the window's shape: at 1280 x 720 the box's top is at 0.68.
 	assert_lt((seen[0]["at"] as Vector2).y / seen[0]["height"], 0.55, "high in the view: %s" % [seen[0]])
+

@@ -47,6 +47,10 @@ const SHADOWS: Dictionary = {&"EnemySpawn8": &"Mark_Shadow1", &"EnemySpawn6": &"
 const GATE_BOY: StringName = &"EnemySpawn9"
 ## Who waits in the gate's passage unseen: the ambushers and the boy sent to the gate.
 const UNSEEN: Array[StringName] = [&"EnemySpawn6", &"EnemySpawn7", &"EnemySpawn8", &"EnemySpawn9"]
+## Beyond the gate, outside the river wall and out of the camera's reach, where the three ahead come
+## in from when they would otherwise appear in view; they stand this far apart, in metres.
+const OUTSIDE: StringName = &"Mark_ElenaGone"
+const OUTSIDE_SPACING: float = 0.9
 ## Álvar this near the pair's corner, flat, in metres, wakes them.
 const PAIR_NEAR: float = 10.0
 ## Álvar this near `Mark_Gate` begins the ambush.
@@ -71,6 +75,8 @@ var _talk: Callable
 var _free: Callable
 ## Takes a checkpoint, as `Main.checkpoint()`.
 var _checkpoint: Callable
+## The three ahead coming in through the gate, each with the point of the floor it walks to.
+var _coming: Dictionary = {}  # Unit -> Vector3
 ## Whether the ambush has begun in this room: its conversation, played again or not, is under way or done.
 var _gate_begun: bool = false
 
@@ -92,6 +98,7 @@ func setup(party: Party, encounter: Encounter, state: Callable, room: Callable, 
 ## again on entering (`GameState.replay`) is the ambush's, begun.
 func begin_room(room: Room, state: GameState) -> void:
 	_gate_begun = not state.replay.is_empty() and StringName(state.replay.get("room", "")) == GATE_WAY
+	_coming.clear()
 	if room.room_id != GATE_WAY:
 		return
 	for marker_name: StringName in SHADOWS:
@@ -134,6 +141,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	if room.room_id == GATE_WAY:
 		_keep_the_three_unseen()
+		_come_on()
 	if _encounter.is_scripted_fight_on() or not _free.call():
 		return
 	if room.room_id == STREET:
@@ -164,6 +172,7 @@ func _way(state: GameState, room: Room) -> void:
 	# dragged up to them, or Álvar walking into them.
 	if _staged(SECOND_FIGHT) and ((first_down and state.has_flag(SPOKE_OF_THE_SOUTH) and _passed(room, "Mark_Talk2"))
 			or _leader_near_any(SECOND_FIGHT, SECOND_SEES)):
+		_come_in_through_the_gate(room)
 		_encounter.wake(SECOND_FIGHT)
 		return
 	if first_down and not state.has_flag(SPOKE_OF_THE_LETTER):
@@ -186,6 +195,68 @@ func _way(state: GameState, room: Room) -> void:
 	if not _gate_begun and _near(room, "Mark_Gate", GATE_NEAR) and _elena_near():
 		_gate_begun = true
 		_talk.call(DIALOGUE, "gate")
+
+
+## The three ahead, waiting unseen, would appear where they stand in view of the camera as they wake:
+## each that would be seen is set down instead beyond the gate, outside the river wall where the camera
+## does not reach (`OUTSIDE`, one behind another by `OUTSIDE_SPACING`), shown there, and walked in
+## straight through the arch to the floor one can walk (`_come_on()`), so it comes at Álvar through the
+## gate and never appears in view.
+func _come_in_through_the_gate(room: Room) -> void:
+	var outside := room.get_node_or_null(NodePath(OUTSIDE)) as Node3D
+	var camera: Camera3D = room.get_viewport().get_camera_3d() if room.get_viewport() != null else null
+	if outside == null or camera == null:
+		return
+	var map: RID = room.get_world_3d().navigation_map
+	var index: int = 0
+	for marker_name: StringName in SECOND_FIGHT:
+		var enemy: Unit = _encounter.enemy_named(marker_name)
+		var visual := enemy.get_node_or_null(^"Visual") as Node3D if enemy != null else null
+		if visual == null or visual.visible or not enemy.is_alive() or not _seen(camera, enemy.global_position):
+			continue
+		var spot: Vector3 = outside.global_position + Vector3(0.0, 0.0, -index * OUTSIDE_SPACING)
+		if _seen(camera, spot):
+			continue
+		index += 1
+		enemy.global_position = spot
+		visual.visible = true
+		enemy.set_physics_process(false)
+		_coming[enemy] = NavigationServer3D.map_get_closest_point(map, spot)
+
+
+## Walks each of the three coming in through the gate a tick nearer the floor one can walk, straight at
+## its own pace; there, its own moving takes over again.
+func _come_on() -> void:
+	for key: Variant in _coming.keys():
+		var enemy := key as Unit
+		if not is_instance_valid(enemy) or not enemy.is_alive():
+			if is_instance_valid(enemy):
+				enemy.set_physics_process(true)
+			_coming.erase(key)
+			continue
+		# Held with the world (a pause): it waits.
+		if not enemy.can_process():
+			continue
+		var way: Vector3 = (_coming[key] as Vector3) - enemy.global_position
+		way.y = 0.0
+		var step: float = maxf(enemy.walk_speed(), 0.5) * get_physics_process_delta_time()
+		if way.length() <= step:
+			enemy.global_position = _coming[key]
+			enemy.velocity = Vector3.ZERO
+			enemy.set_physics_process(true)
+			_coming.erase(key)
+			continue
+		# The velocity is what its figure walks by; the body itself is moved here, as nothing holds it.
+		enemy.velocity = way.normalized() * maxf(enemy.walk_speed(), 0.5)
+		enemy.rotation.y = atan2(-way.x, -way.z)
+		enemy.global_position += way.normalized() * step
+
+
+static func _seen(camera: Camera3D, at: Vector3) -> bool:
+	for height: float in [0.0, 1.8]:
+		if camera.is_position_in_frustum(at + Vector3.UP * height):
+			return true
+	return false
 
 
 ## The three looters ahead wait by the gate unseen, as the gate's figures do, until they wake: no one
