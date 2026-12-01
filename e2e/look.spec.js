@@ -211,6 +211,50 @@ test('after an immediate New game the way to the gate shows with no frame held',
   expect(errors).toEqual([]);
 });
 
+// New game pressed the moment the title answers and the opening card dismissed the instant it answers:
+// the rooms still warming behind it, Álvar's first line gone on from at once, the street is played at
+// a clicking pace through its first fight with no frame held over 500 ms from the moment he has control.
+test('after an immediate New game and the card dismissed at once, the first fight shows no frame held', async ({ page }) => {
+  test.setTimeout(300000);
+  await page.addInitScript(() => {
+    window.__frames = [];
+    const tick = () => { window.__frames.push(performance.now()); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+  const errors = await open(page, 'probe=1&fresh=1&title=1');
+  await page.keyboard.press('Enter');
+  await until(page, () => { window.nocturneProbe(); return window.nocturneState.card; }, null, 30000);
+  // Enter every 50 ms: the card closes the instant it answers, and so does the line after it.
+  for (let i = 0; i < 400; i++) {
+    const s = await state(page);
+    if (!s.card && !s.talking && s.room === 'quarter_street') break;
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(50);
+  }
+  const s0 = await state(page);
+  expect(s0.card || s0.talking).toBe(false);
+  const from = await page.evaluate(() => performance.now());
+  const done = 'the first fight is over';
+  const standing = s0.enemies;
+  let sawFoe = false;
+  await playTheNight(page, 'clicking', {}, async (s) => {
+    if (s.foes.length > 0) sawFoe = true;
+    if (s.enemies < standing) throw new Error(done);
+  }).catch((e) => { if (e.message !== done) throw e; });
+  const over = await page.evaluate(() => performance.now());
+  expect((await state(page)).enemies).toBe(standing - 1);
+  const longest = await page.evaluate((since) => {
+    const t = window.__frames.filter((x) => x >= since);
+    let worst = 0;
+    for (let i = 1; i < t.length; i++) worst = Math.max(worst, t[i] - t[i - 1]);
+    return Math.round(worst);
+  }, from);
+  console.log(`[${test.info().project.name}] the first fight after an instant dismissal: control at ${(from / 1000).toFixed(1)} s, the looter down ${((over - from) / 1000).toFixed(1)} s later, the longest frame ${longest} ms`);
+  expect(sawFoe).toBe(true);
+  expect(longest).toBeLessThan(500);
+  expect(errors).toEqual([]);
+});
+
 test.describe('the frames for the owner', () => {
   test.use({ deviceScaleFactor: 2 });
   fs.mkdirSync('build/e2e', { recursive: true });

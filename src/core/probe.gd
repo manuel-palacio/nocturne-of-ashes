@@ -108,6 +108,9 @@ func _write_state(_args: Array) -> void:
 		"followers": _followers(view),
 		# The story card on show, and whether it takes an answer yet.
 		"card": _main.hud.is_story_card_open(),
+		# The story card's text as shown (its title, body and hint, translated); empty with none.
+		"card_text": ((_main.hud.find_child("StoryCard", true, false) as StoryCard).text()
+				if _main.hud.is_story_card_open() else ""),
 		# The room's marks (`Mark_…`): each its screen point and its world x and z.
 		"marks": _marks(view),
 	}

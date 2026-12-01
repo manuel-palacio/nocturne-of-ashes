@@ -231,3 +231,22 @@ test.describe('the frames in Spanish', () => {
     expect(errors).toEqual([]);
   });
 });
+
+// The prologue's first conversation in Spanish: New game on the Spanish title opens the night's card in
+// Spanish, and Álvar's first line after it is Spanish too.
+test('the burning quarter opens in Spanish on request', async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = await open(page, 'probe=1&fresh=1&title=1&lang=es');
+  await page.keyboard.press('Enter');
+  await until(page, () => { window.nocturneProbe(); return window.nocturneState.card; }, null, 30000);
+  const card = (await state(page)).card_text;
+  expect(card.split('\n')[0]).toBe('Toledo. Junio de 1212.');
+  expect(card).not.toContain('Crusaders');
+  await page.waitForTimeout(1800);
+  await page.keyboard.press('Enter');
+  await until(page, () => { window.nocturneProbe(); const s = window.nocturneState; return !s.card && s.line !== ''; }, null, 15000);
+  const s = await state(page);
+  expect([s.speaker_name, s.line]).toEqual(['Álvar', 'La Escuela queda más allá del pozo. Quiera Dios que no llegue tarde.']);
+  expect(s.room).toBe('quarter_street');
+  expect(errors).toEqual([]);
+});
