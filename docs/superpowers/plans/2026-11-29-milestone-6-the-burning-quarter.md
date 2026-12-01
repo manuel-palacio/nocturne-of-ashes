@@ -133,3 +133,109 @@ The parts of the game the prologue needs, built and tested with small test rooms
 ### After the last task: put it online
 
 Once the final review's fixes are in and the suites are green, the controller runs `ops/deploy-fly.sh`, checks the live site (a new game opens on the card and the street; an old save continues), and reports with the frames and the English/Spanish table.
+
+---
+
+## Amendments made while building
+
+Each ruling taken while the plan was built: what changed, and why.
+
+- **The opening card's text.** The spec's card blamed "the army" for the attack on the quarter; in
+  1212 the attackers were the crusaders from beyond the Pyrenees, and Toledo's own knights defended the
+  quarter, so the card reads "Crusaders from beyond the mountains, come to ride south with the king,
+  have turned on the city's Jewish quarter." The man-at-arms names "the men from over the mountains"
+  and says the street was held until the families were up at the Alcázar. The spec quotes the card
+  and the gate as the game now has them, with the history note.
+- **The Alma stays on show for a mortal.** The plan's mortal HUD hid everything of the Blood; the Alma
+  readout was kept, because the one choice before the Turning moves it and the player should see the
+  cost.
+- **The streets have a camera of their own.** At the cellars' camera distance the default view
+  reached about 5 m ahead and the house fronts showed only their lowest metre: the streets read as a
+  paved yard. A room now sets its own camera distance and look-ahead (`Room.camera_distance`,
+  `Room.camera_look_ahead`; the streets 36 m and 1 m), restored on leaving; the figures are a little smaller there.
+- **The room generators are in the repository.** `tools/rooms/` holds the streets' builder and,
+  beside it as they were, the two cellars' scratch builders, so every room can be rebuilt from the
+  repository.
+- **The cast's colours.** The Blood-Forged are dressed near-black and hooded, with a red belt, not in
+  a dark red surcoat, so the ambush does not read as more looters; the boy wears undyed linen with a
+  red cross, cut loose on him, and keeps his sword until he throws it down (he leaves it in the street
+  when sent to the gate); Elena's gown is a deep plum with a lighter leather satchel and a closer toca.
+  `Encounter.KINDS` gained `blood_forged`, `boy` and `looter`.
+- **Fights from conversations survive reloads.** A plain fight a conversation starts is saved as its
+  enemies woken; a scripted fight writes the staging conversation into the last checkpoint
+  (`GameState.replay`), so a reload or fall anywhere in it plays the gate's conversation again from its
+  start, its answer asked again. Doors and hints are off in a scripted fight.
+- **The night is not padded.** The night takes about 3.2 minutes at a reading pace (1.3 clicking)
+  against the design's four to six. Lines were added where the writing review asked for them (the
+  man-at-arms on the defence, the grammar's owner, the letter asked for at the gate, Malakor's
+  interruption, "Forgive me" on staying behind, blood on the boy's blade), and that was the answer to
+  the length: the walk was not stretched to reach a number.
+- **The cut-down boy is not shown falling.** The plan had him fall "out of the light"; every bit of
+  ground within 3 m of where he kneels is lit (the well, the cart, the house fires), so he runs out of
+  view and falls there (`run_off`), the line being Álvar's. When the fight ends far west, or the
+  window is wide, the mark he runs for is itself in view; he then runs on, straight off the floor
+  toward the screen's bottom edge, until he is out of view.
+- **Who waits where.** Malakor, the two Blood-Forged and the boy sent to the gate wait in the gate's
+  passage undrawn (the passage is not dark enough from the game's camera) until a scene walks them
+  out; no looter stands idle in view during the meeting or Elena's lines. The three looters ahead,
+  likewise undrawn until they wake, would then have been drawn where they stood, in view at any window
+  shape: each is set down beyond the gate, out of the camera's reach, and walks in through the arch.
+- **Elena leaves through the arch, not to a mark.** `Mark_ElenaLeaves`, named in Task 2 and Task 4, was
+  replaced by a walk out through the gate and on beyond the floor until out of view (`walk_out` to
+  `Mark_ElenaGone`); the mark is still in the room, unused. On the run answer she goes for the gate at
+  once while the two Blood-Forged stand over Álvar; on the stay answer, after her last words.
+- **New scene calls** beyond Task 1's: `leave`, `run_off`, `walk_out`, `step_away`, `face`, `fall`,
+  `disarm`, `swing`, `shift_view` (the fall's view moved south so the dialogue box does not cover
+  Álvar; it turns with the camera and is put back on a reload). The scene's waits count game time,
+  not the clock, so a browser tab hidden mid-walk does not make the walk fail on return.
+- **The waking loses one line, not two.** The Fragua's waking kept the Turning, the Blood-Forged and
+  the first Rite; one line retold the gate and went.
+- **An extra checkpoint at the gate.** Once the way's two fights are over the party comes back at the
+  gate's entry, with its health as it was then; a fall in a real fight restarts the room with the
+  health he entered it with.
+- **A mortal catches his breath.** Out of a fight a mortal recovers 2 health a second after 4 s
+  unhurt, so the third hint ("Step back from a fight to catch your breath.") was kept. A hint counts as
+  seen only once it has been on show for 1.5 s.
+- **The shader warm-up holds four rooms.** Behind the title the street a new game begins in is warmed
+  first, then the way to the gate, the Fragua and the vault; the title's line reads "Preparing
+  Toledo…". Before, the two streets each held the page for about 1.4 s in Firefox on first sight even
+  after the warm-up.
+- **The suite's intermittent hang.** A full run now and then hung after the last test of
+  `tests/ui/test_beginnings.gd`, spinning. Caught in the act (the process crashed on purpose for its
+  GDScript backtrace), it was GUT's signal watcher clearing itself at the test's end, looping for ever
+  over the title it watched, which the test had freed and booted again. That test counts Continue by a
+  connection of its own instead; no other test watches an object it frees.
+- **History of the build.** Two commits of Task 4's first round (5d2edfc, 3dd243b) left the suite red
+  until 05c7e92; they were already pushed and were not rewritten.
+
+## Carried forward
+
+- The night takes about 3.2 minutes at a reading pace, under the design's four to six.
+- A game notice replacing a hint within 1.5 s of its showing counts the hint as seen.
+- With `boy_at_gate`, on the run answer Elena waits for the boy's line before she runs.
+- Told to run, Elena passes close by Álvar (about 1.7 m) on her way to the arch: he lies between her
+  and the gate.
+- `walk_out` and the three coming in through the gate move a figure off the floor with its own moving
+  held: right for one leaving or entering the room, not a general walk.
+- The look of the streets: below the street the ground runs on where the near row is cut, so at the
+  default turn the street reads as about twice its width, like a plaza; the moonlit setts are lighter
+  than the house fronts beside them (the moon's share is in the baked light); a black patch of unlit
+  ground shows at the bottom right of the way to the gate at one turn (south); the bearded
+  Blood-Forged's eyes show as two pale dots in the hood in a close view (not at the game's camera).
+- At the game's camera the boy, kneeling among the pair's dead, is hard to pick out, and Malakor at
+  the gate reads as one more dark figure.
+- Elena is out of the frame for most of the ambush (a sliver at the bottom edge).
+- In Firefox a fight in the way to the gate dipped once to 35 frames a second (other samples 46-60).
+- Feeds on the two sergeants still decide each win in the vault.
+- Blood is never scarce at 80 a feed, so the Fury is rare.
+- In the crush, party and enemy bars differ by their frame and stem colour only (both fills are red).
+- In Firefox, New game pressed as soon as the title answers reaches the burning quarter in about
+  12.7 s against a 15 s bar (one frame of about 9.5 s compiling the street's shaders); the warm-up of
+  the four rooms takes about 12 s after the title.
+- The unit suite takes about 13 minutes, about 3 of them the balance file.
+- The story beats after the prologue are unbuilt: the rest of the Cave, the last lock, the
+  lieutenant, the collapse, and Elena met again at the last lock, where `told_elena_to_run` and
+  `boy_at_gate` pay off.
+- There is no sound.
+- The browser page's own failure messages (the engine not starting, WebGL missing) are in English
+  only.

@@ -31,15 +31,19 @@ Check the browser build's budget: `ops/check-budget.sh` (after a browser build),
 `ops/check-budget.sh build/public` for the public flavour. It fails when the build
 is over 80 MB or a file other than the engine's `.wasm` is over 30 MB, and lists the ten largest assets
 in the pack. `e2e/look.spec.js` holds the frame rate (30 a second with everyone in view) and the first
-load (the title answering in under 20 s), New game pressed at once (the Fragua within 15 s), and saves the frames to show of each browser's run as `build/e2e/look-*.png`.
+load (the title answering in under 20 s), New game pressed at once (the burning quarter within 15 s),
+and saves the frames to show of each browser's run as `build/e2e/look-*.png`, the night's moments
+among them (`look-night-*.png`).
 What the game never loads (unused kit pieces, the npm files) is left out by the export preset's exclude
 filter. While the title is up, the rooms' shaders are compiled behind it a few at a time
-(`ShaderWarmup`), with "Preparing the cellars…" showing; the title keeps answering between steps. In
-Firefox this takes about ten seconds, in steps of up to about two and a half; a game begun once it is
-done starts at once, one begun earlier waits for what is left on its first frame.
+(`ShaderWarmup`), with "Preparing Toledo…" showing; the title keeps answering between steps. The
+street a new game begins in comes first, then the way to the gate, the Fragua and the vault. In
+Firefox the four take about twelve seconds, in steps of up to about two and a half; a game begun once
+it is done starts at once, one begun earlier waits for what is left on its first frame.
 
 - Design: [docs/superpowers/specs/2026-11-15-vertical-slice-design.md](docs/superpowers/specs/2026-11-15-vertical-slice-design.md); the characters' faces and clothes: [docs/superpowers/specs/2026-11-21-character-art-design.md](docs/superpowers/specs/2026-11-21-character-art-design.md)
-- Plans: [docs/superpowers/plans/2026-11-15-milestone-1-first-room.md](docs/superpowers/plans/2026-11-15-milestone-1-first-room.md), [docs/superpowers/plans/2026-11-16-milestone-2-party-and-blood.md](docs/superpowers/plans/2026-11-16-milestone-2-party-and-blood.md), [docs/superpowers/plans/2026-11-16-milestone-3-talk-and-choose.md](docs/superpowers/plans/2026-11-16-milestone-3-talk-and-choose.md), [docs/superpowers/plans/2026-11-16-milestone-4-toledos-look.md](docs/superpowers/plans/2026-11-16-milestone-4-toledos-look.md), [docs/superpowers/plans/2026-11-21-milestone-5a-faces-and-clothes.md](docs/superpowers/plans/2026-11-21-milestone-5a-faces-and-clothes.md)
+- Plans: [docs/superpowers/plans/2026-11-15-milestone-1-first-room.md](docs/superpowers/plans/2026-11-15-milestone-1-first-room.md), [docs/superpowers/plans/2026-11-16-milestone-2-party-and-blood.md](docs/superpowers/plans/2026-11-16-milestone-2-party-and-blood.md), [docs/superpowers/plans/2026-11-16-milestone-3-talk-and-choose.md](docs/superpowers/plans/2026-11-16-milestone-3-talk-and-choose.md), [docs/superpowers/plans/2026-11-16-milestone-4-toledos-look.md](docs/superpowers/plans/2026-11-16-milestone-4-toledos-look.md), [docs/superpowers/plans/2026-11-21-milestone-5a-faces-and-clothes.md](docs/superpowers/plans/2026-11-21-milestone-5a-faces-and-clothes.md), [docs/superpowers/plans/2026-11-24-milestone-5b-a-fight-that-matters.md](docs/superpowers/plans/2026-11-24-milestone-5b-a-fight-that-matters.md), [docs/superpowers/plans/2026-11-28-milestone-5c-a-fight-you-can-read.md](docs/superpowers/plans/2026-11-28-milestone-5c-a-fight-you-can-read.md), [docs/superpowers/plans/2026-11-29-milestone-6-the-burning-quarter.md](docs/superpowers/plans/2026-11-29-milestone-6-the-burning-quarter.md)
+- The burning quarter: [docs/superpowers/specs/2026-11-29-the-burning-quarter-design.md](docs/superpowers/specs/2026-11-29-the-burning-quarter-design.md)
 
 ## Making the art
 
@@ -104,7 +108,26 @@ frame edges and the faces, and together they add only a few hundred kilobytes to
 
 ## Story so far
 
-Brother Álvar wakes after his Turning in the Fragua, the forge-house of the Blood-Forged under Toledo,
+The story is told in chapters (`src/story/chapters.gd`): the burning quarter, the prologue, then the
+Fragua.
+
+**The burning quarter.** A new game opens on a card: Toledo, the summer of 1212, crusaders from
+beyond the mountains loose in the city's Jewish quarter, and a knight-friar of Calatrava going in
+against them with a letter for a translator of the School. Álvar is still mortal: his panel shows his
+health and his Alma, no Blood and no Rites, and he cannot feed. In a narrow burning street he fights a
+looter, then two, taught by hints (walking and striking, Space to pause, and, when hurt, stepping back
+from a fight to catch his breath: a mortal mends slowly out of a fight). The last of them, a boy, throws
+down his sword and begs; Álvar lets him run, sends him to carry water at the Tagus gate, or cuts him
+down, and the Alma he wakes with follows (8, 8 or 6). A wounded man-at-arms by the well will talk if
+asked. Through the School's side door he meets Elena, a translator packing manuscripts, who holds a
+lead casket she will not put down and will read his prior's letter only at the gate. She walks behind
+him down to the river wall, keeping out of the two fights on the way and speaking twice. At the open
+gate Malakor and two of the Blood-Forged come out of its shadow; Álvar tells her to run or to stay
+behind him, and fights a fight he cannot win. Elena escapes through the gate (the boy, if he was sent
+there, bars it behind her), a card says Álvar died there, and the game goes on in the Fragua. A fall
+in the street or on the way plays on from the last checkpoint; the ambush cannot be lost or won.
+
+**The Fragua.** Brother Álvar wakes after his Turning in the Fragua, the forge-house of the Blood-Forged under Toledo,
 and Malakor, its master, speaks to him first. In the Fragua he can talk with Malakor, with Íñigo the
 smith, with a captive crusader in his alcove, and with Zahra and Gonzalo, who join the party. Two
 choices move his Alma: what he does with the captive, and what he tells Malakor about the
@@ -149,7 +172,10 @@ again. The fall prompt answers a click or Enter only after 1.5 s, so it is read;
 only that Álvar has fallen.
 
 Progress is saved in the browser: on entering a room, at the end of each conversation and when a room
-is cleared. The title offers Continue when there is a save, and New game. When the browser will not keep
+is cleared. The title offers Continue when there is a save, and New game. New game begins in the
+burning quarter; once the prologue has been played to its end on this browser, New game asks where to
+begin: "The burning quarter" or "The Fragua" (with a save, it first asks whether to erase it). A save
+made before the prologue existed goes on where it was, in the Fragua or the vault. When the browser will not keep
 saves (its site data blocked, or a save that does not read back), the title says progress lasts only
 until the page is closed; a private window that keeps data until it closes cannot be told apart.
 
