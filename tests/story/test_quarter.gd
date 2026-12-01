@@ -616,6 +616,32 @@ func test_the_ambush_lasts_ten_to_fourteen_seconds_for_the_plain_clicker() -> vo
 		assert_between(length, 10.0, 14.0, "each ambush: %s" % [lengths])
 
 
+## Around the chapter's end, at every frame, the save is one a player can come back to: the gate's
+## conversation to play again, or the Fragua. Never the quarter with the ambush behind and no Elena.
+func test_closing_the_page_around_the_chapters_end_resumes_where_it_can_go_on() -> void:
+	await _boot(_at_the_gate())
+	var night := Night.new(main, {"gate": 0})
+	var why: String = await night.play(self, 200.0, func(n: Night) -> bool: return n.main.hud.is_story_card_open())
+	assert_eq(why, "done")
+	VaultFight.slow_down()
+	var card := main.hud.find_child("StoryCard", true, false) as StoryCard
+	await wait_until(func() -> bool: return card.accepts_answer(), 5.0)
+	var seen: Array[String] = []
+	var bad: Array[String] = []
+	# Each save as it is written: the page closed right after it would come back to it.
+	main.checkpoint_saved.connect(func() -> void:
+		var saved: GameState = main.store.load_state()
+		var where: String = "%s/%s" % [saved.chapter, saved.room]
+		seen.append(where)
+		var at_gate_again: bool = saved.room == &"gate_way" and not saved.replay.is_empty()
+		if not (at_gate_again or saved.chapter == Chapters.FRAGUA):
+			bad.append("%s, replay %s, following %s" % [where, saved.replay, saved.following()]))
+	card.close()
+	await wait_physics_frames(30)
+	assert_eq(main.room.room_id, &"haven", "the Fragua began")
+	assert_eq(bad, [] as Array[String], "every save resumable: %s" % [seen])
+
+
 ## A reload at five points inside the ambush (its conversation's first line and its choice, the fight,
 ## the scene after it, its last line) comes back each time to the gate's conversation from its start,
 ## with what it set undone.

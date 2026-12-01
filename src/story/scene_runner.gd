@@ -142,6 +142,10 @@ func record_ending(state: GameState, room_id: StringName) -> bool:
 	# the conversation that began the chain, until its last sequel has run.
 	if was_sequel and not (_scripted and not _fight.is_empty()):
 		state.replay = {}
+	# A conversation that ends the chapter takes no checkpoint of its own: the next chapter's first is
+	# a frame away, and one taken now would hold the room it ends in, its story over.
+	if _chapter_ends:
+		return false
 	if _fight.is_empty():
 		return true
 	if not _scripted:
