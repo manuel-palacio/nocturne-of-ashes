@@ -79,3 +79,18 @@ func test_the_margins_follow_the_view_as_it_turns_and_zooms() -> void:
 	assert_almost_eq(turned[0], unturned[2], 0.001, "and -x the wall ahead")
 	rig.zoom_by(3)
 	assert_gt(rig.margin_toward(Vector2.UP), turned[2], "zoomed out, the walls are held further off")
+
+## A scene's shift of the view is drawn as it was written for the unturned camera, turned with it as the
+## look-ahead is: 3 m toward the screen's bottom stays toward the screen's bottom when the player has
+## turned the camera.
+func test_a_scenes_shift_turns_with_the_camera() -> void:
+	target.global_position = Vector3(2, 0, 1)
+	rig.focus_shift = Vector3(0, 0, 3)
+	assert_almost_eq(rig.focus_for(target.global_position), Vector3(2, 0, 4), Vector3.ONE * 0.001, "unturned")
+	rig.rotate_by(PI / 2)
+	# Turned a quarter, the camera looks along -x: the screen's bottom is +x.
+	assert_almost_eq(rig.focus_for(target.global_position), Vector3(5, 0, 1), Vector3.ONE * 0.001, "turned a quarter")
+	var toward_camera: Vector3 = rig.camera().global_position - rig.global_position
+	toward_camera.y = 0.0
+	var shifted: Vector3 = rig.focus_for(target.global_position) - target.global_position
+	assert_almost_eq(shifted.normalized().dot(toward_camera.normalized()), 1.0, 0.001, "toward the camera, as written")

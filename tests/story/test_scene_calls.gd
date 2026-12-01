@@ -681,3 +681,20 @@ func test_shift_view_moves_the_focus_until_the_scene_is_over() -> void:
 	assert_false(main.is_talking())
 	assert_eq(main.rig.focus_shift, Vector3.ZERO, "put back")
 
+
+## A reload or a new game in the middle of a shifted scene leaves the view unshifted.
+func test_a_reload_or_a_new_game_puts_the_view_back() -> void:
+	for how: String in ["reload", "new game"]:
+		await _boot()
+		await _talk("shift_view")
+		await wait_physics_frames(2)
+		assert_eq(main.rig.focus_shift, Vector3(0, 0, 3), how)
+		if how == "reload":
+			main.reload_checkpoint()
+		else:
+			main.new_game()
+		await wait_physics_frames(3)
+		assert_eq(main.rig.focus_shift, Vector3.ZERO, "put back by the %s" % how)
+		Story.finish(main)
+		main.queue_free()
+		await wait_physics_frames(2)

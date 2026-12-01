@@ -446,9 +446,10 @@ func step_away(figure_name: String, from_name: String, metres: float) -> void:
 	await _walk_to(unit, unit.global_position + side * metres, -1.0)
 
 
-## Shifts the camera's focus `x` and `z` metres in the world from where it follows Álvar, as a scene
-## frames something the dialogue box would hide; at once on a dark screen. Put back when the scene is
-## over (`_release_all()`).
+## Shifts the camera's focus `x` and `z` metres from where it follows Álvar, as a scene frames something
+## the dialogue box would hide: in the world's axes for the unturned camera, turned with the camera when
+## the player has turned it (`CameraRig.focus_shift`); at once on a dark screen. Put back when the scene
+## is over (`_release_all()`) and on a reload or a new game (`reset()`).
 func shift_view(x: float, z: float) -> void:
 	if rig == null:
 		push_error("A conversation asked to shift the view, and there is no camera")
