@@ -24,8 +24,18 @@ const ROWS: Array[Array] = [
 	["Left click a door", "Take the party through it"],
 	["Enter or click, after a fall", "Begin again from the last checkpoint"],
 ]
+## The rows a mortal Álvar is not shown, by index in `ROWS`: feeding, selecting a party member and the
+## Rites, none of which he has before the Turning.
+const NOT_FOR_A_MORTAL: Array[int] = [1, 2, 3]
 const HEADING: String = "Controls"
 const HINT: String = "Escape or click outside to close"
+
+## Whether the card is read by a mortal Álvar: then the rows of `NOT_FOR_A_MORTAL` are left out.
+var mortal: bool = false:
+	set(value):
+		mortal = value
+		if is_node_ready():
+			_show_rows()
 
 @onready var _heading: Label = %Heading
 @onready var _grid: GridContainer = %Grid
@@ -48,6 +58,7 @@ func _ready() -> void:
 		_grid.add_child(keys)
 		_grid.add_child(action)
 	_show_texts()
+	_show_rows()
 
 
 func _process(_delta: float) -> void:
@@ -83,14 +94,15 @@ func is_open() -> bool:
 
 ## How many rows of controls it lists.
 func rows() -> int:
-	return ROWS.size()
+	return ROWS.size() - (NOT_FOR_A_MORTAL.size() if mortal else 0)
 
 
 ## Everything it shows, one text per line, as shown.
 func text() -> String:
 	var lines: PackedStringArray = [_heading.text]
 	for label: Node in _grid.get_children():
-		lines.append((label as Label).text)
+		if (label as Label).visible:
+			lines.append((label as Label).text)
 	lines.append(_hint.text)
 	return "\n".join(lines)
 
@@ -118,3 +130,11 @@ func _show_texts() -> void:
 	for index: int in ROWS.size():
 		(labels[index * 2] as Label).text = tr(ROWS[index][0])
 		(labels[index * 2 + 1] as Label).text = tr(ROWS[index][1])
+
+
+func _show_rows() -> void:
+	var labels: Array[Node] = _grid.get_children()
+	for index: int in ROWS.size():
+		var shown: bool = not (mortal and index in NOT_FOR_A_MORTAL)
+		(labels[index * 2] as Label).visible = shown
+		(labels[index * 2 + 1] as Label).visible = shown

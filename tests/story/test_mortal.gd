@@ -213,3 +213,26 @@ func test_a_mortal_is_taught_to_walk_and_strike_and_to_step_back_but_not_the_doo
 	await wait_until(func() -> bool: return shown.has(&"breath"), Hints.GAP + 2.0)
 	assert_true(shown.has(&"breath"))
 	assert_false(shown.has(&"door"), "the door hint is not a mortal's")
+
+
+## The controls card ("?") teaches a mortal only what he can do: no feeding, no Rites and no party to
+## select; after the Turning those rows are back. In English and in Spanish alike.
+func test_the_controls_card_teaches_a_mortal_no_feeding_rites_or_party() -> void:
+	await _boot_mortal()
+	var card := main.hud.find_child("ControlsCard") as ControlsCard
+	var gone: Array[String] = ["Feed on them, when short of Blood", "Select a party member",
+			"Use a Rite, then click its target if it needs one; Escape or a right click cancels"]
+	for locale: String in ["en", "es"]:
+		TranslationServer.set_locale(locale)
+		await wait_physics_frames(2)
+		var shown: String = card.text()
+		for line: String in gone:
+			assert_false(shown.contains(tr(line)), "%s: a mortal is not taught \"%s\"" % [locale, line])
+		assert_true(shown.contains(tr("Move; on an enemy, attack it")), "%s: moving is still taught" % locale)
+		assert_eq(card.rows(), ControlsCard.ROWS.size() - 3, locale)
+	TranslationServer.set_locale("en")
+	await _turn()
+	var after: String = card.text()
+	for line: String in gone:
+		assert_true(after.contains(line), "after the Turning: \"%s\"" % line)
+	assert_eq(card.rows(), ControlsCard.ROWS.size())

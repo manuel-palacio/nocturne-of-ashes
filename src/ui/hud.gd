@@ -137,6 +137,7 @@ func bind_party(party: Array[Unit]) -> void:
 		_panels.append(panel)
 		if not member.mortal_changed.is_connected(_on_mortal_changed):
 			member.mortal_changed.connect(_on_mortal_changed.bind(member))
+	_teach_controls()
 
 
 ## Shows the Conscience of `state` and follows its changes, dropping the state shown before; hides it
@@ -433,6 +434,12 @@ func _on_controls_toggled(open: bool) -> void:
 func _on_mortal_changed(member: Unit) -> void:
 	if member == _selected and is_instance_valid(member):
 		show_selected(member)
+	_teach_controls()
+
+
+## The controls card teaches a mortal leader (the party's first) nothing of feeding, Rites or a party.
+func _teach_controls() -> void:
+	_controls_card.mortal = not _party.is_empty() and is_instance_valid(_party[0]) and _party[0].mortal
 
 
 ## While the story card is open the conversation under it waits: its keys are not read.
