@@ -12,7 +12,7 @@ var lines: Array = []
 
 func before_each() -> void:
 	lines = []
-	state = GameState.new_game()
+	state = GameState.fragua_beginning()
 	hooks = StoryHooks.new(state, func() -> Unit: return null)
 	runner = add_child_autofree(DialogueRunner.new())
 	runner.line_shown.connect(func(speaker: String, text: String, choices: Array[String]) -> void:

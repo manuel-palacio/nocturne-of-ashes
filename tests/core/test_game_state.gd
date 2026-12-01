@@ -3,7 +3,7 @@ extends GutTest
 var state: GameState
 
 func before_each() -> void:
-	state = GameState.new_game()
+	state = GameState.fragua_beginning()
 
 func test_a_new_game_starts_in_the_haven_with_alvar_alone() -> void:
 	assert_eq(state.conscience, 7)

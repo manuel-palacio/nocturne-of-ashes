@@ -31,7 +31,7 @@ func _talk(title: String, choice: int = 0) -> void:
 	await _play_through(choice)
 
 func _after_waking() -> GameState:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.set_flag(&"met_malakor")
 	state.learn(&"alvar", &"iron_sinew")
 	return state

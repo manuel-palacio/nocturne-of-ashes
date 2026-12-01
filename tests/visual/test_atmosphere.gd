@@ -180,7 +180,7 @@ func test_the_title_freezes_the_rooms_air_too() -> void:
 ## Every party member and everyone to talk to carries a faint light of their own colours, so they stay
 ## distinguishable in a room's darkest corner (Step 5's rule: a lift on characters, not more room light).
 func test_every_figure_carries_a_lift_of_its_own_colours() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.join(&"zahra")
 	state.join(&"gonzalo")
 	var main: Main = Story.boot(self, state)

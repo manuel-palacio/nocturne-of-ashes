@@ -33,7 +33,7 @@ func _story_with_a_save() -> Main:
 	var main: Main = preload("res://scenes/game.tscn").instantiate()
 	main.store = SaveStore.new()
 	main.store.path = "user://test_probe_gate_%d.json" % randi()
-	main.store.save(GameState.new_game())
+	main.store.save(GameState.fragua_beginning())
 	return main
 
 func test_the_public_build_ignores_fresh_title_and_at() -> void:

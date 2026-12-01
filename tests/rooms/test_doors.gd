@@ -21,7 +21,7 @@ func test_the_stair_is_barred_until_the_order_is_given() -> void:
 	assert_eq(main.hud.notice(), "The stair is barred until Malakor says otherwise")
 
 func test_with_the_order_the_stair_leads_to_the_vault() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.set_flag(&"order_given")
 	await _boot(state)
 	main.player.order_interact(_door("StairDoor"))
@@ -262,7 +262,7 @@ func test_a_door_used_just_before_an_enemy_comes_upon_alvar_does_not_travel() ->
 	assert_eq(main.room.room_id, &"vault")
 
 func test_a_click_on_a_door_with_a_companion_selected_sends_alvar() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.join(&"zahra")
 	state.set_flag(&"order_given")
 	await _boot(state)

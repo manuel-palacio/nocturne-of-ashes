@@ -17,7 +17,7 @@ func after_each() -> void:
 
 
 func _boot() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.set_flag(&"met_malakor")
 	state.room = &"stage"
 	main = Story.boot(self, state, false, {&"stage": STAGE})
@@ -379,7 +379,7 @@ func test_a_scripted_fight_followed_by_no_such_cue_is_refused_at_once() -> void:
 
 ## A save asks to play again something that is not there any more: it is said once and forgotten.
 func _boot_with_replay(dialogue: String, cue: String) -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.set_flag(&"met_malakor")
 	state.room = &"stage"
 	state.replay = {"room": "stage", "dialogue": dialogue, "cue": cue}
@@ -475,7 +475,7 @@ func test_an_unknown_kind_at_a_marker_is_an_error_and_a_crusader_stands_there() 
 	var packed := PackedScene.new()
 	packed.pack(stage)
 	stage.free()
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.set_flag(&"met_malakor")
 	state.room = &"stage"
 	main = Story.boot(self, state, false, {&"stage": packed})
@@ -493,7 +493,7 @@ func test_the_blood_forged_and_the_boy_are_kinds_a_marker_can_name() -> void:
 	var packed := PackedScene.new()
 	packed.pack(stage)
 	stage.free()
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.set_flag(&"met_malakor")
 	state.room = &"stage"
 	main = Story.boot(self, state, false, {&"stage": packed})

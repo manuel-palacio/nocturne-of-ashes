@@ -111,7 +111,7 @@ func test_a_reload_from_the_title_over_an_unusable_save_warns_once_and_starts_a_
 	await wait_physics_frames(3)
 	assert_push_warning("save")
 	assert_push_warning_count(1)
-	assert_eq(main.room.room_id, &"haven")
+	assert_eq(main.room.room_id, &"quarter_street")
 	assert_eq(main.state.conscience, 7)
 	assert_true(main.store.has_save())
 

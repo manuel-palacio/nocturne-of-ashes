@@ -15,7 +15,7 @@ static func boot(test: GutTest, state: GameState = null, opening: bool = false,
 	main.store = SaveStore.new()
 	main.store.path = "user://test_story_%d.json" % randi()
 	main.store.clear()
-	main.state = state if state != null else GameState.new_game()
+	main.state = state if state != null else GameState.fragua_beginning()
 	main.show_title = false
 	main.opening_enabled = opening
 	test.add_child_autofree(main)

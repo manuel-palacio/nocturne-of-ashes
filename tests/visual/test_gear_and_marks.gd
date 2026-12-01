@@ -51,7 +51,7 @@ func _skirmish() -> void:
 
 ## The haven after the waking, with no conversation open.
 func _haven() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.set_flag(&"met_malakor")
 	main = Story.boot(self, state)
 	await wait_physics_frames(3)
@@ -230,7 +230,7 @@ func _lit_interactables() -> Array[Node]:
 			func(thing: Node) -> bool: return (thing as Interactable).has_use_mark())
 
 func test_the_selected_ring_is_on_alvar_after_a_reload() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.set_flag(&"met_malakor")
 	state.join(&"zahra")
 	main = Story.boot(self, state)

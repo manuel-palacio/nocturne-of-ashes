@@ -16,7 +16,7 @@ func after_each() -> void:
 
 
 func _boot(following: bool = true) -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.set_flag(&"met_malakor")
 	state.room = &"stage"
 	if following:

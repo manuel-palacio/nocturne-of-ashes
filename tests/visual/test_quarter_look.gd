@@ -84,7 +84,7 @@ const ASIDE: Dictionary = {
 ## A story begun in `room_id`, Álvar alone, its enemies stilled: those waiting for the story where
 ## they stand, the others aside.
 func _story_in(room_id: StringName) -> Main:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.room = room_id
 	state.entry = Room.START
 	main = Story.boot(self, state)

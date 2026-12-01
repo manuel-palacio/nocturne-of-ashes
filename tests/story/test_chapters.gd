@@ -76,7 +76,7 @@ func test_the_record_lives_beside_the_save_and_outlives_clearing_it() -> void:
 	assert_false(store.has_finished(Chapters.PROLOGUE))
 	assert_true(store.record_finished(Chapters.PROLOGUE))
 	assert_true(store.record_finished(Chapters.PROLOGUE), "twice is once")
-	store.save(GameState.new_game())
+	store.save(GameState.fragua_beginning())
 	store.clear()
 	assert_false(store.has_save())
 	var again := _store(store.path)
@@ -145,3 +145,35 @@ func test_main_names_no_chapter() -> void:
 	var source: String = FileAccess.get_file_as_string("res://src/main.gd")
 	for name: String in ["QuarterNight", "Chapters.QUARTER", "Chapters.FRAGUA"]:
 		assert_false(source.contains(name), "main.gd names %s" % name)
+
+
+## With no checkpoint and no save, a reload begins where a new game begins: the burning quarter.
+func test_a_reload_with_nothing_saved_begins_where_a_new_game_begins() -> void:
+	main = Story.boot(self, Chapters.beginning(Chapters.FRAGUA))
+	await wait_physics_frames(3)
+	main.store.clear()
+	main.set("_last_checkpoint", {})
+	main.reload_checkpoint()
+	await wait_physics_frames(3)
+	assert_eq(main.room.room_id, &"quarter_street")
+	assert_eq(main.state.chapter, Chapters.QUARTER)
+	assert_true(main.state.mortal and main.player.mortal, "mortal, as a new game")
+
+
+## A state whose room is gone begins at the start of its chapter, with a warning: the prologue's where a
+## new game begins, the Fragua's at the haven, never a mortal in the Fragua or a turned Álvar in the night.
+func test_a_state_whose_room_is_gone_begins_at_the_start_of_its_chapter() -> void:
+	for chapter: StringName in [Chapters.QUARTER, Chapters.FRAGUA]:
+		var state: GameState = Chapters.beginning(chapter)
+		state.room = &"a_room_long_gone"
+		state.entry = &"nowhere"
+		main = Story.boot(self, state)
+		await wait_physics_frames(3)
+		assert_eq(main.room.room_id, Chapters.STARTS[chapter][0], String(chapter))
+		assert_eq(main.state.entry, Chapters.STARTS[chapter][1], String(chapter))
+		assert_eq(main.state.chapter, chapter)
+		assert_eq(main.player.mortal, chapter == Chapters.QUARTER, String(chapter))
+		Story.finish(main)
+		main.queue_free()
+		main = null
+		await wait_physics_frames(2)

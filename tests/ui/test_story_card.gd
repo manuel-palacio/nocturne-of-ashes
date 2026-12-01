@@ -17,7 +17,7 @@ func after_each() -> void:
 
 
 func _boot() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.set_flag(&"met_malakor")
 	main = Story.boot(self, state)
 	await wait_physics_frames(3)

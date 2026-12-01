@@ -256,7 +256,7 @@ func test_a_tired_guard_shows_its_lost_health_over_its_head() -> void:
 
 ## Elsewhere than the vault, the guard that closes ranks again is not called the vault's.
 func test_a_guard_that_closes_ranks_outside_the_vault_is_named_plainly() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.set_flag(&"met_malakor")
 	state.room = &"stage"
 	main = Story.boot(self, state, false, {&"stage": preload("res://tests/fixtures/stage_room.tscn")})

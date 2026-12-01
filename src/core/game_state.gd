@@ -60,7 +60,10 @@ var _vitals: Dictionary = {}  # StringName member -> Vector2i
 var _followers: Dictionary = {}  # StringName follower -> true
 
 
-static func new_game() -> GameState:
+## The Fragua's beginning, as a new game began before the prologue was written: Álvar alone at the
+## haven's start, the companions' Rites known, Alma at its start, not mortal. `Chapters.beginning()`
+## makes any chapter's beginning from it; a new game begins at `Chapters.first()`.
+static func fragua_beginning() -> GameState:
 	var state := GameState.new()
 	state.room = &"haven"
 	state.entry = &"start"

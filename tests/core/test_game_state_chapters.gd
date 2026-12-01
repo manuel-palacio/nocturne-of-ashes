@@ -19,7 +19,7 @@ func test_a_new_game_at_the_quarter_is_mortal_and_at_the_fragua_is_not() -> void
 	var fragua: GameState = Chapters.beginning(Chapters.FRAGUA)
 	assert_eq(fragua.chapter, Chapters.FRAGUA)
 	assert_false(fragua.mortal)
-	assert_eq(fragua.to_dict(), _as_fragua(GameState.new_game()).to_dict(), "the Fragua begins as a new game did")
+	assert_eq(fragua.to_dict(), _as_fragua(GameState.fragua_beginning()).to_dict(), "the Fragua begins as a new game did")
 
 
 func _as_fragua(state: GameState) -> GameState:
@@ -61,7 +61,7 @@ func test_the_turning_happens_once() -> void:
 
 
 func test_followers_join_and_leave_and_unknown_ones_are_ignored() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	watch_signals(state)
 	state.follow(&"elena")
 	state.follow(&"elena")
@@ -86,7 +86,7 @@ func test_chapter_mortal_and_followers_survive_a_save() -> void:
 
 
 func test_a_save_without_them_is_in_the_fragua_not_mortal_and_alone() -> void:
-	var data: Dictionary = GameState.new_game().to_dict()
+	var data: Dictionary = GameState.fragua_beginning().to_dict()
 	for key: String in ["chapter", "mortal", "following"]:
 		data.erase(key)
 	var back := GameState.from_dict(data)
@@ -97,24 +97,24 @@ func test_a_save_without_them_is_in_the_fragua_not_mortal_and_alone() -> void:
 
 
 func test_unknown_chapters_and_followers_are_dropped_and_wrong_types_are_unusable() -> void:
-	var data: Dictionary = GameState.new_game().to_dict()
+	var data: Dictionary = GameState.fragua_beginning().to_dict()
 	data["chapter"] = "atlantis"
 	data["following"] = ["elena", "ghost"]
 	var back := GameState.from_dict(data)
 	assert_eq(back.chapter, Chapters.FRAGUA)
 	assert_eq(back.following(), [&"elena"] as Array[StringName])
 	for pair: Array in [["chapter", 3], ["mortal", "yes"], ["mortal", 1], ["following", "elena"]]:
-		var broken: Dictionary = GameState.new_game().to_dict()
+		var broken: Dictionary = GameState.fragua_beginning().to_dict()
 		broken[pair[0]] = pair[1]
 		assert_null(GameState.from_dict(broken), str(pair))
 
 
 func test_the_conversation_to_play_again_survives_a_save_and_is_optional() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.replay = {"room": "gate_way", "dialogue": "res://dialogue/quarter.dialogue", "cue": "gate"}
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	assert_eq(back.replay, state.replay)
-	var data: Dictionary = GameState.new_game().to_dict()
+	var data: Dictionary = GameState.fragua_beginning().to_dict()
 	data.erase("replay")
 	assert_true(GameState.from_dict(data).replay.is_empty())
 	for broken: Variant in ["gate", {"room": "gate_way"}, {"room": 1, "dialogue": "d", "cue": "c"}]:
@@ -132,4 +132,4 @@ func test_the_end_of_a_chapter_leaves_its_followers_behind_unless_told() -> void
 
 
 func test_the_quarter_handed_over_is_exactly_a_new_game_at_the_fragua() -> void:
-	assert_eq(Chapters.hand_over(Chapters.beginning(Chapters.QUARTER)).to_dict(), GameState.new_game().to_dict())
+	assert_eq(Chapters.hand_over(Chapters.beginning(Chapters.QUARTER)).to_dict(), GameState.fragua_beginning().to_dict())

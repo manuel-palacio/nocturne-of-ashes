@@ -45,7 +45,7 @@ static func configure(
 ## A story state as if the haven were finished: everyone has joined, Álvar knows both his Gifts, the
 ## haven's flags are set, and the party is entering the vault from the haven.
 static func haven_finished() -> GameState:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	for member: StringName in GameState.MEMBERS:
 		state.join(member)
 		for gift: StringName in GameState.ALL_GIFTS[member]:

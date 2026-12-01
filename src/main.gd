@@ -227,8 +227,10 @@ func _ready() -> void:
 	hud.bind_fight(input, _party, _encounter, _is_screen_taken)
 	if boot == Boot.STORY and store == null:
 		store = SaveStore.new()
+	# A story with no state here is a test page's that skips the title with no save (`PageBoot`): it
+	# plays the Fragua's beginning, as it did before the prologue was written.
 	if state == null:
-		state = GameState.new_game() if boot == Boot.STORY else GameState.skirmish()
+		state = GameState.fragua_beginning() if boot == Boot.STORY else GameState.skirmish()
 	input.rig = rig
 	_watch_page_visibility()
 	if boot == Boot.STORY and show_title and _title != null:
@@ -339,14 +341,18 @@ func _keep_replay() -> void:
 
 ## Plays on from the last checkpoint kept in memory, at its room and entry: within a session it is
 ## never older than the file, which a failed write leaves behind. Without one (at boot), from the
-## store's save, else from a new game. In a skirmish, with no save, it restarts the room.
+## store's save, else from where a new game begins (`Chapters.first()`). In a skirmish, with no save,
+## it restarts the room.
 func reload_checkpoint() -> void:
 	if store == null:
 		start_room()
 		return
 	var saved: GameState = (GameState.from_dict(_last_checkpoint) if not _last_checkpoint.is_empty()
 			else store.load_state())
-	_play(saved if saved != null else GameState.new_game())
+	if saved == null:
+		_begin_chapter(Chapters.beginning(Chapters.first()))
+		return
+	_play(saved)
 
 
 ## Forgets the save and the last checkpoint and starts a new game at the beginning of `chapter`, by
@@ -507,8 +513,9 @@ func _locale_chosen_before_start() -> bool:
 	return TranslationServer.get_locale() != TranslationServer.standardize_locale(OS.get_locale())
 
 
-## Makes `from` the state and enters its room at its entry, or a new game's room and entry, with a
-## warning, when its room does not exist; then saves. Closes the title first.
+## Makes `from` the state and enters its room at its entry, or, with a warning, when its room does not
+## exist, the start of its chapter (`Chapters.place_at_start()`: in the prologue, where a new game
+## begins); then saves. Closes the title first.
 func _play(from: GameState) -> void:
 	# A warm-up still going goes on behind the game, a step at a time while the world is held (the
 	# opening card, a conversation, a pause), never while the player has control.
@@ -521,10 +528,9 @@ func _play(from: GameState) -> void:
 	state = from
 	_left_mid_fight.clear()
 	if not rooms.has(state.room):
-		var fresh := GameState.new_game()
-		push_warning("The game state's room %s does not exist; starting in %s" % [state.room, fresh.room])
-		state.room = fresh.room
-		state.entry = fresh.entry
+		var lost: StringName = state.room
+		Chapters.place_at_start(state)
+		push_warning("The game state's room %s does not exist; starting in %s" % [lost, state.room])
 	_enter(state.room, state.entry)
 	checkpoint()
 

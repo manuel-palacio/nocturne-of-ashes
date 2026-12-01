@@ -93,7 +93,7 @@ func test_in_a_fight_she_keeps_five_metres_from_every_enemy_behind_the_leader() 
 
 
 func _stage_with_elena() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.set_flag(&"met_malakor")
 	state.room = &"stage"
 	state.follow(&"elena")
@@ -150,7 +150,7 @@ func test_she_passes_through_doors_with_the_party() -> void:
 
 
 func test_she_joins_and_leaves_when_told() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.set_flag(&"met_malakor")
 	state.room = &"stage"
 	main = Story.boot(self, state, false, {&"stage": STAGE})
@@ -179,7 +179,7 @@ func test_where_an_entry_has_no_follower_place_she_arrives_behind_him_not_on_a_c
 
 
 func test_her_character_is_hidden_by_the_call_that_makes_her_follow() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.set_flag(&"met_malakor")
 	state.room = &"stage"
 	main = Story.boot(self, state, false, {&"stage": STAGE})

@@ -28,7 +28,7 @@ func test_the_skirmish_scene_is_unchanged() -> void:
 	assert_null(main.store)
 
 func test_entering_a_room_spawns_the_joined_members_with_their_known_gifts() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.join(&"zahra")
 	state.learn(&"alvar", &"iron_sinew")
 	await _boot(state)
@@ -43,7 +43,7 @@ func test_entering_a_room_spawns_the_joined_members_with_their_known_gifts() -> 
 	assert_eq(main.hud.panels().size(), 2)
 
 func test_health_and_blood_travel_between_rooms() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.join(&"gonzalo")
 	await _boot(state)
 	main.player.take_hit(50)
@@ -55,7 +55,7 @@ func test_health_and_blood_travel_between_rooms() -> void:
 	assert_eq(main.party[1].stats.health, 160)
 
 func test_a_fallen_companion_arrives_risen_at_thirty_percent() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.join(&"zahra")
 	await _boot(state)
 	main.party[1].take_hit(Arena.LETHAL)
@@ -142,7 +142,7 @@ func test_a_party_of_one_keeps_alvar_selected() -> void:
 	assert_eq(main.selected, main.player)
 
 func test_a_party_of_two_hands_selection_back_and_skips_the_fallen() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.join(&"zahra")
 	await _boot(state)
 	var zahra: Unit = main.party[1]
@@ -156,7 +156,7 @@ func test_a_party_of_two_hands_selection_back_and_skips_the_fallen() -> void:
 	assert_eq(main.selected, main.player)
 
 func test_rising_in_a_room_and_arriving_fallen_give_the_same_health() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.join(&"zahra")
 	await _boot(state)
 	main.party[1].take_hit(Arena.LETHAL)
@@ -168,7 +168,7 @@ func test_rising_in_a_room_and_arriving_fallen_give_the_same_health() -> void:
 	assert_eq(main.party[1].stats.health, risen)
 
 func test_a_restart_writes_no_vitals_for_members_who_have_not_joined() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.join(&"zahra")
 	await _boot(state)
 	main.enter_room(&"vault")
@@ -208,7 +208,7 @@ func test_a_fallen_companion_arrives_in_the_haven_risen_at_full_health() -> void
 	assert_eq(main.party[1].stats.health, main.party[1].stats.max_health)
 
 func test_a_cleared_vault_re_entered_restores_health() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.join(&"zahra")
 	state.set_flag(&"vault_cleared")
 	await _boot(state)

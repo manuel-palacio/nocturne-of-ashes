@@ -28,7 +28,7 @@ func _story_with_a_save() -> Main:
 	var main: Main = preload("res://scenes/game.tscn").instantiate()
 	main.store = SaveStore.new()
 	main.store.path = "user://test_page_boot_%d.json" % randi()
-	main.store.save(GameState.new_game())
+	main.store.save(GameState.fragua_beginning())
 	return main
 
 func test_fresh_without_probe_clears_nothing() -> void:

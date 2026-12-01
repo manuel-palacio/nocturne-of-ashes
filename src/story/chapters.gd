@@ -75,7 +75,7 @@ static func is_mortal(chapter: StringName) -> bool:
 ## companions' Rites known, Alma at its start, mortal in the quarter. For a chapter not written yet
 ## the room is empty: whoever plays it hands it over first (`Main`).
 static func beginning(chapter: StringName) -> GameState:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.chapter = chapter if has(chapter) else first()
 	state.mortal = is_mortal(state.chapter)
 	_place_at_start(state)
@@ -98,6 +98,11 @@ static func hand_over(state: GameState, keep_followers: bool = false) -> GameSta
 		state.turn()
 	_place_at_start(state)
 	return state
+
+
+## Puts `state` at the start of its chapter: its room and entry.
+static func place_at_start(state: GameState) -> void:
+	_place_at_start(state)
 
 
 static func _place_at_start(state: GameState) -> void:

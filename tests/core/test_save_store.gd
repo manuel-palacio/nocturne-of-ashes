@@ -20,7 +20,7 @@ func test_no_file_means_no_save() -> void:
 	assert_null(store.load_state())
 
 func test_save_then_load() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.change_conscience(-2)
 	state.join(&"zahra")
 	assert_true(store.save(state))
@@ -29,14 +29,14 @@ func test_save_then_load() -> void:
 	assert_eq(back.to_dict(), state.to_dict())
 
 func test_saving_again_replaces_the_save() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	store.save(state)
 	state.set_flag(&"met_malakor")
 	store.save(state)
 	assert_true(store.load_state().has_flag(&"met_malakor"))
 
 func test_clear_removes_it() -> void:
-	store.save(GameState.new_game())
+	store.save(GameState.fragua_beginning())
 	store.clear()
 	assert_false(store.has_save())
 	store.clear()  # clearing nothing is fine
@@ -58,19 +58,19 @@ func test_json_of_the_wrong_shape_is_unusable() -> void:
 	assert_push_warning("save")
 
 func test_a_save_from_another_version_is_unusable() -> void:
-	var data: Dictionary = GameState.new_game().to_dict()
+	var data: Dictionary = GameState.fragua_beginning().to_dict()
 	data["version"] = GameState.VERSION + 1
 	_write(JSON.stringify(data))
 	assert_null(store.load_state())
 	assert_push_warning("save")
 
 func test_saving_leaves_no_temporary_file() -> void:
-	assert_true(store.save(GameState.new_game()))
+	assert_true(store.save(GameState.fragua_beginning()))
 	assert_false(FileAccess.file_exists(store.path + SaveStore.TEMP_SUFFIX))
 	assert_true(store.has_save())
 
 func test_a_failed_write_keeps_the_old_save() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	store.save(state)
 	var temp: String = store.path + SaveStore.TEMP_SUFFIX
 	DirAccess.make_dir_absolute(temp)  # a directory where the temporary file goes cannot be written

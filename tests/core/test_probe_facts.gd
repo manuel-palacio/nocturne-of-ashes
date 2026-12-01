@@ -56,7 +56,7 @@ func test_foe_details_tell_the_kinds_the_marks_the_attacks_and_the_stuns() -> vo
 
 ## The probe's followers, read with the probe pointed at a story with Elena following.
 func test_followers_tell_their_names_and_screen_points() -> void:
-	var state := GameState.new_game()
+	var state := GameState.fragua_beginning()
 	state.set_flag(&"met_malakor")
 	state.room = &"stage"
 	state.follow(&"elena")
