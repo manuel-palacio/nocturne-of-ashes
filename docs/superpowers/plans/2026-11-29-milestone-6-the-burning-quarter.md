@@ -233,8 +233,6 @@ Each ruling taken while the plan was built: what changed, and why.
 - With `boy_at_gate`, on the run answer Elena waits for the boy's line before she runs.
 - Told to run, Elena passes close by Álvar (1.3-1.7 m) on her way to the arch: he lies between her
   and the gate.
-- `walk_out` and the three coming in through the gate move a figure off the floor with its own moving
-  held: right for one leaving or entering the room, not a general walk.
 - The look of the streets: below the street the ground runs on where the near row is cut, so at the
   default turn the street reads as about twice its width, like a plaza; the moonlit setts are lighter
   than the house fronts beside them (the moon's share is in the baked light); a black patch of unlit
@@ -260,16 +258,48 @@ Each ruling taken while the plan was built: what changed, and why.
   only.
 - The Alma changes silently at the boy's choice, and "Alma" is not explained before the Turning (a
   design call for the owner).
-- Turning the camera defeats the hiding rules: the three ahead can be seen appearing, Elena can stop
-  in view.
-- If the first looter is dragged east, the staged pair and the boy stand inert in view.
-- Three hand-rolled loops carry a unit off the floor (`walk_out`, the run on out of view, the three
-  coming in through the gate), and the seen/unseen helpers are duplicated (`SceneRunner`,
-  `QuarterNight`): to fold into one `SceneRunner` helper.
-- The chapter's script is wired into `Main` by name; the next beat wants a small chapter-script
-  interface and a room property for "a fall restarts the room whole".
-- `EnemySpawnN` marker names say nothing of who stands there.
-- `GameState.new_game()` means the Fragua's beginning.
-- No test hides the page, turns the camera, or reads the prologue in Spanish in a browser.
-- The two replay-drop tests hang rather than fail on a regression.
 - An unrelated engine error during a long staging wait ends the conversation.
+- `walk_out` and `SceneRunner.carry()` move a figure off the floor with its own moving held: right for
+  one leaving or entering the room, not a general walk.
+- No test hides the page in a browser.
+
+## Groundwork after the milestone
+
+Before the next story beat (the Cave below the vault), the chapter machinery was made reusable and the
+parked defects fixed (`.superpowers/sdd/2026-12-01-groundwork/`).
+
+- **A chapter-script interface.** `ChapterScript` (`src/story/chapter_script.gd`) holds what `Main`
+  calls on a chapter's script: `begin_room()`, `opening_due()` and a tick. `QuarterNight` extends it;
+  `Chapters.SCRIPTS` names each chapter's script and `Chapters.WARMS` the rooms warmed for it behind the
+  title, so `Main` names no chapter. The Fragua has no script and plays as before.
+- **A fall restarts a room whole** is `Room.fall_restarts_whole`, set by the streets' generator, not a
+  test on the chapter in `Main.checkpoint()`.
+- **One helper carries a figure off the floor** (`SceneRunner.carry()`), used by `walk_out`, the run on
+  out of view and the three coming in through the gate; one view test (`SceneRunner.in_view()`) and
+  one `SceneRunner.flat()`.
+- **Marker names say who stands there:** the streets' `EnemySpawnLooter1…5`, `EnemySpawnBoy`,
+  `EnemySpawnForged1`, `EnemySpawnForged2` and `EnemySpawnMalakor`, in the generator, the regenerated
+  streets (the light needed no new bake), the night's script and dialogue (line ids unchanged) and the
+  tests. A saved flag that embeds an old name (`<room>_woken_EnemySpawnN`) is read under the new one
+  (`GameState.RENAMED_FLAGS`); two saves made mid-prologue by the live build before the rename
+  (`tests/fixtures/saves/prologue/`) continue where they were.
+- **The Fragua's beginning is named so:** `GameState.fragua_beginning()`. A reload with nothing saved
+  begins where a new game begins (the burning quarter); a state whose room is gone begins at the start
+  of its own chapter (the prologue's is where a new game begins; a Fragua save is not sent to the night).
+- **The title's controls card** shows a mortal's rows unless a save exists that is past the Turning.
+- **The spared boy's run on out of view** lives until the room is reset, not until the next
+  conversation ends; one still in view after it is run on again. He always ends out of view or removed.
+- **Turning the camera no longer defeats the hiding rules.** The rules did use the real frustum; the
+  places they hid figures in were out of view only at the unturned camera on a 16:9 window: turned, or
+  on a wide window, the beyond of the gate is in the frustum, so the three came in where they stood (in
+  view) and Elena stopped at her mark in view. The three now come in from the first point out of view
+  further beyond the gate; a figure walked out goes on past its mark until out of view and is then no
+  longer drawn, so no later turn finds her there. Tested at two turns (45° and 270°) on a wide window.
+- **A looter dragged east wakes the pair:** they come for Álvar once he or an enemy awake is within
+  5 m of them (`QuarterNight.PAIR_SEES`), whatever else is on; the boy still yields only once both
+  have fallen.
+- **Tests.** The spared boy's far-west test keeps Álvar by the boy's mark and asserts the run on was
+  used. A browser test dismisses the opening card the instant it answers after an immediate New game
+  and plays through the first fight with no frame held over 500 ms; another reads the night's card and
+  first line with `lang=es` (the probe now reports the card's text). The replay-drop tests count the
+  room's entries and break a failing replay's loop, so a regression fails instead of hanging.
