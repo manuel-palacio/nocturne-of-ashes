@@ -160,3 +160,31 @@ func test_the_title_controls_card_is_the_mortal_one_unless_a_save_is_past_the_tu
 		main.queue_free()
 		main = null
 		await wait_physics_frames(2)
+
+
+## With storage refused, or a save that cannot be read, nothing is known to be past the Turning: the
+## title's controls card is the mortal one.
+func test_the_title_controls_card_is_the_mortal_one_with_storage_refused_or_an_unreadable_save() -> void:
+	for case: String in ["storage refused", "an unreadable save"]:
+		main = GAME.instantiate()
+		main.store = SaveStore.new()
+		main.store.path = "user://test_title_%d.json" % randi()
+		if case == "storage refused":
+			# A folder that cannot be made: nothing can be written or read there.
+			main.store.path = "user://no_such_folder_%d/save.json" % randi()
+		else:
+			var file := FileAccess.open(main.store.path, FileAccess.WRITE)
+			file.store_string("{ not a save")
+			file.close()
+		main.opening_enabled = false
+		add_child_autofree(main)
+		await wait_physics_frames(3)
+		assert_false(main.store.has_save(), case)
+		var card := _title().find_child("ControlsCard") as ControlsCard
+		assert_true(card.mortal, case)
+		assert_eq(card.rows(), ControlsCard.ROWS.size() - ControlsCard.NOT_FOR_A_MORTAL.size(), case)
+		Story.finish(main)
+		main.store.clear()
+		main.queue_free()
+		main = null
+		await wait_physics_frames(2)
