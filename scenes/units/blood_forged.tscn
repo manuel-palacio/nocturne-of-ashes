@@ -17,5 +17,5 @@ display_name = "Blood-Forged"
 dress = ExtResource("2_dress")
 
 [node name="Melee" parent="." index="4"]
-damage = 10
+damage = 7
 cooldown = 2.0

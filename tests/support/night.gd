@@ -54,6 +54,8 @@ var next_fight: int = 0
 ## The fight under way: its index in `FIGHTS`, and when its first enemy woke; -1 when none.
 var _fight: int = -1
 var _fight_began: float = 0.0
+## Álvar's health at the last look while the fight under way was still on.
+var _health_in_fight: int = 1 << 30
 
 
 func _init(on: Main, with_choices: Dictionary = {}) -> void:
@@ -248,6 +250,7 @@ func _watch_fights() -> void:
 			if enemy != null and enemy.is_alive() and not encounter.is_staged(enemy) and enemy.attack_target() != null:
 				_fight = next_fight
 				_fight_began = _clock
+				_health_in_fight = main.player.stats.health
 				return
 		return
 	var all_down: bool = true
@@ -257,13 +260,18 @@ func _watch_fights() -> void:
 			all_down = false
 	if all_down:
 		_end_fight("won")
+	else:
+		_health_in_fight = main.player.stats.health
 
 
 func _end_fight(outcome: String) -> void:
 	if _fight < 0:
 		return
 	fights.append({"name": FIGHTS[_fight]["name"], "outcome": outcome,
-			"health": main.player.stats.health if outcome == "won" else 0, "time": _clock - _fight_began})
+			# His health as the fight ended: the lower of now and the last look while it was on, as the gate
+			# lets him catch his breath the moment the three before it fall.
+			"health": mini(main.player.stats.health, _health_in_fight) if outcome == "won" else 0,
+			"time": _clock - _fight_began})
 	_fight = -1
 	next_fight += 1
 

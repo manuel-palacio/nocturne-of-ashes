@@ -502,6 +502,55 @@ func test_the_ambush_ends_by_health_and_by_time() -> void:
 	assert_between(seconds, 15.0, 21.5, "it ends by time")
 
 
+## Once the way's fights are over Álvar has caught his breath: he is whole, and so is the gate's
+## checkpoint he would come back to.
+func test_at_the_gate_he_has_caught_his_breath() -> void:
+	await _boot(Night.at_the_way())
+	var night := Night.new(main, {})
+	night.next_fight = 2
+	# Hurt in the last fight, whatever the three manage.
+	var hurt: Array[bool] = [false]
+	var last_health: Array[int] = [0]
+	night.each_step = func(n: Night) -> void:
+		var three: Unit = _encounter().enemy_named(&"EnemySpawn3")
+		if not hurt[0] and three != null and three.is_alive() and not _encounter().is_staged(three):
+			hurt[0] = true
+			n.main.player.stats.take_damage(60)
+		if not n.main.state.has_flag(QuarterNight.FOUGHT):
+			last_health[0] = n.main.player.stats.health
+	var why: String = await night.play(self, 200.0, func(n: Night) -> bool: return n.main.state.has_flag(QuarterNight.FOUGHT))
+	assert_eq(why, "done")
+	assert_lt(last_health[0], main.player.stats.max_health, "hurt in the last fight")
+	assert_eq(main.store.load_state().vitals(GameState.LEADER).x, main.player.stats.max_health, "the gate's checkpoint holds him whole")
+	why = await night.play(self, 60.0, func(n: Night) -> bool: return n.main.is_talking())
+	assert_eq(why, "done")
+	assert_eq(main.player.stats.health, main.player.stats.max_health, "whole as the gate's conversation begins")
+
+
+## The ambush, for the plain clicker who comes to it whole, lasts long enough to be a fight: 10 to 14 s
+## to its end by his health, in each of ten runs.
+func test_the_ambush_lasts_ten_to_fourteen_seconds_for_the_plain_clicker() -> void:
+	var lengths: Array[float] = []
+	for run: int in 10:
+		await _boot(_at_the_gate())
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 2000 + run
+		var night := Night.new(main, {"gate": run % 2})
+		night.rng = rng
+		await night.play(self, 60.0, func(_n: Night) -> bool: return _encounter().is_scripted_fight_on())
+		var began: float = night.clock()
+		await night.play(self, 40.0, func(_n: Night) -> bool: return not _encounter().is_scripted_fight_on())
+		lengths.append(snappedf(night.clock() - began, 0.1))
+		VaultFight.slow_down()
+		Story.finish(main)
+		main.process_mode = Node.PROCESS_MODE_DISABLED
+		main.queue_free()
+		await wait_process_frames(2)
+	gut.p("the ambush lasted %s s" % [lengths])
+	for length: float in lengths:
+		assert_between(length, 10.0, 14.0, "each ambush: %s" % [lengths])
+
+
 ## A reload at five points inside the ambush (its conversation's first line and its choice, the fight,
 ## the scene after it, its last line) comes back each time to the gate's conversation from its start,
 ## with what it set undone.

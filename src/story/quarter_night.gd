@@ -187,14 +187,24 @@ func _way(state: GameState, room: Room) -> void:
 		if first_down and _down(SECOND_FIGHT):
 			state.set_flag(FOUGHT)
 			state.entry = GATE_ENTRY
-			# The gate is a new point of entry: a reload comes back here with his health as it is now.
+			# The gate is a new point of entry. He has caught his breath by the time they reach the gate:
+			# the ambush begins with him whole (`_catch_breath()`), and a reload comes back here whole.
 			_party.record(state)
+			var leader: Unit = _party.leader
+			state.set_vitals(leader.member_id, leader.stats.max_health, leader.stats.blood)
 			_party.remember_entry_vitals(state)
 			_checkpoint.call()
 		return
 	if not _gate_begun and _near(room, "Mark_Gate", GATE_NEAR) and _elena_near():
 		_gate_begun = true
+		_catch_breath()
 		_talk.call(DIALOGUE, "gate")
+
+
+## Álvar, come to the gate, has caught his breath: he meets the ambush whole, as the gate's checkpoint
+## holds him.
+func _catch_breath() -> void:
+	_party.leader.stats.heal(_party.leader.stats.max_health)
 
 
 ## The three ahead, waiting unseen, would appear where they stand in view of the camera as they wake:
