@@ -609,15 +609,15 @@ func _gate() -> String:
 	_entry("from_school", Vector3(-14.5, 0, -0.3), Vector3(-14.5, 0, 1.2), Vector3(-16, 0, 0.6), Vector3(-15.8, 0, -1.2))
 	_marker(room, "Mark_SchoolDoor", Vector3(-15, 0, -1.8))
 	# The first two looters stand in the narrow between the widenings, out of sight of the School's
-	# door, so the meeting has no one watching it; the three stand in the yard before the gate, out of
-	# sight of where Elena speaks.
+	# door, so the meeting has no one watching it; the three stand in the yard before the gate, beyond
+	# the view from where Elena speaks (and unseen until they wake, `QuarterNight`).
 	_marker(room, "EnemySpawn1", Vector3(0.2, 0, -1.4))
 	_marker(room, "EnemySpawn2", Vector3(0.6, 0, 1.2))
 	_marker(room, "Mark_Fight1", Vector3(-6, 0, 0))
-	_marker(room, "EnemySpawn3", Vector3(9.8, 0, -2.0))
-	_marker(room, "EnemySpawn4", Vector3(11.0, 0, 0.4))
-	_marker(room, "EnemySpawn5", Vector3(9.9, 0, 2.6))
-	_marker(room, "Mark_Fight2", Vector3(10, 0, 0))
+	_marker(room, "EnemySpawn3", Vector3(12.6, 0, -2.0))
+	_marker(room, "EnemySpawn4", Vector3(13.6, 0, 0.4))
+	_marker(room, "EnemySpawn5", Vector3(12.7, 0, 2.6))
+	_marker(room, "Mark_Fight2", Vector3(12.5, 0, 0))
 	# At the gate: Álvar stops at Mark_Gate; the two Blood-Forged come out of the gate's shadow to
 	# either side, between him and the gate; Malakor stands back by the east leaf, watching. The way
 	# from Mark_Gate to where Elena leaves, straight up x = 13, stays clear of all three.
@@ -636,7 +636,7 @@ func _gate() -> String:
 	_marker(room, "Mark_Shadow3", Vector3(13.7, 0, -5.5))
 	# Elena speaks as the party passes these, once the first fight is over.
 	_marker(room, "Mark_Talk1", Vector3(-6.5, 0, 0))
-	_marker(room, "Mark_Talk2", Vector3(0.5, 0, 0))
+	_marker(room, "Mark_Talk2", Vector3(5.5, 0, 0))
 	# Where Elena steps back to when Álvar faces the ambush: away from it, told to run, or behind him;
 	# where the boy pulls the east leaf to, after her.
 	_marker(room, "Mark_ElenaRuns", Vector3(9.6, 0, 1.0))

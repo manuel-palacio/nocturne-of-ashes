@@ -420,14 +420,19 @@ func test_every_marker_and_door_can_be_walked_to_from_the_start() -> void:
 
 
 ## Whether a box `size` (x, height, z) standing on the floor at `at` touches a wall or a front.
-func _box_hits_walls(room: Node3D, at: Vector3, size: Vector3) -> bool:
+## Whether a box of `size` about `at` touches a wall. The Tagus gate's leaves, open into the yard's
+## corner, are a door that swings, not a wall: they count only when `leaves` is true.
+func _box_hits_walls(room: Node3D, at: Vector3, size: Vector3, leaves: bool = true) -> bool:
 	var box := BoxShape3D.new()
 	box.size = size
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = box
 	query.collision_mask = 0b100
 	query.transform = Transform3D(Basis(), Vector3(at.x, 0.3 + size.y / 2, at.z))
-	return not room.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+	var hits: Array[Dictionary] = room.get_world_3d().direct_space_state.intersect_shape(query, 16)
+	if not leaves:
+		hits = hits.filter(func(hit: Dictionary) -> bool: return not String((hit["collider"] as Node).get_parent().name).begins_with("GateLeaf"))
+	return not hits.is_empty()
 
 
 func test_the_streets_are_at_least_6_m_clear_and_the_fights_have_9_m() -> void:
@@ -436,7 +441,9 @@ func test_the_streets_are_at_least_6_m_clear_and_the_fights_have_9_m() -> void:
 		&"quarter_street": ["Mark_Looter1", "Mark_Pair"],
 		&"gate_way": ["Mark_Fight1", "Mark_Fight2"],
 	}
-	var squares: Dictionary = {&"quarter_street": [Vector3(5, 0, 0)], &"gate_way": [Vector3(-6, 0, 0), Vector3(6, 0, 0)]}
+	# The way's second fight is in the yard before the gate, at the second widening's east end; its
+	# square takes in the corner the open leaves swing into.
+	var squares: Dictionary = {&"quarter_street": [Vector3(5, 0, 0)], &"gate_way": [Vector3(-6, 0, 0), Vector3(6, 0, 0), Vector3(12, 0, 0)]}
 	for room_id: StringName in STREETS:
 		var room: Room = await _room(room_id)
 		var bounds: Rect2 = room.floor_rect
@@ -445,7 +452,7 @@ func test_the_streets_are_at_least_6_m_clear_and_the_fights_have_9_m() -> void:
 			assert_false(_box_hits_walls(room, Vector3(x, 0, 0), Vector3(0.5, 2.0, 5.98)), "%s: 6 m clear at x = %.1f" % [room_id, x])
 			x += 0.5
 		for centre: Vector3 in squares[room_id]:
-			assert_false(_box_hits_walls(room, centre, Vector3(8.98, 2.0, 8.98)), "%s: 9 m by 9 m clear about %s" % [room_id, centre])
+			assert_false(_box_hits_walls(room, centre, Vector3(8.98, 2.0, 8.98), false), "%s: 9 m by 9 m clear about %s" % [room_id, centre])
 		for mark: String in fights[room_id]:
 			var at: Vector3 = room.get_node(mark).global_position
 			var nearest: Vector3 = squares[room_id][0]

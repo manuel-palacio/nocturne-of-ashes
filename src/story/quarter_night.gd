@@ -52,7 +52,7 @@ const PAIR_NEAR: float = 10.0
 ## Álvar this near `Mark_Gate` begins the ambush.
 const GATE_NEAR: float = 3.5
 ## The three ahead see a fight come this near them, flat, and come for Álvar.
-const SECOND_SEES: float = 7.0
+const SECOND_SEES: float = 5.0
 ## Elena speaks only with no enemy awake this near Álvar, and only with her this near him.
 const NO_ENEMY_NEAR: float = 12.0
 const ELENA_NEAR: float = 8.0
@@ -132,6 +132,8 @@ func _physics_process(_delta: float) -> void:
 	var room: Room = _room.call()
 	if state == null or room == null or state.chapter != Chapters.QUARTER or _party.leader == null:
 		return
+	if room.room_id == GATE_WAY:
+		_keep_the_three_unseen()
 	if _encounter.is_scripted_fight_on() or not _free.call():
 		return
 	if room.room_id == STREET:
@@ -184,6 +186,16 @@ func _way(state: GameState, room: Room) -> void:
 	if not _gate_begun and _near(room, "Mark_Gate", GATE_NEAR) and _elena_near():
 		_gate_begun = true
 		_talk.call(DIALOGUE, "gate")
+
+
+## The three looters ahead wait by the gate unseen, as the gate's figures do, until they wake: no one
+## stands idle in view while Elena speaks on the way.
+func _keep_the_three_unseen() -> void:
+	for marker_name: StringName in SECOND_FIGHT:
+		var enemy: Unit = _encounter.enemy_named(marker_name)
+		var visual := enemy.get_node_or_null(^"Visual") as Node3D if enemy != null else null
+		if visual != null:
+			visual.visible = not (enemy.is_alive() and _encounter.is_staged(enemy))
 
 
 ## Whether Álvar stands within `radius` of a living enemy of `names`, flat.

@@ -615,3 +615,32 @@ func test_the_gate_holds_its_ambush_and_the_boy_out_of_sight_until_their_moments
 	assert_eq(seen_while_asking, [] as Array[String], "nobody in the passage is seen while she asks")
 	assert_true(drawn.call(&"EnemySpawn8") and drawn.call(&"EnemySpawn6") and drawn.call(&"EnemySpawn7"), "they came out")
 	assert_false(boy_seen_before_the_fall[0], "the boy appears only at the fall")
+
+
+## Elena's two lines on the way come apart, the second on the walk between the fights, and while she
+## speaks no living looter is drawn in the camera's view (the three wait unseen by the gate).
+func test_her_two_lines_come_apart_with_no_looter_standing_in_view() -> void:
+	await _boot(Night.at_the_way())
+	var at_line: Dictionary = {}
+	var in_view: Array[String] = []
+	main.dialogue.line_shown.connect(func(_speaker: String, text: String, _choices: Array[String]) -> void:
+		var cue: String = ""
+		if text == "You keep touching your belt. The letter is safe, brother.":
+			cue = "way_letter"
+		elif text == "When the army rides south, will you ride with it? With them?":
+			cue = "way_south"
+		if cue.is_empty():
+			return
+		at_line[cue] = main.player.global_position.x
+		var camera: Camera3D = main.rig.camera()
+		for enemy: Unit in main.enemies:
+			var visual := enemy.get_node("Visual") as Node3D
+			if enemy.is_alive() and visual.visible and camera.is_position_in_frustum(enemy.global_position + Vector3.UP):
+				in_view.append("%s at %s during %s" % [enemy.get_meta(&"marker"), enemy.global_position, cue]))
+	var night := Night.new(main, {"gate": 0})
+	var why: String = await night.play(self, 300.0, func(n: Night) -> bool: return n.talked.has("gate"))
+	assert_eq(why, "done")
+	assert_eq(at_line.size(), 2, "both lines: %s" % [at_line])
+	if at_line.size() == 2:
+		assert_gte(at_line["way_south"] - at_line["way_letter"], 8.0, "a walk between them: %s" % [at_line])
+	assert_eq(in_view, [] as Array[String], "no looter standing in view while she speaks")

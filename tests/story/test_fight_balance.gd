@@ -67,6 +67,11 @@ var main: Main
 func after_each() -> void:
 	VaultFight.slow_down()
 	Story.finish(main)
+	# Nodes the game took out of the tree to free at the frame's end (a night stops as the gate's
+	# conversation opens) are freed before GUT counts orphans: hold the game still, let the frame end.
+	if is_instance_valid(main):
+		main.process_mode = Node.PROCESS_MODE_DISABLED
+	await wait_process_frames(2)
 
 
 ## The first seed: 1000, or the environment's `FIGHT_SEED` (a second pass plays 1010 on).
@@ -325,10 +330,12 @@ func test_at_the_tiring_floor_even_a_dry_spam_clicker_wins() -> void:
 #   N1 the looter          won >= 9                        10 / 10 (114 / 114)      >= 9
 #   N2 the pair            won >= 9; median health >= 60   10 / 10 (99 / 99)        >= 9; half his health
 #   N3 two on the way      won >= 9                        10 / 10 (87 / 88)        >= 9
-#   N4 three on the way    won >= 9; median health 40-80   10 / 10 (58 / 52)        >= 9; a third to two thirds
+#   N4 three on the way    won >= 9; median health 40-80   10 / 10 (56 / 56)        >= 9; a third to two thirds
 #
-# Measured again after the way's looters moved (the first two to the east end of the first widening,
-# the three to the yard before the gate) and a fall began restarting a room with its entry health.
+# Measured again after the way's looters moved (the first two to the narrow between the widenings,
+# the three to the yard before the gate, by its leaves) and a fall began restarting a room with its
+# entry health. A fight that ends within reach of the gate is recorded even though the gate's
+# conversation begins at once (`Night.play()`).
 #
 # Measured with the looters at 45 health and a blow of 3 every 1.4 s (`scenes/units/looter.tscn`),
 # seeds 1000-1009 / 1010-1019. Before, at 50 health and 3 every 1.6 s, the three left him 43 (39 at the

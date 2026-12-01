@@ -89,6 +89,9 @@ static func at_the_way(meeting: bool = false, flags: Array[StringName] = []) -> 
 func play(test: GutTest, limit: float, done: Callable) -> String:
 	var ticks: int = roundi(STEP * BASE_TICKS)
 	for step: int in roundi(limit / STEP):
+		# A fight that ended this step is recorded even if a conversation begins at once (the gate's,
+		# when the three fall within reach of it).
+		_watch_fights()
 		if done.call(self):
 			return "done"
 		if main.state.chapter != Chapters.QUARTER:
@@ -99,7 +102,6 @@ func play(test: GutTest, limit: float, done: Callable) -> String:
 		if main.is_talking():
 			await talk_on(test)
 		else:
-			_watch_fights()
 			decide()
 		if each_step.is_valid():
 			each_step.call(self)
