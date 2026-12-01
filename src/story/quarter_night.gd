@@ -43,6 +43,8 @@ const FIRST_FIGHT: Array[StringName] = [&"EnemySpawn1", &"EnemySpawn2"]
 const SECOND_FIGHT: Array[StringName] = [&"EnemySpawn3", &"EnemySpawn4", &"EnemySpawn5"]
 ## Where Malakor and the two Blood-Forged wait in the gate's passage until they come out of it.
 const SHADOWS: Dictionary = {&"EnemySpawn8": &"Mark_Shadow1", &"EnemySpawn6": &"Mark_Shadow2", &"EnemySpawn7": &"Mark_Shadow3"}
+## The boy, at the gate if he was sent there.
+const GATE_BOY: StringName = &"EnemySpawn9"
 ## Who waits in the gate's passage unseen: the ambushers and the boy sent to the gate.
 const UNSEEN: Array[StringName] = [&"EnemySpawn6", &"EnemySpawn7", &"EnemySpawn8", &"EnemySpawn9"]
 ## Álvar this near the pair's corner, flat, in metres, wakes them.
@@ -100,6 +102,11 @@ func begin_room(room: Room, state: GameState) -> void:
 			enemy.rotation.y = shadow.global_rotation.y
 	# The passage is not dark enough from the game's camera: whoever waits in it is not drawn until a
 	# scene walks them out (`SceneRunner.walk()`).
+	# The boy sent to the gate left his sword in the street ("The sword stays here.").
+	var gate_boy: Unit = _encounter.enemy_named(GATE_BOY)
+	var gate_boy_visual := gate_boy.get_node_or_null(^"Visual") as UnitVisual if gate_boy != null else null
+	if gate_boy_visual != null:
+		gate_boy_visual.drop_weapon()
 	for marker_name: StringName in UNSEEN:
 		var enemy: Unit = _encounter.enemy_named(marker_name)
 		var visual := enemy.get_node_or_null(^"Visual") as Node3D if enemy != null else null

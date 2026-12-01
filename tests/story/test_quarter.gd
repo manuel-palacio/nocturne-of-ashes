@@ -117,10 +117,14 @@ func test_sending_the_boy_to_the_gate_and_keeping_her_behind() -> void:
 	var leaves: Array[Array] = []
 	var boy_in_the_yard: Array[String] = []
 	var elena_last: Array[Dictionary] = []
+	var armed_at_the_gate: Array[bool] = []
 	var watch := func(n: Night) -> void:
 		if n.main.room.room_id != &"gate_way":
 			return
 		_watch_her_go(n, elena_last)
+		if n.talked.has("fallen") and not n.main.dialogue.line_text().is_empty() and armed_at_the_gate.is_empty():
+			var gate_boy: Unit = _encounter().enemy_named(&"EnemySpawn9")
+			armed_at_the_gate.append((gate_boy.get_node("Visual") as UnitVisual).shows_weapon())
 		var west := n.main.room.find_child("GateLeafWest", true, false) as Node3D
 		var east := n.main.room.find_child("GateLeafEast", true, false) as Node3D
 		leaves.append([west.rotation_degrees.y, east.rotation_degrees.y])
@@ -131,6 +135,7 @@ func test_sending_the_boy_to_the_gate_and_keeping_her_behind() -> void:
 	await _assert_at_the_fragua(8, [&"boy_spared", &"boy_at_gate"] as Array[StringName],
 			[&"told_elena_to_run", &"boy_cut_down"] as Array[StringName])
 	assert_eq(boy_in_the_yard, [] as Array[String], "the boy waits beyond the gate until the fall")
+	assert_eq(armed_at_the_gate, [false] as Array[bool], "the sword stayed in the street: he carries none at the gate")
 	assert_almost_eq(leaves[0][0], -120.0, 0.5, "the west leaf stands open")
 	assert_almost_eq(leaves[0][1], -60.0, 0.5, "the east leaf stands open")
 	assert_almost_eq(leaves[-1][0], 0.0, 0.5, "the boy shut the west leaf after her")
