@@ -112,6 +112,20 @@ func test_linger_waits_its_time() -> void:
 	assert_eq(main.dialogue.line_text(), "Done.")
 
 
+## A wait counts game time, not the clock: a long gap with no frames (a browser tab hidden, then shown
+## again) does not end it at once on return.
+func test_a_wait_outlasts_a_long_gap_with_no_frames() -> void:
+	await _boot()
+	await _talk("linger")
+	await _advance()
+	await wait_physics_frames(2)
+	OS.delay_msec(3000)
+	await wait_physics_frames(3)
+	assert_false(main.state.has_flag(&"lingered"), "three seconds with no frames are not three seconds of the wait")
+	await wait_until(func() -> bool: return main.state.has_flag(&"lingered"), 5.0)
+	assert_true(main.state.has_flag(&"lingered"), "it ends in its own time")
+
+
 func test_the_screen_fades_out_and_in() -> void:
 	await _boot()
 	await _talk("fade")
@@ -666,3 +680,4 @@ func test_shift_view_moves_the_focus_until_the_scene_is_over() -> void:
 	await wait_physics_frames(3)
 	assert_false(main.is_talking())
 	assert_eq(main.rig.focus_shift, Vector3.ZERO, "put back")
+

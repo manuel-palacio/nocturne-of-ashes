@@ -97,6 +97,9 @@ var _fade_token: int = 0
 var _in_sequel: bool = false
 ## The figures sent away (`leave()`), each gone the first moment nobody sees it.
 var _leaving: Dictionary = {}  # Unit -> true
+## Game time in seconds, counted by physics ticks: the waits are measured by it, not by the clock, so a
+## long gap with no frames (a browser tab hidden, then shown again) is not counted as time waited.
+var _clock: float = 0.0
 
 
 ## Called once by `Main`, before any room.
@@ -221,8 +224,8 @@ func walk(figure_name: String, mark_name: String) -> void:
 ## Waits `seconds` of real time.
 func linger(seconds: float) -> void:
 	var generation: int = _generation
-	var until: int = Time.get_ticks_msec() + roundi(maxf(seconds, 0.0) * 1000.0)
-	while generation == _generation and Time.get_ticks_msec() < until:
+	var until: float = _clock + maxf(seconds, 0.0)
+	while generation == _generation and _clock < until:
 		await _drawn
 
 
@@ -329,7 +332,7 @@ func run_off(figure_name: String, mark_name: String) -> void:
 	_world_hold.let_go(unit, true)
 	unit.order_move(point, Unit.Issuer.SYSTEM)
 	var allowed: float = _flat(unit.global_position, point) / maxf(unit.walk_speed(), 0.5) * WALK_ALLOWANCE + WALK_SPARE
-	var until: int = Time.get_ticks_msec() + roundi(allowed * 1000.0)
+	var until: float = _clock + allowed
 	var out_of_view_at: Variant = null
 	var still_in_view: bool = false
 	while generation == _generation and is_instance_valid(unit) and unit.is_alive():
@@ -339,7 +342,7 @@ func run_off(figure_name: String, mark_name: String) -> void:
 				or _flat(unit.global_position, point) <= ARRIVED or unit.current_order() != Unit.Order.MOVE):
 			break
 		if (_flat(unit.global_position, point) <= ARRIVED or unit.current_order() != Unit.Order.MOVE
-				or Time.get_ticks_msec() >= until):
+				or _clock >= until):
 			still_in_view = true
 			break
 		await _ticked
@@ -496,10 +499,10 @@ func swing(mark_name: String, degrees: float, seconds: float) -> void:
 		return
 	var generation: int = _generation
 	var from: float = node.rotation_degrees.y
-	var start: int = Time.get_ticks_msec()
-	var span: float = maxf(seconds, 0.0) * 1000.0
+	var start: float = _clock
+	var span: float = maxf(seconds, 0.0)
 	while generation == _generation and is_instance_valid(node):
-		var done: float = 1.0 if span <= 0.0 else clampf((Time.get_ticks_msec() - start) / span, 0.0, 1.0)
+		var done: float = 1.0 if span <= 0.0 else clampf((_clock - start) / span, 0.0, 1.0)
 		node.rotation_degrees.y = lerpf(from, degrees, done)
 		if done >= 1.0:
 			return
@@ -628,7 +631,8 @@ func _process(_delta: float) -> void:
 
 
 ## The figures sent away are gone the first moment nobody sees them.
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	_clock += delta
 	_ticked.emit()
 	for unit: Variant in _leaving.keys():
 		if not is_instance_valid(unit):
@@ -669,14 +673,14 @@ func _walk_to(unit: Unit, point: Vector3, allowed: float) -> void:
 	unit.order_move(point, Unit.Issuer.SYSTEM)
 	if allowed < 0.0:
 		allowed = _flat(unit.global_position, point) / maxf(unit.walk_speed(), 0.5) * WALK_ALLOWANCE + WALK_SPARE
-	var until: int = Time.get_ticks_msec() + roundi(allowed * 1000.0)
+	var until: float = _clock + allowed
 	while generation == _generation and is_instance_valid(unit) and unit.is_alive():
 		if _flat(unit.global_position, point) <= ARRIVED:
 			break
 		# A walk the mover ended a little short of its mark (pressed by someone beside it) has arrived.
 		if unit.current_order() != Unit.Order.MOVE and _flat(unit.global_position, point) <= ENDED_NEAR:
 			break
-		if unit.current_order() != Unit.Order.MOVE or Time.get_ticks_msec() >= until:
+		if unit.current_order() != Unit.Order.MOVE or _clock >= until:
 			if _unseen(unit.global_position, point):
 				unit.global_position = point
 			else:
@@ -759,10 +763,10 @@ func _fade_to(alpha: float, seconds: float) -> void:
 	var token: int = _fade_token
 	var generation: int = _generation
 	var from: float = _hud.fade()
-	var start: int = Time.get_ticks_msec()
-	var span: float = maxf(seconds, 0.0) * 1000.0
+	var start: float = _clock
+	var span: float = maxf(seconds, 0.0)
 	while generation == _generation and token == _fade_token:
-		var done: float = 1.0 if span <= 0.0 else clampf((Time.get_ticks_msec() - start) / span, 0.0, 1.0)
+		var done: float = 1.0 if span <= 0.0 else clampf((_clock - start) / span, 0.0, 1.0)
 		_hud.set_fade(lerpf(from, alpha, done))
 		if done >= 1.0:
 			return
