@@ -887,6 +887,41 @@ func test_at_the_boys_choice_he_and_alvar_stand_clear_of_the_box() -> void:
 		assert_lt(feet, top - 20.0, "%s's feet (%.0f) above the box's top (%.0f)" % [pair[0], feet, top])
 
 
+## A player who runs west for the whole ambush still sees the fall: when Malakor speaks, Álvar, Malakor
+## and the gate are in the camera's view, and Elena was seen as she went.
+func test_running_west_through_the_ambush_still_shows_the_fall() -> void:
+	_window_size = get_tree().root.size
+	get_tree().root.size = Vector2i(1280, 720)
+	await _boot(_at_the_gate())
+	await _to_the_ambush()
+	var night := Night.new(main, {})
+	var furthest: Array[float] = [100.0]
+	var elena_seen: Array[bool] = [false]
+	var at_his_line: Array[Dictionary] = []
+	main.dialogue.line_shown.connect(func(_speaker: String, text: String, _choices: Array[String]) -> void:
+		if text.begins_with("Gone, and the casket with her."):
+			var camera: Camera3D = main.rig.camera()
+			var gate := main.room.find_child("Mark_Gate") as Node3D
+			at_his_line.append({"alvar": camera.is_position_in_frustum(main.player.global_position + Vector3.UP * 0.3),
+					"malakor": camera.is_position_in_frustum(_encounter().enemy_named(&"EnemySpawn8").global_position + Vector3.UP),
+					"gate": camera.is_position_in_frustum(gate.global_position)}))
+	var why: String = await night.play(self, 120.0, func(n: Night) -> bool:
+		if _encounter().is_scripted_fight_on():
+			furthest[0] = minf(furthest[0], n.main.player.global_position.x)
+			night._walk_towards(Vector3(-16.0, 0.0, 0.0))
+		elif not n.main.followers().is_empty():
+			var elena: Follower = n.main.followers()[0]
+			if n.main.rig.camera().is_position_in_frustum(elena.global_position + Vector3.UP):
+				elena_seen[0] = true
+		return not at_his_line.is_empty())
+	assert_eq(why, "done")
+	assert_lt(furthest[0], 2.0, "he ran well west of the gate (to x %.1f)" % furthest[0])
+	if at_his_line.is_empty():
+		return
+	assert_eq(at_his_line[0], {"alvar": true, "malakor": true, "gate": true}, "all in view at Malakor's line")
+	assert_true(elena_seen[0], "Elena was seen as she went")
+
+
 ## At the fall Álvar lies with no selection ring, and the camera's focus moves south over the fade so
 ## the dialogue box does not hide him while Malakor speaks.
 func test_at_the_fall_he_lies_clear_of_the_box_with_no_ring() -> void:

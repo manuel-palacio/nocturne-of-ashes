@@ -147,6 +147,14 @@ func is_following(follower: String) -> bool:
 	return _state.following().has(StringName(follower))
 
 
+## Whether `figure` stands within `metres` of the room's node named `mark`, flat:
+## `if is_near("alvar", "Mark_Gate", 6)`. False with no scene to ask, or once revoked.
+func is_near(figure: String, mark: String, metres: float) -> bool:
+	if _revoked or _scene == null:
+		return false
+	return _scene.is_near(figure, mark, metres)
+
+
 # --- Staging: these take time, and the next line waits for them. ---
 
 ## Walks `figure` (a member's or a follower's id, or an enemy's marker name) to the room's node named

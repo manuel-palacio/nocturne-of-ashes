@@ -396,6 +396,18 @@ func _run_on_out_of_view(unit: Unit, generation: int) -> void:
 	unit.set_physics_process(true)
 
 
+## Whether the figure `figure_name` stands within `metres` of the mark `mark_name`, flat; a name of
+## nothing is an error, and answers false.
+func is_near(figure_name: String, mark_name: String, metres: float) -> bool:
+	var unit: Unit = figure(figure_name)
+	var place: Node3D = mark(mark_name)
+	if unit == null or place == null:
+		push_error("A conversation asked whether %s is near %s: %s" % [figure_name, mark_name,
+				"there is no such figure" if unit == null else "there is no such mark"])
+		return false
+	return _flat(unit.global_position, place.global_position) <= metres
+
+
 ## Walks the figure `figure_name` out of the room towards the mark `mark_name`, which lies beyond the
 ## floor one can walk (as through a gateway into the dark): by the navmesh as far as it goes, then
 ## straight on at its walking pace, off the navmesh and through nothing, and returns once nobody sees it
@@ -668,6 +680,9 @@ func _walk_to(unit: Unit, point: Vector3, allowed: float) -> void:
 	# On a dark screen nobody sees the walk: the figure is simply there, as `bring` sets her down.
 	if _hud.fade() >= 0.99:
 		unit.global_position = point
+		# Álvar set down in the dark: the view is on him when it lifts, with no glide across the room.
+		if rig != null and unit == _party.leader:
+			rig.snap_to_target()
 		_release(unit)
 		return
 	_world_hold.let_go(unit, true)
