@@ -191,13 +191,16 @@ func test_the_beginnings_move_nothing_and_their_question_is_centred_over_them() 
 
 
 ## The save's question as well: over the middle of Yes and No, nothing else moving, in both languages;
-## Enter answers it with nothing.
+## Enter answers it with nothing. The title is booted and freed twice here, so whether Continue was
+## chosen is counted by a connection of its own, not by GUT's signal watcher: the watcher, cleared at the
+## test's end, could loop for ever over a watched object freed during the test (it hung the suite).
 func test_the_erase_question_moves_nothing_is_centred_and_takes_no_enter() -> void:
 	for locale: String in ["en", "es"]:
 		await _boot_with_title(GameState.skirmish(), false)
 		TranslationServer.set_locale(locale)
 		await wait_physics_frames(2)
-		watch_signals(_title())
+		var continued: Array[bool] = []
+		_title().continue_chosen.connect(func() -> void: continued.append(true))
 		var watched: Array[String] = ["TitleLabel", "ContinueButton", "ControlsButton", "NewGameSlot", "QuestionLine"]
 		var before: Array[Rect2] = []
 		for name: String in watched:
@@ -212,7 +215,7 @@ func test_the_erase_question_moves_nothing_is_centred_and_takes_no_enter() -> vo
 		assert_almost_eq(question.get_global_rect().get_center().x, pair.get_center().x, 2.0,
 				"the question is centred over its answers (%s)" % locale)
 		await _tap(&"confirm")
-		assert_signal_not_emitted(_title(), "continue_chosen", "Enter answers no question (%s)" % locale)
+		assert_eq(continued, [] as Array[bool], "Enter answers no question (%s)" % locale)
 		assert_true(_title().is_asking())
 		TranslationServer.set_locale("en")
 		await wait_physics_frames(3)
