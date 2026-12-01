@@ -392,6 +392,43 @@ static func main_room_texts(room_id: StringName) -> Array[String]:
 	return texts
 
 
+## The boy let go runs off with the world: once the conversation is over a pause holds him like anyone
+## else; and he is gone, never left standing in view, even when the fight ended far west on a wide
+## window and the mark he runs for is in view.
+func test_the_boy_let_go_stops_for_a_pause_and_never_stands_in_view() -> void:
+	_window_size = get_tree().root.size
+	for far_west: bool in [false, true]:
+		get_tree().root.size = Vector2i(2520, 1080) if far_west else Vector2i(1280, 720)
+		await _boot(Night.beginning([&"night_begun"]))
+		if far_west:
+			var start: Vector3 = main.player.global_position
+			main.player.global_position = Vector3(-9.0, start.y, 0.5)
+			main.rig.snap_to_target()
+			await wait_physics_frames(2)
+			for marker_name: StringName in [&"EnemySpawn1", &"EnemySpawn2", &"EnemySpawn3"]:
+				var looter: Unit = _encounter().enemy_named(marker_name)
+				looter.health_floor = 0
+				looter.take_hit(looter.stats.health + 1000)
+		var night := Night.new(main, {"boy": 0})
+		await night.play(self, 200.0, func(n: Night) -> bool: return n.talked.has("boy") and not n.main.is_talking())
+		VaultFight.slow_down()
+		var boys := func() -> Array[Node]:
+			return main.find_child("Units").get_children().filter(func(u: Node) -> bool: return u.name == "Boy")
+		if not (boys.call() as Array).is_empty():
+			var boy := (boys.call() as Array)[0] as Unit
+			main.set_paused(true)
+			var at: Vector3 = boy.global_position
+			await wait_seconds(0.8)
+			assert_lt(Arena.flat(boy.global_position, at), 0.05, "a pause holds him (far west %s)" % far_west)
+			main.set_paused(false)
+		await wait_until(func() -> bool: return (boys.call() as Array).is_empty(), 15.0)
+		assert_eq((boys.call() as Array).size(), 0, "he is gone, not standing in view (far west %s)" % far_west)
+		Story.finish(main)
+		main.process_mode = Node.PROCESS_MODE_DISABLED
+		main.queue_free()
+		await wait_process_frames(2)
+
+
 func test_talking_to_the_man_at_arms_changes_nothing() -> void:
 	await _boot(Night.beginning([&"night_begun"]))
 	VaultFight.slow_down()

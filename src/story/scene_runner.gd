@@ -97,6 +97,8 @@ var _fade_token: int = 0
 var _in_sequel: bool = false
 ## The figures sent away (`leave()`), each gone the first moment nobody sees it.
 var _leaving: Dictionary = {}  # Unit -> true
+## Those sent away who reached their mark in view and run on from it (`_run_on_out_of_view()`).
+var _running_on: Dictionary = {}  # Unit -> true
 ## Game time in seconds, counted by physics ticks: the waits are measured by it, not by the clock, so a
 ## long gap with no frames (a browser tab hidden, then shown again) is not counted as time waited.
 var _clock: float = 0.0
@@ -121,6 +123,7 @@ func reset() -> void:
 	_generation += 1
 	_release_all()
 	_leaving.clear()
+	_running_on.clear()
 	_hud.set_fade(0.0)
 	_hud.hide_story_card()
 	_forget_asked()
@@ -176,6 +179,10 @@ func replay_if_due(state: GameState, room_id: StringName) -> void:
 func conversation_ended() -> void:
 	_generation += 1
 	_release_all()
+	# Those sent away walk on with the world now: a pause holds them like anyone.
+	for unit: Variant in _leaving.keys():
+		if is_instance_valid(unit):
+			_world_hold.let_go(unit as Unit, false)
 	_hud.hide_story_card()
 	var chapter_ends: bool = _chapter_ends
 	var fight: Array[StringName] = _fight.duplicate()
@@ -383,6 +390,11 @@ func _run_on_out_of_view(unit: Unit, generation: int) -> void:
 		if left <= 0.0:
 			push_error("%s could not run out of view: it is at %s" % [unit.name, unit.global_position])
 			break
+		# Held with the world (a pause, once it walks with the world again): it waits.
+		if not unit.can_process():
+			unit.velocity = Vector3.ZERO
+			await _ticked
+			continue
 		# The velocity is what its figure runs by; the body itself is moved here, as nothing holds it.
 		unit.velocity = way * speed
 		unit.rotation.y = atan2(-way.x, -way.z)
@@ -654,9 +666,15 @@ func _physics_process(delta: float) -> void:
 		var leaver := unit as Unit
 		if _unseen(leaver.global_position, leaver.global_position):
 			_leaving.erase(leaver)
+			_running_on.erase(leaver)
 			_world_hold.let_go(leaver, false)
 			leaver.get_parent().remove_child(leaver)
 			leaver.queue_free()
+		elif leaver.current_order() != Unit.Order.MOVE and not _running_on.has(leaver):
+			# At its mark and still in view (the fight ended near it, or the window is wide): on, out of
+			# view, never left standing there.
+			_running_on[leaver] = true
+			_run_on_out_of_view(leaver, _generation)
 
 
 ## Whether a figure sent away (`leave()`) is still on its way, not yet gone.
