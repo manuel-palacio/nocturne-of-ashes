@@ -49,6 +49,8 @@ const RUN_OFF_BEYOND: float = 2.5
 const RUN_OFF_LIMIT: float = 8.0
 ## How far ahead the point a figure runs on toward lies (`carry()`): never reached, a heading only.
 const FAR_ON: float = 1000.0
+## How many times a figure sent away is run on out of view before it is given up on: hidden and removed.
+const RUN_ON_TRIES: int = 3
 ## A follower brought to Álvar stands this far from him. She is set down there at once only while the
 ## screen is dark or both she and that place are off screen; otherwise she walks there, from the
 ## last unseen point of her way when she starts off screen.
@@ -108,6 +110,8 @@ var _in_sequel: bool = false
 var _leaving: Dictionary = {}  # Unit -> true
 ## Those sent away who reached their mark in view and run on from it (`_run_on_out_of_view()`).
 var _running_on: Dictionary = {}  # Unit -> true
+## How many times each of those has run on and still been in view.
+var _run_ons_failed: Dictionary = {}  # Unit -> int
 ## Game time in seconds, counted by physics ticks: the waits are measured by it, not by the clock, so a
 ## long gap with no frames (a browser tab hidden, then shown again) is not counted as time waited.
 var _clock: float = 0.0
@@ -134,6 +138,7 @@ func reset() -> void:
 	_release_all()
 	_leaving.clear()
 	_running_on.clear()
+	_run_ons_failed.clear()
 	_hud.set_fade(0.0)
 	_hud.hide_story_card()
 	_forget_asked()
@@ -499,7 +504,10 @@ func walk_out(figure_name: String, mark_name: String) -> void:
 		return
 	_world_hold.let_go(unit, false)
 	var visual := unit.get_node_or_null(^"Visual") as Node3D
-	if visual != null and out_of_view.call(unit):
+	if visual != null:
+		if not out_of_view.call(unit):
+			# Still seen after the time such a walk needs: not left drawn beyond its mark.
+			push_warning("%s could not walk out of view: it is at %s" % [unit.name, unit.global_position])
 		visual.visible = false
 
 
@@ -712,11 +720,10 @@ func _physics_process(delta: float) -> void:
 			continue
 		var leaver := unit as Unit
 		if _unseen(leaver.global_position, leaver.global_position):
-			_leaving.erase(leaver)
-			_running_on.erase(leaver)
-			_world_hold.let_go(leaver, false)
-			leaver.get_parent().remove_child(leaver)
-			leaver.queue_free()
+			_remove_leaver(leaver)
+		elif not leaver.is_alive():
+			# Fallen (or felled) in view on its way: nothing is left to send out of view.
+			_forget_leaver(leaver)
 		elif leaver.current_order() != Unit.Order.MOVE and not _running_on.has(leaver):
 			# At its mark and still in view (the fight ended near it, or the window is wide): on, out of
 			# view, never left standing there.
@@ -724,13 +731,55 @@ func _physics_process(delta: float) -> void:
 
 
 ## Runs a figure sent away on out of view from its mark (`_run_on_out_of_view()`); one still in view
-## after it is run on again from where it stands, until it is gone.
+## after it is run on again from where it stands, up to `RUN_ON_TRIES` times, and then given up on: it
+## is hidden and removed, as one that got out of view is.
 func _run_leaver_on(leaver: Unit) -> void:
 	_running_on[leaver] = true
 	var life: int = _resets
 	var gone: bool = await _run_on_out_of_view(leaver)
-	if not gone and life == _resets and is_instance_valid(leaver):
+	if gone or life != _resets or not is_instance_valid(leaver):
+		return
+	if not leaver.is_alive():
+		_forget_leaver(leaver)
+		return
+	var failed: int = int(_run_ons_failed.get(leaver, 0)) + 1
+	_run_ons_failed[leaver] = failed
+	if failed >= RUN_ON_TRIES:
+		push_warning("%s could not be run out of view in %d tries: it is removed at %s" % [leaver.name, failed,
+				leaver.global_position])
+		_remove_leaver(leaver)
+	else:
 		_running_on.erase(leaver)
+
+
+## A figure sent away that is gone: out of view, or given up on in view. It is let go, taken out of the
+## room and freed.
+func _remove_leaver(leaver: Unit) -> void:
+	_forget_leaver(leaver)
+	var visual := leaver.get_node_or_null(^"Visual") as Node3D
+	if visual != null:
+		visual.visible = false
+	if leaver.get_parent() != null:
+		leaver.get_parent().remove_child(leaver)
+	leaver.queue_free()
+
+
+## Stops tracking a figure sent away.
+func _forget_leaver(leaver: Unit) -> void:
+	_leaving.erase(leaver)
+	_running_on.erase(leaver)
+	_run_ons_failed.erase(leaver)
+	_world_hold.let_go(leaver, false)
+
+
+## Whether a figure sent away has been run on out of view from its mark and is still being.
+func is_running_on(unit: Unit) -> bool:
+	return _running_on.has(unit)
+
+
+## How many times a figure sent away has been run on and still been in view.
+func run_ons_failed(unit: Unit) -> int:
+	return int(_run_ons_failed.get(unit, 0))
 
 
 ## Whether a figure sent away (`leave()`) is still on its way, not yet gone.

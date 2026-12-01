@@ -1267,6 +1267,83 @@ func test_where_the_camera_never_looks_away_the_three_come_in_after_a_wait() -> 
 	assert_true(three.all(func(e: Unit) -> bool: return not _encounter().is_staged(e)), "they woke")
 
 
+## Makes a camera that sees everything within a hundred metres of `above` current: nothing is ever out
+## of view of it. Returns the camera that was current.
+func _look_at_all_from(above: Vector3) -> Camera3D:
+	var usual: Camera3D = get_viewport().get_camera_3d()
+	var overhead := Camera3D.new()
+	overhead.fov = 170.0
+	overhead.far = 5000.0
+	main.room.add_child(overhead)
+	overhead.global_position = above + Vector3(0.0, 120.0, 0.0)
+	overhead.look_at(overhead.global_position + Vector3.DOWN, Vector3.FORWARD)
+	overhead.make_current()
+	return usual
+
+
+## A figure sent away that falls on its way is let go of: it is no longer tracked as leaving, and its run
+## on out of view is not begun over and over.
+func test_a_figure_sent_away_that_falls_is_dropped_from_those_leaving() -> void:
+	await _boot(Night.beginning([&"night_begun"]))
+	(main.get_node(^"Chapter_quarter") as ChapterScript).enabled = false
+	var runner := main.get_node(^"SceneRunner") as SceneRunner
+	_look_at_all_from((main.room.find_child("Mark_BoyRuns") as Node3D).global_position)
+	var boy: Unit = _encounter().enemy_named(&"EnemySpawnBoy")
+	runner.leave("EnemySpawnBoy", "Mark_BoyRuns")
+	assert_true(runner.is_leaving(boy), "sent away")
+	boy.take_hit(Arena.LETHAL)
+	await wait_physics_frames(3)
+	assert_false(runner.is_leaving(boy), "fallen, he is no longer tracked")
+	assert_false(runner.is_running_on(boy), "nor run on")
+
+
+## A figure sent away that can never get out of view (a camera that sees all) is run on three times and
+## then given up on: hidden and removed, not run on for ever.
+func test_a_figure_sent_away_that_cannot_get_out_of_view_is_given_up_on() -> void:
+	await _boot(Night.beginning([&"night_begun"]))
+	(main.get_node(^"Chapter_quarter") as ChapterScript).enabled = false
+	var runner := main.get_node(^"SceneRunner") as SceneRunner
+	_look_at_all_from((main.room.find_child("Mark_BoyRuns") as Node3D).global_position)
+	var boy: Unit = _encounter().enemy_named(&"EnemySpawnBoy")
+	runner.leave("EnemySpawnBoy", "Mark_BoyRuns")
+	var id: int = boy.get_instance_id()
+	var tries: Array[int] = [0]
+	var removed := func() -> bool:
+		var left := instance_from_id(id) as Unit
+		if left != null:
+			tries[0] = maxi(tries[0], runner.run_ons_failed(left))
+		return left == null or not left.is_inside_tree()
+	await wait_until(removed, 120.0)
+	assert_true(removed.call(), "removed after the tries")
+	assert_eq(tries[0], SceneRunner.RUN_ON_TRIES - 1, "run on again until the last try")
+
+
+## Elena walked out where no place is out of view (a camera that sees all): after the time such a walk
+## needs she is hidden, not left drawn beyond her mark.
+func test_a_walk_out_that_cannot_get_out_of_view_ends_with_the_figure_hidden() -> void:
+	main = Story.boot(self, _at_the_gate())
+	(main.get_node(^"Chapter_quarter") as ChapterScript).enabled = false
+	await wait_physics_frames(3)
+	await VaultFight.settle(self, main)
+	var gate := main.room.find_child("Mark_Gate") as Node3D
+	main.player.global_position = gate.global_position + Vector3(0.0, 0.0, 1.5)
+	main.followers()[0].global_position = gate.global_position
+	_look_at_all_from((main.room.find_child("Mark_ElenaGone") as Node3D).global_position)
+	var out := Marker3D.new()
+	out.name = &"Mark_Out"
+	main.room.add_child(out)
+	out.global_position = (main.room.find_child("Mark_ElenaGone") as Node3D).global_position
+	main.talk(load("res://tests/fixtures/test_scene.dialogue"), "walk_out")
+	await wait_physics_frames(2)
+	main.dialogue.advance()
+	await wait_until(func() -> bool: return main.state.has_flag(&"walked_out"), 60.0)
+	assert_true(main.state.has_flag(&"walked_out"), "the walk out ended")
+	var elena: Follower = main.followers()[0]
+	assert_false((elena.get_node("Visual") as Node3D).visible, "she is not left drawn")
+	main.dialogue.advance()
+	await wait_physics_frames(3)
+
+
 ## Elena walked out through the arch with the camera turned so the mark beyond it is in view, on a wide
 ## window: she goes on until out of view and is no longer drawn, so no later turn shows her standing
 ## there; at two turns.
