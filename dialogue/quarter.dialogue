@@ -33,7 +33,10 @@ do set_flag("boy_answered")
 => END
 
 ~ man_at_arms
-The man-at-arms: Calatrava's cross. Late, brother, but welcome. [ID:quarter_2a0d18]
+if has_flag("boy_cut_down")
+	The man-at-arms: I saw what you did to the boy. I have no word for it, brother. Not tonight. [ID:quarter_2a0c40]
+else
+	The man-at-arms: Calatrava's cross. Late, brother, but welcome. [ID:quarter_2a0d18]
 The man-at-arms: The men from over the mountains did this. We held the end of the street until the families were up at the Alcázar. Most of them. [ID:quarter_2a2e51]
 The man-at-arms: The School's side door is past the well, under the torch. The translators would not leave their books. [ID:quarter_2a4b63]
 Álvar: Can you walk? [ID:quarter_2a8c27]

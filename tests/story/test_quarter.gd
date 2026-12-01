@@ -326,6 +326,39 @@ func test_the_boy_let_go_runs_off_and_is_gone() -> void:
 	assert_eq(boys.call(), 0, "gone once out of sight")
 
 
+## His lines, in English and in Spanish: he welcomes the friar, unless the boy was cut down; then he
+## says he saw it and goes on to the door without the welcome.
+func test_the_man_at_arms_saw_what_was_done_to_the_boy() -> void:
+	var cases: Array[Array] = [
+		[[] as Array[StringName], "en", "Calatrava's cross. Late, brother, but welcome."],
+		[[&"boy_cut_down"] as Array[StringName], "en", "I saw what you did to the boy. I have no word for it, brother. Not tonight."],
+		[[&"boy_cut_down"] as Array[StringName], "es", "He visto lo que has hecho con el muchacho. No tengo palabra para eso, hermano. Esta noche no."],
+	]
+	for case: Array in cases:
+		var flags: Array[StringName] = [&"night_begun"]
+		flags.append_array(case[0])
+		await _boot(Night.beginning(flags))
+		VaultFight.slow_down()
+		TranslationServer.set_locale(case[1])
+		var said: Array[String] = []
+		main.talk(QuarterNight.DIALOGUE, "man_at_arms")
+		await wait_physics_frames(2)
+		while main.is_talking() and said.size() < 10:
+			said.append(main.dialogue.line_text())
+			main.dialogue.advance()
+			await wait_physics_frames(2)
+		TranslationServer.set_locale("en")
+		assert_eq(said.front(), case[2], "%s" % [case])
+		assert_eq(said.size(), 5, "five lines: %s" % [said])
+		if not case[0].is_empty():
+			assert_false(said.has("Calatrava's cross. Late, brother, but welcome."), "no welcome")
+			assert_true(said.any(func(line: String) -> bool: return line.contains("Alcázar")), "the defence is still told: %s" % [said])
+		Story.finish(main)
+		main.process_mode = Node.PROCESS_MODE_DISABLED
+		main.queue_free()
+		await wait_process_frames(2)
+
+
 func test_talking_to_the_man_at_arms_changes_nothing() -> void:
 	await _boot(Night.beginning([&"night_begun"]))
 	VaultFight.slow_down()

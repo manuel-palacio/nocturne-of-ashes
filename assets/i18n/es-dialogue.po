@@ -390,6 +390,11 @@ msgstr "Tenía la edad de nuestros novicios."
 
 # quarter: man_at_arms
 #. The man-at-arms
+msgctxt "quarter_2a0c40"
+msgid "I saw what you did to the boy. I have no word for it, brother. Not tonight."
+msgstr "He visto lo que has hecho con el muchacho. No tengo palabra para eso, hermano. Esta noche no."
+
+#. The man-at-arms
 msgctxt "quarter_2a0d18"
 msgid "Calatrava's cross. Late, brother, but welcome."
 msgstr "La cruz de Calatrava. Tarde, hermano, pero bienvenido."
