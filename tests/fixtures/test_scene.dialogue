@@ -295,6 +295,20 @@ do set_flag("walked_out")
 Smith: Nobody.
 => END
 
+~ run_off_nowhere
+Smith: Off where?
+do run_off("EnemySpawnAmbush1", "Nowhere")
+do set_flag("ran_off")
+Smith: Never.
+=> END
+
+~ run_off_nobody
+Smith: Who runs?
+do run_off("nobody", "Mark_A")
+do set_flag("ran_off")
+Smith: Nobody.
+=> END
+
 ~ shift_view
 do shift_view(0, 3)
 Smith: Over there.

@@ -670,6 +670,25 @@ func test_walk_out_to_no_mark_or_of_no_figure_is_a_refused_call() -> void:
 		await wait_physics_frames(2)
 
 
+## Sending off to no mark, or sending off no figure, is a refused call: nobody moves, and nothing after
+## it runs.
+func test_run_off_to_no_mark_or_of_no_figure_is_a_refused_call() -> void:
+	for pair: Array in [["run_off_nowhere", "no such mark"], ["run_off_nobody", "no such figure"]]:
+		await _boot()
+		var enemy: Unit = main.find_child("Encounter").enemy_named(&"EnemySpawnAmbush1")
+		var at: Vector3 = enemy.global_position
+		await _talk(pair[0])
+		await _advance()
+		await wait_physics_frames(6)
+		assert_push_error(pair[1])
+		assert_false(main.state.has_flag(&"ran_off"), "%s: nothing after it ran" % pair[0])
+		var now: Unit = main.find_child("Encounter").enemy_named(&"EnemySpawnAmbush1")
+		assert_lt(_flat(now.global_position, at), 0.3, "%s: nobody moved" % pair[0])
+		Story.finish(main)
+		main.queue_free()
+		await wait_physics_frames(2)
+
+
 ## A shift of the view lasts while the scene does, and is put back when the conversation ends.
 func test_shift_view_moves_the_focus_until_the_scene_is_over() -> void:
 	await _boot()

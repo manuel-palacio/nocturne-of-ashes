@@ -804,3 +804,39 @@ func test_at_the_fall_he_lies_clear_of_the_box_with_no_ring() -> void:
 	# In the upper half of the view, whatever the window's shape: at 1280 x 720 the box's top is at 0.68.
 	assert_lt((seen[0]["at"] as Vector2).y / seen[0]["height"], 0.55, "high in the view: %s" % [seen[0]])
 
+
+## Told to run, Elena at the fall goes straight for the gate: her first steps once he is laid down are
+## toward the way out, and she never goes to him. He lies between her and the arch, so she passes him,
+## but never comes to stand beside him (`SceneRunner.WALK_BESIDE`, with a margin): before, she walked
+## to the gate's mark at his side first, 0.6 m from him.
+func test_told_to_run_she_goes_straight_for_the_gate_never_back_to_him() -> void:
+	await _boot(_at_the_gate())
+	var start: Array[Vector3] = []
+	var nearest: Array[float] = []
+	var first_step: Array[Vector3] = []
+	var night := Night.new(main, {"gate": 0})
+	night.each_step = func(n: Night) -> void:
+		if n.main.followers().is_empty() or (n.main.player.get_node("Visual") as UnitVisual).posed != &"death":
+			return
+		var elena: Follower = n.main.followers()[0]
+		var apart: float = Arena.flat(elena.global_position, n.main.player.global_position)
+		if start.is_empty():
+			start.append(elena.global_position)
+			nearest.append(apart)
+			return
+		nearest[0] = minf(nearest[0], apart)
+		if first_step.is_empty() and Arena.flat(elena.global_position, start[0]) > 0.3:
+			first_step.append(elena.global_position - start[0])
+	var why: String = await night.play(self, 200.0, func(n: Night) -> bool:
+		return not start.is_empty() and n.main.followers().is_empty())
+	assert_eq(why, "done", "she left")
+	assert_eq(first_step.size(), 1, "she moved")
+	if start.is_empty() or first_step.is_empty():
+		return
+	var out := main.room.find_child("Mark_ElenaGone") as Node3D
+	var toward: Vector3 = out.global_position - start[0]
+	toward.y = 0.0
+	var step: Vector3 = first_step[0]
+	step.y = 0.0
+	assert_gt(step.normalized().dot(toward.normalized()), 0.5, "her first steps are toward the way out: %s" % step)
+	assert_gt(nearest[0], SceneRunner.WALK_BESIDE + 0.2, "she passes him, never coming to his side (%.2f m at the nearest)" % nearest[0])
