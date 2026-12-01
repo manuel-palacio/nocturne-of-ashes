@@ -10,8 +10,8 @@ extends Node3D
 ## it after Álvar's fall. The story (`game.tscn`) plays from a `GameState`, saves it at checkpoints and
 ## reloads the last checkpoint after Álvar's fall; it opens on the title, with Continue and New game.
 ## The story is told in chapters (`Chapters`): a new game begins at the first, the burning quarter, the
-## prologue in which Álvar is mortal; its script (`QuarterNight`) starts the night's moments, and the
-## `SceneRunner` stages them for its conversations. Ending a chapter (`finish_chapter()`) hands the
+## prologue in which Álvar is mortal; a chapter's own script (a `ChapterScript`, as `Chapters.SCRIPTS`
+## names it) starts its moments, and the `SceneRunner` stages them for its conversations. Ending a chapter (`finish_chapter()`) hands the
 ## state over to the next, the Fragua, and records the prologue as finished, after which the title's
 ## New game offers both beginnings.
 ## Where the story rests for now, the room `STORY_REST_ROOM` once cleared, the HUD's closing card says
@@ -153,8 +153,8 @@ var _falls: Dictionary = {}  # StringName -> int
 @onready var _warmup: ShaderWarmup = $ShaderWarmup
 ## Stages the scenes conversations ask for; made at `_ready()`.
 var _scene: SceneRunner
-## The burning quarter's own script; made at `_ready()`.
-var _night: QuarterNight
+## Each chapter's own script, by chapter, for those that have one (`Chapters.SCRIPTS`); made at `_ready()`.
+var _scripts: Dictionary = {}  # StringName -> ChapterScript
 ## Only the story scene has one.
 @onready var _title: TitleScreen = get_node_or_null(^"TitleLayer/TitleScreen")
 
@@ -202,12 +202,16 @@ func _ready() -> void:
 	_scene.setup(_party, _encounter, _world_hold, hud, func() -> Room: return room, talk, finish_chapter)
 	_scene.rig = rig
 	_conversation.setup(dialogue, input, _party, _encounter, _world_hold, _scene)
-	_night = QuarterNight.new()
-	_night.name = &"QuarterNight"
-	add_child(_night)
-	_night.setup(_party, _encounter, func() -> GameState: return state, func() -> Room: return room, talk,
-			func() -> bool: return boot == Boot.STORY and not _paused and not _is_screen_taken() and _conversation.can_talk(),
-			checkpoint)
+	for chapter: StringName in Chapters.ORDER:
+		var script: ChapterScript = Chapters.script_for(chapter)
+		if script == null:
+			continue
+		script.name = StringName("Chapter_%s" % chapter)
+		add_child(script)
+		script.setup(chapter, _party, _encounter, _scene, func() -> GameState: return state, func() -> Room: return room,
+				talk, func() -> bool: return boot == Boot.STORY and not _paused and not _is_screen_taken() and _conversation.can_talk(),
+				checkpoint)
+		_scripts[chapter] = script
 	hud.bind_dialogue(dialogue)
 	# An ended conversation is a checkpoint, a stopped one is not, a failed one reloads the last (deferred).
 	# What a conversation staged is undone however it ends; what it asked for starts only after a
@@ -218,8 +222,8 @@ func _ready() -> void:
 	room_started.connect(func() -> void: _conversation.play_opening(opening_enabled))
 	room_started.connect(func() -> void: _scene.replay_if_due(state, room.room_id))
 	_travel.setup(input, _party, _encounter, hud, enter_room)
-	# No hint before the street's opening card, which the street's first frame does not yet show.
-	_hints.setup(_party, _encounter, hud, func() -> bool: return _is_screen_taken() or _night.opening_due(), keep_flag)
+	# No hint before a chapter's opening (the street's card), which the room's first frame does not yet show.
+	_hints.setup(_party, _encounter, hud, func() -> bool: return _is_screen_taken() or _opening_due(), keep_flag)
 	hud.bind_fight(input, _party, _encounter, _is_screen_taken)
 	if boot == Boot.STORY and store == null:
 		store = SaveStore.new()
@@ -278,7 +282,7 @@ func enter_room(room_id: StringName, entry: StringName = Room.START) -> void:
 ## skirmish, while the title is open, or before a room is entered. In the prologue a checkpoint taken
 ## inside a room (a conversation's end) keeps the health and Blood the party entered the room with, so
 ## a fall restarts the room as it was entered, not a hurt Álvar against whole enemies; a new point of
-## entry within a room (`QuarterNight`, at the gate) first makes the present vitals the room's entry's
+## entry within a room (the night's script, at the gate) first makes the present vitals the room's entry's
 ## (`Party.remember_entry_vitals()`).
 func checkpoint() -> void:
 	if store == null or room == null or is_title_open():
@@ -546,7 +550,9 @@ func _enter(room_id: StringName, entry_name: StringName, through_door: bool = fa
 	if boot == Boot.STORY:
 		_travel.begin_room(room, state)
 	_hints.begin_room(state, boot == Boot.STORY)
-	_night.begin_room(room, state)
+	var script: ChapterScript = _chapter_script()
+	if script != null:
+		script.begin_room(room, state)
 	hud.bind_state(state if boot == Boot.STORY else null)
 	state.room = room_id
 	state.entry = arrived_at
@@ -617,7 +623,21 @@ func _open_title() -> void:
 	_title.show_preparing(true)
 	_warmup.ended.connect(_title.show_preparing.bind(false), CONNECT_ONE_SHOT)
 	_warmup.stepped.connect(_title.show_preparing_step)
-	_warmup.start([ROOMS[&"quarter_street"], ROOMS[&"gate_way"], ROOMS[&"haven"], ROOMS[&"vault"]])
+	var warmed: Array[PackedScene] = []
+	for room_id: StringName in Chapters.warmed_rooms():
+		warmed.append(ROOMS[room_id])
+	_warmup.start(warmed)
+
+
+## The script of the chapter the party is in; null for a chapter without one, or before any state.
+func _chapter_script() -> ChapterScript:
+	return _scripts.get(state.chapter) as ChapterScript if state != null else null
+
+
+## Whether the opening of the chapter the party is in is still to come (`ChapterScript.opening_due()`).
+func _opening_due() -> bool:
+	var script: ChapterScript = _chapter_script()
+	return script != null and script.opening_due()
 
 
 func _hand_control_to_alvar() -> void:

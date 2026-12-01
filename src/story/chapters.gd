@@ -17,6 +17,17 @@ const STARTS: Dictionary = {
 }
 ## The chapter that is the prologue: finishing it is recorded on this browser (`SaveStore`).
 const PROLOGUE: StringName = QUARTER
+## Each chapter's own script (a `ChapterScript`), by its file, for the chapters that have one; a chapter
+## without one is played by its rooms and their characters alone.
+const SCRIPTS: Dictionary = {
+	QUARTER: "res://src/story/quarter_night.gd",
+}
+## The rooms of each chapter whose shaders are warmed behind the title, in the order they are first
+## seen; `warmed_rooms()` puts the chapters in their order, so the room a new game begins in comes first.
+const WARMS: Dictionary = {
+	QUARTER: [&"quarter_street", &"gate_way"],
+	FRAGUA: [&"haven", &"vault"],
+}
 
 
 ## The chapter a new game begins at.
@@ -37,6 +48,22 @@ static func has(chapter: StringName) -> bool:
 ## Whether `chapter` has a room to begin in: it is written.
 static func is_written(chapter: StringName) -> bool:
 	return has(chapter) and not (STARTS[chapter][0] as StringName).is_empty()
+
+
+## A new script for `chapter` (`SCRIPTS`), not yet in the tree; null for a chapter without one.
+static func script_for(chapter: StringName) -> ChapterScript:
+	if not SCRIPTS.has(chapter):
+		return null
+	return (load(SCRIPTS[chapter]) as GDScript).new() as ChapterScript
+
+
+## Every chapter's warmed rooms (`WARMS`), the chapters in their order.
+static func warmed_rooms() -> Array[StringName]:
+	var rooms: Array[StringName] = []
+	for chapter: StringName in ORDER:
+		for room_id: StringName in WARMS.get(chapter, []):
+			rooms.append(room_id)
+	return rooms
 
 
 ## Whether the leader plays `chapter` as a mortal: only before the Turning, in the prologue.

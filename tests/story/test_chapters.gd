@@ -106,3 +106,27 @@ func _store(path: String) -> SaveStore:
 	store.path = path
 	_stores.append(store)
 	return store
+
+
+## Each chapter says which script it has, if any, and which rooms are warmed behind the title for it:
+## the street a new game begins in first.
+func test_each_chapter_names_its_script_and_the_rooms_it_warms() -> void:
+	var script: ChapterScript = Chapters.script_for(Chapters.QUARTER)
+	assert_true(script is QuarterNight, "the night's script")
+	script.free()
+	assert_null(Chapters.script_for(Chapters.FRAGUA), "the Fragua has none")
+	assert_eq(Chapters.warmed_rooms(), [&"quarter_street", &"gate_way", &"haven", &"vault"] as Array[StringName])
+	for room_id: StringName in Chapters.warmed_rooms():
+		assert_true(Main.ROOMS.has(room_id), "%s is a room" % room_id)
+
+
+## `Main` makes the script of each chapter that has one, and only that chapter's script hears of its
+## rooms; a chapter without one plays by its rooms alone.
+func test_main_runs_the_script_of_the_chapter_it_is_in() -> void:
+	main = Story.boot(self, Chapters.beginning(Chapters.FRAGUA))
+	await wait_physics_frames(3)
+	var scripts: Array[Node] = main.get_children().filter(func(n: Node) -> bool: return n is ChapterScript)
+	assert_eq(scripts.size(), 1, "one script, the night's")
+	assert_eq((scripts[0] as ChapterScript).chapter, Chapters.QUARTER)
+	assert_eq(main.room.room_id, &"haven", "the Fragua plays without one")
+	assert_false(main.is_talking())

@@ -1,6 +1,6 @@
 class_name QuarterNight
-extends Node
-## The burning quarter's own script, for `Main`: what happens in the prologue's two streets when the
+extends ChapterScript
+## The burning quarter's own script (`ChapterScript`): what happens in the prologue's two streets when the
 ## party gets somewhere, beyond what a room and its characters do by themselves. Each moment is a
 ## conversation of `DIALOGUE`, started once its time has come and nothing holds the screen, or a fight
 ## woken; what a conversation sets (its flags, at its end a checkpoint) is what keeps it from coming
@@ -61,36 +61,10 @@ const SECOND_SEES: float = 5.0
 const NO_ENEMY_NEAR: float = 12.0
 const ELENA_NEAR: float = 8.0
 
-## When false nothing happens by itself (the tests that play one fight alone).
-var enabled: bool = true
-
-var _party: Party
-var _encounter: Encounter
-## Answers the state `Main` holds, and the room the party is in.
-var _state: Callable
-var _room: Callable
-## Starts a conversation, as `Main.talk()`.
-var _talk: Callable
-## Whether a conversation may start now and nothing holds the screen or the world.
-var _free: Callable
-## Takes a checkpoint, as `Main.checkpoint()`.
-var _checkpoint: Callable
 ## The three ahead coming in through the gate, each with the point of the floor it walks to.
 var _coming: Dictionary = {}  # Unit -> Vector3
 ## Whether the ambush has begun in this room: its conversation, played again or not, is under way or done.
 var _gate_begun: bool = false
-
-
-## Called once by `Main`, before any room.
-func setup(party: Party, encounter: Encounter, state: Callable, room: Callable, talk: Callable,
-		free: Callable, checkpoint: Callable) -> void:
-	_party = party
-	_encounter = encounter
-	_state = state
-	_room = room
-	_talk = talk
-	_free = free
-	_checkpoint = checkpoint
 
 
 ## The room `room` has just been entered with `state`, its enemies in place: in the way to the gate,
@@ -128,17 +102,11 @@ func opening_due() -> bool:
 		return false
 	var state: GameState = _state.call()
 	var room: Room = _room.call()
-	return (state != null and room != null and state.chapter == Chapters.QUARTER and room.room_id == STREET
+	return (state != null and room != null and state.chapter == chapter and room.room_id == STREET
 			and not state.has_flag(BEGUN))
 
 
-func _physics_process(_delta: float) -> void:
-	if not enabled or not _state.is_valid():
-		return
-	var state: GameState = _state.call()
-	var room: Room = _room.call()
-	if state == null or room == null or state.chapter != Chapters.QUARTER or _party.leader == null:
-		return
+func tick(state: GameState, room: Room) -> void:
 	if room.room_id == GATE_WAY:
 		_keep_the_three_unseen()
 		_come_on()
