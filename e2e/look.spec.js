@@ -2,7 +2,7 @@
 // The browser budget: frame rate with everyone on screen, the time a first load takes, and the frames
 // the owner is shown (build/e2e/look-<frame>-<browser>.png, 1280 × 720 at twice the pixel density).
 const { test, expect } = require('@playwright/test');
-const { state, open, until, talkThrough, use, fightAsThePlayer } = require('./helpers');
+const { state, open, until, talkThrough, use, fightAsThePlayer, playTheNight } = require('./helpers');
 const fs = require('fs');
 
 // Where a frame for the owner is saved, by the browser that drew it.
@@ -142,6 +142,38 @@ test('New game pressed as soon as the title answers reaches the burning quarter 
   expect(quarter).toBeLessThan(15000);
 });
 
+// Once the title's warm-up is over, the street a new game begins in compiles nothing on first sight:
+// no frame from New game until well into the street holds the page (in Firefox a program compiled on
+// first sight held it for about 1.4 s). Every animation frame's start is recorded by the page itself.
+test('after the warm-up the burning quarter shows with no frame held', async ({ page }) => {
+  test.setTimeout(180000);
+  await page.addInitScript(() => {
+    window.__frames = [];
+    const tick = () => { window.__frames.push(performance.now()); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+  const errors = await open(page, 'probe=1&fresh=1&title=1');
+  await until(page, () => { window.nocturneProbe(); return window.nocturneState.preparing === false; }, null, 120000);
+  await page.waitForTimeout(500);
+  const from = await page.evaluate(() => performance.now());
+  await page.keyboard.press('Enter');
+  await until(page, () => { window.nocturneProbe(); return window.nocturneState.card; }, null, 15000);
+  await page.waitForTimeout(1800);
+  await page.keyboard.press('Enter');
+  await until(page, () => { window.nocturneProbe(); return !window.nocturneState.card; }, null, 15000);
+  await page.waitForTimeout(3000);
+  const longest = await page.evaluate((since) => {
+    const t = window.__frames.filter((x) => x >= since);
+    let worst = 0;
+    for (let i = 1; i < t.length; i++) worst = Math.max(worst, t[i] - t[i - 1]);
+    return Math.round(worst);
+  }, from);
+  console.log(`the street after the warm-up: the longest frame ${longest} ms`);
+  expect((await state(page)).room).toBe('quarter_street');
+  expect(longest).toBeLessThan(500);
+  expect(errors).toEqual([]);
+});
+
 test.describe('the frames for the owner', () => {
   test.use({ deviceScaleFactor: 2 });
   fs.mkdirSync('build/e2e', { recursive: true });
@@ -166,6 +198,47 @@ test.describe('the frames for the owner', () => {
     await settle(page);
     await page.waitForTimeout(1500);
     await page.screenshot({ path: frame('forge') });
+    expect(errors).toEqual([]);
+  });
+
+  // The burning quarter, played from New game at a clicking pace, the boy sent to the gate and Elena
+  // told to run: a frame at each of its moments (look-night-<moment>-<browser>.png).
+  test('the night: the card, the first looter, the boy, the meeting, on the way, the gate, the ambush, the Turning', async ({ page }) => {
+    test.setTimeout(600000);
+    const errors = await open(page, 'probe=1&fresh=1&title=1');
+    await page.keyboard.press('Enter');
+    await until(page, () => { window.nocturneProbe(); return window.nocturneState.room === 'quarter_street'; }, null, 30000);
+    const taken = [];
+    const take = async (name, settle) => {
+      if (taken.includes(name)) return;
+      taken.push(name);
+      await page.waitForTimeout(settle);
+      await page.screenshot({ path: frame(`night-${name}`) });
+    };
+    const lines = {
+      'Mercy, brother! Mercy. I have thrown it down, look.': 'boy',
+      'You keep touching your belt. The letter is safe, brother.': 'way',
+      'Keep it, friar. She has no time to read.': 'gate',
+    };
+    let gateSeen = false;
+    await playTheNight(page, 'clicking', { 'I did not... I did not look whose.': 1 }, async (s) => {
+      if (s.card) {
+        await take(s.room === 'quarter_street' ? 'card' : 'turning', 1800);
+        return;
+      }
+      if (s.talking && s.line) {
+        const name = lines[s.line] || (s.line.startsWith('Ptolemy') ? 'meeting' : undefined);
+        if (name) await take(name, 1000);
+        if (name === 'gate') gateSeen = true;
+        return;
+      }
+      if (s.room === 'quarter_street' && s.flags.includes('night_begun') && s.foes.length > 0) {
+        await take('looter', 1500);
+      } else if (gateSeen && s.room === 'gate_way' && s.foes.length > 0) {
+        await take('ambush', 3000);
+      }
+    });
+    expect(taken.sort()).toEqual(['ambush', 'boy', 'card', 'gate', 'looter', 'meeting', 'turning', 'way']);
     expect(errors).toEqual([]);
   });
 

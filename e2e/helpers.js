@@ -106,12 +106,15 @@ const WAYS = {
 const readingTime = (line) => Math.max(1, line.split(/\s+/).length / 230 * 60);
 
 // Plays the night from the title to the Fragua at `pace` ('reading' or 'clicking'), taking `answers`
-// (by the line before the choice: the first choice unless named). Returns what it saw.
-async function playTheNight(page, pace, answers = {}) {
+// (by the line before the choice: the first choice unless named). `each(state)`, when given, is awaited
+// with the state at the start of every round, before anything is pressed or clicked (to take a frame).
+// Returns what it saw.
+async function playTheNight(page, pace, answers = {}, each = null) {
   const seen = { lines: [], mortalLapses: 0, rooms: [], fell: 0 };
   let lastLine = '';
   for (let round = 0; round < 1200; round++) {
     const s = await state(page);
+    if (each) await each(s);
     if (s.room === 'haven') return seen;
     if (seen.rooms[seen.rooms.length - 1] !== s.room) seen.rooms.push(s.room);
     if (!s.mortal || !s.party[0] || s.party[0].blood !== 0) seen.mortalLapses += 1;

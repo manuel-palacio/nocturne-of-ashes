@@ -92,6 +92,8 @@ func _write_state(_args: Array) -> void:
 		"closing_ready": _main.hud.is_closing_answerable(),
 		"fallen_ready": _main.hud.is_fallen_answerable(),
 		"title": title,
+		# The title still says the rooms are being prepared (their shaders compiled behind it).
+		"preparing": title and _title() != null and _title().is_preparing_shown(),
 		"saved": _main.store != null and _main.store.has_save(),
 		"asking": _title() != null and _title().is_asking(),
 		"new_game": _title_point(view),
