@@ -300,6 +300,40 @@ func leave(figure_name: String, mark_name: String) -> void:
 	_leaving[unit] = true
 
 
+## Sends the figure `figure_name` off towards the mark `mark_name` at its own pace (a boy runs) and
+## returns the moment nobody sees it (`_unseen()`), where it is stopped: what follows (a fall) happens
+## out of view. Reaching the mark still in view, or a walk that ends short in view, is an error.
+func run_off(figure_name: String, mark_name: String) -> void:
+	var unit: Unit = figure(figure_name)
+	var place: Node3D = mark(mark_name)
+	if unit == null or place == null:
+		push_error("A conversation asked to send %s off to %s: %s" % [figure_name, mark_name,
+				"there is no such figure" if unit == null else "there is no such mark"])
+		return
+	var generation: int = _generation
+	var point: Vector3 = _on_navmesh(place.global_position)
+	if not _walking.has(unit):
+		var brain := unit.get_node_or_null(^"Brain") as CombatBrain
+		_walking[unit] = brain != null and brain.enabled
+		if brain != null:
+			brain.enabled = false
+	_world_hold.let_go(unit, true)
+	unit.order_move(point, Unit.Issuer.SYSTEM)
+	var allowed: float = _flat(unit.global_position, point) / maxf(unit.walk_speed(), 0.5) * WALK_ALLOWANCE + WALK_SPARE
+	var until: int = Time.get_ticks_msec() + roundi(allowed * 1000.0)
+	while generation == _generation and is_instance_valid(unit) and unit.is_alive():
+		if _unseen(unit.global_position, unit.global_position):
+			break
+		if (_flat(unit.global_position, point) <= ARRIVED or unit.current_order() != Unit.Order.MOVE
+				or Time.get_ticks_msec() >= until):
+			push_error("%s could not run out of view towards %s: it is at %s" % [unit.name, point, unit.global_position])
+			break
+		await _ticked
+	if generation != _generation or not is_instance_valid(unit):
+		return
+	_release(unit)
+
+
 ## Walks the figure `figure_name` out of the room towards the mark `mark_name`, which lies beyond the
 ## floor one can walk (as through a gateway into the dark): by the navmesh as far as it goes, then
 ## straight on at its walking pace, off the navmesh and through nothing, and returns once nobody sees it

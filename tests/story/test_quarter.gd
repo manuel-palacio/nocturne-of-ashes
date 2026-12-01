@@ -174,21 +174,31 @@ func test_cutting_the_boy_down() -> void:
 			[&"boy_spared", &"boy_at_gate"] as Array[StringName])
 
 
-## The street, played to the boy's choice: he waits apart, unstruck, until it; cut down, he steps back
-## out of the light and falls there, and no one strikes him.
+## The street, played to the boy's choice: he waits apart, unstruck, until it; cut down, he runs from
+## Álvar and falls only once the camera no longer sees him (the ground near the well and the burning cart
+## is all in their light), and no one strikes him: his body is not on show when Álvar's line comes.
 func test_the_boy_is_never_struck_as_he_kneels() -> void:
 	await _boot(Night.beginning([&"night_begun"]))
 	var boy: Unit = _encounter().enemy_named(&"EnemySpawn4")
 	var blows: Array[Unit] = []
-	boy.was_hit.connect(func(_amount: int, source: Unit) -> void: blows.append(source))
+	var seen_as_he_fell: Array[bool] = []
+	boy.was_hit.connect(func(_amount: int, source: Unit) -> void:
+		blows.append(source)
+		var camera: Camera3D = main.rig.camera()
+		seen_as_he_fell.append(camera.is_position_in_frustum(boy.global_position)
+				or camera.is_position_in_frustum(boy.global_position + Vector3.UP * 1.5)))
 	var night := Night.new(main, {"boy": 2})
 	var struck_as_he_kneels: Array[bool] = [false]
 	var knelt: Array[Vector3] = []
+	var body_on_show: Array[bool] = []
 	night.each_step = func(n: Night) -> void:
 		if n.main.player.attack_target() == boy:
 			struck_as_he_kneels[0] = true
 		if knelt.is_empty() and n.main.dialogue.line_text() == "There is blood on that blade, boy.":
 			knelt.append(boy.global_position)
+	main.dialogue.line_shown.connect(func(_speaker: String, text: String, _choices: Array[String]) -> void:
+		if text == "He was the age of our novices.":
+			body_on_show.append(main.rig.camera().is_position_in_frustum(boy.global_position)))
 	await night.play(self, 200.0, func(n: Night) -> bool: return n.talked.has("boy") and not n.main.is_talking())
 	assert_true(night.talked.has("boy"))
 	assert_false(struck_as_he_kneels[0], "Álvar never went for him")
@@ -196,7 +206,8 @@ func test_the_boy_is_never_struck_as_he_kneels() -> void:
 	assert_false(boy.is_alive())
 	assert_eq(knelt.size(), 1, "he came to beg beside Álvar")
 	assert_lt(Arena.flat(knelt[0], main.player.global_position), 2.0, "beside Álvar")
-	assert_between(Arena.flat(boy.global_position, knelt[0]), 1.8, 3.0, "he fell a short step back from where he knelt")
+	assert_eq(seen_as_he_fell, [false] as Array[bool], "he fell where the camera does not see him")
+	assert_eq(body_on_show, [false] as Array[bool], "his body is not on show at Álvar's line")
 	await wait_physics_frames(10)
 	assert_true(main.is_cleared(), "the street is quiet")
 

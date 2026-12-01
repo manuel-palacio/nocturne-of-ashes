@@ -224,6 +224,16 @@ func leave(figure: String, mark: String) -> void:
 	_scene.leave(figure, mark)
 
 
+## Sends `figure` off towards `mark` at its own pace and waits until nobody sees it:
+## `do run_off("EnemySpawn4", "Mark_BoyRuns")`.
+func run_off(figure: String, mark: String) -> void:
+	if not _stages():
+		return
+	_begin()
+	await _scene.run_off(figure, mark)
+	_end()
+
+
 ## Walks `figure` out of the room towards `mark`, beyond the floor (through a gateway, into the dark),
 ## and waits until nobody sees it: `do walk_out("elena", "Mark_ElenaGone")`.
 func walk_out(figure: String, mark: String) -> void:

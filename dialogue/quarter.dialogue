@@ -26,7 +26,7 @@ The boy: I did not... I did not look whose. [ID:quarter_1b9c13]
 - Cut him down [ID:quarter_1e0c34]
 	do change_conscience(-1)
 	do set_flag("boy_cut_down")
-	do step_away("EnemySpawn4", "alvar", 2.5)
+	do run_off("EnemySpawn4", "Mark_BoyRuns")
 	do fall("EnemySpawn4")
 	Álvar: He was the age of our novices. [ID:quarter_1e5a97]
 do set_flag("boy_answered")
