@@ -7,7 +7,9 @@ extends RefCounted
 ## answers 0 or false.
 ##
 ## The staging calls take time, and the conversation waits for each before its next line, its box
-## hidden meanwhile: `walk`, `linger`, `fade_out`, `fade_in`, `card`, `bring`, `swing`. While one runs the hooks
+## hidden meanwhile: `walk`, `linger`, `fade_out`, `fade_in`, `card`, `bring`, `swing`, `run_off`,
+## `walk_out`, `step_away`; `leave` sends a figure away without waiting for it, and `pose`, `release`,
+## `face`, `fall`, `disarm`, `shift_view` and `end_scene` act at once. While one runs the hooks
 ## are busy (`is_busy()`), and the runner's watchdog waits with them. If the conversation is stopped
 ## or goes wrong meanwhile, the call returns at once and nothing it began is left (`SceneRunner`).
 ## `fight`, `scripted_fight` and `end_chapter` take effect when the conversation has ended. Never use

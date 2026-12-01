@@ -9,6 +9,11 @@ extends Node3D
 ## The skirmish (`main.tscn`) always plays the vault with the whole party at full strength and restarts
 ## it after Álvar's fall. The story (`game.tscn`) plays from a `GameState`, saves it at checkpoints and
 ## reloads the last checkpoint after Álvar's fall; it opens on the title, with Continue and New game.
+## The story is told in chapters (`Chapters`): a new game begins at the first, the burning quarter, the
+## prologue in which Álvar is mortal; its script (`QuarterNight`) starts the night's moments, and the
+## `SceneRunner` stages them for its conversations. Ending a chapter (`finish_chapter()`) hands the
+## state over to the next, the Fragua, and records the prologue as finished, after which the title's
+## New game offers both beginnings.
 ## Where the story rests for now, the room `STORY_REST_ROOM` once cleared, the HUD's closing card says
 ## so, once, holding the world as the controls card does; it waits for the pause, a conversation and
 ## the controls card to close first.

@@ -232,7 +232,7 @@ func walk(figure_name: String, mark_name: String) -> void:
 	await _walk_to(unit, point, -1.0)
 
 
-## Waits `seconds` of real time.
+## Waits `seconds` of game time (`_clock`): a gap with no frames is not counted.
 func linger(seconds: float) -> void:
 	var generation: int = _generation
 	var until: float = _clock + maxf(seconds, 0.0)

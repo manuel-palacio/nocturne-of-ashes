@@ -165,7 +165,7 @@ func _enemy_points(view: Vector2, marked_only: bool) -> Array[Array]:
 
 ## Each living enemy in front of the camera, as `_enemy_points()` places it: its point and its head's
 ## (`HEAD_HEIGHT` up), its kind (its
-## untranslated name in lower case: "crusader" or "sergeant"), whether it shows the feed mark, whether
+## untranslated name in lower case: "crusader", "sergeant", "looter", "blood-forged" or "boy"), whether it shows the feed mark, whether
 ## it is attacking a party member, and whether it is stunned. What a player sees on screen, no more.
 func _foe_details(view: Vector2) -> Array[Dictionary]:
 	var details: Array[Dictionary] = []
