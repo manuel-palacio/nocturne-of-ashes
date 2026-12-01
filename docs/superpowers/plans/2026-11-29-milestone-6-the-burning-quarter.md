@@ -180,9 +180,12 @@ Each ruling taken while the plan was built: what changed, and why.
   out; no looter stands idle in view during the meeting or Elena's lines. The three looters ahead,
   likewise undrawn until they wake, would then have been drawn where they stood, in view at any window
   shape: each is set down beyond the gate, out of the camera's reach, and walks in through the arch.
+  The final review re-ran N4's two ten-run passes after that change: 10/10 and 10/10, median end
+  health 56 and 56. The first Blood-Forged steps out to the gate's mouth before his place in the yard:
+  walking straight there he caught on the open west leaf.
 - **Elena leaves through the arch, not to a mark.** `Mark_ElenaLeaves`, named in Task 2 and Task 4, was
   replaced by a walk out through the gate and on beyond the floor until out of view (`walk_out` to
-  `Mark_ElenaGone`); the mark is still in the room, unused. On the run answer she goes for the gate at
+  `Mark_ElenaGone`); the mark itself is gone from the room. On the run answer she goes for the gate at
   once while the two Blood-Forged stand over Álvar; on the stay answer, after her last words.
 - **New scene calls** beyond Task 1's: `leave`, `run_off`, `walk_out`, `step_away`, `face`, `fall`,
   `disarm`, `swing`, `shift_view` (the fall's view moved south so the dialogue box does not cover
@@ -205,6 +208,21 @@ Each ruling taken while the plan was built: what changed, and why.
   GDScript backtrace), it was GUT's signal watcher clearing itself at the test's end, looping for ever
   over the title it watched, which the test had freed and booted again. That test counts Continue by a
   connection of its own instead; no other test watches an object it frees.
+- **The final fix wave.** The opening card reads "Toledo. June 1212." (Spanish "Toledo. Junio de
+  1212."): the attack belongs to the weeks before the army left on 20 June. The controls card ("?")
+  leaves out feeding, the Rites and selecting the party while Álvar is mortal. At the boy's choice the
+  view moves south, as at the fall, so the box covers neither him nor Álvar. The ambush lasts about
+  twelve seconds for the plain clicker (12.4-12.5 s over ten runs): Álvar has caught his breath at the
+  gate (its checkpoint holds him whole and he is whole when its conversation begins) and the
+  Blood-Forged strike for 7, not 10. A fall reached far from the gate (a run west through the ambush)
+  is staged in the yard: the screen goes dark and everyone is set down there first. A New game pressed
+  before the warm-up ends no longer stops it: the remaining rooms are warmed while the world is held
+  (the card, a conversation, a pause), never while the player has control. Each room names its own
+  tiring notice and cleared line ("The looters are tiring.", "The street is quiet" in the streets).
+  The boy let go walks with the world once the conversation is over, and runs on out of view rather
+  than stand at his mark in view. A conversation that ends the chapter takes no checkpoint of its
+  own. The man-at-arms, if the boy was cut down, says he saw it instead of his welcome. A staged walk
+  its mover drops on the way is ordered again.
 - **History of the build.** Two commits of Task 4's first round (5d2edfc, 3dd243b) left the suite red
   until 05c7e92; they were already pushed and were not rewritten.
 
@@ -213,7 +231,7 @@ Each ruling taken while the plan was built: what changed, and why.
 - The night takes about 3.2 minutes at a reading pace, under the design's four to six.
 - A game notice replacing a hint within 1.5 s of its showing counts the hint as seen.
 - With `boy_at_gate`, on the run answer Elena waits for the boy's line before she runs.
-- Told to run, Elena passes close by Álvar (about 1.7 m) on her way to the arch: he lies between her
+- Told to run, Elena passes close by Álvar (1.3-1.7 m) on her way to the arch: he lies between her
   and the gate.
 - `walk_out` and the three coming in through the gate move a figure off the floor with its own moving
   held: right for one leaving or entering the room, not a general walk.
@@ -230,8 +248,9 @@ Each ruling taken while the plan was built: what changed, and why.
 - Blood is never scarce at 80 a feed, so the Fury is rare.
 - In the crush, party and enemy bars differ by their frame and stem colour only (both fills are red).
 - In Firefox, New game pressed as soon as the title answers reaches the burning quarter in about
-  12.7 s against a 15 s bar (one frame of about 9.5 s compiling the street's shaders); the warm-up of
-  the four rooms takes about 12 s after the title.
+  13 s against a 15 s bar (one frame of about 9.5 s compiling the street's shaders); the warm-up of
+  the four rooms takes about 12 s after the title. Dismissed at once, the opening card answers about
+  1.5 s later than before the final fix wave: the remaining rooms are warmed behind it.
 - The unit suite takes about 13 minutes, about 3 of them the balance file.
 - The story beats after the prologue are unbuilt: the rest of the Cave, the last lock, the
   lieutenant, the collapse, and Elena met again at the last lock, where `told_elena_to_run` and
@@ -239,3 +258,18 @@ Each ruling taken while the plan was built: what changed, and why.
 - There is no sound.
 - The browser page's own failure messages (the engine not starting, WebGL missing) are in English
   only.
+- The Alma changes silently at the boy's choice, and "Alma" is not explained before the Turning (a
+  design call for the owner).
+- Turning the camera defeats the hiding rules: the three ahead can be seen appearing, Elena can stop
+  in view.
+- If the first looter is dragged east, the staged pair and the boy stand inert in view.
+- Three hand-rolled loops carry a unit off the floor (`walk_out`, the run on out of view, the three
+  coming in through the gate), and the seen/unseen helpers are duplicated (`SceneRunner`,
+  `QuarterNight`): to fold into one `SceneRunner` helper.
+- The chapter's script is wired into `Main` by name; the next beat wants a small chapter-script
+  interface and a room property for "a fall restarts the room whole".
+- `EnemySpawnN` marker names say nothing of who stands there.
+- `GameState.new_game()` means the Fragua's beginning.
+- No test hides the page, turns the camera, or reads the prologue in Spanish in a browser.
+- The two replay-drop tests hang rather than fail on a regression.
+- An unrelated engine error during a long staging wait ends the conversation.
