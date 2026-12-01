@@ -22,6 +22,13 @@ var main: Main
 func after_each() -> void:
 	VaultFight.slow_down()
 	Story.finish(main)
+	# The game takes some nodes out of the tree and frees them at the frame's end (the choice buttons
+	# once one is taken, a figure gone out of view, Elena once she has left). A test that stops in that
+	# frame would leave them to GUT's orphan count, which runs before the frame ends: hold the game
+	# still and let the frame end first.
+	if is_instance_valid(main):
+		main.process_mode = Node.PROCESS_MODE_DISABLED
+	await wait_process_frames(2)
 	main = null
 
 
