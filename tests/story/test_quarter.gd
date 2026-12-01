@@ -266,7 +266,7 @@ func test_the_boy_is_never_struck_as_he_kneels() -> void:
 ## 16:9 and on a 21:9 window: he runs on out of view before he falls, and nothing is refused (a pushed
 ## error fails the test).
 func test_the_boy_cut_down_far_west_still_falls_out_of_view_on_a_wide_window() -> void:
-	var window_size: Vector2i = get_tree().root.size
+	_window_size = get_tree().root.size
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(2520, 1080)]:
 		get_tree().root.size = size
 		await _boot(Night.beginning([&"night_begun"]))
@@ -305,7 +305,6 @@ func test_the_boy_cut_down_far_west_still_falls_out_of_view_on_a_wide_window() -
 		main.process_mode = Node.PROCESS_MODE_DISABLED
 		main.queue_free()
 		await wait_process_frames(2)
-	get_tree().root.size = window_size
 
 
 ## Whether the camera sees any of a body lying full length in any direction from `at`.
@@ -673,13 +672,28 @@ func test_a_reload_inside_the_ambush_returns_to_the_gate_conversation() -> void:
 ## A fall in each of the night's real fights restarts its room: back at its entry, its enemies whole,
 ## the fight's staged enemies waiting again, and no conversation played again.
 func test_a_fall_in_each_real_fight_restarts_its_room() -> void:
+	await _each_fall_restarts_its_room(-1)
+
+
+## As above, having come into the room hurt: the fall gives him back the health he came in with, not
+## his whole health.
+func test_a_fall_restarts_the_room_with_the_hurt_health_he_came_in_with() -> void:
+	await _each_fall_restarts_its_room(70)
+
+
+## For each real fight of the night: begun, then fallen in, it restarts its room. `entry_health` is
+## Álvar's health on entering the room, whole for -1.
+func _each_fall_restarts_its_room(entry_health: int) -> void:
 	for index: int in Night.FIGHTS.size():
 		if is_instance_valid(main):
 			Story.finish(main)
 			main.queue_free()
 			await wait_physics_frames(2)
 		var fight: Dictionary = Night.FIGHTS[index]
-		await _boot(Night.beginning([&"night_begun"]) if fight["room"] == &"quarter_street" else Night.at_the_way())
+		var state: GameState = Night.beginning([&"night_begun"]) if fight["room"] == &"quarter_street" else Night.at_the_way()
+		if entry_health > 0:
+			state.set_vitals(GameState.LEADER, entry_health, 0)
+		await _boot(state)
 		var night := Night.new(main)
 		night.next_fight = 0 if fight["room"] == &"quarter_street" else 2
 		var on := func(n: Night) -> bool:
@@ -701,8 +715,8 @@ func test_a_fall_in_each_real_fight_restarts_its_room() -> void:
 		assert_eq(main.room.room_id, fight["room"])
 		var entry: Marker3D = main.room.entry(main.state.entry)
 		assert_lt(Arena.flat(main.player.global_position, entry.global_position), 1.0, "%s: back at the entry" % fight["name"])
-		assert_eq(main.player.stats.health, main.player.stats.max_health,
-				"%s: with the health he entered the room with, whole" % fight["name"])
+		assert_eq(main.player.stats.health, main.player.stats.max_health if entry_health < 0 else entry_health,
+				"%s: with the health he entered the room with" % fight["name"])
 		for other: Dictionary in Night.FIGHTS:
 			if other["room"] != fight["room"]:
 				continue
@@ -923,7 +937,7 @@ func test_her_two_lines_come_apart_with_no_looter_standing_in_view() -> void:
 ## window: none is first drawn where the camera sees it; they come in through the arch, and all three
 ## reach Álvar.
 func test_the_three_ahead_come_in_through_the_gate_and_never_appear_in_view() -> void:
-	var window_size: Vector2i = get_tree().root.size
+	_window_size = get_tree().root.size
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(2520, 1080)]:
 		get_tree().root.size = size
 		await _boot(Night.at_the_way())
@@ -952,7 +966,6 @@ func test_the_three_ahead_come_in_through_the_gate_and_never_appear_in_view() ->
 		main.process_mode = Node.PROCESS_MODE_DISABLED
 		main.queue_free()
 		await wait_process_frames(2)
-	get_tree().root.size = window_size
 
 
 ## At the boy's choice, with its three answers open, the boy and Álvar both stand clear above the

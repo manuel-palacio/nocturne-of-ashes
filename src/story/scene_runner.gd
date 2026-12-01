@@ -372,7 +372,7 @@ func run_off(figure_name: String, mark_name: String) -> void:
 ## the camera's side of the room (the screen's bottom edge, where the camera cut leaves no wall drawn)
 ## and away from Álvar, at its own pace, until nobody sees it and it has gone `RUN_OFF_BEYOND` further.
 ## Its own moving is held meanwhile and given back at the end. Still in view after the time such a run
-## needs is an error.
+## needs, it is let go where it is, with a warning (not an error: the conversation goes on).
 func _run_on_out_of_view(unit: Unit, generation: int) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	var toward_camera: Vector3 = camera.global_transform.basis.z if camera != null else Vector3.BACK
@@ -392,7 +392,8 @@ func _run_on_out_of_view(unit: Unit, generation: int) -> void:
 		if out_of_view_at != null and _flat(unit.global_position, out_of_view_at) >= RUN_OFF_BEYOND:
 			break
 		if left <= 0.0:
-			push_error("%s could not run out of view: it is at %s" % [unit.name, unit.global_position])
+			# Let go where it is: not worth ending the conversation over.
+			push_warning("%s could not run out of view: it is at %s" % [unit.name, unit.global_position])
 			break
 		# Held with the world (a pause, once it walks with the world again): it waits.
 		if not unit.can_process():
