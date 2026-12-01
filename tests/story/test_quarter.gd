@@ -257,6 +257,52 @@ func test_the_boy_is_never_struck_as_he_kneels() -> void:
 	assert_true(main.is_cleared(), "the street is quiet")
 
 
+## Cut down after the street's fights ended far to the west, where the mark he runs for is in view, at
+## 16:9 and on a 21:9 window: he runs on out of view before he falls, and nothing is refused (a pushed
+## error fails the test).
+func test_the_boy_cut_down_far_west_still_falls_out_of_view_on_a_wide_window() -> void:
+	var window_size: Vector2i = get_tree().root.size
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(2520, 1080)]:
+		get_tree().root.size = size
+		await _boot(Night.beginning([&"night_begun"]))
+		var start: Vector3 = main.player.global_position
+		main.player.global_position = Vector3(-9.0, start.y, 0.5)
+		main.rig.snap_to_target()
+		await wait_physics_frames(2)
+		var runs := main.room.find_child("Mark_BoyRuns") as Node3D
+		assert_true(main.rig.camera().is_position_in_frustum(runs.global_position),
+				"the mark he runs for is in view at %s" % size)
+		var boy: Unit = _encounter().enemy_named(&"EnemySpawn4")
+		var seen_as_he_fell: Array[bool] = []
+		boy.was_hit.connect(func(_amount: int, _source: Unit) -> void:
+			seen_as_he_fell.append(_any_of_him_in_view(boy.global_position)))
+		var body_on_show: Array[bool] = []
+		main.dialogue.line_shown.connect(func(_speaker: String, text: String, _choices: Array[String]) -> void:
+			if text == "He was the age of our novices.":
+				body_on_show.append(_any_of_him_in_view(boy.global_position)))
+		for marker_name: StringName in [&"EnemySpawn1", &"EnemySpawn2", &"EnemySpawn3"]:
+			var looter: Unit = _encounter().enemy_named(marker_name)
+			looter.health_floor = 0
+			looter.take_hit(looter.stats.health + 1000)
+		var night := Night.new(main, {"boy": 2})
+		for step: int in 600:
+			if night.talked.has("boy") and not main.is_talking():
+				break
+			if main.is_talking():
+				await night.talk_on(self)
+			await wait_physics_frames(6)
+		assert_true(night.talked.has("boy"), "the boy's answer was taken at %s" % size)
+		assert_true(is_instance_valid(boy) and not boy.is_alive(), "he fell at %s" % size)
+		assert_eq(seen_as_he_fell, [false] as Array[bool], "he fell where the camera does not see him at %s" % size)
+		assert_eq(body_on_show, [false] as Array[bool], "his body is not on show at Álvar's line at %s" % size)
+		VaultFight.slow_down()
+		Story.finish(main)
+		main.process_mode = Node.PROCESS_MODE_DISABLED
+		main.queue_free()
+		await wait_process_frames(2)
+	get_tree().root.size = window_size
+
+
 ## Whether the camera sees any of a body lying full length in any direction from `at`.
 func _any_of_him_in_view(at: Vector3) -> bool:
 	var camera: Camera3D = main.rig.camera()

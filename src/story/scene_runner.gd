@@ -40,6 +40,9 @@ const ARRIVED: float = 0.6
 const ENDED_NEAR: float = 1.2
 ## A figure sent off (`run_off()`) goes this far on once out of view, so that it lies out of view.
 const RUN_OFF_BEYOND: float = 2.5
+## Seconds of game time a figure sent off may take to run on out of view once its mark is reached in
+## view (`run_off()`): far more than the screen's height at a run.
+const RUN_OFF_LIMIT: float = 8.0
 ## A follower brought to Álvar stands this far from him. She is set down there at once only while the
 ## screen is dark or both she and that place are off screen; otherwise she walks there, from the
 ## last unseen point of her way when she starts off screen.
@@ -307,7 +310,8 @@ func leave(figure_name: String, mark_name: String) -> void:
 ## Sends the figure `figure_name` off towards the mark `mark_name` at its own pace (a boy runs) and
 ## returns once nobody sees it (`_unseen()`) and it has gone `RUN_OFF_BEYOND` further (or reached the
 ## mark), where it is stopped: what follows (a fall, a body lying full length) happens out of view.
-## Reaching the mark still in view, or a walk that ends short in view, is an error.
+## Reaching the mark still in view, or a walk that ends short in view, it runs on, straight off the floor
+## (`_run_on_out_of_view()`); never left standing, or falling, in view.
 func run_off(figure_name: String, mark_name: String) -> void:
 	var unit: Unit = figure(figure_name)
 	var place: Node3D = mark(mark_name)
@@ -327,6 +331,7 @@ func run_off(figure_name: String, mark_name: String) -> void:
 	var allowed: float = _flat(unit.global_position, point) / maxf(unit.walk_speed(), 0.5) * WALK_ALLOWANCE + WALK_SPARE
 	var until: int = Time.get_ticks_msec() + roundi(allowed * 1000.0)
 	var out_of_view_at: Variant = null
+	var still_in_view: bool = false
 	while generation == _generation and is_instance_valid(unit) and unit.is_alive():
 		if out_of_view_at == null and _unseen(unit.global_position, unit.global_position):
 			out_of_view_at = unit.global_position
@@ -335,12 +340,57 @@ func run_off(figure_name: String, mark_name: String) -> void:
 			break
 		if (_flat(unit.global_position, point) <= ARRIVED or unit.current_order() != Unit.Order.MOVE
 				or Time.get_ticks_msec() >= until):
-			push_error("%s could not run out of view towards %s: it is at %s" % [unit.name, point, unit.global_position])
+			still_in_view = true
 			break
 		await _ticked
 	if generation != _generation or not is_instance_valid(unit):
 		return
+	if still_in_view and unit.is_alive():
+		# The mark is in view (the fight ended near it, or the window is wide): on, off the floor, toward
+		# the screen's bottom edge, through the near row of houses the camera cuts, and away from Álvar.
+		await _run_on_out_of_view(unit, generation)
+		if generation != _generation or not is_instance_valid(unit):
+			return
 	_release(unit)
+
+
+## Runs `unit` straight on from where it stands, off the floor one can walk and through nothing, toward
+## the camera's side of the room (the screen's bottom edge, where the camera cut leaves no wall drawn)
+## and away from Álvar, at its own pace, until nobody sees it and it has gone `RUN_OFF_BEYOND` further.
+## Its own moving is held meanwhile and given back at the end. Still in view after the time such a run
+## needs is an error.
+func _run_on_out_of_view(unit: Unit, generation: int) -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var toward_camera: Vector3 = camera.global_transform.basis.z if camera != null else Vector3.BACK
+	toward_camera.y = 0.0
+	var away: Vector3 = unit.global_position - _party.leader.global_position if _party.leader != null else Vector3.ZERO
+	away.y = 0.0
+	var way: Vector3 = toward_camera.normalized() + (away.normalized() * 0.5 if away.length() > 0.01 else Vector3.ZERO)
+	way = way.normalized() if way.length() > 0.01 else Vector3.BACK
+	var speed: float = maxf(unit.walk_speed(), 0.5)
+	unit.stop()
+	unit.set_physics_process(false)
+	var out_of_view_at: Variant = null
+	var left: float = RUN_OFF_LIMIT
+	while generation == _generation and is_instance_valid(unit) and unit.is_alive():
+		if out_of_view_at == null and _unseen(unit.global_position, unit.global_position):
+			out_of_view_at = unit.global_position
+		if out_of_view_at != null and _flat(unit.global_position, out_of_view_at) >= RUN_OFF_BEYOND:
+			break
+		if left <= 0.0:
+			push_error("%s could not run out of view: it is at %s" % [unit.name, unit.global_position])
+			break
+		# The velocity is what its figure runs by; the body itself is moved here, as nothing holds it.
+		unit.velocity = way * speed
+		unit.rotation.y = atan2(-way.x, -way.z)
+		var delta: float = get_physics_process_delta_time()
+		unit.global_position += way * speed * delta
+		left -= delta
+		await _ticked
+	if not is_instance_valid(unit):
+		return
+	unit.velocity = Vector3.ZERO
+	unit.set_physics_process(true)
 
 
 ## Walks the figure `figure_name` out of the room towards the mark `mark_name`, which lies beyond the
