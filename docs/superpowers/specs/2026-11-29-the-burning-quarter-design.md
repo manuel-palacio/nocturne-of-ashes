@@ -45,11 +45,12 @@ vault asks for everything at once.
 
 ## The two beats, as played **(call throughout)**
 
-**A card.** "Toledo. The summer of 1212." / "Crusaders from beyond the mountains, come to ride south
+**A card.** "Toledo. June 1212." / "Crusaders from beyond the mountains, come to ride south
 with the king, have turned on the city's Jewish quarter. A knight-friar of Calatrava goes in against
 them, carrying a letter for a translator of the School." Enter or click. (Corrected for history from
 an earlier text that blamed the whole army: in 1212 the attackers were the crusaders from beyond the
-Pyrenees, and Toledo's knights defended the quarter.)
+Pyrenees, and Toledo's knights defended the quarter. "June", not "the summer": the attack belongs
+to the weeks before the army left Toledo on 20 June.)
 
 **1. The street.** A narrow street of the quarter at night: house fronts, a well, a cart on fire,
 embers. Álvar alone. His panel shows health only; there is no Rite bar.

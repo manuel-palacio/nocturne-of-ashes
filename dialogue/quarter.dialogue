@@ -1,5 +1,5 @@
 ~ opening
-do card("Toledo. The summer of 1212.", "Crusaders from beyond the mountains, come to ride south with the king, have turned on the city's Jewish quarter. A knight-friar of Calatrava goes in against them, carrying a letter for a translator of the School.")
+do card("Toledo. June 1212.", "Crusaders from beyond the mountains, come to ride south with the king, have turned on the city's Jewish quarter. A knight-friar of Calatrava goes in against them, carrying a letter for a translator of the School.")
 do set_flag("night_begun")
 Álvar: The School is past the well. God grant I am not too late. [ID:quarter_0a1f3c]
 => END

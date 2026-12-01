@@ -111,7 +111,7 @@ frame edges and the faces, and together they add only a few hundred kilobytes to
 The story is told in chapters (`src/story/chapters.gd`): the burning quarter, the prologue, then the
 Fragua.
 
-**The burning quarter.** A new game opens on a card: Toledo, the summer of 1212, crusaders from
+**The burning quarter.** A new game opens on a card: Toledo, June 1212, crusaders from
 beyond the mountains loose in the city's Jewish quarter, and a knight-friar of Calatrava going in
 against them with a letter for a translator of the School. Álvar is still mortal: his panel shows his
 health and his Alma, no Blood and no Rites, and he cannot feed. In a narrow burning street he fights a

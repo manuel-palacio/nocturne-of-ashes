@@ -320,8 +320,8 @@ msgid "Enter or click to go on"
 msgstr "Intro o clic para seguir"
 
 # The story's cards, shown by the conversations (do card(…) in dialogue/*.dialogue)
-msgid "Toledo. The summer of 1212."
-msgstr "Toledo. Verano de 1212."
+msgid "Toledo. June 1212."
+msgstr "Toledo. Junio de 1212."
 
 msgid "Crusaders from beyond the mountains, come to ride south with the king, have turned on the city's Jewish quarter. A knight-friar of Calatrava goes in against them, carrying a letter for a translator of the School."
 msgstr "Los cruzados venidos de allende los Pirineos para marchar al sur con el rey se han vuelto contra la judería de la ciudad. Un freire de Calatrava entra a hacerles frente, con una carta para una traductora de la Escuela."
