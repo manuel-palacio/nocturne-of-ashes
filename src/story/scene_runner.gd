@@ -77,8 +77,11 @@ var _room: Callable
 var _talk: Callable
 ## Ends the chapter, as `Main.finish_chapter()`.
 var _finish_chapter: Callable
-## Counts the resets: a wait that began before the latest one ends at once.
+## Counts the resets and the conversations' ends: a wait that began before the latest one ends at once.
 var _generation: int = 0
+## Counts the resets alone (`reset()`: a room entered, a conversation stopped or gone wrong): a run on out
+## of view lives until the next, whatever conversations begin and end meanwhile.
+var _resets: int = 0
 ## The figures being walked, each with whether its brain was on.
 var _walking: Dictionary = {}  # Unit -> bool
 ## What the conversation running asked for at its end: the fight (its enemies' names, and for a
@@ -127,6 +130,7 @@ func setup(party: Party, encounter: Encounter, world_hold: WorldHold, hud: Hud, 
 ## went wrong, or a room is being entered.
 func reset() -> void:
 	_generation += 1
+	_resets += 1
 	_release_all()
 	_leaving.clear()
 	_running_on.clear()
@@ -368,7 +372,7 @@ func run_off(figure_name: String, mark_name: String) -> void:
 	if still_in_view and unit.is_alive():
 		# The mark is in view (the fight ended near it, or the window is wide): on, off the floor, toward
 		# the screen's bottom edge, through the near row of houses the camera cuts, and away from Álvar.
-		await _run_on_out_of_view(unit, generation)
+		await _run_on_out_of_view(unit)
 		if generation != _generation or not is_instance_valid(unit):
 			return
 	_release(unit)
@@ -377,9 +381,12 @@ func run_off(figure_name: String, mark_name: String) -> void:
 ## Runs `unit` straight on from where it stands, off the floor one can walk and through nothing, toward
 ## the camera's side of the room (the screen's bottom edge, where the camera cut leaves no wall drawn)
 ## and away from Álvar, at its own pace (`carry()`), until nobody sees it and it has gone
-## `RUN_OFF_BEYOND` further. Still in view after the time such a run needs, it is let go where it is,
-## with a warning (not an error: the conversation goes on).
-func _run_on_out_of_view(unit: Unit, generation: int) -> void:
+## `RUN_OFF_BEYOND` further. Its run is its own: a conversation that begins and ends meanwhile does not
+## stop it, only a reset (`_resets`) does. Still in view after the time such a run needs, it is let go
+## where it is, with a warning (not an error: the conversation goes on); returns whether it got out of
+## view.
+func _run_on_out_of_view(unit: Unit) -> bool:
+	var life: int = _resets
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	var toward_camera: Vector3 = camera.global_transform.basis.z if camera != null else Vector3.BACK
 	toward_camera.y = 0.0
@@ -389,10 +396,11 @@ func _run_on_out_of_view(unit: Unit, generation: int) -> void:
 	way = way.normalized() if way.length() > 0.01 else Vector3.BACK
 	unit.stop()
 	var gone: bool = await carry(unit, unit.global_position + way * FAR_ON, _out_of_view_by(RUN_OFF_BEYOND),
-			func() -> bool: return generation == _generation, RUN_OFF_LIMIT)
-	if not gone and generation == _generation and is_instance_valid(unit) and unit.is_alive():
+			func() -> bool: return life == _resets, RUN_OFF_LIMIT)
+	if not gone and life == _resets and is_instance_valid(unit) and unit.is_alive():
 		# Let go where it is: not worth ending the conversation over.
 		push_warning("%s could not run out of view: it is at %s" % [unit.name, unit.global_position])
+	return gone
 
 
 ## A test for `carry()`'s `stop`: true once the figure has gone `beyond` metres on from the first point
@@ -700,8 +708,17 @@ func _physics_process(delta: float) -> void:
 		elif leaver.current_order() != Unit.Order.MOVE and not _running_on.has(leaver):
 			# At its mark and still in view (the fight ended near it, or the window is wide): on, out of
 			# view, never left standing there.
-			_running_on[leaver] = true
-			_run_on_out_of_view(leaver, _generation)
+			_run_leaver_on(leaver)
+
+
+## Runs a figure sent away on out of view from its mark (`_run_on_out_of_view()`); one still in view
+## after it is run on again from where it stands, until it is gone.
+func _run_leaver_on(leaver: Unit) -> void:
+	_running_on[leaver] = true
+	var life: int = _resets
+	var gone: bool = await _run_on_out_of_view(leaver)
+	if not gone and life == _resets and is_instance_valid(leaver):
+		_running_on.erase(leaver)
 
 
 ## Whether a figure sent away (`leave()`) is still on its way, not yet gone.

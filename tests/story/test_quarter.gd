@@ -1089,3 +1089,42 @@ func test_told_to_run_she_goes_straight_for_the_gate_never_back_to_him() -> void
 	step.y = 0.0
 	assert_gt(step.normalized().dot(toward.normalized()), 0.5, "her first steps are toward the way out: %s" % step)
 	assert_gt(nearest[0], 1.0, "she passes him, never coming to his side (%.2f m at the nearest)" % nearest[0])
+
+
+## The boy let go who runs on out of view from his mark keeps running when another conversation starts
+## and ends meanwhile: his run is his own, not the conversation's, and he is gone, never left standing.
+func test_the_boy_let_go_runs_on_out_of_view_through_another_conversation() -> void:
+	_window_size = get_tree().root.size
+	get_tree().root.size = Vector2i(2520, 1080)
+	await _boot(Night.beginning([&"night_begun"]))
+	var start: Vector3 = main.player.global_position
+	main.player.global_position = Vector3(-9.0, start.y, 0.5)
+	main.rig.snap_to_target()
+	await wait_physics_frames(2)
+	for marker_name: StringName in [&"EnemySpawnLooter1", &"EnemySpawnLooter2", &"EnemySpawnLooter3"]:
+		var looter: Unit = _encounter().enemy_named(marker_name)
+		looter.health_floor = 0
+		looter.take_hit(looter.stats.health + 1000)
+	var boy: Array[Unit] = [_encounter().enemy_named(&"EnemySpawnBoy")]
+	var night := Night.new(main, {"boy": 0})
+	for step: int in 600:
+		if night.talked.has("boy") and not main.is_talking():
+			break
+		if main.is_talking():
+			await night.talk_on(self)
+		await wait_physics_frames(6)
+	assert_true(night.talked.has("boy"), "the boy's answer was taken")
+	VaultFight.slow_down()
+	# He reaches his mark in view and runs on from it, carried (his own moving held).
+	await wait_until(func() -> bool: return not is_instance_valid(boy[0]) or not boy[0].is_physics_processing(), 15.0)
+	assert_true(is_instance_valid(boy[0]), "he reached his mark in view and runs on")
+	main.talk(QuarterNight.DIALOGUE, "man_at_arms")
+	await wait_physics_frames(2)
+	var lines: int = 0
+	while main.is_talking() and lines < 10:
+		main.dialogue.advance()
+		lines += 1
+		await wait_physics_frames(2)
+	assert_false(main.is_talking(), "the other conversation has ended")
+	await wait_until(func() -> bool: return not is_instance_valid(boy[0]) or not boy[0].is_inside_tree(), 15.0)
+	assert_false(is_instance_valid(boy[0]) and boy[0].is_inside_tree(), "he is gone, not stopped in view")
