@@ -47,6 +47,8 @@ const RUN_OFF_BEYOND: float = 2.5
 ## Seconds of game time a figure sent off may take to run on out of view once its mark is reached in
 ## view (`run_off()`): far more than the screen's height at a run.
 const RUN_OFF_LIMIT: float = 8.0
+## How far ahead the point a figure runs on toward lies (`carry()`): never reached, a heading only.
+const FAR_ON: float = 1000.0
 ## A follower brought to Álvar stands this far from him. She is set down there at once only while the
 ## screen is dark or both she and that place are off screen; otherwise she walks there, from the
 ## last unseen point of her way when she starts off screen.
@@ -278,7 +280,7 @@ func bring(follower_name: String) -> void:
 	from.y = 0.0
 	var side: Vector3 = from.normalized() if from.length() > 0.01 else leader.global_transform.basis.z
 	var spot: Vector3 = _on_navmesh(leader.global_position + side * BESIDE)
-	if _flat(follower.global_position, spot) <= ARRIVED:
+	if flat(follower.global_position, spot) <= ARRIVED:
 		return
 	# Nobody sees either place (or the screen is dark): she is simply there.
 	if _unseen(follower.global_position, spot):
@@ -346,17 +348,17 @@ func run_off(figure_name: String, mark_name: String) -> void:
 			brain.enabled = false
 	_world_hold.let_go(unit, true)
 	unit.order_move(point, Unit.Issuer.SYSTEM)
-	var allowed: float = _flat(unit.global_position, point) / maxf(unit.walk_speed(), 0.5) * WALK_ALLOWANCE + WALK_SPARE
+	var allowed: float = flat(unit.global_position, point) / maxf(unit.walk_speed(), 0.5) * WALK_ALLOWANCE + WALK_SPARE
 	var until: float = _clock + allowed
 	var out_of_view_at: Variant = null
 	var still_in_view: bool = false
 	while generation == _generation and is_instance_valid(unit) and unit.is_alive():
 		if out_of_view_at == null and _unseen(unit.global_position, unit.global_position):
 			out_of_view_at = unit.global_position
-		if out_of_view_at != null and (_flat(unit.global_position, out_of_view_at) >= RUN_OFF_BEYOND
-				or _flat(unit.global_position, point) <= ARRIVED or unit.current_order() != Unit.Order.MOVE):
+		if out_of_view_at != null and (flat(unit.global_position, out_of_view_at) >= RUN_OFF_BEYOND
+				or flat(unit.global_position, point) <= ARRIVED or unit.current_order() != Unit.Order.MOVE):
 			break
-		if (_flat(unit.global_position, point) <= ARRIVED or unit.current_order() != Unit.Order.MOVE
+		if (flat(unit.global_position, point) <= ARRIVED or unit.current_order() != Unit.Order.MOVE
 				or _clock >= until):
 			still_in_view = true
 			break
@@ -374,9 +376,9 @@ func run_off(figure_name: String, mark_name: String) -> void:
 
 ## Runs `unit` straight on from where it stands, off the floor one can walk and through nothing, toward
 ## the camera's side of the room (the screen's bottom edge, where the camera cut leaves no wall drawn)
-## and away from Álvar, at its own pace, until nobody sees it and it has gone `RUN_OFF_BEYOND` further.
-## Its own moving is held meanwhile and given back at the end. Still in view after the time such a run
-## needs, it is let go where it is, with a warning (not an error: the conversation goes on).
+## and away from Álvar, at its own pace (`carry()`), until nobody sees it and it has gone
+## `RUN_OFF_BEYOND` further. Still in view after the time such a run needs, it is let go where it is,
+## with a warning (not an error: the conversation goes on).
 func _run_on_out_of_view(unit: Unit, generation: int) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	var toward_camera: Vector3 = camera.global_transform.basis.z if camera != null else Vector3.BACK
@@ -385,36 +387,63 @@ func _run_on_out_of_view(unit: Unit, generation: int) -> void:
 	away.y = 0.0
 	var way: Vector3 = toward_camera.normalized() + (away.normalized() * 0.5 if away.length() > 0.01 else Vector3.ZERO)
 	way = way.normalized() if way.length() > 0.01 else Vector3.BACK
-	var speed: float = maxf(unit.walk_speed(), 0.5)
 	unit.stop()
+	var gone: bool = await carry(unit, unit.global_position + way * FAR_ON, _out_of_view_by(RUN_OFF_BEYOND),
+			func() -> bool: return generation == _generation, RUN_OFF_LIMIT)
+	if not gone and generation == _generation and is_instance_valid(unit) and unit.is_alive():
+		# Let go where it is: not worth ending the conversation over.
+		push_warning("%s could not run out of view: it is at %s" % [unit.name, unit.global_position])
+
+
+## A test for `carry()`'s `stop`: true once the figure has gone `beyond` metres on from the first point
+## of its way where nobody saw it.
+func _out_of_view_by(beyond: float) -> Callable:
+	var out_of_view_at: Array[Vector3] = []
+	return func(unit: Unit) -> bool:
+		if out_of_view_at.is_empty() and _unseen(unit.global_position, unit.global_position):
+			out_of_view_at.append(unit.global_position)
+		return not out_of_view_at.is_empty() and flat(unit.global_position, out_of_view_at[0]) >= beyond
+
+
+## Carries `unit` straight over the ground toward `point` at its own walking pace, off the floor one can
+## walk and through nothing, as one leaves a room or comes into it through a gateway; its own moving is
+## held meanwhile and given back at the end. Each tick `stop` (called with the unit) is asked first;
+## then the unit steps, and within a step of `point` it is set down there. While the world holds it (a
+## pause) it waits. Returns true once `stop` answered true or it is at `point`; false once `alive`
+## answers false, it falls or is freed, or it has spent `limit` seconds of game time moving.
+func carry(unit: Unit, point: Vector3, stop: Callable, alive: Callable, limit: float = INF) -> bool:
+	var speed: float = maxf(unit.walk_speed(), 0.5)
 	unit.set_physics_process(false)
-	var out_of_view_at: Variant = null
-	var left: float = RUN_OFF_LIMIT
-	while generation == _generation and is_instance_valid(unit) and unit.is_alive():
-		if out_of_view_at == null and _unseen(unit.global_position, unit.global_position):
-			out_of_view_at = unit.global_position
-		if out_of_view_at != null and _flat(unit.global_position, out_of_view_at) >= RUN_OFF_BEYOND:
+	var left: float = limit
+	var done: bool = false
+	while alive.call() and is_instance_valid(unit) and unit.is_alive():
+		if stop.call(unit):
+			done = true
 			break
 		if left <= 0.0:
-			# Let go where it is: not worth ending the conversation over.
-			push_warning("%s could not run out of view: it is at %s" % [unit.name, unit.global_position])
 			break
-		# Held with the world (a pause, once it walks with the world again): it waits.
+		# Held with the world (a pause): it waits.
 		if not unit.can_process():
 			unit.velocity = Vector3.ZERO
 			await _ticked
 			continue
-		# The velocity is what its figure runs by; the body itself is moved here, as nothing holds it.
-		unit.velocity = way * speed
-		unit.rotation.y = atan2(-way.x, -way.z)
+		var way: Vector3 = point - unit.global_position
+		way.y = 0.0
 		var delta: float = get_physics_process_delta_time()
-		unit.global_position += way * speed * delta
+		if way.length() <= speed * delta:
+			unit.global_position = point
+			done = true
+			break
+		# The velocity is what its figure walks by; the body itself is moved here, as nothing holds it.
+		unit.velocity = way.normalized() * speed
+		unit.rotation.y = atan2(-way.x, -way.z)
+		unit.global_position += way.normalized() * speed * delta
 		left -= delta
 		await _ticked
-	if not is_instance_valid(unit):
-		return
-	unit.velocity = Vector3.ZERO
-	unit.set_physics_process(true)
+	if is_instance_valid(unit):
+		unit.velocity = Vector3.ZERO
+		unit.set_physics_process(true)
+	return done
 
 
 ## Whether the figure `figure_name` stands within `metres` of the mark `mark_name`, flat; a name of
@@ -426,13 +455,13 @@ func is_near(figure_name: String, mark_name: String, metres: float) -> bool:
 		push_error("A conversation asked whether %s is near %s: %s" % [figure_name, mark_name,
 				"there is no such figure" if unit == null else "there is no such mark"])
 		return false
-	return _flat(unit.global_position, place.global_position) <= metres
+	return flat(unit.global_position, place.global_position) <= metres
 
 
 ## Walks the figure `figure_name` out of the room towards the mark `mark_name`, which lies beyond the
 ## floor one can walk (as through a gateway into the dark): by the navmesh as far as it goes, then
 ## straight on at its walking pace, off the navmesh and through nothing, and returns once nobody sees it
-## (`_unseen()`) or it is at the mark. Its own moving is held meanwhile; it is let go where it ends.
+## (`_unseen()`) or it is at the mark (`carry()`). It is let go where it ends.
 func walk_out(figure_name: String, mark_name: String) -> void:
 	var unit: Unit = figure(figure_name)
 	var place: Node3D = mark(mark_name)
@@ -445,23 +474,12 @@ func walk_out(figure_name: String, mark_name: String) -> void:
 	if generation != _generation or not is_instance_valid(unit) or not unit.is_alive():
 		return
 	_world_hold.let_go(unit, true)
-	unit.set_physics_process(false)
-	var speed: float = maxf(unit.walk_speed(), 0.5)
-	while generation == _generation and is_instance_valid(unit):
-		var way: Vector3 = place.global_position - unit.global_position
-		way.y = 0.0
-		if way.length() <= ARRIVED or _unseen(unit.global_position, unit.global_position):
-			break
-		var step: Vector3 = way.normalized() * speed
-		# The velocity is what its figure walks by; the body itself is moved here, as nothing holds it.
-		unit.velocity = step
-		unit.rotation.y = atan2(-step.x, -step.z)
-		unit.global_position += step * get_physics_process_delta_time()
-		await _ticked
+	var there: Vector3 = place.global_position
+	await carry(unit, there,
+			func(u: Unit) -> bool: return flat(u.global_position, there) <= ARRIVED or _unseen(u.global_position, u.global_position),
+			func() -> bool: return generation == _generation)
 	if not is_instance_valid(unit):
 		return
-	unit.velocity = Vector3.ZERO
-	unit.set_physics_process(true)
 	_world_hold.let_go(unit, false)
 
 
@@ -715,24 +733,24 @@ func _walk_to(unit: Unit, point: Vector3, allowed: float) -> void:
 	_world_hold.let_go(unit, true)
 	unit.order_move(point, Unit.Issuer.SYSTEM)
 	if allowed < 0.0:
-		allowed = _flat(unit.global_position, point) / maxf(unit.walk_speed(), 0.5) * WALK_ALLOWANCE + WALK_SPARE
+		allowed = flat(unit.global_position, point) / maxf(unit.walk_speed(), 0.5) * WALK_ALLOWANCE + WALK_SPARE
 	var until: float = _clock + allowed
 	var retries: int = WALK_RETRIES
 	var tried_from: Vector3 = unit.global_position
 	while generation == _generation and is_instance_valid(unit) and unit.is_alive():
-		if _flat(unit.global_position, point) <= ARRIVED:
+		if flat(unit.global_position, point) <= ARRIVED:
 			break
 		# A walk its mover dropped short after getting somewhere (a stall: someone in the way for a
 		# moment) is taken up again; one that never got going is not.
-		if unit.current_order() != Unit.Order.MOVE and _flat(unit.global_position, point) > ENDED_NEAR \
-				and retries > 0 and _clock < until and _flat(unit.global_position, tried_from) >= WALK_RETRY_PROGRESS:
+		if unit.current_order() != Unit.Order.MOVE and flat(unit.global_position, point) > ENDED_NEAR \
+				and retries > 0 and _clock < until and flat(unit.global_position, tried_from) >= WALK_RETRY_PROGRESS:
 			retries -= 1
 			tried_from = unit.global_position
 			unit.order_move(point, Unit.Issuer.SYSTEM)
 			await _ticked
 			continue
 		# A walk the mover ended a little short of its mark (pressed by someone beside it) has arrived.
-		if unit.current_order() != Unit.Order.MOVE and _flat(unit.global_position, point) <= ENDED_NEAR:
+		if unit.current_order() != Unit.Order.MOVE and flat(unit.global_position, point) <= ENDED_NEAR:
 			break
 		if unit.current_order() != Unit.Order.MOVE or _clock >= until:
 			if _unseen(unit.global_position, point):
@@ -748,18 +766,23 @@ func _walk_to(unit: Unit, point: Vector3, allowed: float) -> void:
 
 
 ## Whether a figure moved from `from` to `to` at once would be seen: not while the screen is dark, nor
-## when both places are off screen.
+## when both places are out of view (`in_view()`).
 func _unseen(from: Vector3, to: Vector3) -> bool:
 	if _hud.fade() >= 0.99:
 		return true
+	return not (in_view(from) or in_view(to))
+
+
+## Whether a figure standing at `at` is in the camera's view, at its feet or its head; false with no
+## camera.
+func in_view(at: Vector3) -> bool:
 	var camera: Camera3D = get_viewport().get_camera_3d() if get_viewport() != null else null
 	if camera == null:
-		return true
-	for place: Vector3 in [from, to]:
-		for height: float in [0.0, 1.8]:
-			if camera.is_position_in_frustum(place + Vector3.UP * height):
-				return false
-	return true
+		return false
+	for height: float in [0.0, 1.8]:
+		if camera.is_position_in_frustum(at + Vector3.UP * height):
+			return true
+	return false
 
 
 ## The last point of the way from `from` to `to` (on the navmesh, by its path) that is still off
@@ -870,5 +893,6 @@ func _on_navmesh(point: Vector3) -> Vector3:
 	return NavigationServer3D.map_get_closest_point(map, point)
 
 
-static func _flat(a: Vector3, b: Vector3) -> float:
+## The distance between `a` and `b` over the ground, heights left out.
+static func flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()

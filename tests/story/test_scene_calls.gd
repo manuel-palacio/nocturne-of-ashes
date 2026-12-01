@@ -731,3 +731,50 @@ func test_a_reload_or_a_new_game_puts_the_view_back() -> void:
 		Story.finish(main)
 		main.queue_free()
 		await wait_physics_frames(2)
+
+
+## One helper carries a figure off the floor (`SceneRunner.carry()`): straight at its own pace to the
+## point, set down there, waiting while the world holds it, its own moving held meanwhile and given
+## back; it ends early when asked to stop and when its life ends. Nothing else moves a body by hand.
+func test_carry_takes_a_figure_straight_to_a_point_and_gives_its_moving_back() -> void:
+	await _boot()
+	var runner: SceneRunner = main.get_node(^"SceneRunner") as SceneRunner
+	var enemy: Unit = main.find_child("Encounter").enemy_named(&"EnemySpawnAmbush1")
+	var to: Vector3 = enemy.global_position + Vector3(3.0, 0.0, 0.0)
+	var done: Array[bool] = []
+	var carried := func() -> void: done.append(await runner.carry(enemy, to, func(_u: Unit) -> bool: return false,
+			func() -> bool: return true))
+	carried.call()
+	await wait_physics_frames(2)
+	assert_false(enemy.is_physics_processing(), "its own moving held")
+	main.set_paused(true)
+	var held_at: Vector3 = enemy.global_position
+	await wait_physics_frames(10)
+	assert_eq(enemy.global_position, held_at, "it waits while the world is held")
+	main.set_paused(false)
+	await wait_until(func() -> bool: return not done.is_empty(), 10.0)
+	assert_eq(done, [true] as Array[bool], "there")
+	assert_lt(_flat(enemy.global_position, to), 0.01, "set down at the point")
+	assert_true(enemy.is_physics_processing(), "its own moving given back")
+	var stopped: Array[bool] = []
+	var stop_at: float = enemy.global_position.x - 1.0
+	var back := func() -> void: stopped.append(await runner.carry(enemy, to - Vector3(6.0, 0.0, 0.0),
+			func(u: Unit) -> bool: return u.global_position.x <= stop_at, func() -> bool: return true))
+	back.call()
+	await wait_until(func() -> bool: return not stopped.is_empty(), 10.0)
+	assert_eq(stopped, [true] as Array[bool], "stopped when asked")
+	assert_almost_eq(enemy.global_position.x, stop_at, 0.1)
+	var life: Array[bool] = [true]
+	var ended: Array[bool] = []
+	var cut := func() -> void: ended.append(await runner.carry(enemy, to, func(_u: Unit) -> bool: return false,
+			func() -> bool: return life[0]))
+	cut.call()
+	await wait_physics_frames(3)
+	life[0] = false
+	await wait_physics_frames(2)
+	assert_eq(ended, [false] as Array[bool], "its life ended")
+	assert_true(enemy.is_physics_processing())
+	for path: String in ["res://src/story/scene_runner.gd", "res://src/story/quarter_night.gd"]:
+		var source: String = FileAccess.get_file_as_string(path)
+		assert_eq(source.count("global_position +="), 1 if path.ends_with("scene_runner.gd") else 0,
+				"%s moves bodies by hand only in carry()" % path.get_file())

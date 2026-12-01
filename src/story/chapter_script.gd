@@ -18,7 +18,8 @@ var chapter: StringName
 
 var _party: Party
 var _encounter: Encounter
-## Stages what a conversation asks for.
+## Stages what a conversation asks for, answers what is in view (`SceneRunner.in_view()`) and carries a
+## figure off the floor one can walk (`SceneRunner.carry()`).
 var _scene: SceneRunner
 ## Answers the state `Main` holds, and the room the party is in.
 var _state: Callable

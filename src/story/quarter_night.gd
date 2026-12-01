@@ -61,8 +61,6 @@ const SECOND_SEES: float = 5.0
 const NO_ENEMY_NEAR: float = 12.0
 const ELENA_NEAR: float = 8.0
 
-## The three ahead coming in through the gate, each with the point of the floor it walks to.
-var _coming: Dictionary = {}  # Unit -> Vector3
 ## Whether the ambush has begun in this room: its conversation, played again or not, is under way or done.
 var _gate_begun: bool = false
 
@@ -72,7 +70,6 @@ var _gate_begun: bool = false
 ## again on entering (`GameState.replay`) is the ambush's, begun.
 func begin_room(room: Room, state: GameState) -> void:
 	_gate_begun = not state.replay.is_empty() and StringName(state.replay.get("room", "")) == GATE_WAY
-	_coming.clear()
 	if room.room_id != GATE_WAY:
 		return
 	for marker_name: StringName in SHADOWS:
@@ -109,7 +106,6 @@ func opening_due() -> bool:
 func tick(state: GameState, room: Room) -> void:
 	if room.room_id == GATE_WAY:
 		_keep_the_three_unseen()
-		_come_on()
 	if _encounter.is_scripted_fight_on() or not _free.call():
 		return
 	if room.room_id == STREET:
@@ -177,9 +173,9 @@ func _catch_breath() -> void:
 
 ## The three ahead, waiting unseen, would appear where they stand in view of the camera as they wake:
 ## each that would be seen is set down instead beyond the gate, outside the river wall where the camera
-## does not reach (`OUTSIDE`, one behind another by `OUTSIDE_SPACING`), shown there, and walked in
-## straight through the arch to the floor one can walk (`_come_on()`), so it comes at Álvar through the
-## gate and never appears in view.
+## does not reach (`OUTSIDE`, one behind another by `OUTSIDE_SPACING`), shown there, and carried in
+## straight through the arch to the floor one can walk (`SceneRunner.carry()`), so it comes at Álvar
+## through the gate and never appears in view; there, its own moving takes over again.
 func _come_in_through_the_gate(room: Room) -> void:
 	var outside := room.get_node_or_null(NodePath(OUTSIDE)) as Node3D
 	var camera: Camera3D = room.get_viewport().get_camera_3d() if room.get_viewport() != null else null
@@ -190,51 +186,16 @@ func _come_in_through_the_gate(room: Room) -> void:
 	for marker_name: StringName in SECOND_FIGHT:
 		var enemy: Unit = _encounter.enemy_named(marker_name)
 		var visual := enemy.get_node_or_null(^"Visual") as Node3D if enemy != null else null
-		if visual == null or visual.visible or not enemy.is_alive() or not _seen(camera, enemy.global_position):
+		if visual == null or visual.visible or not enemy.is_alive() or not _scene.in_view(enemy.global_position):
 			continue
 		var spot: Vector3 = outside.global_position + Vector3(0.0, 0.0, -index * OUTSIDE_SPACING)
-		if _seen(camera, spot):
+		if _scene.in_view(spot):
 			continue
 		index += 1
 		enemy.global_position = spot
 		visual.visible = true
-		enemy.set_physics_process(false)
-		_coming[enemy] = NavigationServer3D.map_get_closest_point(map, spot)
-
-
-## Walks each of the three coming in through the gate a tick nearer the floor one can walk, straight at
-## its own pace; there, its own moving takes over again.
-func _come_on() -> void:
-	for key: Variant in _coming.keys():
-		var enemy := key as Unit
-		if not is_instance_valid(enemy) or not enemy.is_alive():
-			if is_instance_valid(enemy):
-				enemy.set_physics_process(true)
-			_coming.erase(key)
-			continue
-		# Held with the world (a pause): it waits.
-		if not enemy.can_process():
-			continue
-		var way: Vector3 = (_coming[key] as Vector3) - enemy.global_position
-		way.y = 0.0
-		var step: float = maxf(enemy.walk_speed(), 0.5) * get_physics_process_delta_time()
-		if way.length() <= step:
-			enemy.global_position = _coming[key]
-			enemy.velocity = Vector3.ZERO
-			enemy.set_physics_process(true)
-			_coming.erase(key)
-			continue
-		# The velocity is what its figure walks by; the body itself is moved here, as nothing holds it.
-		enemy.velocity = way.normalized() * maxf(enemy.walk_speed(), 0.5)
-		enemy.rotation.y = atan2(-way.x, -way.z)
-		enemy.global_position += way.normalized() * step
-
-
-static func _seen(camera: Camera3D, at: Vector3) -> bool:
-	for height: float in [0.0, 1.8]:
-		if camera.is_position_in_frustum(at + Vector3.UP * height):
-			return true
-	return false
+		_scene.carry(enemy, NavigationServer3D.map_get_closest_point(map, spot),
+				func(_unit: Unit) -> bool: return false, func() -> bool: return true)
 
 
 ## The three looters ahead wait by the gate unseen, as the gate's figures do, until they wake: no one
@@ -251,7 +212,7 @@ func _keep_the_three_unseen() -> void:
 func _leader_near_any(names: Array[StringName], radius: float) -> bool:
 	for marker_name: StringName in names:
 		var enemy: Unit = _encounter.enemy_named(marker_name)
-		if enemy != null and enemy.is_alive() and _flat(enemy.global_position, _party.leader.global_position) <= radius:
+		if enemy != null and enemy.is_alive() and SceneRunner.flat(enemy.global_position, _party.leader.global_position) <= radius:
 			return true
 	return false
 
@@ -277,7 +238,7 @@ func _staged(names: Array[StringName]) -> bool:
 ## Whether Álvar stands within `radius` of the room's mark `mark_name` (a child of the room), flat.
 func _near(room: Room, mark_name: String, radius: float) -> bool:
 	var place := room.get_node_or_null(NodePath(mark_name)) as Node3D
-	return place != null and _flat(_party.leader.global_position, place.global_position) <= radius
+	return place != null and SceneRunner.flat(_party.leader.global_position, place.global_position) <= radius
 
 
 ## Whether Álvar has come as far east as the room's mark `mark_name`: both streets run west to east.
@@ -290,7 +251,7 @@ func _passed(room: Room, mark_name: String) -> bool:
 func _quiet() -> bool:
 	for enemy: Unit in _encounter.enemies:
 		if (enemy.is_alive() and not _encounter.is_staged(enemy)
-				and _flat(enemy.global_position, _party.leader.global_position) <= NO_ENEMY_NEAR):
+				and SceneRunner.flat(enemy.global_position, _party.leader.global_position) <= NO_ENEMY_NEAR):
 			return false
 	return true
 
@@ -298,8 +259,4 @@ func _quiet() -> bool:
 ## Whether Elena follows and walks within `ELENA_NEAR` of Álvar.
 func _elena_near() -> bool:
 	var elena: Follower = _party.follower(&"elena")
-	return elena != null and _flat(elena.global_position, _party.leader.global_position) <= ELENA_NEAR
-
-
-static func _flat(a: Vector3, b: Vector3) -> float:
-	return Vector2(a.x - b.x, a.z - b.z).length()
+	return elena != null and SceneRunner.flat(elena.global_position, _party.leader.global_position) <= ELENA_NEAR
