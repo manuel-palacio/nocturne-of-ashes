@@ -130,3 +130,18 @@ func test_main_runs_the_script_of_the_chapter_it_is_in() -> void:
 	assert_eq((scripts[0] as ChapterScript).chapter, Chapters.QUARTER)
 	assert_eq(main.room.room_id, &"haven", "the Fragua plays without one")
 	assert_false(main.is_talking())
+
+
+## A fall restarts the prologue's streets whole, a property of the room: not of the Fragua's rooms.
+func test_a_fall_restarts_the_streets_whole_and_no_other_room() -> void:
+	for room_id: StringName in Main.ROOMS:
+		var room: Room = (Main.ROOMS[room_id] as PackedScene).instantiate()
+		assert_eq(room.fall_restarts_whole, room_id in [&"quarter_street", &"gate_way"], String(room_id))
+		room.free()
+
+
+## `Main` holds no chapter by name: what a chapter does is its script's and its rooms'.
+func test_main_names_no_chapter() -> void:
+	var source: String = FileAccess.get_file_as_string("res://src/main.gd")
+	for name: String in ["QuarterNight", "Chapters.QUARTER", "Chapters.FRAGUA"]:
+		assert_false(source.contains(name), "main.gd names %s" % name)

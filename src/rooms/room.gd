@@ -49,6 +49,10 @@ const BESIDE_NPC: float = 2.0
 ## The notice after a second fall here, when its enemies come back tired; empty for the game's own
 ## ("The guard is tiring.", `Main.TIRING_NOTICE`). English source text, translated when shown.
 @export var tiring_notice: String = ""
+## Whether a fall restarts the room whole: a checkpoint taken inside it (a conversation's end) keeps the
+## health and Blood the party entered it with (`Main.checkpoint()`), so a fall comes back to the room as
+## it was entered, not to a hurt Álvar against whole enemies. Set by the streets' generator.
+@export var fall_restarts_whole: bool = false
 ## What the HUD says once the room's fight is over; empty for the game's own ("The vault is quiet",
 ## `Hud.VAULT_QUIET`). English source text, translated when shown.
 @export var cleared_notice: String = ""

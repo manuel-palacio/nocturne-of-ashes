@@ -185,6 +185,7 @@ camera_far_fraction = 0.15
 camera_distance = 36.0
 camera_look_ahead = 1.0
 tiring_notice = "The looters are tiring."
+fall_restarts_whole = true
 cleared_notice = "The street is quiet"
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=838552302]

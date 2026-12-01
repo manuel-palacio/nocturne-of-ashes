@@ -325,6 +325,9 @@ func _begin(node_name: String, room_id: StringName, rect: Rect2) -> NavigationRe
 	# Its enemies are looters, and the place a street.
 	room.set("tiring_notice", "The looters are tiring.")
 	room.set("cleared_notice", "The street is quiet")
+	# A fall in the night's fights restarts the street as it was entered, not a hurt Álvar against
+	# whole enemies.
+	room.set("fall_restarts_whole", true)
 	get_root().add_child(room)
 	var region := NavigationRegion3D.new()
 	region.name = "NavigationRegion3D"
