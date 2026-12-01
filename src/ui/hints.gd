@@ -5,8 +5,9 @@ extends Node
 ## applies while its moment lasts (an enemy is marked, Álvar's Blood is under a third, ...): one that
 ## falls due while the world is held by a conversation, the controls or closing card, the fall prompt
 ## or the title, or while another notice is up, waits; if its moment passes meanwhile it is dropped,
-## and comes when it next applies. A hint on show is put away when one of those opens, and a game
-## notice shown over it replaces it. A Rite the player uses before its hint counts the Rites hint as
+## and comes when it next applies. A hint on show is put away when one of those opens; it counts as
+## seen only once it has been on show for `SEEN_AFTER`, so one put away sooner waits again and comes
+## when the world is free, if its moment lasts. A game notice shown over it replaces it, seen. A Rite the player uses before its hint counts the Rites hint as
 ## seen without showing. A feed does not count (a clicker feeds by chance): the player's first feed
 ## before the feeding hint has shown makes that hint due as if an enemy were marked, so it comes as
 ## soon as it may and explains what just happened. Running dry, Álvar's alone (the companions' brains
@@ -30,6 +31,9 @@ signal shown(id: StringName)
 
 ## Seconds a hint stays on show, unless a notice or a card takes its place.
 const SHOW_TIME: float = 5.0
+## Seconds a hint must be on show to count as seen; one put away by a conversation, a card, the fall
+## prompt or the title sooner goes back to waiting (`_physics_process()`).
+const SEEN_AFTER: float = 1.5
 ## The fewest seconds from one hint's start to the next's.
 const GAP: float = 6.0
 ## Seconds into a fight, from its first blow, before the Rites hint is due.
@@ -74,6 +78,8 @@ var _on_show: StringName = &""
 var _fed_unhinted: bool = false
 ## Seconds since the last hint was shown.
 var _since_last: float = GAP
+## Seconds the hint on show has been on show.
+var _shown_for: float = 0.0
 
 
 ## Called once by `Main`, before any room: what to watch, where to show, what holds the screen
@@ -119,11 +125,21 @@ func _physics_process(delta: float) -> void:
 	_since_last += delta
 	if _state == null or _party.leader == null:
 		return
+	if _on_show != &"":
+		_shown_for += delta
+		if _shown_for >= SEEN_AFTER:
+			_remember(_on_show)
+	# A game notice shown over it replaces it: it was seen, and does not come back.
 	if _on_show != &"" and _hud.notice() != _text(_on_show):
+		_remember(_on_show)
 		_on_show = &""
 	if _held.call():
 		if _on_show != &"":
 			_hud.hide_notice()
+			# Put away before it could be read: it waits for the world to be free again, and comes then if
+			# its moment lasts.
+			if not is_seen(_on_show):
+				_since_last = GAP
 			_on_show = &""
 		return
 	if _since_last < GAP or not _hud.notice().is_empty():
@@ -139,8 +155,8 @@ func _physics_process(delta: float) -> void:
 func _show(id: StringName) -> void:
 	var about: Unit = _about(id)
 	var args: Array = [about.display_name] if about != null else []
-	_remember(id)
 	_on_show = id
+	_shown_for = 0.0
 	_since_last = 0.0
 	_hud.show_hint(_text(id), args, SHOW_TIME)
 	shown.emit(id)

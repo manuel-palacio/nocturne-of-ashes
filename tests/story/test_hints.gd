@@ -79,6 +79,7 @@ func test_the_pause_hint_shows_on_entering_the_vault_and_not_in_the_haven() -> v
 	await _vault([&"pause"])
 	await wait_physics_frames(3)
 	assert_eq(main.hud.notice(), Hints.TEXTS[&"pause"])
+	await wait_seconds(Hints.SEEN_AFTER + 0.1)
 	assert_true(main.state.has_flag(Hints.flag(&"pause")))
 
 
@@ -215,6 +216,8 @@ func test_a_hint_seen_does_not_come_back_after_a_fall_or_a_reload_but_does_in_a_
 	await _vault([&"pause"])
 	await wait_physics_frames(3)
 	assert_eq(main.hud.notice(), Hints.TEXTS[&"pause"])
+	# Read: on show long enough to count as seen.
+	await wait_seconds(Hints.SEEN_AFTER + 0.1)
 	main.player.take_hit(Arena.LETHAL)
 	await wait_physics_frames(2)
 	main.reload_checkpoint()
@@ -244,6 +247,7 @@ func test_the_skirmish_shows_a_hint_once_per_page_load() -> void:
 	main = add_child_autofree(SKIRMISH.instantiate())
 	await wait_physics_frames(3)
 	assert_eq(main.hud.notice(), Hints.TEXTS[&"pause"])
+	await wait_seconds(Hints.SEEN_AFTER + 0.1)
 	main.start_room()
 	await wait_physics_frames(10)
 	assert_eq(main.hud.notice(), "")
@@ -305,6 +309,56 @@ func test_a_hint_whose_moment_passes_while_it_waits_is_dropped() -> void:
 	_set_blood(main.player, 20)
 	await wait_physics_frames(3)
 	assert_eq(main.hud.notice(), Hints.TEXTS[&"dry"])
+
+
+## A hint put away by a card before it could be read is not counted as seen: it comes again as soon as
+## the world is free; one on show for `Hints.SEEN_AFTER` is seen, and does not.
+func test_a_hint_put_away_before_it_is_read_comes_again_once_the_world_is_free() -> void:
+	await _vault([&"dry"])
+	_set_blood(main.player, 20)
+	await wait_physics_frames(3)
+	assert_eq(main.hud.notice(), Hints.TEXTS[&"dry"])
+	await _open_controls()
+	assert_eq(main.hud.notice(), "", "put away under the card")
+	await wait_physics_frames(5)
+	assert_false(main.state.has_flag(Hints.flag(&"dry")), "not read: not seen")
+	await _open_controls()
+	await wait_physics_frames(3)
+	assert_eq(main.hud.notice(), Hints.TEXTS[&"dry"], "back once the card is shut")
+	await wait_seconds(Hints.SEEN_AFTER + 0.1)
+	assert_true(main.state.has_flag(Hints.flag(&"dry")), "read: seen")
+	await _open_controls()
+	await wait_physics_frames(3)
+	await _open_controls()
+	await wait_physics_frames(10)
+	assert_eq(main.hud.notice(), "", "seen, it does not come again")
+
+
+## A hint put away before it was read whose moment has passed by the time the world is free does not
+## come again then: the breath hint only while he is under half his health.
+func test_a_hint_put_away_unread_whose_moment_has_passed_waits_for_its_moment() -> void:
+	var state: GameState = Chapters.beginning(Chapters.FRAGUA)
+	state.mortal = true
+	state.set_flag(&"met_malakor")
+	for id: StringName in Hints.ORDER:
+		if id != &"breath":
+			state.set_flag(Hints.flag(id))
+	state.room = &"vault"
+	state.entry = &"from_haven"
+	main = Story.boot(self, state)
+	await wait_physics_frames(3)
+	main.player.take_hit(main.player.stats.max_health / 2 + 10, _crusader())
+	await wait_until(func() -> bool: return main.hud.notice() == Hints.TEXTS[&"breath"], 3.0)
+	assert_eq(main.hud.notice(), Hints.TEXTS[&"breath"])
+	await _open_controls()
+	main.player.stats.heal(1000)
+	await _open_controls()
+	await wait_physics_frames(10)
+	assert_eq(main.hud.notice(), "", "whole again: no breath to catch")
+	assert_false(main.state.has_flag(Hints.flag(&"breath")), "not seen: it comes when he is next under half")
+	main.player.take_hit(main.player.stats.max_health / 2 + 10, _crusader())
+	await wait_until(func() -> bool: return main.hud.notice() == Hints.TEXTS[&"breath"], 3.0)
+	assert_eq(main.hud.notice(), Hints.TEXTS[&"breath"], "and comes then")
 
 
 # --- Beside the game's own notices ---

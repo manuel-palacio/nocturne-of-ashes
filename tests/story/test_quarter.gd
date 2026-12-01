@@ -512,6 +512,8 @@ func test_the_streets_hints_show_once_each_and_in_order() -> void:
 	for id: StringName in shown:
 		assert_eq(shown.count(id), 1, "%s once" % id)
 	assert_false(shown.has(&"door"), "no door hint for a mortal")
+	# Read: the last hint on show long enough to count as seen.
+	await wait_seconds(Hints.SEEN_AFTER + 0.2)
 	# A fall in the pair's fight, and the street again: nothing taught twice.
 	var count: int = shown.size()
 	main.reload_checkpoint()
