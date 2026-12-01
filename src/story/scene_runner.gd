@@ -38,6 +38,10 @@ const WALK_SPARE: float = 2.0
 const ARRIVED: float = 0.6
 ## A figure whose walk ended this near its mark has arrived too.
 const ENDED_NEAR: float = 1.2
+## A walk its mover drops short of its mark, in time, is ordered again up to this many times.
+const WALK_RETRIES: int = 3
+## ... if it got at least this far, in metres, since it was last ordered.
+const WALK_RETRY_PROGRESS: float = 0.5
 ## A figure sent off (`run_off()`) goes this far on once out of view, so that it lies out of view.
 const RUN_OFF_BEYOND: float = 2.5
 ## Seconds of game time a figure sent off may take to run on out of view once its mark is reached in
@@ -713,9 +717,20 @@ func _walk_to(unit: Unit, point: Vector3, allowed: float) -> void:
 	if allowed < 0.0:
 		allowed = _flat(unit.global_position, point) / maxf(unit.walk_speed(), 0.5) * WALK_ALLOWANCE + WALK_SPARE
 	var until: float = _clock + allowed
+	var retries: int = WALK_RETRIES
+	var tried_from: Vector3 = unit.global_position
 	while generation == _generation and is_instance_valid(unit) and unit.is_alive():
 		if _flat(unit.global_position, point) <= ARRIVED:
 			break
+		# A walk its mover dropped short after getting somewhere (a stall: someone in the way for a
+		# moment) is taken up again; one that never got going is not.
+		if unit.current_order() != Unit.Order.MOVE and _flat(unit.global_position, point) > ENDED_NEAR \
+				and retries > 0 and _clock < until and _flat(unit.global_position, tried_from) >= WALK_RETRY_PROGRESS:
+			retries -= 1
+			tried_from = unit.global_position
+			unit.order_move(point, Unit.Issuer.SYSTEM)
+			await _ticked
+			continue
 		# A walk the mover ended a little short of its mark (pressed by someone beside it) has arrived.
 		if unit.current_order() != Unit.Order.MOVE and _flat(unit.global_position, point) <= ENDED_NEAR:
 			break

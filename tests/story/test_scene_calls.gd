@@ -234,6 +234,20 @@ func test_bring_from_off_screen_walks_her_in_and_she_never_appears_in_view() -> 
 	assert_lt(jumps_in_view[0], 0.3, "she walked into view; she never appeared in it")
 
 
+## A walk its mover drops once on the way (a stall, someone in the way for a moment) is taken up again,
+## not ended as an error: she gets there.
+func test_a_walk_dropped_once_on_the_way_is_taken_up_again() -> void:
+	await _boot()
+	main.rig.snap_to_target()
+	await _talk("walk_far")
+	await _advance()
+	await wait_physics_frames(10)
+	_elena().stop()
+	await wait_until(func() -> bool: return main.state.has_flag(&"walked"), 8.0)
+	assert_true(main.state.has_flag(&"walked"), "she got there")
+	assert_lt(_flat(_elena().global_position, _mark("Mark_A").global_position), SceneRunner.ENDED_NEAR + 0.1)
+
+
 func test_a_walk_that_cannot_end_in_view_is_an_error_not_a_jump() -> void:
 	await _boot()
 	main.rig.snap_to_target()
