@@ -393,7 +393,8 @@ static func main_room_texts(room_id: StringName) -> Array[String]:
 
 ## The boy let go runs off with the world: once the conversation is over a pause holds him like anyone
 ## else; and he is gone, never left standing in view, even when the fight ended far west on a wide
-## window and the mark he runs for is in view.
+## window and the mark he runs for is in view: there, Álvar standing by it, he runs on out of view from
+## it, and that run is what the test watches.
 func test_the_boy_let_go_stops_for_a_pause_and_never_stands_in_view() -> void:
 	_window_size = get_tree().root.size
 	for far_west: bool in [false, true]:
@@ -401,7 +402,7 @@ func test_the_boy_let_go_stops_for_a_pause_and_never_stands_in_view() -> void:
 		await _boot(Night.beginning([&"night_begun"]))
 		if far_west:
 			var start: Vector3 = main.player.global_position
-			main.player.global_position = Vector3(-9.0, start.y, 0.5)
+			main.player.global_position = Vector3(-13.5, start.y, 0.5)
 			main.rig.snap_to_target()
 			await wait_physics_frames(2)
 			for marker_name: StringName in [&"EnemySpawnLooter1", &"EnemySpawnLooter2", &"EnemySpawnLooter3"]:
@@ -409,10 +410,29 @@ func test_the_boy_let_go_stops_for_a_pause_and_never_stands_in_view() -> void:
 				looter.health_floor = 0
 				looter.take_hit(looter.stats.health + 1000)
 		var night := Night.new(main, {"boy": 0})
-		await night.play(self, 200.0, func(n: Night) -> bool: return n.talked.has("boy") and not n.main.is_talking())
+		if far_west:
+			# Álvar stays where the fight ended, by the mark the boy runs for: only the conversation is
+			# talked through, so the boy reaches his mark in view and must run on from it.
+			for step: int in 600:
+				if night.talked.has("boy") and not main.is_talking():
+					break
+				if main.is_talking():
+					await night.talk_on(self)
+				await wait_physics_frames(6)
+		else:
+			await night.play(self, 200.0, func(n: Night) -> bool: return n.talked.has("boy") and not n.main.is_talking())
 		VaultFight.slow_down()
 		var boys := func() -> Array[Node]:
 			return main.find_child("Units").get_children().filter(func(u: Node) -> bool: return u.name == "Boy")
+		if far_west:
+			# The run on out of view carries him (his own moving held): it was used.
+			var carried := func() -> bool:
+				var found: Array = boys.call()
+				return found.is_empty() or not (found[0] as Unit).is_physics_processing()
+			await wait_until(carried, 15.0)
+			assert_false((boys.call() as Array).is_empty(), "he reached his mark in view")
+			if not (boys.call() as Array).is_empty():
+				assert_false(((boys.call() as Array)[0] as Unit).is_physics_processing(), "he runs on out of view")
 		if not (boys.call() as Array).is_empty():
 			var boy := (boys.call() as Array)[0] as Unit
 			main.set_paused(true)
