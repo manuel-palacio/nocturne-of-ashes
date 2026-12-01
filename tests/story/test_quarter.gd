@@ -231,9 +231,7 @@ func test_the_boy_is_never_struck_as_he_kneels() -> void:
 	var seen_as_he_fell: Array[bool] = []
 	boy.was_hit.connect(func(_amount: int, source: Unit) -> void:
 		blows.append(source)
-		var camera: Camera3D = main.rig.camera()
-		seen_as_he_fell.append(camera.is_position_in_frustum(boy.global_position)
-				or camera.is_position_in_frustum(boy.global_position + Vector3.UP * 1.5)))
+		seen_as_he_fell.append(_any_of_him_in_view(boy.global_position)))
 	var night := Night.new(main, {"boy": 2})
 	var struck_as_he_kneels: Array[bool] = [false]
 	var knelt: Array[Vector3] = []
@@ -245,7 +243,7 @@ func test_the_boy_is_never_struck_as_he_kneels() -> void:
 			knelt.append(boy.global_position)
 	main.dialogue.line_shown.connect(func(_speaker: String, text: String, _choices: Array[String]) -> void:
 		if text == "He was the age of our novices.":
-			body_on_show.append(main.rig.camera().is_position_in_frustum(boy.global_position)))
+			body_on_show.append(_any_of_him_in_view(boy.global_position)))
 	await night.play(self, 200.0, func(n: Night) -> bool: return n.talked.has("boy") and not n.main.is_talking())
 	assert_true(night.talked.has("boy"))
 	assert_false(struck_as_he_kneels[0], "Álvar never went for him")
@@ -257,6 +255,15 @@ func test_the_boy_is_never_struck_as_he_kneels() -> void:
 	assert_eq(body_on_show, [false] as Array[bool], "his body is not on show at Álvar's line")
 	await wait_physics_frames(10)
 	assert_true(main.is_cleared(), "the street is quiet")
+
+
+## Whether the camera sees any of a body lying full length in any direction from `at`.
+func _any_of_him_in_view(at: Vector3) -> bool:
+	var camera: Camera3D = main.rig.camera()
+	for offset: Vector3 in [Vector3.ZERO, Vector3(1.8, 0, 0), Vector3(-1.8, 0, 0), Vector3(0, 0, 1.8), Vector3(0, 0, -1.8)]:
+		if camera.is_position_in_frustum(at + offset + Vector3.UP * 0.2):
+			return true
+	return false
 
 
 func test_the_boy_let_go_runs_off_and_is_gone() -> void:

@@ -38,6 +38,8 @@ const WALK_SPARE: float = 2.0
 const ARRIVED: float = 0.6
 ## A figure whose walk ended this near its mark has arrived too.
 const ENDED_NEAR: float = 1.2
+## A figure sent off (`run_off()`) goes this far on once out of view, so that it lies out of view.
+const RUN_OFF_BEYOND: float = 2.5
 ## A follower brought to Álvar stands this far from him. She is set down there at once only while the
 ## screen is dark or both she and that place are off screen; otherwise she walks there, from the
 ## last unseen point of her way when she starts off screen.
@@ -303,8 +305,9 @@ func leave(figure_name: String, mark_name: String) -> void:
 
 
 ## Sends the figure `figure_name` off towards the mark `mark_name` at its own pace (a boy runs) and
-## returns the moment nobody sees it (`_unseen()`), where it is stopped: what follows (a fall) happens
-## out of view. Reaching the mark still in view, or a walk that ends short in view, is an error.
+## returns once nobody sees it (`_unseen()`) and it has gone `RUN_OFF_BEYOND` further (or reached the
+## mark), where it is stopped: what follows (a fall, a body lying full length) happens out of view.
+## Reaching the mark still in view, or a walk that ends short in view, is an error.
 func run_off(figure_name: String, mark_name: String) -> void:
 	var unit: Unit = figure(figure_name)
 	var place: Node3D = mark(mark_name)
@@ -323,8 +326,12 @@ func run_off(figure_name: String, mark_name: String) -> void:
 	unit.order_move(point, Unit.Issuer.SYSTEM)
 	var allowed: float = _flat(unit.global_position, point) / maxf(unit.walk_speed(), 0.5) * WALK_ALLOWANCE + WALK_SPARE
 	var until: int = Time.get_ticks_msec() + roundi(allowed * 1000.0)
+	var out_of_view_at: Variant = null
 	while generation == _generation and is_instance_valid(unit) and unit.is_alive():
-		if _unseen(unit.global_position, unit.global_position):
+		if out_of_view_at == null and _unseen(unit.global_position, unit.global_position):
+			out_of_view_at = unit.global_position
+		if out_of_view_at != null and (_flat(unit.global_position, out_of_view_at) >= RUN_OFF_BEYOND
+				or _flat(unit.global_position, point) <= ARRIVED or unit.current_order() != Unit.Order.MOVE):
 			break
 		if (_flat(unit.global_position, point) <= ARRIVED or unit.current_order() != Unit.Order.MOVE
 				or Time.get_ticks_msec() >= until):
