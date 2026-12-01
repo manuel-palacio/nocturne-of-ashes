@@ -281,7 +281,9 @@ parked defects fixed (`.superpowers/sdd/2026-12-01-groundwork/`).
   `EnemySpawnForged1`, `EnemySpawnForged2` and `EnemySpawnMalakor`, in the generator, the regenerated
   streets (the light needed no new bake), the night's script and dialogue (line ids unchanged) and the
   tests. A saved flag that embeds an old name (`<room>_woken_EnemySpawnN`) is read under the new one
-  (`GameState.RENAMED_FLAGS`); two saves made mid-prologue by the live build before the rename
+  (`GameState.RENAMED_FLAGS`), a defence only: no live save can hold such a flag (the quarter has no
+  plain conversation fight; its one conversation fight is scripted and writes a replay), so only a test
+  with a synthetic flag exercises it. Two saves made mid-prologue by the live build before the rename
   (`tests/fixtures/saves/prologue/`) continue where they were.
 - **The Fragua's beginning is named so:** `GameState.fragua_beginning()`. A reload with nothing saved
   begins where a new game begins (the burning quarter); a state whose room is gone begins at the start

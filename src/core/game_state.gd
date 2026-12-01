@@ -42,7 +42,10 @@ const FOLLOWERS: Array[StringName] = [&"elena"]
 ## Story flags a published build wrote under names since changed, old name -> new; read under the new
 ## name. The prologue's streets numbered their enemy markers (`EnemySpawn1`…) until they were named for
 ## who stands there (`EnemySpawnBoy`…), and a flag that a conversation's fight sets embeds the marker's
-## name (`Encounter.woken_flag()`).
+## name (`Encounter.woken_flag()`). No live save can hold one of these: the quarter has no plain
+## conversation fight (its one conversation fight is scripted and writes a replay), so the saves made
+## mid-prologue before the rename (`tests/fixtures/saves/prologue/`) do not exercise this table; only the
+## test with a synthetic flag does. It stays as a defence in case a plain fight is ever added.
 const RENAMED_FLAGS: Dictionary = {
 	&"quarter_street_woken_EnemySpawn1": &"quarter_street_woken_EnemySpawnLooter1",
 	&"quarter_street_woken_EnemySpawn2": &"quarter_street_woken_EnemySpawnLooter2",
