@@ -143,3 +143,20 @@ func test_the_saves_line_fits_in_spanish_wide_and_small() -> void:
 	TranslationServer.set_locale("en")
 	get_tree().root.size = window_size
 	await wait_physics_frames(2)
+
+
+## Before a new game the title's controls card teaches what a mortal Álvar can do: no feeding, Rites or
+## party; so with a save from before the Turning. A save past the Turning shows the whole card.
+func test_the_title_controls_card_is_the_mortal_one_unless_a_save_is_past_the_turning() -> void:
+	var mid_night: GameState = Chapters.beginning(Chapters.QUARTER)
+	var cases: Array = [[null, true, "no save"], [mid_night, true, "a save in the night"],
+			[Chapters.beginning(Chapters.FRAGUA), false, "a save in the Fragua"], [GameState.skirmish(), false, "an old save"]]
+	for case: Array in cases:
+		await _boot_with_title(case[0])
+		var card := _title().find_child("ControlsCard") as ControlsCard
+		assert_eq(card.mortal, case[1], case[2])
+		assert_eq(card.rows(), ControlsCard.ROWS.size() - (ControlsCard.NOT_FOR_A_MORTAL.size() if case[1] else 0), case[2])
+		Story.finish(main)
+		main.queue_free()
+		main = null
+		await wait_physics_frames(2)

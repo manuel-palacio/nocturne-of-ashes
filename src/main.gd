@@ -615,7 +615,8 @@ func _spawn_party(entry_name: StringName) -> StringName:
 
 
 ## Shows the title, offering Continue when there is a usable save, and a line when saves will not
-## keep, and holds the world until a choice.
+## keep, and holds the world until a choice. Its controls card is the mortal one unless the save is
+## past the Turning.
 ## Called once, at boot.
 func _open_title() -> void:
 	_title.continue_chosen.connect(reload_checkpoint)
@@ -623,7 +624,8 @@ func _open_title() -> void:
 	_title.beginning_chosen.connect(new_game)
 	_world_hold.set_held(&"title", true)
 	input.enabled = false
-	_title.open(store.has_save(), store.has_finished(Chapters.PROLOGUE))
+	var saved: GameState = store.load_state() if store.has_save() else null
+	_title.open(saved != null, store.has_finished(Chapters.PROLOGUE), saved != null and not saved.mortal)
 	_title.show_storage_warning(not store.keeps_saves())
 	# Behind the title, the rooms' shaders are compiled while the player reads it, a little a frame: the
 	# street a new game begins in first, so a New game pressed early finds it ready soonest.

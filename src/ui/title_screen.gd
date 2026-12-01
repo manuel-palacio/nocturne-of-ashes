@@ -69,8 +69,10 @@ func _ready() -> void:
 
 
 ## Shows the title, with Continue offered only when `can_continue`, and New game offering the two
-## beginnings when `offers_beginnings`.
-func open(can_continue: bool, offers_beginnings: bool = false) -> void:
+## beginnings when `offers_beginnings`. Its controls card is a mortal Álvar's (`ControlsCard.mortal`),
+## as a new game begins, unless `past_turning`: the save goes on after the Turning.
+func open(can_continue: bool, offers_beginnings: bool = false, past_turning: bool = false) -> void:
+	_controls_card.mortal = not past_turning
 	_has_save = can_continue
 	_offers_beginnings = offers_beginnings
 	_continue_button.visible = can_continue
