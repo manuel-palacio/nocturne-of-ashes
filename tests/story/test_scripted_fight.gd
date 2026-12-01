@@ -378,13 +378,31 @@ func test_a_scripted_fight_followed_by_no_such_cue_is_refused_at_once() -> void:
 
 
 ## A save asks to play again something that is not there any more: it is said once and forgotten.
+## Were it played, it would fail and reload the checkpoint, which plays it again, for ever within one
+## frame: the room is counted as it is entered, and from the fourth entry the replay is taken out of the
+## state before it can play, so such a regression fails here instead of hanging the suite.
 func _boot_with_replay(dialogue: String, cue: String) -> void:
 	var state := GameState.fragua_beginning()
 	state.set_flag(&"met_malakor")
 	state.room = &"stage"
 	state.replay = {"room": "stage", "dialogue": dialogue, "cue": cue}
-	main = Story.boot(self, state, false, {&"stage": STAGE})
+	main = Story.GAME.instantiate()
+	main.rooms.merge({&"stage": STAGE})
+	main.store = SaveStore.new()
+	main.store.path = "user://test_story_%d.json" % randi()
+	main.store.clear()
+	main.state = state
+	main.show_title = false
+	main.opening_enabled = false
+	var entered: Array[int] = [0]
+	# Connected before `Main` connects its own, so it runs before the replay is looked at.
+	main.room_started.connect(func() -> void:
+		entered[0] += 1
+		if entered[0] > 3:
+			main.state.replay = {})
+	add_child_autofree(main)
 	await wait_physics_frames(5)
+	assert_eq(entered[0], 1, "the room was entered once, not again and again by a failing replay")
 	assert_push_warning("is not there")
 	assert_false(main.is_talking())
 	assert_true(main.state.replay.is_empty())
