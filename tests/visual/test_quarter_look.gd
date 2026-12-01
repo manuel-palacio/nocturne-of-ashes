@@ -28,7 +28,7 @@ const STREETS: Dictionary = {
 		"far_door": "SchoolDoor",
 		"doors": ["SchoolDoor"],
 		"markers": ["Entry_start", "Entry_start/Companion1", "Entry_start/Companion2", "Entry_start/Follower",
-			"EnemySpawn1", "EnemySpawn2", "EnemySpawn3",
+			"EnemySpawnLooter1", "EnemySpawnLooter2", "EnemySpawnLooter3",
 			"Mark_Looter1", "Mark_Pair", "Mark_Boy", "Mark_Well", "Mark_SchoolDoor"],
 	},
 	&"gate_way": {
@@ -37,7 +37,7 @@ const STREETS: Dictionary = {
 		"doors": ["SchoolDoor", "TagusGate"],
 		"markers": ["Entry_start", "Entry_start/Companion1", "Entry_start/Companion2", "Entry_start/Follower",
 			"Entry_from_school", "Entry_from_school/Companion1", "Entry_from_school/Companion2", "Entry_from_school/Follower",
-			"EnemySpawn1", "EnemySpawn2", "EnemySpawn3", "EnemySpawn4", "EnemySpawn5", "EnemySpawn6", "EnemySpawn7",
+			"EnemySpawnLooter1", "EnemySpawnLooter2", "EnemySpawnLooter3", "EnemySpawnLooter4", "EnemySpawnLooter5", "EnemySpawnForged1", "EnemySpawnForged2",
 			"Mark_SchoolDoor", "Mark_Fight1", "Mark_Fight2", "Mark_Gate", "Mark_Ambush1", "Mark_Ambush2", "Mark_Ambush3"],
 	},
 }
@@ -394,8 +394,8 @@ func test_the_school_door_leads_to_the_way_to_the_gate_and_the_gate_nowhere() ->
 ## The enemies that wait for the story in each street, by marker: the quarter's pair round the corner;
 ## the second fight on the way and the two at the gate.
 const STAGED: Dictionary = {
-	&"quarter_street": [&"EnemySpawn2", &"EnemySpawn3", &"EnemySpawn4"],
-	&"gate_way": [&"EnemySpawn3", &"EnemySpawn4", &"EnemySpawn5", &"EnemySpawn6", &"EnemySpawn7", &"EnemySpawn8", &"EnemySpawn9"],
+	&"quarter_street": [&"EnemySpawnLooter2", &"EnemySpawnLooter3", &"EnemySpawnBoy"],
+	&"gate_way": [&"EnemySpawnLooter3", &"EnemySpawnLooter4", &"EnemySpawnLooter5", &"EnemySpawnForged1", &"EnemySpawnForged2", &"EnemySpawnMalakor", &"EnemySpawnBoy"],
 }
 
 
@@ -469,7 +469,7 @@ func test_the_pair_cannot_be_seen_from_the_first_looters_door() -> void:
 	var room: Room = await _room(&"quarter_street")
 	var eye := Vector3(0, 1.6, 0)
 	var from: Vector3 = room.get_node("Mark_Looter1").global_position
-	for path: String in ["Mark_Pair", "EnemySpawn2", "EnemySpawn3"]:
+	for path: String in ["Mark_Pair", "EnemySpawnLooter2", "EnemySpawnLooter3"]:
 		var to: Vector3 = room.get_node(path).global_position
 		var query := PhysicsRayQueryParameters3D.create(Vector3(from.x, 0, from.z) + eye, Vector3(to.x, 0, to.z) + eye, 0b101)
 		assert_false(room.get_world_3d().direct_space_state.intersect_ray(query).is_empty(), "%s is round the corner" % path)
@@ -479,7 +479,7 @@ func test_elenas_way_through_the_gate_is_clear_of_the_ambush() -> void:
 	var room: Room = await _room(&"gate_way")
 	var a: Vector2 = _flat(room.get_node("Mark_Gate").global_position)
 	var b: Vector2 = _flat(room.get_node("Mark_ElenaGone").global_position)
-	for path: String in ["Mark_Ambush1", "Mark_Ambush2", "Mark_Ambush3", "EnemySpawn6", "EnemySpawn7"]:
+	for path: String in ["Mark_Ambush1", "Mark_Ambush2", "Mark_Ambush3", "EnemySpawnForged1", "EnemySpawnForged2"]:
 		var at: Vector2 = _flat(room.get_node(path).global_position)
 		var on_way: Vector2 = Geometry2D.get_closest_point_to_segment(at, a, b)
 		assert_gt(at.distance_to(on_way), 1.2, "%s stands clear of her way" % path)
@@ -530,3 +530,17 @@ func test_a_unit_by_the_walls_stands_clear_of_the_gift_bar_and_the_party_panels_
 			main.rig.rotate_by(PI / 2)
 		await _end_story()
 	get_tree().root.size = window_size
+
+
+## The streets' enemy markers say who stands there (`EnemySpawnBoy`, `EnemySpawnMalakor`…), not a number.
+func test_the_streets_enemy_markers_are_named_for_who_stands_there() -> void:
+	var expected: Dictionary = {
+		&"quarter_street": ["EnemySpawnLooter1", "EnemySpawnLooter2", "EnemySpawnLooter3", "EnemySpawnBoy"],
+		&"gate_way": ["EnemySpawnLooter1", "EnemySpawnLooter2", "EnemySpawnLooter3", "EnemySpawnLooter4",
+			"EnemySpawnLooter5", "EnemySpawnForged1", "EnemySpawnForged2", "EnemySpawnMalakor", "EnemySpawnBoy"],
+	}
+	for room_id: StringName in expected:
+		var room: Room = (Main.ROOMS[room_id] as PackedScene).instantiate()
+		var names: Array = room.enemy_markers().map(func(marker: Marker3D) -> String: return String(marker.name))
+		assert_eq(names, expected[room_id], String(room_id))
+		room.free()

@@ -140,12 +140,12 @@ func test_sending_the_boy_to_the_gate_and_keeping_her_behind() -> void:
 		_watch_her_go(n, elena_last)
 		_watch_her_run(n, running)
 		if n.talked.has("fallen") and not n.main.dialogue.line_text().is_empty() and armed_at_the_gate.is_empty():
-			var gate_boy: Unit = _encounter().enemy_named(&"EnemySpawn9")
+			var gate_boy: Unit = _encounter().enemy_named(&"EnemySpawnBoy")
 			armed_at_the_gate.append((gate_boy.get_node("Visual") as UnitVisual).shows_weapon())
 		var west := n.main.room.find_child("GateLeafWest", true, false) as Node3D
 		var east := n.main.room.find_child("GateLeafEast", true, false) as Node3D
 		leaves.append([west.rotation_degrees.y, east.rotation_degrees.y])
-		var boy: Unit = _encounter().enemy_named(&"EnemySpawn9")
+		var boy: Unit = _encounter().enemy_named(&"EnemySpawnBoy")
 		if boy != null and not n.talked.has("fallen") and boy.global_position.z > -5.0:
 			boy_in_the_yard.append("%.1f s at %s" % [n.clock(), boy.global_position])
 	await _play_night({"boy": 1, "gate": 1}, watch)
@@ -179,7 +179,7 @@ func _watch_her_run(n: Night, into: Dictionary) -> void:
 	into["clips"] = clips
 	if not into.has("facing"):
 		var facing: Array[float] = []
-		for marker_name: StringName in [&"EnemySpawn6", &"EnemySpawn7"]:
+		for marker_name: StringName in [&"EnemySpawnForged1", &"EnemySpawnForged2"]:
 			var forged: Unit = _encounter().enemy_named(marker_name)
 			var toward: Vector3 = n.main.player.global_position - forged.global_position
 			toward.y = 0.0
@@ -231,7 +231,7 @@ func test_cutting_the_boy_down() -> void:
 ## is all in their light), and no one strikes him: his body is not on show when Álvar's line comes.
 func test_the_boy_is_never_struck_as_he_kneels() -> void:
 	await _boot(Night.beginning([&"night_begun"]))
-	var boy: Unit = _encounter().enemy_named(&"EnemySpawn4")
+	var boy: Unit = _encounter().enemy_named(&"EnemySpawnBoy")
 	var blows: Array[Unit] = []
 	var seen_as_he_fell: Array[bool] = []
 	boy.was_hit.connect(func(_amount: int, source: Unit) -> void:
@@ -277,7 +277,7 @@ func test_the_boy_cut_down_far_west_still_falls_out_of_view_on_a_wide_window() -
 		var runs := main.room.find_child("Mark_BoyRuns") as Node3D
 		assert_true(main.rig.camera().is_position_in_frustum(runs.global_position),
 				"the mark he runs for is in view at %s" % size)
-		var boy: Unit = _encounter().enemy_named(&"EnemySpawn4")
+		var boy: Unit = _encounter().enemy_named(&"EnemySpawnBoy")
 		var seen_as_he_fell: Array[bool] = []
 		boy.was_hit.connect(func(_amount: int, _source: Unit) -> void:
 			seen_as_he_fell.append(_any_of_him_in_view(boy.global_position)))
@@ -285,7 +285,7 @@ func test_the_boy_cut_down_far_west_still_falls_out_of_view_on_a_wide_window() -
 		main.dialogue.line_shown.connect(func(_speaker: String, text: String, _choices: Array[String]) -> void:
 			if text == "He was the age of our novices.":
 				body_on_show.append(_any_of_him_in_view(boy.global_position)))
-		for marker_name: StringName in [&"EnemySpawn1", &"EnemySpawn2", &"EnemySpawn3"]:
+		for marker_name: StringName in [&"EnemySpawnLooter1", &"EnemySpawnLooter2", &"EnemySpawnLooter3"]:
 			var looter: Unit = _encounter().enemy_named(marker_name)
 			looter.health_floor = 0
 			looter.take_hit(looter.stats.health + 1000)
@@ -321,7 +321,7 @@ func test_the_boy_let_go_runs_off_and_is_gone() -> void:
 	var night := Night.new(main, {"boy": 0})
 	await night.play(self, 200.0, func(n: Night) -> bool: return n.talked.has("boy") and not n.main.is_talking())
 	await wait_physics_frames(10)
-	assert_null(_encounter().enemy_named(&"EnemySpawn4"), "out of the room's fight")
+	assert_null(_encounter().enemy_named(&"EnemySpawnBoy"), "out of the room's fight")
 	assert_true(main.is_cleared(), "the street is quiet without him")
 	var boys := func() -> int:
 		return main.find_child("Units").get_children().filter(func(u: Node) -> bool: return u.name == "Boy").size()
@@ -404,7 +404,7 @@ func test_the_boy_let_go_stops_for_a_pause_and_never_stands_in_view() -> void:
 			main.player.global_position = Vector3(-9.0, start.y, 0.5)
 			main.rig.snap_to_target()
 			await wait_physics_frames(2)
-			for marker_name: StringName in [&"EnemySpawn1", &"EnemySpawn2", &"EnemySpawn3"]:
+			for marker_name: StringName in [&"EnemySpawnLooter1", &"EnemySpawnLooter2", &"EnemySpawnLooter3"]:
 				var looter: Unit = _encounter().enemy_named(marker_name)
 				looter.health_floor = 0
 				looter.take_hit(looter.stats.health + 1000)
@@ -516,7 +516,7 @@ func test_the_ambush_cannot_be_won_in_a_minute_of_trying_nor_lost() -> void:
 	await _to_the_ambush()
 	var blade: MeleeAttack = main.player.get_node("Melee")
 	blade.damage = 100000
-	var forged: Array[Unit] = [_encounter().enemy_named(&"EnemySpawn6"), _encounter().enemy_named(&"EnemySpawn7")]
+	var forged: Array[Unit] = [_encounter().enemy_named(&"EnemySpawnForged1"), _encounter().enemy_named(&"EnemySpawnForged2")]
 	var night := Night.new(main)
 	var lowest: Array[int] = [1 << 30]
 	var fallen_shown: Array[bool] = [false]
@@ -576,7 +576,7 @@ func test_at_the_gate_he_has_caught_his_breath() -> void:
 	var hurt: Array[bool] = [false]
 	var last_health: Array[int] = [0]
 	night.each_step = func(n: Night) -> void:
-		var three: Unit = _encounter().enemy_named(&"EnemySpawn3")
+		var three: Unit = _encounter().enemy_named(&"EnemySpawnLooter3")
 		if not hurt[0] and three != null and three.is_alive() and not _encounter().is_staged(three):
 			hurt[0] = true
 			n.main.player.stats.take_damage(60)
@@ -823,7 +823,7 @@ func test_the_boy_stands_at_the_gate_only_if_he_was_sent_there() -> void:
 			state.set_flag(&"boy_at_gate")
 		main = Story.boot(self, state)
 		await wait_physics_frames(3)
-		assert_eq(_encounter().enemy_named(&"EnemySpawn9") != null, sent, "sent: %s" % sent)
+		assert_eq(_encounter().enemy_named(&"EnemySpawnBoy") != null, sent, "sent: %s" % sent)
 		Story.finish(main)
 		main.queue_free()
 		main = null
@@ -836,7 +836,7 @@ func test_a_save_after_the_boys_answer_still_leads_to_the_school() -> void:
 	var state: GameState = Night.beginning([&"night_begun", &"boy_answered", &"boy_spared"])
 	main = Story.boot(self, state)
 	await wait_physics_frames(3)
-	assert_null(_encounter().enemy_named(&"EnemySpawn4"), "the boy is gone")
+	assert_null(_encounter().enemy_named(&"EnemySpawnBoy"), "the boy is gone")
 	for enemy: Unit in main.enemies:
 		enemy.take_hit(Arena.LETHAL)
 	await wait_physics_frames(5)
@@ -888,19 +888,19 @@ func test_the_gate_holds_its_ambush_and_the_boy_out_of_sight_until_their_moments
 	night.each_step = func(n: Night) -> void:
 		var line: String = n.main.dialogue.line_text()
 		if line in ["The gate is open. Where are the guards?", "No matter. We are here. Give me the letter, brother.", "Here."]:
-			for marker_name: StringName in [&"EnemySpawn6", &"EnemySpawn7", &"EnemySpawn8", &"EnemySpawn9"]:
+			for marker_name: StringName in [&"EnemySpawnForged1", &"EnemySpawnForged2", &"EnemySpawnMalakor", &"EnemySpawnBoy"]:
 				if drawn.call(marker_name):
 					seen_while_asking.append(String(marker_name))
 		if _encounter().is_scripted_fight_on():
 			fight[0] = 1
 		elif fight[0] == 1:
 			fight[0] = 2
-		if fight[0] < 2 and drawn.call(&"EnemySpawn9"):
+		if fight[0] < 2 and drawn.call(&"EnemySpawnBoy"):
 			boy_seen_before_the_fall[0] = true
-	var why: String = await night.play(self, 200.0, func(n: Night) -> bool: return n.talked.has("fallen") and drawn.call(&"EnemySpawn9"))
+	var why: String = await night.play(self, 200.0, func(n: Night) -> bool: return n.talked.has("fallen") and drawn.call(&"EnemySpawnBoy"))
 	assert_eq(why, "done")
 	assert_eq(seen_while_asking, [] as Array[String], "nobody in the passage is seen while she asks")
-	assert_true(drawn.call(&"EnemySpawn8") and drawn.call(&"EnemySpawn6") and drawn.call(&"EnemySpawn7"), "they came out")
+	assert_true(drawn.call(&"EnemySpawnMalakor") and drawn.call(&"EnemySpawnForged1") and drawn.call(&"EnemySpawnForged2"), "they came out")
 	assert_false(boy_seen_before_the_fall[0], "the boy appears only at the fall")
 
 
@@ -948,7 +948,7 @@ func test_the_three_ahead_come_in_through_the_gate_and_never_appear_in_view() ->
 		var night := Night.new(main, {})
 		night.next_fight = 2
 		night.each_step = func(n: Night) -> void:
-			for marker_name: StringName in [&"EnemySpawn3", &"EnemySpawn4", &"EnemySpawn5"]:
+			for marker_name: StringName in [&"EnemySpawnLooter3", &"EnemySpawnLooter4", &"EnemySpawnLooter5"]:
 				var enemy: Unit = encounter.enemy_named(marker_name)
 				if enemy == null:
 					continue
@@ -983,7 +983,7 @@ func test_at_the_boys_choice_he_and_alvar_stand_clear_of_the_box() -> void:
 	await wait_seconds(1.0)
 	var camera: Camera3D = main.rig.camera()
 	var box := main.find_child("DialogueBox") as Control
-	var boy: Unit = _encounter().enemy_named(&"EnemySpawn4")
+	var boy: Unit = _encounter().enemy_named(&"EnemySpawnBoy")
 	var top: float = box.get_global_rect().position.y
 	assert_eq(main.dialogue.choice_texts().size(), 3)
 	for pair: Array in [["Álvar", main.player], ["the boy", boy]]:
@@ -1007,7 +1007,7 @@ func test_running_west_through_the_ambush_still_shows_the_fall() -> void:
 			var camera: Camera3D = main.rig.camera()
 			var gate := main.room.find_child("Mark_Gate") as Node3D
 			at_his_line.append({"alvar": camera.is_position_in_frustum(main.player.global_position + Vector3.UP * 0.3),
-					"malakor": camera.is_position_in_frustum(_encounter().enemy_named(&"EnemySpawn8").global_position + Vector3.UP),
+					"malakor": camera.is_position_in_frustum(_encounter().enemy_named(&"EnemySpawnMalakor").global_position + Vector3.UP),
 					"gate": camera.is_position_in_frustum(gate.global_position)}))
 	var why: String = await night.play(self, 120.0, func(n: Night) -> bool:
 		if _encounter().is_scripted_fight_on():

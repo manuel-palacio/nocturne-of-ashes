@@ -35,18 +35,18 @@ const SPOKE_OF_THE_SOUTH: StringName = &"elena_spoke_of_the_south"
 const FOUGHT: StringName = &"gate_way_fought"
 const GATE_ENTRY: StringName = &"gate"
 ## The street's enemies, by their markers' names.
-const LOOTER: StringName = &"EnemySpawn1"
-const PAIR: Array[StringName] = [&"EnemySpawn2", &"EnemySpawn3"]
-const BOY: StringName = &"EnemySpawn4"
+const LOOTER: StringName = &"EnemySpawnLooter1"
+const PAIR: Array[StringName] = [&"EnemySpawnLooter2", &"EnemySpawnLooter3"]
+const BOY: StringName = &"EnemySpawnBoy"
 ## The way's enemies, by their markers' names.
-const FIRST_FIGHT: Array[StringName] = [&"EnemySpawn1", &"EnemySpawn2"]
-const SECOND_FIGHT: Array[StringName] = [&"EnemySpawn3", &"EnemySpawn4", &"EnemySpawn5"]
+const FIRST_FIGHT: Array[StringName] = [&"EnemySpawnLooter1", &"EnemySpawnLooter2"]
+const SECOND_FIGHT: Array[StringName] = [&"EnemySpawnLooter3", &"EnemySpawnLooter4", &"EnemySpawnLooter5"]
 ## Where Malakor and the two Blood-Forged wait in the gate's passage until they come out of it.
-const SHADOWS: Dictionary = {&"EnemySpawn8": &"Mark_Shadow1", &"EnemySpawn6": &"Mark_Shadow2", &"EnemySpawn7": &"Mark_Shadow3"}
+const SHADOWS: Dictionary = {&"EnemySpawnMalakor": &"Mark_Shadow1", &"EnemySpawnForged1": &"Mark_Shadow2", &"EnemySpawnForged2": &"Mark_Shadow3"}
 ## The boy, at the gate if he was sent there.
-const GATE_BOY: StringName = &"EnemySpawn9"
+const GATE_BOY: StringName = &"EnemySpawnBoy"
 ## Who waits in the gate's passage unseen: the ambushers and the boy sent to the gate.
-const UNSEEN: Array[StringName] = [&"EnemySpawn6", &"EnemySpawn7", &"EnemySpawn8", &"EnemySpawn9"]
+const UNSEEN: Array[StringName] = [&"EnemySpawnForged1", &"EnemySpawnForged2", &"EnemySpawnMalakor", &"EnemySpawnBoy"]
 ## Beyond the gate, outside the river wall and out of the camera's reach, where the three ahead come
 ## in from when they would otherwise appear in view; they stand this far apart, in metres.
 const OUTSIDE: StringName = &"Mark_ElenaGone"

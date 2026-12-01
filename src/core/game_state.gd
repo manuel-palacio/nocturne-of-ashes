@@ -39,6 +39,25 @@ const VITALS_MAX: int = 10000
 const LEADER: StringName = &"alvar"
 ## Everyone who can walk with the party without being in it.
 const FOLLOWERS: Array[StringName] = [&"elena"]
+## Story flags a published build wrote under names since changed, old name -> new; read under the new
+## name. The prologue's streets numbered their enemy markers (`EnemySpawn1`…) until they were named for
+## who stands there (`EnemySpawnBoy`…), and a flag that a conversation's fight sets embeds the marker's
+## name (`Encounter.woken_flag()`).
+const RENAMED_FLAGS: Dictionary = {
+	&"quarter_street_woken_EnemySpawn1": &"quarter_street_woken_EnemySpawnLooter1",
+	&"quarter_street_woken_EnemySpawn2": &"quarter_street_woken_EnemySpawnLooter2",
+	&"quarter_street_woken_EnemySpawn3": &"quarter_street_woken_EnemySpawnLooter3",
+	&"quarter_street_woken_EnemySpawn4": &"quarter_street_woken_EnemySpawnBoy",
+	&"gate_way_woken_EnemySpawn1": &"gate_way_woken_EnemySpawnLooter1",
+	&"gate_way_woken_EnemySpawn2": &"gate_way_woken_EnemySpawnLooter2",
+	&"gate_way_woken_EnemySpawn3": &"gate_way_woken_EnemySpawnLooter3",
+	&"gate_way_woken_EnemySpawn4": &"gate_way_woken_EnemySpawnLooter4",
+	&"gate_way_woken_EnemySpawn5": &"gate_way_woken_EnemySpawnLooter5",
+	&"gate_way_woken_EnemySpawn6": &"gate_way_woken_EnemySpawnForged1",
+	&"gate_way_woken_EnemySpawn7": &"gate_way_woken_EnemySpawnForged2",
+	&"gate_way_woken_EnemySpawn8": &"gate_way_woken_EnemySpawnMalakor",
+	&"gate_way_woken_EnemySpawn9": &"gate_way_woken_EnemySpawnBoy",
+}
 
 var conscience: int = CONSCIENCE_START
 ## The chapter the party is in, one of `Chapters.ORDER`.
@@ -241,7 +260,8 @@ func to_dict() -> Dictionary:
 ## ignored. `room` is not checked against the rooms that exist: the caller must, and fall back to a
 ## new game's room when it does not. The optional fields: a missing `chapter` is the Fragua, as is an
 ## unknown one; a missing `mortal` is false; a missing `following` is nobody, and unknown followers
-## are dropped; any of them of the wrong type makes the data unusable.
+## are dropped; any of them of the wrong type makes the data unusable. A flag renamed since
+## (`RENAMED_FLAGS`) is read under its new name.
 static func from_dict(data: Variant) -> GameState:
 	if not data is Dictionary:
 		return null
@@ -284,7 +304,7 @@ static func from_dict(data: Variant) -> GameState:
 		if FOLLOWERS.has(StringName(follower)):
 			state._followers[StringName(follower)] = true
 	for key: Variant in flags_value:
-		state._flags[StringName(key)] = true
+		state._flags[StringName(RENAMED_FLAGS.get(StringName(key), StringName(key)))] = true
 	state._joined[LEADER] = true
 	for member: Variant in joined_value:
 		if MEMBERS.has(StringName(member)):

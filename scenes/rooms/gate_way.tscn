@@ -174,30 +174,30 @@ _data = {
 script = ExtResource("e1")
 room_id = &"gate_way"
 spawn_kinds = {
-&"EnemySpawn1": &"looter",
-&"EnemySpawn2": &"looter",
-&"EnemySpawn3": &"looter",
-&"EnemySpawn4": &"looter",
-&"EnemySpawn5": &"looter",
-&"EnemySpawn6": &"blood_forged",
-&"EnemySpawn7": &"blood_forged",
-&"EnemySpawn8": &"blood_forged",
-&"EnemySpawn9": &"boy"
+&"EnemySpawnBoy": &"boy",
+&"EnemySpawnForged1": &"blood_forged",
+&"EnemySpawnForged2": &"blood_forged",
+&"EnemySpawnLooter1": &"looter",
+&"EnemySpawnLooter2": &"looter",
+&"EnemySpawnLooter3": &"looter",
+&"EnemySpawnLooter4": &"looter",
+&"EnemySpawnLooter5": &"looter",
+&"EnemySpawnMalakor": &"blood_forged"
 }
 spawn_dresses = {
-&"EnemySpawn7": ExtResource("e2"),
-&"EnemySpawn8": ExtResource("e3")
+&"EnemySpawnForged2": ExtResource("e2"),
+&"EnemySpawnMalakor": ExtResource("e3")
 }
-staged_spawns = Array[StringName]([&"EnemySpawn3", &"EnemySpawn4", &"EnemySpawn5", &"EnemySpawn6", &"EnemySpawn7", &"EnemySpawn8", &"EnemySpawn9"])
+staged_spawns = Array[StringName]([&"EnemySpawnLooter3", &"EnemySpawnLooter4", &"EnemySpawnLooter5", &"EnemySpawnForged1", &"EnemySpawnForged2", &"EnemySpawnMalakor", &"EnemySpawnBoy"])
 spawn_if = {
-&"EnemySpawn9": &"boy_at_gate"
+&"EnemySpawnBoy": &"boy_at_gate"
 }
 spawn_unless = {
-&"EnemySpawn1": &"gate_way_fought",
-&"EnemySpawn2": &"gate_way_fought",
-&"EnemySpawn3": &"gate_way_fought",
-&"EnemySpawn4": &"gate_way_fought",
-&"EnemySpawn5": &"gate_way_fought"
+&"EnemySpawnLooter1": &"gate_way_fought",
+&"EnemySpawnLooter2": &"gate_way_fought",
+&"EnemySpawnLooter3": &"gate_way_fought",
+&"EnemySpawnLooter4": &"gate_way_fought",
+&"EnemySpawnLooter5": &"gate_way_fought"
 }
 floor_rect = Rect2(-17, -5, 34, 10)
 camera_far_fraction = 0.15
@@ -1237,22 +1237,22 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3000002, 0, -0.90000004)
 [node name="Mark_SchoolDoor" type="Marker3D" parent="." unique_id=1035170921]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0.3, -1.8)
 
-[node name="EnemySpawn1" type="Marker3D" parent="." unique_id=342455355]
+[node name="EnemySpawnLooter1" type="Marker3D" parent="." unique_id=241307216]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.3, -1.4)
 
-[node name="EnemySpawn2" type="Marker3D" parent="." unique_id=342455356]
+[node name="EnemySpawnLooter2" type="Marker3D" parent="." unique_id=241307217]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0.3, 1.2)
 
 [node name="Mark_Fight1" type="Marker3D" parent="." unique_id=744158928]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.3, 0)
 
-[node name="EnemySpawn3" type="Marker3D" parent="." unique_id=342455357]
+[node name="EnemySpawnLooter3" type="Marker3D" parent="." unique_id=241307218]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6, 0.3, -2)
 
-[node name="EnemySpawn4" type="Marker3D" parent="." unique_id=342455358]
+[node name="EnemySpawnLooter4" type="Marker3D" parent="." unique_id=241307219]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 0.3, 0.4)
 
-[node name="EnemySpawn5" type="Marker3D" parent="." unique_id=342455359]
+[node name="EnemySpawnLooter5" type="Marker3D" parent="." unique_id=241307220]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.7, 0.3, 2.6)
 
 [node name="Mark_Fight2" type="Marker3D" parent="." unique_id=744158929]
@@ -1270,16 +1270,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.5, 0.3, -2.9)
 [node name="Mark_Ambush3" type="Marker3D" parent="." unique_id=1071115488]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 0.3, -2.9)
 
-[node name="EnemySpawn6" type="Marker3D" parent="." unique_id=342455360]
+[node name="EnemySpawnForged1" type="Marker3D" parent="." unique_id=790556818]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.5, 0.3, -2.9)
 
-[node name="EnemySpawn7" type="Marker3D" parent="." unique_id=342455361]
+[node name="EnemySpawnForged2" type="Marker3D" parent="." unique_id=790556819]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 0.3, -2.9)
 
-[node name="EnemySpawn8" type="Marker3D" parent="." unique_id=342455362]
+[node name="EnemySpawnMalakor" type="Marker3D" parent="." unique_id=685678321]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.6, 0.3, -3.7)
 
-[node name="EnemySpawn9" type="Marker3D" parent="." unique_id=342455363]
+[node name="EnemySpawnBoy" type="Marker3D" parent="." unique_id=1566715348]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.4, 0.3, -5.8)
 
 [node name="Mark_Shadow1" type="Marker3D" parent="." unique_id=645224772]

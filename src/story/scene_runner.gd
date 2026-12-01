@@ -55,7 +55,7 @@ const FAR_ON: float = 1000.0
 const BESIDE: float = 1.5
 ## The step, in metres, at which her way is searched for the point where it comes into view.
 const WAY_STEP: float = 0.5
-## A figure walked to another figure (`walk("EnemySpawn8", "alvar")`) stops this far short of it.
+## A figure walked to another figure (`walk("EnemySpawnMalakor", "alvar")`) stops this far short of it.
 const WALK_BESIDE: float = 1.2
 
 ## A scripted fight ended and the conversation that follows it has been asked for.

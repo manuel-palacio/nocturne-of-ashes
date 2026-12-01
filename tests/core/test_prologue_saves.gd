@@ -61,10 +61,10 @@ func test_on_the_way_after_her_first_line_the_way_goes_on() -> void:
 	assert_true(main.state.mortal and main.player.mortal, "still mortal")
 	assert_eq(main.followers().size(), 1, "Elena follows")
 	assert_false(main.is_talking(), "the meeting and her first line do not play again")
-	for marker_name: StringName in [&"EnemySpawn1", &"EnemySpawn2"]:
+	for marker_name: StringName in [&"EnemySpawnLooter1", &"EnemySpawnLooter2"]:
 		_stands(marker_name, false)
-	for marker_name: StringName in [&"EnemySpawn3", &"EnemySpawn4", &"EnemySpawn5", &"EnemySpawn6",
-			&"EnemySpawn7", &"EnemySpawn8", &"EnemySpawn9"]:
+	for marker_name: StringName in [&"EnemySpawnLooter3", &"EnemySpawnLooter4", &"EnemySpawnLooter5", &"EnemySpawnForged1",
+			&"EnemySpawnForged2", &"EnemySpawnMalakor", &"EnemySpawnBoy"]:
 		_stands(marker_name, true)
 	VaultFight.speed_up()
 	var night := Night.new(main)
@@ -80,9 +80,9 @@ func test_with_the_ambush_under_way_the_gate_plays_again_and_the_night_ends() ->
 	assert_eq(main.room.room_id, &"gate_way")
 	assert_eq(main.state.entry, &"gate")
 	assert_true(main.is_talking(), "the gate's conversation plays again from its start")
-	for marker_name: StringName in [&"EnemySpawn6", &"EnemySpawn7", &"EnemySpawn8", &"EnemySpawn9"]:
+	for marker_name: StringName in [&"EnemySpawnForged1", &"EnemySpawnForged2", &"EnemySpawnMalakor", &"EnemySpawnBoy"]:
 		_stands(marker_name, true)
-	for marker_name: StringName in [&"EnemySpawn1", &"EnemySpawn2", &"EnemySpawn3", &"EnemySpawn4", &"EnemySpawn5"]:
+	for marker_name: StringName in [&"EnemySpawnLooter1", &"EnemySpawnLooter2", &"EnemySpawnLooter3", &"EnemySpawnLooter4", &"EnemySpawnLooter5"]:
 		assert_null(_encounter().enemy_named(marker_name), "%s: the way's fights are behind" % marker_name)
 	VaultFight.speed_up()
 	var night := Night.new(main, {"gate": 1})
@@ -96,3 +96,19 @@ func test_with_the_ambush_under_way_the_gate_plays_again_and_the_night_ends() ->
 	assert_true(main.state.has_flag(&"boy_at_gate"))
 	assert_false(main.state.has_flag(&"told_elena_to_run"))
 	assert_eq(main.state.conscience, 8)
+
+
+## A flag a published build wrote that names a street's marker by its old number (a fight a
+## conversation woke) is read under the marker's name now: that fight is on again.
+func test_a_flag_naming_an_old_marker_keeps_working() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVES + "way_after_the_letter.json"))
+	(data["flags"] as Array).append("gate_way_woken_EnemySpawn3")
+	(data["flags"] as Array).append("quarter_street_woken_EnemySpawn4")
+	var state: GameState = GameState.from_dict(data)
+	assert_true(state.has_flag(&"gate_way_woken_EnemySpawnLooter3"))
+	assert_true(state.has_flag(&"quarter_street_woken_EnemySpawnBoy"))
+	assert_false(state.has_flag(&"gate_way_woken_EnemySpawn3"))
+	main = Story.boot(self, state)
+	await wait_physics_frames(3)
+	_stands(&"EnemySpawnLooter3", false)
+	_stands(&"EnemySpawnLooter4", true)

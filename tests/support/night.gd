@@ -13,10 +13,10 @@ extends RefCounted
 
 ## The night's real fights, in order: their rooms and the markers of their enemies.
 const FIGHTS: Array[Dictionary] = [
-	{"name": "looter", "room": &"quarter_street", "enemies": [&"EnemySpawn1"]},
-	{"name": "pair", "room": &"quarter_street", "enemies": [&"EnemySpawn2", &"EnemySpawn3"]},
-	{"name": "two", "room": &"gate_way", "enemies": [&"EnemySpawn1", &"EnemySpawn2"]},
-	{"name": "three", "room": &"gate_way", "enemies": [&"EnemySpawn3", &"EnemySpawn4", &"EnemySpawn5"]},
+	{"name": "looter", "room": &"quarter_street", "enemies": [&"EnemySpawnLooter1"]},
+	{"name": "pair", "room": &"quarter_street", "enemies": [&"EnemySpawnLooter2", &"EnemySpawnLooter3"]},
+	{"name": "two", "room": &"gate_way", "enemies": [&"EnemySpawnLooter1", &"EnemySpawnLooter2"]},
+	{"name": "three", "room": &"gate_way", "enemies": [&"EnemySpawnLooter3", &"EnemySpawnLooter4", &"EnemySpawnLooter5"]},
 ]
 ## Where the clicker walks to in each room, in order: the first whose `until` does not yet hold.
 const WAYS: Dictionary = {

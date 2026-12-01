@@ -433,11 +433,11 @@ func _quarter() -> String:
 	var region := _begin("QuarterStreet", &"quarter_street", Rect2(-16, -5, 32, 10))
 	# The first looter fights when he sees Álvar; the pair round the corner and the boy wait for the
 	# night's script (`QuarterNight`).
-	room.set("staged_spawns", [&"EnemySpawn2", &"EnemySpawn3", &"EnemySpawn4"] as Array[StringName])
-	room.set("spawn_kinds", {&"EnemySpawn1": &"looter", &"EnemySpawn2": &"looter", &"EnemySpawn3": &"looter",
-			&"EnemySpawn4": &"boy"})
+	room.set("staged_spawns", [&"EnemySpawnLooter2", &"EnemySpawnLooter3", &"EnemySpawnBoy"] as Array[StringName])
+	room.set("spawn_kinds", {&"EnemySpawnLooter1": &"looter", &"EnemySpawnLooter2": &"looter", &"EnemySpawnLooter3": &"looter",
+			&"EnemySpawnBoy": &"boy"})
 	# Once he has answered the boy is gone, even from a save taken before the street was quiet.
-	room.set("spawn_unless", {&"EnemySpawn4": &"boy_answered"})
+	room.set("spawn_unless", {&"EnemySpawnBoy": &"boy_answered"})
 	_floor(region, _tiles(-16, 0, -3, 3) + _tiles(0, 10, -5, 5) + _tiles(10, 16, -3, 3), Rect2(-20, -9, 40, 18),
 			func(_tile: Vector2) -> bool: return false)
 	var walls := _group(region, "Walls")
@@ -497,9 +497,9 @@ func _quarter() -> String:
 
 	# Where people come and stand.
 	_entry("start", Vector3(-14, 0, 0), Vector3(-14, 0, 1.5), Vector3(-14, 0, -1.5), Vector3(-15.2, 0, 0.7))
-	_marker(room, "EnemySpawn1", Vector3(-10.7, 0, -2.0))
-	_marker(room, "EnemySpawn2", Vector3(3.0, 0, -4.2))
-	_marker(room, "EnemySpawn3", Vector3(4.4, 0, -4.0))
+	_marker(room, "EnemySpawnLooter1", Vector3(-10.7, 0, -2.0))
+	_marker(room, "EnemySpawnLooter2", Vector3(3.0, 0, -4.2))
+	_marker(room, "EnemySpawnLooter3", Vector3(4.4, 0, -4.0))
 	_marker(room, "Mark_Looter1", Vector3(-10.7, 0, -2.0))
 	_marker(room, "Mark_Pair", Vector3(3.7, 0, -4.0))
 	_marker(room, "Mark_Boy", Vector3(8.8, 0, -0.6))
@@ -507,7 +507,7 @@ func _quarter() -> String:
 	_marker(room, "Mark_SchoolDoor", Vector3(12.0, 0, -1.8))
 	# The boy who yields stands apart from the pair; let go, he runs back down the street into the dark;
 	# cut down, he steps back from Álvar and falls.
-	_marker(room, "EnemySpawn4", Vector3(8.8, 0, -0.6))
+	_marker(room, "EnemySpawnBoy", Vector3(8.8, 0, -0.6))
 	_marker(room, "Mark_BoyRuns", Vector3(-15.5, 0, 1.0))
 	# The wounded man-at-arms of the city sits on the well's curb, his back to the well, facing the street.
 	_npc("ManAtArms", Vector3(6.5, 0.25, -2.45), 180.0, "man_at_arms", "The man-at-arms", "man_at_arms", true)
@@ -543,15 +543,15 @@ func _gate() -> String:
 	# The first two looters fight when they see Álvar; the three ahead, the ambush (two Blood-Forged and
 	# Malakor) and the boy, if he was sent to the gate, wait for the night's script (`QuarterNight`).
 	# Once the way's fights are behind the party, its looters are not met again on a reload.
-	room.set("staged_spawns", [&"EnemySpawn3", &"EnemySpawn4", &"EnemySpawn5", &"EnemySpawn6", &"EnemySpawn7",
-			&"EnemySpawn8", &"EnemySpawn9"] as Array[StringName])
-	room.set("spawn_kinds", {&"EnemySpawn1": &"looter", &"EnemySpawn2": &"looter", &"EnemySpawn3": &"looter",
-			&"EnemySpawn4": &"looter", &"EnemySpawn5": &"looter", &"EnemySpawn6": &"blood_forged",
-			&"EnemySpawn7": &"blood_forged", &"EnemySpawn8": &"blood_forged", &"EnemySpawn9": &"boy"})
-	room.set("spawn_dresses", {&"EnemySpawn7": load(DRESS % "blood_forged_shorn"), &"EnemySpawn8": load(DRESS % "malakor")})
-	room.set("spawn_if", {&"EnemySpawn9": &"boy_at_gate"})
-	room.set("spawn_unless", {&"EnemySpawn1": &"gate_way_fought", &"EnemySpawn2": &"gate_way_fought",
-			&"EnemySpawn3": &"gate_way_fought", &"EnemySpawn4": &"gate_way_fought", &"EnemySpawn5": &"gate_way_fought"})
+	room.set("staged_spawns", [&"EnemySpawnLooter3", &"EnemySpawnLooter4", &"EnemySpawnLooter5", &"EnemySpawnForged1", &"EnemySpawnForged2",
+			&"EnemySpawnMalakor", &"EnemySpawnBoy"] as Array[StringName])
+	room.set("spawn_kinds", {&"EnemySpawnLooter1": &"looter", &"EnemySpawnLooter2": &"looter", &"EnemySpawnLooter3": &"looter",
+			&"EnemySpawnLooter4": &"looter", &"EnemySpawnLooter5": &"looter", &"EnemySpawnForged1": &"blood_forged",
+			&"EnemySpawnForged2": &"blood_forged", &"EnemySpawnMalakor": &"blood_forged", &"EnemySpawnBoy": &"boy"})
+	room.set("spawn_dresses", {&"EnemySpawnForged2": load(DRESS % "blood_forged_shorn"), &"EnemySpawnMalakor": load(DRESS % "malakor")})
+	room.set("spawn_if", {&"EnemySpawnBoy": &"boy_at_gate"})
+	room.set("spawn_unless", {&"EnemySpawnLooter1": &"gate_way_fought", &"EnemySpawnLooter2": &"gate_way_fought",
+			&"EnemySpawnLooter3": &"gate_way_fought", &"EnemySpawnLooter4": &"gate_way_fought", &"EnemySpawnLooter5": &"gate_way_fought"})
 	var tiles: Array = _tiles(-17, -11, -3, 3) + _tiles(-11, -1, -5, 5) + _tiles(-1, 1, -3, 3) + _tiles(1, 17, -5, 5) \
 			+ [Vector2(12, -6), Vector2(14, -6)]
 	# Beyond the river wall (north of it from x = 7, east of the east end) is the river: no ground.
@@ -617,12 +617,12 @@ func _gate() -> String:
 	# The first two looters stand in the narrow between the widenings, out of sight of the School's
 	# door, so the meeting has no one watching it; the three stand in the yard before the gate, beyond
 	# the view from where Elena speaks (and unseen until they wake, `QuarterNight`).
-	_marker(room, "EnemySpawn1", Vector3(0.2, 0, -1.4))
-	_marker(room, "EnemySpawn2", Vector3(0.6, 0, 1.2))
+	_marker(room, "EnemySpawnLooter1", Vector3(0.2, 0, -1.4))
+	_marker(room, "EnemySpawnLooter2", Vector3(0.6, 0, 1.2))
 	_marker(room, "Mark_Fight1", Vector3(-6, 0, 0))
-	_marker(room, "EnemySpawn3", Vector3(12.6, 0, -2.0))
-	_marker(room, "EnemySpawn4", Vector3(13.6, 0, 0.4))
-	_marker(room, "EnemySpawn5", Vector3(12.7, 0, 2.6))
+	_marker(room, "EnemySpawnLooter3", Vector3(12.6, 0, -2.0))
+	_marker(room, "EnemySpawnLooter4", Vector3(13.6, 0, 0.4))
+	_marker(room, "EnemySpawnLooter5", Vector3(12.7, 0, 2.6))
 	_marker(room, "Mark_Fight2", Vector3(12.5, 0, 0))
 	# At the gate: Álvar stops at Mark_Gate; the two Blood-Forged come out of the gate's shadow to
 	# either side, between him and the gate; Malakor stands back by the east leaf, watching. The way
@@ -631,12 +631,12 @@ func _gate() -> String:
 	_marker(room, "Mark_Ambush1", Vector3(15.6, 0, -3.7))
 	_marker(room, "Mark_Ambush2", Vector3(11.5, 0, -2.9))
 	_marker(room, "Mark_Ambush3", Vector3(14.5, 0, -2.9))
-	_marker(room, "EnemySpawn6", Vector3(11.5, 0, -2.9))
-	_marker(room, "EnemySpawn7", Vector3(14.5, 0, -2.9))
+	_marker(room, "EnemySpawnForged1", Vector3(11.5, 0, -2.9))
+	_marker(room, "EnemySpawnForged2", Vector3(14.5, 0, -2.9))
 	# Malakor (at Mark_Ambush1 when he stands out) and the boy by the barrels, carrying water, if he
 	# was sent here; where the three ambushers wait in the passage, unseen, until they come out.
-	_marker(room, "EnemySpawn8", Vector3(15.6, 0, -3.7))
-	_marker(room, "EnemySpawn9", Vector3(12.4, 0, -5.8))
+	_marker(room, "EnemySpawnMalakor", Vector3(15.6, 0, -3.7))
+	_marker(room, "EnemySpawnBoy", Vector3(12.4, 0, -5.8))
 	_marker(room, "Mark_Shadow1", Vector3(13.0, 0, -5.75))
 	_marker(room, "Mark_Shadow2", Vector3(12.3, 0, -5.5))
 	_marker(room, "Mark_Shadow3", Vector3(13.7, 0, -5.5))
@@ -647,7 +647,7 @@ func _gate() -> String:
 	# where the boy pulls the east leaf to, after her.
 	_marker(room, "Mark_ElenaRuns", Vector3(9.6, 0, 1.0))
 	_marker(room, "Mark_ElenaBehind", Vector3(13.0, 0, 1.8))
-	# The boy, sent to the gate with water, waits beyond it (EnemySpawn9, in the passage); at the fall he
+	# The boy, sent to the gate with water, waits beyond it (EnemySpawnBoy, in the passage); at the fall he
 	# comes to its mouth, then goes out after her and bars it from the far side.
 	_marker(room, "Mark_GateMouth", Vector3(13.4, 0, -4.7))
 	# Where Elena goes: through the passage and on beyond the gate, off the floor and into the dark

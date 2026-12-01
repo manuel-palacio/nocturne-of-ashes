@@ -5,8 +5,8 @@ do set_flag("night_begun")
 => END
 
 ~ boy
-do walk("EnemySpawn4", "alvar")
-do disarm("EnemySpawn4")
+do walk("EnemySpawnBoy", "alvar")
+do disarm("EnemySpawnBoy")
 do shift_view(0, 3)
 The boy: Mercy, brother! Mercy. I have thrown it down, look. [ID:quarter_1b2e40]
 The boy: They told us it was God's work. I only followed them in. [ID:quarter_1b5c71]
@@ -16,19 +16,19 @@ The boy: I did not... I did not look whose. [ID:quarter_1b9c13]
 	do change_conscience(1)
 	do set_flag("boy_spared")
 	Álvar: Run home, then. And pray for this street every night you have left. [ID:quarter_1c3d55]
-	do leave("EnemySpawn4", "Mark_BoyRuns")
+	do leave("EnemySpawnBoy", "Mark_BoyRuns")
 - Send him to carry water at the gate [ID:quarter_1d0b23]
 	do change_conscience(1)
 	do set_flag("boy_spared")
 	do set_flag("boy_at_gate")
 	Álvar: The sword stays here. Carry water to the Tagus gate, for whoever gets that far. Run. [ID:quarter_1d4e86]
 	The boy: The Tagus gate. Yes, brother. [ID:quarter_1d7f09]
-	do leave("EnemySpawn4", "Mark_BoyRuns")
+	do leave("EnemySpawnBoy", "Mark_BoyRuns")
 - Cut him down [ID:quarter_1e0c34]
 	do change_conscience(-1)
 	do set_flag("boy_cut_down")
-	do run_off("EnemySpawn4", "Mark_BoyRuns")
-	do fall("EnemySpawn4")
+	do run_off("EnemySpawnBoy", "Mark_BoyRuns")
+	do fall("EnemySpawnBoy")
 	Álvar: He was the age of our novices. [ID:quarter_1e5a97]
 do set_flag("boy_answered")
 => END
@@ -89,11 +89,11 @@ do pose("elena", "talk")
 Elena: The gate is open. Where are the guards? [ID:quarter_5a0a01]
 Elena: No matter. We are here. Give me the letter, brother. [ID:quarter_5a0b02]
 Álvar: Here. [ID:quarter_5a0c03]
-do walk("EnemySpawn8", "Mark_Ambush1")
+do walk("EnemySpawnMalakor", "Mark_Ambush1")
 Malakor: Keep it, friar. She has no time to read. [ID:quarter_5a0d04]
-do walk("EnemySpawn6", "Mark_GateMouth")
-do walk("EnemySpawn6", "Mark_Ambush2")
-do walk("EnemySpawn7", "Mark_Ambush3")
+do walk("EnemySpawnForged1", "Mark_GateMouth")
+do walk("EnemySpawnForged1", "Mark_Ambush2")
+do walk("EnemySpawnForged2", "Mark_Ambush3")
 Malakor: Brother Álvar of Calatrava. You have brought her exactly where I wanted her. [ID:quarter_5a5c38]
 Álvar: Who are you, to know my name? [ID:quarter_5a9d01]
 Malakor: One who wants what the translator carries. Set down the casket, woman, and you may both walk on. [ID:quarter_5b2e74]
@@ -108,43 +108,43 @@ Malakor: Then the friar dies for a box he has never seen opened. [ID:quarter_5c0
 	Elena: Behind you, then. [ID:quarter_5d5e92]
 	do release("elena")
 	do walk("elena", "Mark_ElenaBehind")
-do scripted_fight("EnemySpawn6, EnemySpawn7", 20, "fallen")
+do scripted_fight("EnemySpawnForged1, EnemySpawnForged2", 20, "fallen")
 => END
 
 ~ fallen
 if not is_near("alvar", "Mark_Gate", 4)
 	do fade_out(0.6)
 	do walk("alvar", "Mark_Gate")
-	do walk("EnemySpawn6", "Mark_Ambush2")
-	do walk("EnemySpawn7", "Mark_Ambush3")
-	do walk("EnemySpawn8", "Mark_Ambush1")
+	do walk("EnemySpawnForged1", "Mark_Ambush2")
+	do walk("EnemySpawnForged2", "Mark_Ambush3")
+	do walk("EnemySpawnMalakor", "Mark_Ambush1")
 	if has_flag("told_elena_to_run")
 		do walk("elena", "Mark_ElenaRuns")
 	else
 		do walk("elena", "Mark_ElenaBehind")
 	do fade_in(0.6)
 do pose("alvar", "death")
-do face("EnemySpawn6", "alvar")
-do face("EnemySpawn7", "alvar")
+do face("EnemySpawnForged1", "alvar")
+do face("EnemySpawnForged2", "alvar")
 if not has_flag("told_elena_to_run")
 	do walk("elena", "Mark_Gate")
 	do face("elena", "alvar")
 if has_flag("boy_at_gate")
-	do walk("EnemySpawn9", "Mark_GateMouth")
+	do walk("EnemySpawnBoy", "Mark_GateMouth")
 	The boy: Through, lady, through! I will bar it behind you! [ID:quarter_6a2f65]
 if not has_flag("told_elena_to_run")
 	Elena: Forgive me, Álvar. [ID:quarter_6a1e11]
 do release("elena")
 do walk_out("elena", "Mark_ElenaGone")
 if has_flag("boy_at_gate")
-	do walk("EnemySpawn9", "Mark_BoyOutside")
+	do walk("EnemySpawnBoy", "Mark_BoyOutside")
 	do swing("GateLeafWest", 0, 0.9)
 	do swing("GateLeafEast", -180, 0.9)
 do fade_out(0.8)
 do unfollow("elena")
-do step_away("EnemySpawn6", "alvar", 2.5)
-do step_away("EnemySpawn7", "alvar", 2.5)
-do walk("EnemySpawn8", "alvar")
+do step_away("EnemySpawnForged1", "alvar", 2.5)
+do step_away("EnemySpawnForged2", "alvar", 2.5)
+do walk("EnemySpawnMalakor", "alvar")
 do shift_view(0, 3)
 do fade_in(0.8)
 Malakor: Gone, and the casket with her. You held my Blood-Forged longer than a living man should. [ID:quarter_6b3a38]

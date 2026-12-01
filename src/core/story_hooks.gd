@@ -161,7 +161,7 @@ func is_near(figure: String, mark: String, metres: float) -> bool:
 
 ## Walks `figure` (a member's or a follower's id, or an enemy's marker name) to the room's node named
 ## `mark`, or to stand beside the figure named `mark`, and waits until it is there:
-## `do walk("elena", "Mark_Gate")`, `do walk("EnemySpawn8", "alvar")`.
+## `do walk("elena", "Mark_Gate")`, `do walk("EnemySpawnMalakor", "alvar")`.
 func walk(figure: String, mark: String) -> void:
 	if not _stages():
 		return
@@ -227,7 +227,7 @@ func pose(figure: String, clip: String) -> void:
 
 
 ## Sends the enemy `figure` away to `mark` and out of the room's fight; the conversation does not wait,
-## and it is gone once nobody sees it: `do leave("EnemySpawn4", "Mark_BoyRuns")`.
+## and it is gone once nobody sees it: `do leave("EnemySpawnBoy", "Mark_BoyRuns")`.
 func leave(figure: String, mark: String) -> void:
 	if not _stages():
 		return
@@ -235,7 +235,7 @@ func leave(figure: String, mark: String) -> void:
 
 
 ## Sends `figure` off towards `mark` at its own pace and waits until nobody sees it:
-## `do run_off("EnemySpawn4", "Mark_BoyRuns")`.
+## `do run_off("EnemySpawnBoy", "Mark_BoyRuns")`.
 func run_off(figure: String, mark: String) -> void:
 	if not _stages():
 		return
@@ -255,7 +255,7 @@ func walk_out(figure: String, mark: String) -> void:
 
 
 ## Walks `figure` `metres` straight away from the figure `from`, and waits:
-## `do step_away("EnemySpawn4", "alvar", 2.5)`.
+## `do step_away("EnemySpawnBoy", "alvar", 2.5)`.
 func step_away(figure: String, from: String, metres: float) -> void:
 	if not _stages():
 		return
@@ -279,14 +279,14 @@ func face(figure: String, toward: String) -> void:
 	_scene.face(figure, toward)
 
 
-## Fells the enemy `figure` where it stands: `do fall("EnemySpawn4")`.
+## Fells the enemy `figure` where it stands: `do fall("EnemySpawnBoy")`.
 func fall(figure: String) -> void:
 	if not _stages():
 		return
 	_scene.fall(figure)
 
 
-## `figure` lets its weapon go, no longer drawn: `do disarm("EnemySpawn4")`.
+## `figure` lets its weapon go, no longer drawn: `do disarm("EnemySpawnBoy")`.
 func disarm(figure: String) -> void:
 	if not _stages():
 		return

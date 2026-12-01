@@ -27,7 +27,7 @@ const BESIDE_NPC: float = 2.0
 ## marker name, which is also the enemy's name in a conversation's calls.
 @export var staged_spawns: Array[StringName] = []
 ## Enemy markers that hold their enemy only while a story flag is set, by marker name: the boy who was
-## sent to the gate stands there only if he was (`&"EnemySpawn9": &"boy_at_gate"`).
+## sent to the gate stands there only if he was (`&"EnemySpawnBoy": &"boy_at_gate"`).
 @export var spawn_if: Dictionary = {}  # StringName marker -> StringName flag
 ## Enemy markers that hold no enemy once a story flag is set, by marker name: a fight the story has
 ## put behind the party is not fought again on a reload.
