@@ -67,6 +67,12 @@ const SECOND_SEES: float = 5.0
 const NO_ENEMY_NEAR: float = 12.0
 const ELENA_NEAR: float = 8.0
 
+## How long, in seconds, the three wait unseen for a place out of view beyond the gate before they come
+## in from the farthest one looked at.
+const COME_IN_PATIENCE: float = 3.0
+
+## How long the three have waited for such a place.
+var _waited_for_the_beyond: float = 0.0
 ## Whether the ambush has begun in this room: its conversation, played again or not, is under way or done.
 var _gate_begun: bool = false
 
@@ -75,6 +81,7 @@ var _gate_begun: bool = false
 ## the ambushers are set down in the gate's shadow, where nobody sees them. A conversation played
 ## again on entering (`GameState.replay`) is the ambush's, begun.
 func begin_room(room: Room, state: GameState) -> void:
+	_waited_for_the_beyond = 0.0
 	_gate_begun = not state.replay.is_empty() and StringName(state.replay.get("room", "")) == GATE_WAY
 	if room.room_id != GATE_WAY:
 		return
@@ -150,8 +157,8 @@ func _way(state: GameState, room: Room) -> void:
 	# dragged up to them, or Álvar walking into them.
 	if _staged(SECOND_FIGHT) and ((first_down and state.has_flag(SPOKE_OF_THE_SOUTH) and _passed(room, "Mark_Talk2"))
 			or _leader_near_any(SECOND_FIGHT, SECOND_SEES)):
-		_come_in_through_the_gate(room)
-		_encounter.wake(SECOND_FIGHT)
+		if _come_in_through_the_gate(room):
+			_encounter.wake(SECOND_FIGHT)
 		return
 	if first_down and not state.has_flag(SPOKE_OF_THE_LETTER):
 		if _passed(room, "Mark_Talk1") and _quiet() and _elena_near():
@@ -190,41 +197,62 @@ func _catch_breath() -> void:
 ## does not reach (`OUTSIDE`, one behind another by `OUTSIDE_SPACING`), shown there, and carried in
 ## straight through the arch to the floor one can walk (`SceneRunner.carry()`), so it comes at Álvar
 ## through the gate and never appears in view; there, its own moving takes over again.
-func _come_in_through_the_gate(room: Room) -> void:
+func _come_in_through_the_gate(room: Room) -> bool:
 	var outside := room.get_node_or_null(NodePath(OUTSIDE)) as Node3D
 	var camera: Camera3D = room.get_viewport().get_camera_3d() if room.get_viewport() != null else null
 	if outside == null or camera == null:
-		return
-	var map: RID = room.get_world_3d().navigation_map
-	var index: int = 0
+		return true
+	# Every place first: none is moved until all are found, so none is left half in.
+	var coming: Array[Unit] = []
+	var spots: Array[Vector3] = []
+	var farthest: Vector3 = Vector3.ZERO
+	var short: bool = false
 	for marker_name: StringName in SECOND_FIGHT:
 		var enemy: Unit = _encounter.enemy_named(marker_name)
 		var visual := enemy.get_node_or_null(^"Visual") as Node3D if enemy != null else null
 		if visual == null or visual.visible or not enemy.is_alive() or not _scene.in_view(enemy.global_position):
 			continue
-		var spot: Variant = _out_of_view_beyond(room, outside.global_position + Vector3(0.0, 0.0, -index * OUTSIDE_SPACING))
+		var from: Vector3 = outside.global_position + Vector3(0.0, 0.0, -coming.size() * OUTSIDE_SPACING)
+		var spot: Variant = _out_of_view_beyond(room, from)
 		if spot == null:
-			continue
-		index += 1
-		enemy.global_position = spot
-		visual.visible = true
-		_scene.carry(enemy, NavigationServer3D.map_get_closest_point(map, spot as Vector3),
+			short = true
+			spot = _beyond_at(room, from, OUTSIDE_REACH)
+		coming.append(enemy)
+		spots.append(spot as Vector3)
+	# Nowhere out of view within reach (a camera that sees it all): they stay unseen and not woken for
+	# `COME_IN_PATIENCE`, in case the camera is turned away; after it they come in from the farthest
+	# place looked at, as the only way left.
+	if short and _waited_for_the_beyond < COME_IN_PATIENCE:
+		_waited_for_the_beyond += room.get_physics_process_delta_time()
+		return false
+	var map: RID = room.get_world_3d().navigation_map
+	for index: int in coming.size():
+		var enemy: Unit = coming[index]
+		enemy.global_position = spots[index]
+		(enemy.get_node(^"Visual") as Node3D).visible = true
+		_scene.carry(enemy, NavigationServer3D.map_get_closest_point(map, spots[index]),
 				func(_unit: Unit) -> bool: return false, func() -> bool: return true)
+	return true
 
 
 ## The first point out of view from `from` on, straight away from the gate (`Mark_Gate` to `from`) a
 ## metre at a time, up to `OUTSIDE_REACH`: with the camera turned, or on a wide window, the beyond of the
 ## gate may be in view where the turned-away camera would not see it. Null when every point is seen.
 func _out_of_view_beyond(room: Room, from: Vector3) -> Variant:
+	for metres: int in OUTSIDE_REACH + 1:
+		var spot: Vector3 = _beyond_at(room, from, metres)
+		if not _scene.in_view(spot):
+			return spot
+	return null
+
+
+## The point `metres` on from `from`, straight away from the gate.
+func _beyond_at(room: Room, from: Vector3, metres: int) -> Vector3:
 	var gate := room.get_node_or_null(^"Mark_Gate") as Node3D
 	var away: Vector3 = from - gate.global_position if gate != null else Vector3.FORWARD
 	away.y = 0.0
 	away = away.normalized() if away.length() > 0.01 else Vector3.FORWARD
-	for metres: int in OUTSIDE_REACH + 1:
-		var spot: Vector3 = from + away * metres
-		if not _scene.in_view(spot):
-			return spot
-	return null
+	return from + away * metres
 
 
 ## The three looters ahead wait by the gate unseen, as the gate's figures do, until they wake: no one

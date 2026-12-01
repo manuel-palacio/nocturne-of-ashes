@@ -1206,6 +1206,67 @@ func test_with_the_camera_turned_the_three_ahead_never_appear_in_view() -> void:
 		await wait_process_frames(2)
 
 
+## Boots the way to the gate, the first fight won, with a camera that sees everything within 30 m of the
+## beyond of the gate current (the usual camera is returned), and Álvar walking into the three ahead.
+func _where_the_camera_sees_all() -> Camera3D:
+	await _boot(Night.at_the_way())
+	VaultFight.slow_down()
+	for marker_name: StringName in QuarterNight.FIRST_FIGHT:
+		_encounter().enemy_named(marker_name).take_hit(Arena.LETHAL)
+	await wait_physics_frames(3)
+	var usual: Camera3D = get_viewport().get_camera_3d()
+	var overhead := Camera3D.new()
+	overhead.fov = 170.0
+	overhead.far = 5000.0
+	main.room.add_child(overhead)
+	overhead.global_position = (main.room.find_child("Mark_ElenaGone") as Node3D).global_position + Vector3(0.0, 120.0, 0.0)
+	overhead.look_at(overhead.global_position + Vector3.DOWN, Vector3.FORWARD)
+	overhead.make_current()
+	var gate := main.room.find_child("Mark_Fight2") as Node3D
+	main.player.global_position = gate.global_position + Vector3(-1.5, 0.0, 0.0)
+	return usual
+
+
+## A camera that sees everything within 30 m beyond the gate: the three ahead, with Álvar walking into
+## them, are not drawn in view; they wait unseen, not woken, and come in out of view once the camera
+## looks away.
+func test_where_the_camera_sees_all_beyond_the_gate_the_three_wait_unseen_until_it_looks_away() -> void:
+	var usual: Camera3D = await _where_the_camera_sees_all()
+	var runner := main.get_node(^"SceneRunner") as SceneRunner
+	var three: Array = QuarterNight.SECOND_FIGHT.map(func(m: StringName) -> Unit: return _encounter().enemy_named(m))
+	var drawn_in_view: Array[String] = []
+	var woken: bool = false
+	for frame: int in 40:
+		await wait_physics_frames(1)
+		for enemy: Unit in three:
+			if (enemy.get_node("Visual") as Node3D).visible and runner.in_view(enemy.global_position):
+				drawn_in_view.append("%s at %s" % [enemy.get_meta(&"marker"), enemy.global_position])
+		woken = woken or three.any(func(e: Unit) -> bool: return not _encounter().is_staged(e))
+	assert_eq(drawn_in_view, [] as Array[String], "none drawn in view while the camera sees it all")
+	assert_false(woken, "they wait while the camera sees it all")
+	usual.make_current()
+	main.rig.snap_to_target()
+	var first_drawn_in_view: Dictionary = {}
+	for frame: int in 300:
+		await wait_physics_frames(1)
+		for enemy: Unit in three:
+			if not first_drawn_in_view.has(enemy) and (enemy.get_node("Visual") as Node3D).visible:
+				first_drawn_in_view[enemy] = runner.in_view(enemy.global_position)
+		if first_drawn_in_view.size() == three.size():
+			break
+	assert_eq(first_drawn_in_view.size(), 3, "they came in once the camera looked away")
+	assert_eq(first_drawn_in_view.values(), [false, false, false], "each first drawn out of view")
+
+
+## The camera never looks away: the three do not wait for ever; after a few seconds they come in from the
+## farthest place looked at, and the night goes on.
+func test_where_the_camera_never_looks_away_the_three_come_in_after_a_wait() -> void:
+	await _where_the_camera_sees_all()
+	var three: Array = QuarterNight.SECOND_FIGHT.map(func(m: StringName) -> Unit: return _encounter().enemy_named(m))
+	await wait_until(func() -> bool: return three.all(func(e: Unit) -> bool: return not _encounter().is_staged(e)), 20.0)
+	assert_true(three.all(func(e: Unit) -> bool: return not _encounter().is_staged(e)), "they woke")
+
+
 ## Elena walked out through the arch with the camera turned so the mark beyond it is in view, on a wide
 ## window: she goes on until out of view and is no longer drawn, so no later turn shows her standing
 ## there; at two turns.
