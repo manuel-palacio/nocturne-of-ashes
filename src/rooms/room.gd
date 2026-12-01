@@ -46,6 +46,12 @@ const BESIDE_NPC: float = 2.0
 ## How far the camera's focus is carried ahead of the unit it follows, toward the top of the screen, in
 ## metres, as `CameraRig.look_ahead`; then held inside the floor as ever.
 @export_range(0.0, 4.0) var camera_look_ahead: float = 0.0
+## The notice after a second fall here, when its enemies come back tired; empty for the game's own
+## ("The guard is tiring.", `Main.TIRING_NOTICE`). English source text, translated when shown.
+@export var tiring_notice: String = ""
+## What the HUD says once the room's fight is over; empty for the game's own ("The vault is quiet",
+## `Hud.VAULT_QUIET`). English source text, translated when shown.
+@export var cleared_notice: String = ""
 
 
 ## The entry called `entry_name`; `Entry_start`, with a warning, when the room has no such entry; null,

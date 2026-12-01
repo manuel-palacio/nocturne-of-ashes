@@ -54,8 +54,6 @@ const REST_NOTICE: String = "The vault is quiet. The story rests here, for now."
 const REGROUPED_NOTICE: String = "The vault's guard has closed ranks again."
 ## In place of `REGROUPED_NOTICE` in any room but the vault.
 const REGROUPED_NOTICE_ELSEWHERE: String = "The guard has closed ranks again."
-## The cleared line in any room but the vault: the quarter's street, once the night's fight there is over.
-const STREET_QUIET: String = "The street is quiet"
 ## Shown on coming back to a room after a fall, once falls have tired its guard (`guard_strength()`).
 const TIRING_NOTICE: String = "The guard is tiring."
 ## Shown on coming back through a door to a room whose guard falls have tired, in place of
@@ -189,7 +187,7 @@ func _ready() -> void:
 	selection_changed.connect(hud.show_selected)
 	pause_changed.connect(hud.set_paused)
 	room_cleared.connect(func() -> void:
-		hud.show_cleared(Hud.VAULT_QUIET if room.room_id == STORY_REST_ROOM else STREET_QUIET))
+		hud.show_cleared(room.cleared_notice if not room.cleared_notice.is_empty() else Hud.VAULT_QUIET))
 	# A cleared room stays cleared even if Álvar falls right after.
 	room_cleared.connect(checkpoint)
 	room_cleared.connect(_on_room_cleared)
@@ -558,7 +556,8 @@ func _enter(room_id: StringName, entry_name: StringName, through_door: bool = fa
 		if guard_strength() < 1.0 and through_door:
 			hud.show_notice(TIRED_REGROUPED_NOTICE, [], TIRING_NOTICE_TIME)
 		elif guard_strength() < 1.0:
-			hud.show_notice(TIRING_NOTICE, [], TIRING_NOTICE_TIME)
+			hud.show_notice(room.tiring_notice if not room.tiring_notice.is_empty() else TIRING_NOTICE, [],
+					TIRING_NOTICE_TIME)
 		elif regrouped:
 			hud.show_notice(REGROUPED_NOTICE if room_id == STORY_REST_ROOM else REGROUPED_NOTICE_ELSEWHERE)
 	if _is_story_rest():

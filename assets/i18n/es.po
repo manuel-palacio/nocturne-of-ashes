@@ -25,6 +25,9 @@ msgstr "La cripta está en silencio"
 msgid "The street is quiet"
 msgstr "La calle está en silencio"
 
+msgid "The looters are tiring."
+msgstr "Los saqueadores se cansan."
+
 msgid "The vault is quiet. The story rests here, for now."
 msgstr "La cripta está en silencio. La historia se detiene aquí, por ahora."
 

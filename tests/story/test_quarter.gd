@@ -364,6 +364,34 @@ func test_the_man_at_arms_saw_what_was_done_to_the_boy() -> void:
 		await wait_process_frames(2)
 
 
+## In the quarter's streets the notices speak of looters and the street, not of a guard or the vault:
+## after a second fall, "The looters are tiring." (Spanish "Los saqueadores se cansan."); once a street
+## is cleared, "The street is quiet". Chosen by the room, not by which room it is.
+func test_the_streets_notices_speak_of_looters() -> void:
+	assert_eq(main_room_texts(&"quarter_street"), ["The looters are tiring.", "The street is quiet"])
+	assert_eq(main_room_texts(&"gate_way"), ["The looters are tiring.", "The street is quiet"])
+	await _boot(Night.beginning([&"night_begun"]))
+	VaultFight.slow_down()
+	for fall: int in 2:
+		main.player.take_hit(9999)
+		await wait_physics_frames(2)
+		main.reload_checkpoint()
+		await wait_physics_frames(3)
+	assert_eq(main.hud.notice(), "The looters are tiring.")
+	Language.apply("es")
+	await wait_physics_frames(2)
+	assert_eq((main.hud.find_child("NoticeLabel") as Label).text, "Los saqueadores se cansan.")
+	TranslationServer.set_locale("en")
+	await wait_physics_frames(2)
+
+
+static func main_room_texts(room_id: StringName) -> Array[String]:
+	var room := (Main.ROOMS[room_id] as PackedScene).instantiate() as Room
+	var texts: Array[String] = [room.tiring_notice, room.cleared_notice]
+	room.free()
+	return texts
+
+
 func test_talking_to_the_man_at_arms_changes_nothing() -> void:
 	await _boot(Night.beginning([&"night_begun"]))
 	VaultFight.slow_down()

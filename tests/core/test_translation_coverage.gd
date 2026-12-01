@@ -26,7 +26,7 @@ const BROKEN_CARD: String = "(unreadable card) "
 ## Texts that read the same in Spanish: names, "Alma", "No", and the pattern of a Rite and its target.
 const SAME_IN_BOTH: Array[String] = ["Alma", "No", "Malakor", "Zahra", "Elena", "Gonzalo", "Íñigo", "Álvar", "%s — %s"]
 ## Exported properties of scenes and resources whose text reaches `tr()` in code.
-const TEXT_PROPERTIES: Array[String] = ["display_name", "locked_text", "later_text"]
+const TEXT_PROPERTIES: Array[String] = ["display_name", "locked_text", "later_text", "tiring_notice", "cleared_notice"]
 ## Node properties the engine translates by itself while the node's automatic translation is on.
 const NODE_TEXT_PROPERTIES: Array[String] = ["text", "tooltip_text", "placeholder_text"]
 ## Static text set in a scene on a node whose automatic translation is off, shown as written: the

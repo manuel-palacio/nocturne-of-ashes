@@ -322,6 +322,9 @@ func _begin(node_name: String, room_id: StringName, rect: Rect2) -> NavigationRe
 	# seen whole, doors to eaves, from the middle of the street.
 	room.set("camera_distance", CAMERA_DISTANCE)
 	room.set("camera_look_ahead", CAMERA_LOOK_AHEAD)
+	# Its enemies are looters, and the place a street.
+	room.set("tiring_notice", "The looters are tiring.")
+	room.set("cleared_notice", "The street is quiet")
 	get_root().add_child(room)
 	var region := NavigationRegion3D.new()
 	region.name = "NavigationRegion3D"
