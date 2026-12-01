@@ -1056,8 +1056,8 @@ func test_at_the_fall_he_lies_clear_of_the_box_with_no_ring() -> void:
 
 ## Told to run, Elena at the fall goes straight for the gate: her first steps once he is laid down are
 ## toward the way out, and she never goes to him. He lies between her and the arch, so she passes him,
-## but never comes to stand beside him (`SceneRunner.WALK_BESIDE`, with a margin): before, she walked
-## to the gate's mark at his side first, 0.6 m from him.
+## but never comes to stand at his side: over a metre from him at the nearest (she passes at 1.3-1.7 m);
+## before, she walked to the gate's mark at his side first, 0.6 m from him.
 func test_told_to_run_she_goes_straight_for_the_gate_never_back_to_him() -> void:
 	await _boot(_at_the_gate())
 	var start: Array[Vector3] = []
@@ -1088,4 +1088,4 @@ func test_told_to_run_she_goes_straight_for_the_gate_never_back_to_him() -> void
 	var step: Vector3 = first_step[0]
 	step.y = 0.0
 	assert_gt(step.normalized().dot(toward.normalized()), 0.5, "her first steps are toward the way out: %s" % step)
-	assert_gt(nearest[0], SceneRunner.WALK_BESIDE + 0.2, "she passes him, never coming to his side (%.2f m at the nearest)" % nearest[0])
+	assert_gt(nearest[0], 1.0, "she passes him, never coming to his side (%.2f m at the nearest)" % nearest[0])

@@ -91,6 +91,7 @@ Elena: No matter. We are here. Give me the letter, brother. [ID:quarter_5a0b02]
 Álvar: Here. [ID:quarter_5a0c03]
 do walk("EnemySpawn8", "Mark_Ambush1")
 Malakor: Keep it, friar. She has no time to read. [ID:quarter_5a0d04]
+do walk("EnemySpawn6", "Mark_GateMouth")
 do walk("EnemySpawn6", "Mark_Ambush2")
 do walk("EnemySpawn7", "Mark_Ambush3")
 Malakor: Brother Álvar of Calatrava. You have brought her exactly where I wanted her. [ID:quarter_5a5c38]
