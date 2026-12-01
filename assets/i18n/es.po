@@ -163,11 +163,11 @@ msgstr "El barrio en llamas"
 msgid "The Fragua"
 msgstr "La Fragua"
 
-msgid "Preparing the cellars…"
-msgstr "Preparando los sótanos…"
+msgid "Preparing Toledo…"
+msgstr "Preparando Toledo…"
 
-msgid "Preparing the cellars… %d of %d"
-msgstr "Preparando los sótanos… %d de %d"
+msgid "Preparing Toledo… %d of %d"
+msgstr "Preparando Toledo… %d de %d"
 
 msgid "This browser is not keeping saves: progress lasts until the page is closed."
 msgstr "Este navegador no guarda las partidas: el progreso dura hasta que se cierre la página."

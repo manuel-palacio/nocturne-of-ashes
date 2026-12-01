@@ -172,9 +172,9 @@ func _show_texts() -> void:
 
 func _show_preparing_text() -> void:
 	if _preparing_total <= 0:
-		_preparing.text = tr("Preparing the cellars…")
+		_preparing.text = tr("Preparing Toledo…")
 	else:
-		_preparing.text = tr("Preparing the cellars… %d of %d") % [_preparing_done, _preparing_total]
+		_preparing.text = tr("Preparing Toledo… %d of %d") % [_preparing_done, _preparing_total]
 
 
 func _on_new_game_pressed() -> void:

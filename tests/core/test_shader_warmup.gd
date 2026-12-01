@@ -105,6 +105,27 @@ func test_the_title_warms_both_rooms_and_a_new_game_stops_it() -> void:
 			"no person or door of the warmup is left")
 
 
+## Behind the title the street a new game begins in is warmed first, so a New game pressed early finds
+## it ready soonest; then the way to the gate, the Fragua and the vault.
+func test_the_title_warms_the_street_first_then_the_other_three() -> void:
+	main = GAME.instantiate()
+	main.store = SaveStore.new()
+	main.store.path = "user://test_warmup_%d.json" % randi()
+	main.store.clear()
+	main.opening_enabled = false
+	add_child_autofree(main)
+	var warmup := main.find_child("ShaderWarmup") as ShaderWarmup
+	var order: Array[StringName] = []
+	warmup.stepped.connect(func(_done: int, _total: int) -> void:
+		var view: SubViewport = warmup.view()
+		if view != null:
+			var id: StringName = (view.get_child(0) as Room).room_id
+			if order.is_empty() or order.back() != id:
+				order.append(id))
+	await wait_until(func() -> bool: return not warmup.is_warming(), 5.0)
+	assert_eq(order, [&"quarter_street", &"gate_way", &"haven", &"vault"] as Array[StringName])
+
+
 func test_the_title_says_the_rooms_are_being_prepared_until_they_are_and_its_buttons_work() -> void:
 	main = GAME.instantiate()
 	main.store = SaveStore.new()
@@ -114,7 +135,7 @@ func test_the_title_says_the_rooms_are_being_prepared_until_they_are_and_its_but
 	var warmup := main.find_child("ShaderWarmup") as ShaderWarmup
 	var title := main.find_child("TitleScreen") as TitleScreen
 	var line := title.find_child("PreparingLabel") as Label
-	assert_eq(line.text, "Preparing the cellars…")
+	assert_eq(line.text, "Preparing Toledo…")
 	assert_true(line.visible)
 	assert_false((title.find_child("NewGameButton") as Button).disabled, "New game works meanwhile")
 	await wait_until(func() -> bool: return not warmup.is_warming(), 3.0)

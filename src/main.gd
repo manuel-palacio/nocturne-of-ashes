@@ -603,11 +603,12 @@ func _open_title() -> void:
 	input.enabled = false
 	_title.open(store.has_save(), store.has_finished(Chapters.PROLOGUE))
 	_title.show_storage_warning(not store.keeps_saves())
-	# Behind the title, the rooms' shaders are compiled while the player reads it, a little a frame.
+	# Behind the title, the rooms' shaders are compiled while the player reads it, a little a frame: the
+	# street a new game begins in first, so a New game pressed early finds it ready soonest.
 	_title.show_preparing(true)
 	_warmup.ended.connect(_title.show_preparing.bind(false), CONNECT_ONE_SHOT)
 	_warmup.stepped.connect(_title.show_preparing_step)
-	_warmup.start([ROOMS[&"haven"], ROOMS[&"vault"]])
+	_warmup.start([ROOMS[&"quarter_street"], ROOMS[&"gate_way"], ROOMS[&"haven"], ROOMS[&"vault"]])
 
 
 func _hand_control_to_alvar() -> void:
