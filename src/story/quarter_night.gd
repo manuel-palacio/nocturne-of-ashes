@@ -49,9 +49,12 @@ const GATE_BOY: StringName = &"EnemySpawnBoy"
 ## Who waits in the gate's passage unseen: the ambushers and the boy sent to the gate.
 const UNSEEN: Array[StringName] = [&"EnemySpawnForged1", &"EnemySpawnForged2", &"EnemySpawnMalakor", &"EnemySpawnBoy"]
 ## Beyond the gate, outside the river wall and out of the camera's reach, where the three ahead come
-## in from when they would otherwise appear in view; they stand this far apart, in metres.
+## in from when they would otherwise appear in view (further out if the camera, turned, sees it); they
+## stand this far apart, in metres.
 const OUTSIDE: StringName = &"Mark_ElenaGone"
 const OUTSIDE_SPACING: float = 0.9
+## How far on beyond `OUTSIDE`, in metres, a place out of view is looked for, the camera turned.
+const OUTSIDE_REACH: int = 30
 ## Álvar this near the pair's corner, flat, in metres, wakes them.
 const PAIR_NEAR: float = 10.0
 ## The pair see a fight come this near them, flat (Álvar, or an enemy awake), and come for Álvar.
@@ -199,14 +202,29 @@ func _come_in_through_the_gate(room: Room) -> void:
 		var visual := enemy.get_node_or_null(^"Visual") as Node3D if enemy != null else null
 		if visual == null or visual.visible or not enemy.is_alive() or not _scene.in_view(enemy.global_position):
 			continue
-		var spot: Vector3 = outside.global_position + Vector3(0.0, 0.0, -index * OUTSIDE_SPACING)
-		if _scene.in_view(spot):
+		var spot: Variant = _out_of_view_beyond(room, outside.global_position + Vector3(0.0, 0.0, -index * OUTSIDE_SPACING))
+		if spot == null:
 			continue
 		index += 1
 		enemy.global_position = spot
 		visual.visible = true
-		_scene.carry(enemy, NavigationServer3D.map_get_closest_point(map, spot),
+		_scene.carry(enemy, NavigationServer3D.map_get_closest_point(map, spot as Vector3),
 				func(_unit: Unit) -> bool: return false, func() -> bool: return true)
+
+
+## The first point out of view from `from` on, straight away from the gate (`Mark_Gate` to `from`) a
+## metre at a time, up to `OUTSIDE_REACH`: with the camera turned, or on a wide window, the beyond of the
+## gate may be in view where the turned-away camera would not see it. Null when every point is seen.
+func _out_of_view_beyond(room: Room, from: Vector3) -> Variant:
+	var gate := room.get_node_or_null(^"Mark_Gate") as Node3D
+	var away: Vector3 = from - gate.global_position if gate != null else Vector3.FORWARD
+	away.y = 0.0
+	away = away.normalized() if away.length() > 0.01 else Vector3.FORWARD
+	for metres: int in OUTSIDE_REACH + 1:
+		var spot: Vector3 = from + away * metres
+		if not _scene.in_view(spot):
+			return spot
+	return null
 
 
 ## The three looters ahead wait by the gate unseen, as the gate's figures do, until they wake: no one

@@ -1150,3 +1150,77 @@ func test_dragging_the_first_looter_east_wakes_the_pair() -> void:
 	assert_eq(why, "done", "the street was cleared: fights %s, talked %s" % [night.fights, night.talked])
 	assert_eq(looter_up_when_pair_woke, [true] as Array[bool], "the pair woke while the looter he dragged still stood")
 	assert_eq(boy_before_pair_down, [false] as Array[bool], "the boy yielded only once both had fallen")
+
+
+## The camera turned (Q/E) where the beyond of the gate is in view, on a wide window: the three ahead,
+## waking as Álvar walks into them, are never seen appearing; each is first drawn out of view, at two
+## turns.
+func test_with_the_camera_turned_the_three_ahead_never_appear_in_view() -> void:
+	_window_size = get_tree().root.size
+	get_tree().root.size = Vector2i(1920, 800)
+	for turn_degrees: float in [45.0, 270.0]:
+		await _boot(Night.at_the_way())
+		VaultFight.slow_down()
+		for marker_name: StringName in QuarterNight.FIRST_FIGHT:
+			_encounter().enemy_named(marker_name).take_hit(Arena.LETHAL)
+		await wait_physics_frames(3)
+		main.rig.rotation.y = deg_to_rad(turn_degrees)
+		var runner := main.get_node(^"SceneRunner") as SceneRunner
+		var three: Array = QuarterNight.SECOND_FIGHT.map(func(m: StringName) -> Unit: return _encounter().enemy_named(m))
+		var drawn_in_view: Dictionary = {}
+		var gate := main.room.find_child("Mark_Fight2") as Node3D
+		main.player.global_position = gate.global_position + Vector3(-1.5, 0.0, 0.0)
+		main.rig.snap_to_target()
+		for frame: int in 240:
+			await wait_physics_frames(1)
+			for enemy: Unit in three:
+				if not drawn_in_view.has(enemy) and (enemy.get_node("Visual") as Node3D).visible:
+					drawn_in_view[enemy] = runner.in_view(enemy.global_position)
+			if drawn_in_view.size() == three.size():
+				break
+		assert_eq(drawn_in_view.size(), 3, "the three woke at %s°" % turn_degrees)
+		assert_eq(drawn_in_view.values(), [false, false, false], "none was first drawn in view at %s°" % turn_degrees)
+		Story.finish(main)
+		main.process_mode = Node.PROCESS_MODE_DISABLED
+		main.queue_free()
+		await wait_process_frames(2)
+
+
+## Elena walked out through the arch with the camera turned so the mark beyond it is in view, on a wide
+## window: she goes on until out of view and is no longer drawn, so no later turn shows her standing
+## there; at two turns.
+func test_with_the_camera_turned_elena_walks_out_of_view_and_is_gone() -> void:
+	_window_size = get_tree().root.size
+	get_tree().root.size = Vector2i(1920, 800)
+	for turn_degrees: float in [45.0, 270.0]:
+		main = Story.boot(self, _at_the_gate())
+		# Only the walk out: the night's own moments (the gate's conversation) stay away.
+		(main.get_node(^"Chapter_quarter") as ChapterScript).enabled = false
+		await wait_physics_frames(3)
+		await VaultFight.settle(self, main)
+		var gate := main.room.find_child("Mark_Gate") as Node3D
+		main.player.global_position = gate.global_position + Vector3(0.0, 0.0, 1.5)
+		main.followers()[0].global_position = gate.global_position
+		main.rig.rotation.y = deg_to_rad(turn_degrees)
+		main.rig.snap_to_target()
+		await wait_physics_frames(2)
+		var runner := main.get_node(^"SceneRunner") as SceneRunner
+		var out := Marker3D.new()
+		out.name = &"Mark_Out"
+		main.room.add_child(out)
+		out.global_position = (main.room.find_child("Mark_ElenaGone") as Node3D).global_position
+		assert_true(runner.in_view(out.global_position), "the mark beyond the arch is in view at %s°" % turn_degrees)
+		main.talk(load("res://tests/fixtures/test_scene.dialogue"), "walk_out")
+		await wait_physics_frames(2)
+		main.dialogue.advance()
+		await wait_until(func() -> bool: return main.state.has_flag(&"walked_out"), 20.0)
+		assert_true(main.state.has_flag(&"walked_out"), "the walk out ended at %s°" % turn_degrees)
+		var elena: Follower = main.followers()[0]
+		assert_false(runner.in_view(elena.global_position), "out of view at %s°" % turn_degrees)
+		assert_false((elena.get_node("Visual") as Node3D).visible, "no longer drawn at %s°" % turn_degrees)
+		main.dialogue.advance()
+		await wait_physics_frames(3)
+		Story.finish(main)
+		main.process_mode = Node.PROCESS_MODE_DISABLED
+		main.queue_free()
+		await wait_process_frames(2)

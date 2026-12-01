@@ -468,8 +468,11 @@ func is_near(figure_name: String, mark_name: String, metres: float) -> bool:
 
 ## Walks the figure `figure_name` out of the room towards the mark `mark_name`, which lies beyond the
 ## floor one can walk (as through a gateway into the dark): by the navmesh as far as it goes, then
-## straight on at its walking pace, off the navmesh and through nothing, and returns once nobody sees it
-## (`_unseen()`) or it is at the mark (`carry()`). It is let go where it ends.
+## straight on at its walking pace, off the navmesh and through nothing (`carry()`), until nobody sees it
+## (`_unseen()`); at the mark still in view (the camera turned, or a wide window), on along the same way
+## until out of view. Out of view it has left the room: it is no longer drawn, so no later turn of the
+## camera finds it standing there (until a reload). Returns then, or, still seen after the time such a
+## walk needs, where it is.
 func walk_out(figure_name: String, mark_name: String) -> void:
 	var unit: Unit = figure(figure_name)
 	var place: Node3D = mark(mark_name)
@@ -483,12 +486,21 @@ func walk_out(figure_name: String, mark_name: String) -> void:
 		return
 	_world_hold.let_go(unit, true)
 	var there: Vector3 = place.global_position
-	await carry(unit, there,
-			func(u: Unit) -> bool: return flat(u.global_position, there) <= ARRIVED or _unseen(u.global_position, u.global_position),
-			func() -> bool: return generation == _generation)
+	var heading: Vector3 = there - unit.global_position
+	heading.y = 0.0
+	heading = heading.normalized() if heading.length() > 0.01 else Vector3.FORWARD
+	var alive := func() -> bool: return generation == _generation
+	var out_of_view := func(u: Unit) -> bool: return _unseen(u.global_position, u.global_position)
+	await carry(unit, there, func(u: Unit) -> bool: return flat(u.global_position, there) <= ARRIVED or out_of_view.call(u),
+			alive)
+	if is_instance_valid(unit) and alive.call() and not out_of_view.call(unit):
+		await carry(unit, unit.global_position + heading * FAR_ON, out_of_view, alive, RUN_OFF_LIMIT)
 	if not is_instance_valid(unit):
 		return
 	_world_hold.let_go(unit, false)
+	var visual := unit.get_node_or_null(^"Visual") as Node3D
+	if visual != null and out_of_view.call(unit):
+		visual.visible = false
 
 
 ## Walks the figure `figure_name` `metres` straight away from the figure `from_name`, as one steps
