@@ -54,6 +54,8 @@ signal scene_resumed
 signal _drawn
 signal _ticked
 
+## The camera, for `shift_view()`; set by `Main`.
+var rig: CameraRig
 var _party: Party
 var _encounter: Encounter
 var _world_hold: WorldHold
@@ -384,6 +386,18 @@ func step_away(figure_name: String, from_name: String, metres: float) -> void:
 	await _walk_to(unit, unit.global_position + side * metres, -1.0)
 
 
+## Shifts the camera's focus `x` and `z` metres in the world from where it follows Álvar, as a scene
+## frames something the dialogue box would hide; at once on a dark screen. Put back when the scene is
+## over (`_release_all()`).
+func shift_view(x: float, z: float) -> void:
+	if rig == null:
+		push_error("A conversation asked to shift the view, and there is no camera")
+		return
+	rig.focus_shift = Vector3(x, 0.0, z)
+	if _hud.fade() >= 0.99:
+		rig.snap_to_target()
+
+
 ## Turns the figure `figure_name` to face the figure `toward_name`, where it stands.
 func face(figure_name: String, toward_name: String) -> void:
 	var unit: Unit = figure(figure_name)
@@ -670,6 +684,8 @@ func _release(unit: Unit) -> void:
 
 
 func _release_all() -> void:
+	if rig != null:
+		rig.focus_shift = Vector3.ZERO
 	for unit: Variant in _walking.keys():
 		_release(unit)
 	_walking.clear()

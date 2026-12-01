@@ -294,3 +294,8 @@ do walk_out("nobody", "Mark_A")
 do set_flag("walked_out")
 Smith: Nobody.
 => END
+
+~ shift_view
+do shift_view(0, 3)
+Smith: Over there.
+=> END

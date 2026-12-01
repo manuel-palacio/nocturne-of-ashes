@@ -101,7 +101,11 @@ static var _own_colours: StandardMaterial3D
 			_wear()
 
 ## Under a unit: the clip a scene holds it in, above every rule while it stands; empty for none.
-var posed: StringName = &""
+var posed: StringName = &"":
+	set(value):
+		posed = value
+		if _selected_ring != null:
+			_show_marks()
 
 ## Away from a unit: the clip shown while not speaking.
 var resting: StringName = &"idle"
@@ -251,7 +255,8 @@ func is_selected_mark_shown() -> bool:
 
 
 func _show_marks() -> void:
-	var standing: bool = _unit != null and _unit.is_alive()
+	# Laid down by a scene (`death` held), a figure is not standing: no ring at its feet.
+	var standing: bool = _unit != null and _unit.is_alive() and posed != &"death"
 	_selected_ring.visible = _selected_wanted and standing
 
 

@@ -254,6 +254,14 @@ func step_away(figure: String, from: String, metres: float) -> void:
 	_end()
 
 
+## Shifts the camera's focus `x` and `z` metres from Álvar until the scene is over:
+## `do shift_view(0, 3)`.
+func shift_view(x: float, z: float) -> void:
+	if not _stages():
+		return
+	_scene.shift_view(x, z)
+
+
 ## Turns `figure` to face the figure `toward`: `do face("elena", "alvar")`.
 func face(figure: String, toward: String) -> void:
 	if not _stages():

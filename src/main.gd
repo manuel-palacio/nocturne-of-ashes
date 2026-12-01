@@ -197,6 +197,7 @@ func _ready() -> void:
 	_scene.name = &"SceneRunner"
 	add_child(_scene)
 	_scene.setup(_party, _encounter, _world_hold, hud, func() -> Room: return room, talk, finish_chapter)
+	_scene.rig = rig
 	_conversation.setup(dialogue, input, _party, _encounter, _world_hold, _scene)
 	_night = QuarterNight.new()
 	_night.name = &"QuarterNight"

@@ -35,6 +35,9 @@ extends Node3D
 ## How far the focus is carried ahead of the target along the floor, toward the top of the screen, in
 ## metres, before it is held inside the floor (a room's `Room.camera_look_ahead`).
 var look_ahead: float = 0.0
+## A shift of the focus in world metres (x and z), set by a scene (`SceneRunner.shift_view()`) and put
+## back to nothing when the scene is over.
+var focus_shift: Vector3 = Vector3.ZERO
 var target: Node3D
 ## The distance the camera was set up with, which a room without a distance of its own returns it to.
 var _base_distance: float = 0.0
@@ -84,6 +87,7 @@ func set_bounds(floor_rect: Rect2) -> void:
 func focus_for(point: Vector3) -> Vector3:
 	if look_ahead != 0.0:
 		point += Vector3(-sin(rotation.y), 0.0, -cos(rotation.y)) * look_ahead
+	point += focus_shift
 	if not _bounds.has_area():
 		return point
 	var lo: Vector2 = _bounds.position + Vector2(margin_toward(Vector2.LEFT), margin_toward(Vector2.UP))

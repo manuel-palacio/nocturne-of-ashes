@@ -99,12 +99,15 @@ func _assert_at_the_fragua(alma: int, flags: Array[StringName], not_flags: Array
 func test_letting_the_boy_run_and_telling_her_to_run() -> void:
 	var mortal_lapses: Array[String] = []
 	var elena_last: Array[Dictionary] = []
+	var running: Dictionary = {}
 	var watch := func(n: Night) -> void:
 		if n.main.state.chapter == Chapters.QUARTER and not (n.main.state.mortal and n.main.player.mortal):
 			mortal_lapses.append("%s at %.1f s" % [n.main.room.room_id, n.clock()])
 		_watch_her_go(n, elena_last)
+		_watch_her_run(n, running)
 	var night: Night = await _play_night({"boy": 0, "gate": 0}, watch)
 	_assert_she_went_out_of_view(elena_last)
+	_assert_she_ran_while_they_were_busy_with_him(running)
 	assert_eq(night.talked, ["opening", "boy", "meeting", "way_letter", "way_south", "gate", "fallen"] as Array[String])
 	assert_eq(mortal_lapses, [] as Array[String], "mortal through the whole night")
 	await _assert_at_the_fragua(8, [&"boy_spared", &"told_elena_to_run"] as Array[StringName],
@@ -125,10 +128,12 @@ func test_sending_the_boy_to_the_gate_and_keeping_her_behind() -> void:
 	var boy_in_the_yard: Array[String] = []
 	var elena_last: Array[Dictionary] = []
 	var armed_at_the_gate: Array[bool] = []
+	var running: Dictionary = {}
 	var watch := func(n: Night) -> void:
 		if n.main.room.room_id != &"gate_way":
 			return
 		_watch_her_go(n, elena_last)
+		_watch_her_run(n, running)
 		if n.talked.has("fallen") and not n.main.dialogue.line_text().is_empty() and armed_at_the_gate.is_empty():
 			var gate_boy: Unit = _encounter().enemy_named(&"EnemySpawn9")
 			armed_at_the_gate.append((gate_boy.get_node("Visual") as UnitVisual).shows_weapon())
@@ -148,6 +153,41 @@ func test_sending_the_boy_to_the_gate_and_keeping_her_behind() -> void:
 	assert_almost_eq(leaves[-1][0], 0.0, 0.5, "the boy shut the west leaf after her")
 	assert_almost_eq(leaves[-1][1], -180.0, 0.5, "and the east")
 	_assert_she_went_out_of_view(elena_last)
+	_assert_she_ran_while_they_were_busy_with_him(running)
+
+
+## Watches Elena at the fall once she moves: her fastest pace and the clip it showed, and, as she sets
+## off, how squarely each Blood-Forged faced Álvar (1 is straight at him).
+func _watch_her_run(n: Night, into: Dictionary) -> void:
+	# The fall begins with Álvar laid down (on the run answer its first line comes after she has gone).
+	if n.main.followers().is_empty() or (n.main.player.get_node("Visual") as UnitVisual).posed != &"death":
+		return
+	var elena: Follower = n.main.followers()[0]
+	var speed: float = Vector2(elena.velocity.x, elena.velocity.z).length()
+	if speed < 1.0:
+		return
+	into["speed"] = maxf(into.get("speed", 0.0), speed)
+	var clips: Array = into.get("clips", [])
+	var clip: StringName = (elena.get_node("Visual") as UnitVisual).get("_clip")
+	if not clips.has(clip):
+		clips.append(clip)
+	into["clips"] = clips
+	if not into.has("facing"):
+		var facing: Array[float] = []
+		for marker_name: StringName in [&"EnemySpawn6", &"EnemySpawn7"]:
+			var forged: Unit = _encounter().enemy_named(marker_name)
+			var toward: Vector3 = n.main.player.global_position - forged.global_position
+			toward.y = 0.0
+			facing.append((-forged.global_transform.basis.z).normalized().dot(toward.normalized()))
+		into["facing"] = facing
+
+
+func _assert_she_ran_while_they_were_busy_with_him(running: Dictionary) -> void:
+	assert_gte(running.get("speed", 0.0), UnitVisual.RUN_ABOVE, "she runs: %s" % [running])
+	assert_true((running.get("clips", []) as Array).has(&"run"), "with the run clip: %s" % [running])
+	for dot: float in running.get("facing", [] as Array[float]):
+		assert_gt(dot, 0.8, "the Blood-Forged face Álvar as she goes: %s" % [running])
+	assert_eq((running.get("facing", []) as Array).size(), 2)
 
 
 ## Watches for Elena's going in the way to the gate: where she was, and whether the camera saw her, when
@@ -644,3 +684,31 @@ func test_her_two_lines_come_apart_with_no_looter_standing_in_view() -> void:
 	if at_line.size() == 2:
 		assert_gte(at_line["way_south"] - at_line["way_letter"], 8.0, "a walk between them: %s" % [at_line])
 	assert_eq(in_view, [] as Array[String], "no looter standing in view while she speaks")
+
+
+## At the fall Álvar lies with no selection ring, and the camera's focus moves south over the fade so
+## the dialogue box does not hide him while Malakor speaks.
+func test_at_the_fall_he_lies_clear_of_the_box_with_no_ring() -> void:
+	await _boot(_at_the_gate())
+	var seen: Array[Dictionary] = []
+	main.dialogue.line_shown.connect(func(_speaker: String, text: String, _choices: Array[String]) -> void:
+		if text == "Lie still, friar. Dying is the easy part.":
+			var camera: Camera3D = main.rig.camera()
+			var box := main.find_child("DialogueBox") as Control
+			seen.append({"ring": (main.player.get_node("Visual") as UnitVisual).is_selected_mark_shown(),
+					# The lowest point on screen of a body lying anywhere within a metre of where he fell.
+					"at": [-0.9, 0.0, 0.9].map(func(dz: float) -> Vector2: return camera.unproject_position(
+							main.player.global_position + Vector3(0.0, 0.3, dz))).reduce(
+							func(low: Vector2, at: Vector2) -> Vector2: return at if at.y > low.y else low),
+					"box_top": box.get_global_rect().position.y,
+					"height": float(get_viewport().get_visible_rect().size.y)}))
+	var night := Night.new(main, {"gate": 1})
+	var why: String = await night.play(self, 200.0, func(_n: Night) -> bool: return not seen.is_empty())
+	assert_eq(why, "done")
+	assert_eq(seen.size(), 1)
+	if seen.is_empty():
+		return
+	assert_false(seen[0]["ring"], "no ring on him lying there")
+	assert_lt((seen[0]["at"] as Vector2).y, seen[0]["box_top"] - 30.0, "above the box: %s" % [seen[0]])
+	# In the upper half of the view, whatever the window's shape: at 1280 x 720 the box's top is at 0.68.
+	assert_lt((seen[0]["at"] as Vector2).y / seen[0]["height"], 0.55, "high in the view: %s" % [seen[0]])

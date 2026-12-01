@@ -654,3 +654,15 @@ func test_walk_out_to_no_mark_or_of_no_figure_is_a_refused_call() -> void:
 		Story.finish(main)
 		main.queue_free()
 		await wait_physics_frames(2)
+
+
+## A shift of the view lasts while the scene does, and is put back when the conversation ends.
+func test_shift_view_moves_the_focus_until_the_scene_is_over() -> void:
+	await _boot()
+	await _talk("shift_view")
+	await wait_physics_frames(2)
+	assert_eq(main.rig.focus_shift, Vector3(0, 0, 3))
+	await _advance()
+	await wait_physics_frames(3)
+	assert_false(main.is_talking())
+	assert_eq(main.rig.focus_shift, Vector3.ZERO, "put back")
