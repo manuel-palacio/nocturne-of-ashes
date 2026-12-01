@@ -202,15 +202,22 @@ func _ready() -> void:
 	_scene.setup(_party, _encounter, _world_hold, hud, func() -> Room: return room, talk, finish_chapter)
 	_scene.rig = rig
 	_conversation.setup(dialogue, input, _party, _encounter, _world_hold, _scene)
+	var context := ChapterContext.new()
+	context.party = _party
+	context.encounter = _encounter
+	context.scene = _scene
+	context.state = func() -> GameState: return state
+	context.room = func() -> Room: return room
+	context.talk = talk
+	context.free = func() -> bool: return boot == Boot.STORY and not _paused and not _is_screen_taken() and _conversation.can_talk()
+	context.checkpoint = checkpoint
 	for chapter: StringName in Chapters.ORDER:
 		var script: ChapterScript = Chapters.script_for(chapter)
 		if script == null:
 			continue
 		script.name = StringName("Chapter_%s" % chapter)
 		add_child(script)
-		script.setup(chapter, _party, _encounter, _scene, func() -> GameState: return state, func() -> Room: return room,
-				talk, func() -> bool: return boot == Boot.STORY and not _paused and not _is_screen_taken() and _conversation.can_talk(),
-				checkpoint)
+		script.setup(chapter, context)
 		_scripts[chapter] = script
 	hud.bind_dialogue(dialogue)
 	# An ended conversation is a checkpoint, a stopped one is not, a failed one reloads the last (deferred).
@@ -558,7 +565,7 @@ func _enter(room_id: StringName, entry_name: StringName, through_door: bool = fa
 		_travel.begin_room(room, state)
 	_hints.begin_room(state, boot == Boot.STORY)
 	var script: ChapterScript = _chapter_script()
-	if script != null:
+	if script != null and script.owns(room.room_id):
 		script.begin_room(room, state)
 	hud.bind_state(state if boot == Boot.STORY else null)
 	state.room = room_id

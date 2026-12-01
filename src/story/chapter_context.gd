@@ -1,0 +1,18 @@
+class_name ChapterContext
+extends RefCounted
+## What `Main` gives a chapter's script (`ChapterScript.setup()`): the parts of the game it works with.
+
+var party: Party
+var encounter: Encounter
+## Stages what a conversation asks for, answers what is in view (`SceneRunner.in_view()`) and carries a
+## figure off the floor one can walk (`SceneRunner.carry()`).
+var scene: SceneRunner
+## Answers the state `Main` holds, and the room the party is in.
+var state: Callable
+var room: Callable
+## Starts a conversation, as `Main.talk()`.
+var talk: Callable
+## Whether a conversation may start now and nothing holds the screen or the world.
+var free: Callable
+## Takes a checkpoint, as `Main.checkpoint()`.
+var checkpoint: Callable

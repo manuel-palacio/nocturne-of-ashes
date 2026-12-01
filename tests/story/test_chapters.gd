@@ -177,3 +177,81 @@ func test_a_state_whose_room_is_gone_begins_at_the_start_of_its_chapter() -> voi
 		main.queue_free()
 		main = null
 		await wait_physics_frames(2)
+
+
+## A chapter script that records the rooms it is told of.
+class Recorder extends ChapterScript:
+	var entered: Array[StringName] = []
+	var ticked: Array[StringName] = []
+
+	func begin_room(room_entered: Room, _state_now: GameState) -> void:
+		entered.append(room_entered.room_id)
+
+	func tick(_state_now: GameState, room_now: Room) -> void:
+		ticked.append(room_now.room_id)
+
+	func _playing() -> GameState:
+		return Chapters.beginning(chapter)
+
+
+## Every script `Chapters.SCRIPTS` names loads, is a chapter script, and owns rooms that exist.
+func test_every_chapter_script_named_loads_and_owns_rooms_that_exist() -> void:
+	for chapter: StringName in Chapters.SCRIPTS:
+		assert_true(Chapters.has(chapter), "%s is a chapter" % chapter)
+		var script: Variant = load(Chapters.SCRIPTS[chapter])
+		assert_true(script is GDScript, "%s loads" % chapter)
+		var made: ChapterScript = Chapters.script_for(chapter)
+		assert_not_null(made, "%s makes a chapter script" % chapter)
+		if made != null:
+			for room_id: StringName in made.rooms:
+				assert_true(Main.ROOMS.has(room_id), "%s's script owns %s, which is a room" % [chapter, room_id])
+			made.free()
+
+
+## A script owns the rooms it lists, or every room when it lists none.
+func test_a_script_owns_the_rooms_it_lists_or_all_when_it_lists_none() -> void:
+	var script := Recorder.new()
+	assert_true(script.owns(&"vault") and script.owns(&"haven"), "none listed: all")
+	script.rooms = [&"vault"]
+	assert_true(script.owns(&"vault"), "a listed room")
+	assert_false(script.owns(&"haven"), "an unlisted one")
+	script.free()
+
+
+## A script is ticked only in the rooms it owns.
+func test_a_script_is_ticked_only_in_its_rooms() -> void:
+	var script := Recorder.new()
+	script.chapter = Chapters.FRAGUA
+	script.rooms = [&"vault"]
+	var room := Room.new()
+	script._room = func() -> Room: return room
+	script._state = func() -> GameState: return null
+	script._party = autofree(Party.new())
+	add_child_autofree(script)
+	add_child_autofree(room)
+	room.room_id = &"haven"
+	await wait_physics_frames(2)
+	assert_eq(script.ticked, [] as Array[StringName], "not in the haven")
+	room.room_id = &"vault"
+	await wait_physics_frames(2)
+	assert_false(script.ticked.is_empty(), "in the vault")
+	for ticked: StringName in script.ticked:
+		assert_eq(ticked, &"vault")
+
+
+## `Main` tells a script of the rooms it owns being entered, and of no others.
+func test_main_tells_a_script_only_of_its_rooms() -> void:
+	main = Story.boot(self, Night.beginning([&"night_begun"]))
+	await wait_physics_frames(3)
+	var real: ChapterScript = main._scripts[Chapters.QUARTER]
+	var recorder := Recorder.new()
+	recorder.rooms = [&"gate_way"]
+	main._scripts[Chapters.QUARTER] = recorder
+	main.enter_room(&"gate_way", &"from_school")
+	await wait_physics_frames(3)
+	assert_eq(recorder.entered, [&"gate_way"] as Array[StringName], "told of the gate's way")
+	main.enter_room(&"quarter_street", &"from_gate")
+	await wait_physics_frames(3)
+	assert_eq(recorder.entered, [&"gate_way"] as Array[StringName], "not told of the street")
+	main._scripts[Chapters.QUARTER] = real
+	recorder.free()

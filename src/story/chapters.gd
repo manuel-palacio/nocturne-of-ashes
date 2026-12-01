@@ -78,7 +78,7 @@ static func beginning(chapter: StringName) -> GameState:
 	var state := GameState.fragua_beginning()
 	state.chapter = chapter if has(chapter) else first()
 	state.mortal = is_mortal(state.chapter)
-	_place_at_start(state)
+	place_at_start(state)
 	return state
 
 
@@ -96,16 +96,12 @@ static func hand_over(state: GameState, keep_followers: bool = false) -> GameSta
 			state.unfollow(follower)
 	if state.mortal and not is_mortal(after):
 		state.turn()
-	_place_at_start(state)
+	place_at_start(state)
 	return state
 
 
 ## Puts `state` at the start of its chapter: its room and entry.
 static func place_at_start(state: GameState) -> void:
-	_place_at_start(state)
-
-
-static func _place_at_start(state: GameState) -> void:
 	var start: Array = STARTS[state.chapter]
 	state.room = start[0]
 	state.entry = start[1]

@@ -77,6 +77,10 @@ var _waited_for_the_beyond: float = 0.0
 var _gate_begun: bool = false
 
 
+func _init() -> void:
+	rooms = [STREET, GATE_WAY]
+
+
 ## The room `room` has just been entered with `state`, its enemies in place: in the way to the gate,
 ## the ambushers are set down in the gate's shadow, where nobody sees them. A conversation played
 ## again on entering (`GameState.replay`) is the ambush's, begun.
