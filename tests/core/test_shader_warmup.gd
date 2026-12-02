@@ -10,6 +10,10 @@ const VAULT := preload("res://scenes/rooms/vault_room.tscn")
 var main: Main
 
 
+func before_each() -> void:
+	Main.forget_loaded_rooms()
+
+
 func after_each() -> void:
 	if main != null:
 		Story.finish(main)
@@ -219,3 +223,20 @@ func test_without_the_title_nothing_is_warmed() -> void:
 	main = add_child_autofree(preload("res://scenes/main.tscn").instantiate())
 	await wait_physics_frames(2)
 	assert_false((main.find_child("ShaderWarmup") as ShaderWarmup).is_warming())
+
+
+## A room below that the warm-up drew stays loaded: entering it later loads nothing at the door.
+func test_a_warmed_room_below_stays_loaded_for_its_door() -> void:
+	main = GAME.instantiate()
+	main.store = SaveStore.new()
+	main.store.path = "user://test_warmup_%d.json" % randi()
+	main.store.clear()
+	main.opening_enabled = false
+	add_child_autofree(main)
+	var warmup := main.find_child("ShaderWarmup") as ShaderWarmup
+	await wait_until(func() -> bool: return not warmup.is_warming(), 8.0)
+	await wait_process_frames(3)
+	for room_id: StringName in [&"flooded_gallery", &"hall_of_locks"]:
+		var path: String = Main.ROOMS[room_id]
+		assert_true(ResourceLoader.has_cached(path), "%s kept after the warm-up drew it" % room_id)
+		assert_true(Main.has_loaded_room(room_id), "%s kept by the game" % room_id)

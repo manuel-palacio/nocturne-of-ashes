@@ -43,6 +43,9 @@ const STEPS_PER_ROOM: int = 1 + Step.DONE
 ## held); otherwise it waits, its view not drawn. Unset, it always draws (behind the title). Set it
 ## after `start()`, which clears it.
 var only_while: Callable = Callable()
+## Loads a room given by path when its turn comes, answering its `PackedScene`; unset, `load()`. The
+## game sets its own (`Main._scene_of`), which keeps what it loads for the room's door.
+var load_scene: Callable = Callable()
 
 ## The rooms still to be drawn: scenes, or scenes' paths, loaded only when their turn comes.
 var _waiting: Array = []
@@ -145,7 +148,12 @@ func _process(_delta: float) -> void:
 	add_child(_view)
 	# In the tree first, so that the room's people have dressed by the time they are sorted.
 	var next: Variant = _waiting.pop_front()
-	_fill(_view, load(next) as PackedScene if next is String else next as PackedScene)
+	var scene: PackedScene
+	if next is String:
+		scene = load_scene.call(next) if load_scene.is_valid() else load(next) as PackedScene
+	else:
+		scene = next as PackedScene
+	_fill(_view, scene)
 	_step = Step.KIT
 	_count_step()
 

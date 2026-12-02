@@ -662,16 +662,37 @@ func _open_title() -> void:
 	for room_id: StringName in Chapters.warmed_rooms():
 		warmed.append(ROOMS[room_id])
 	_warmup.start(warmed)
+	_warmup.load_scene = Main._scene_of
 
 
-## The scene of the room `room_id` of `ROOMS`, loaded if it is given by path.
+## The rooms given by path loaded so far, by path, kept for the game's whole run: the warm-up loads one
+## as it draws it (`ShaderWarmup.load_scene`), and entering it later loads nothing at the door.
+static var _loaded_rooms: Dictionary = {}  # String -> PackedScene
+
+
+## The scene of the room `room_id` of `ROOMS`, loaded if it is given by path (and kept).
 static func room_scene(room_id: StringName) -> PackedScene:
 	return _scene_of(ROOMS[room_id])
 
 
-## `room`, a scene or a scene's path, as a scene.
+## Whether the room `room_id`, given by path, has been loaded and kept (a scene given with the game
+## always has).
+static func has_loaded_room(room_id: StringName) -> bool:
+	return not ROOMS[room_id] is String or _loaded_rooms.has(ROOMS[room_id])
+
+
+## Forgets the rooms kept (`_loaded_rooms`), for tests that look at what is loaded.
+static func forget_loaded_rooms() -> void:
+	_loaded_rooms.clear()
+
+
+## `room`, a scene or a scene's path, as a scene: a path is loaded once and kept.
 static func _scene_of(room: Variant) -> PackedScene:
-	return load(room) as PackedScene if room is String else room as PackedScene
+	if not room is String:
+		return room as PackedScene
+	if not _loaded_rooms.has(room):
+		_loaded_rooms[room] = load(room) as PackedScene
+	return _loaded_rooms[room]
 
 
 ## The script of the chapter the party is in; null for a chapter without one, or before any state.
