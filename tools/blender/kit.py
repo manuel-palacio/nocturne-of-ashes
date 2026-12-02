@@ -50,7 +50,7 @@ for the camera to see from above; the vault is drawn only from below, so the cam
 | lock_plinth | 0.9 x 0.9, 1 | the plinth a lock wheel turns on: a stepped base, a drum, a round seat | walls |
 | wheel_goth, wheel_moor, wheel_castile | 1 x 1, from 0 to 0.4 | a lock wheel lying flat, its grip upright at +x: round with a cross; an eight-pointed star; round and crenellated with a castle | nothing |
 | wheel_glow | 0.84 x 0.84, at 0.01 | a ring of glowing coals under a wheel, shown once it is turned | nothing |
-| last_door | 6 x 0.9, 4.6 | the last door: a great frame of dressed stone, two shut leaves of iron-banded bronze, staples for three bars | walls |
+| last_door | 6 x 0.9, 4.6 | the last door: a great frame of dressed stone, two shut leaves of iron-banded oak, staples for three bars | walls |
 | door_bar | 3.4 x 0.14, from -0.07 to 0.07 | one iron bar across the last door, set in its staples | nothing |
 | hung_locks | 3 x 0.2, from 0.4 to 3.4 | the locks of the kings, hung on the last door: many, of every size and age | nothing |
 | niche | 2 x 1, 4 | a wall bay with a round-headed niche 1.3 wide, 2.6 high and 0.7 deep, for a figure standing in it | walls |
@@ -79,6 +79,9 @@ repeat), so a texture runs on across neighbouring pieces on the 2 m grid, turned
 90 degrees. Brick is stretched to 2 m by 1 m per repeat, which makes its bricks long and thin, as
 Roman bricks are. Arch rings and vaults are mapped round their curve instead, so their bricks and
 voussoirs radiate from the centre.
+
+A tall body over a footprint wider than a unit is cut in two at 0.9 m (`stacked()`): the navmesh bakes
+look only so high up, and a box whose top they do not see would leave the ground inside it walkable.
 
 Collision: where a piece blocks movement it has boxes (or a prism) named `...-convcolonly`, which
 Godot's importer turns into `StaticBody3D`s with convex shapes and no mesh. Each collider's name says
@@ -1191,8 +1194,15 @@ def cistern_pier() -> Piece:
     p.box((-0.48, CISTERN_IMPOST - 0.25, -0.48), (0.48, CISTERN_IMPOST, 0.48), "stone", skip=())
     p.box((-h, CISTERN_IMPOST, -h), (h, 3.8, h), "brick", skip=("-y", "+y"))
     p.box((-0.5, 3.8, -0.5), (0.5, 4.0, 0.5), "stone", skip=("-y",))
-    p.collider((-0.5, -0.6, -0.5), (0.5, 4.0, 0.5))
+    stacked(p, (-0.5, -0.6, -0.5), (0.5, 4.0, 0.5))
     return p
+
+
+def stacked(p: Piece, lo, hi, layer: str = "world", cut: float = 0.9) -> None:
+    """A tall blocking box from `lo` to `hi` as two, one over the other at height `cut`, so that a bake
+    that looks no higher than a metre or two sees the lower one's top and takes it as solid."""
+    p.collider(lo, (hi[0], cut, hi[2]), layer)
+    p.collider((lo[0], cut, lo[2]), hi, layer)
 
 
 def cistern_arch() -> Piece:
@@ -1257,7 +1267,7 @@ def collapsed_arch() -> Piece:
         material = ("stone", "brick")[k % 2]
         p.beam((x - size, lift, z), (x + size, lift + 0.12, z + 0.1 * ((k % 3) - 1)), size * 1.4, size, material,
                up=(0.2 * ((k % 3) - 1), 1, 0.2))
-    p.collider((-1.0, -0.6, -2.0), (1.0, 2.2, 1.8))
+    stacked(p, (-1.0, -0.6, -2.0), (1.0, 2.2, 1.8))
     return p
 
 
@@ -1414,9 +1424,9 @@ LAST_DOOR_FACE = 0.45  # how far the door's leaves stand in front of the wall's 
 
 
 def last_door() -> Piece:
-    """The last door, 6 m of wall: dressed stone jambs a metre wide and a lintel over a doorway 3 m wide
-    and 3.6 m high, filled by two shut leaves of bronze, iron-banded and studded, standing in a deep
-    reveal; on the leaves, iron staples for three bars (`LAST_DOOR_BARS`). Nothing opens: a `Door`
+    """The last door, 6 m of wall: dressed stone jambs a metre and a half wide and a lintel over a doorway
+    3 m wide and 3.6 m high, filled by two shut leaves of dark oak, iron-banded and studded, standing in
+    a deep reveal; on the leaves, iron staples for three bars (`LAST_DOOR_BARS`). Nothing opens: a `Door`
     with no leaf of its own stands in front of it."""
     p = Piece("last_door")
     z = LAST_DOOR_FACE
@@ -1435,7 +1445,7 @@ def last_door() -> Piece:
     back = z - 0.35
     recess(p, -hw, hw, 0, h, z, 0.35, "stone", None)
     for x0, x1 in ((-hw, -0.01), (0.01, hw)):
-        p.face([(x0, 0, back), (x1, 0, back), (x1, h, back), (x0, h, back)], (0, 0, 1), "iron", scale=(1.5, 1.5))
+        p.face([(x0, 0, back), (x1, 0, back), (x1, h, back), (x0, h, back)], (0, 0, 1), "wood", scale=(2.0, 2.0))
         for y in (0.35, 1.4, 2.2, 3.2):
             p.box((x0 + 0.04, y - 0.05, back), (x1 - 0.04, y + 0.05, back + 0.02), "iron", skip=("-z",))
             for k in range(4):
@@ -1671,7 +1681,7 @@ def doorway_block() -> Piece:
                 p.box((x0, y, za), (x1, y + hgt - 0.012, zb), "stone", skip=("-y", "-z" if zs > 0 else "+z"))
                 y += hgt
                 k += 1
-    p.collider((-1, 0, -1.5), (1, 3.0, 1.5), "walls")
+    stacked(p, (-1, 0, -1.5), (1, 3.0, 1.5), "walls")
     return p
 
 
