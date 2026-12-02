@@ -444,3 +444,237 @@ func test_a_plain_clicker_wins_the_way_to_the_gate_the_second_fight_closer() -> 
 	var three: float = _median(_pick(_night_fight(runs, 3), "health"))
 	assert_between(three, MORTAL_HEALTH / 3.0, MORTAL_HEALTH * 2.0 / 3.0, "the three leave him a third to two thirds")
 	assert_lt(three, _median(_pick(_night_fight(runs, 2), "health")), "the second fight is the closer")
+
+
+# --- Below the first hall: the Cave of Hercules ---
+#
+# Each of the descent's three fights asks something new, and is played by scripted people
+# (`VaultFight`, with the Cave's rules from `CavePlayers`) from the state that fight is met in, by the
+# rules of the vault's rows above (`_row()`: five runs in the suite, a missed bar played again once; the
+# bars one win looser than the worse of two measured 10-run passes, never looser than the target):
+#
+# - C1, the archers (the gallery, the party as the first hall leaves it: Álvar's Blood full, the
+#   companions' at 30, their breath caught on the stair): the answerer (`CavePlayers.answerer()`: the
+#   Eye on an archer, Gonzalo sent to the ledge, the walk taken behind cover) against the plain clicker.
+# - C2, the doorway (the hall's mouth, Álvar's Blood at 90 and the companions' at 30): the holder
+#   (`CavePlayers.holder()`: Gonzalo in front, Álvar behind him) against the plain clicker, who lets them
+#   into the open.
+# - C3, the wardens (the lock open, they woken, the party drawn back into the middle of the hall as the
+#   opening leaves it, whole): a party with half its Blood using Iron Sinew and stepping back from a
+#   blow seen coming; a party with none, kept moving (`CavePlayers.mover()`); the plain clicker.
+# - And each fight's plain clicker once the guard has tired to `Main.TIRING_FLOOR` (as rows H and I): no
+#   one is walled in.
+#
+#   row  bar (of 10)                              measured, seeds 1000 / 1010      target
+#   C1a  answerer clears >= 9                     10 / 10                          >= 7
+#   C1b  clicker clears >= 3 fewer than C1a       6 / 7 (gaps 4 / 3)               3 fewer
+#   C2a  holder clears >= 8                       9 / 10                           >= 7
+#   C2b  clicker clears >= 8 fewer than C2a       0 / 1 (gaps 9 / 9)               3 fewer
+#   C3a  half Blood, Sinew clears >= 9            10 / 10                          >= 7
+#   C3b  no Blood, moving clears >= 5             7 / 6                            >= 4
+#   C3c  clicker clears >= 3 fewer than C3a       6 / 7 (gaps 4 / 3)               3 fewer
+#   C1t  clicker at the floor clears >= 8         10 / 9                           >= 8
+#   C2t  clicker at the floor clears >= 9         10 / 10                          >= 8
+#   C3t  clicker at the floor clears >= 9         10 / 10                          >= 8
+#
+# Measured by this whole file at ten runs (`FIGHT_RUNS=10`, `FIGHT_SEED` 1000 and 1010), its own row
+# order, with the gallery's crossbows at 60 a bolt every 4 s, the wardens at 120 health taking half a
+# blow but a whole one with Iron Sinew, 16 a blow every 3.4 s wound up for 1.1 s, and a feed below the
+# first hall worth 10 Blood. A row run alone measures differently (the first fight loads the rooms
+# below and their kinds mid-row): measure the file whole. Rows C1a and C1b play the full ten in the
+# suite, as row B does: five seeds are too few to tell a gap of 3 from 2. The plain clicker wins the
+# doorway in the open once in 20: "not never" holds there, as for the archers and the wardens, once
+# the guard tires (C1t-C3t). The party kept moving with no Blood wins about as often as the plain
+# clicker with half (it uses no Rite either): what it shows is that a party with none is not walled in.
+
+## Each Cave row's bar: the share of runs it must clear at least.
+const CAVE_BARS: Dictionary = {"C1a": 0.9, "C2a": 0.8, "C3a": 0.9, "C3b": 0.5, "C1t": 0.8, "C2t": 0.9, "C3t": 0.9}
+## Each clicker's row clears at least this share fewer than its fight's careful player's.
+const CAVE_FEWER: Dictionary = {"C1b": 0.3, "C2b": 0.8, "C3c": 0.3}
+
+
+static func _cave_c1() -> GameState:
+	var state: GameState = Descent.below(&"flooded_gallery", [&"cave_stair_spoken"])
+	state.set_vitals(&"alvar", -1, 100)
+	state.set_vitals(&"zahra", -1, 30)
+	state.set_vitals(&"gonzalo", -1, 30)
+	return state
+
+
+static func _cave_c2() -> GameState:
+	var state: GameState = Descent.below(&"hall_of_locks", [&"captain_spoke"])
+	state.set_vitals(&"alvar", -1, 90)
+	state.set_vitals(&"zahra", -1, 30)
+	state.set_vitals(&"gonzalo", -1, 30)
+	return state
+
+
+## The wardens woken, the doorway won, every member's Blood at `blood`.
+static func _cave_c3(blood: int) -> GameState:
+	var state: GameState = Descent.below(&"hall_of_locks", [&"captain_spoke", &"zahra_spoke_of_his_men",
+			&"hall_of_locks_cleared", CaveDescent.WARDENS_WOKEN])
+	for marker: StringName in CaveDescent.DOORWAY_FIGHT:
+		state.set_flag(Encounter.fallen_flag(CaveDescent.HALL_OF_LOCKS, marker))
+	for wheel: StringName in CaveWay.ORDER:
+		state.set_flag(WheelLock.turned_flag(CaveWay.LOCK, wheel))
+	state.set_flag(WheelLock.open_flag(CaveWay.LOCK))
+	for marker: StringName in CaveDescent.WARDENS:
+		state.set_flag(Encounter.woken_flag(CaveDescent.HALL_OF_LOCKS, marker))
+	for member: StringName in GameState.MEMBERS:
+		state.set_vitals(member, -1, blood)
+	return state
+
+
+## A row below: `make` the state, `kind` the person, `rules` a Callable giving [first, watch] for a run
+## (each run its own, as they remember what they saw).
+func _cave_row(label: String, make: Callable, kind: VaultFight.Kind, rules: Callable, misses: Callable,
+		tired: bool = false, at_the_waking: bool = false, runs_in_suite: int = RUNS) -> Array[Dictionary]:
+	if _played.has(label):
+		return _played[label]
+	var play := func() -> Array[Dictionary]:
+		var runs: Array[Dictionary] = []
+		for run: int in _runs(runs_in_suite):
+			runs.append(await _cave_fight(make, kind, rules, _seed_base() + run, tired, at_the_waking))
+		return runs
+	var runs: Array[Dictionary] = await play.call()
+	gut.p(_table_line(label, runs))
+	var missed: Array[String] = misses.call(runs)
+	if not missed.is_empty():
+		gut.p("BALANCE | %s | first play missed: %s | replaying once" % [label, "; ".join(missed)])
+		runs = await play.call()
+		gut.p(_table_line(label + " (replay)", runs))
+		missed = misses.call(runs)
+		gut.p("BALANCE | %s | replay %s" % [label, "missed: " + "; ".join(missed) if not missed.is_empty() else "held every bar"])
+	_played[label] = runs
+	return runs
+
+
+func _cave_fight(make: Callable, kind: VaultFight.Kind, rules: Callable, seed_value: int, tired: bool,
+		at_the_waking: bool = false) -> Dictionary:
+	if is_instance_valid(main):
+		Story.finish(main)
+		main.queue_free()
+		await wait_physics_frames(2)
+	seed(seed_value)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	main = Story.boot(self, make.call())
+	await wait_physics_frames(3)
+	if tired:
+		while main.guard_strength() > Main.TIRING_FLOOR:
+			main.player.take_hit(Arena.LETHAL)
+			await wait_physics_frames(1)
+			main.reload_checkpoint()
+			await wait_physics_frames(3)
+	if at_the_waking:
+		_to_the_waking()
+	await VaultFight.settle(self, main)
+	VaultFight.jitter(main, rng)
+	VaultFight.speed_up()
+	var script := VaultFight.new(main, kind)
+	script.walk_when_hidden = true
+	var given: Array = rules.call()
+	script.first = given[0]
+	script.watch = given[1]
+	var result: Dictionary = await script.play(self, LIMIT)
+	VaultFight.slow_down()
+	return result
+
+
+## Where the party stands as the wardens wake: drawn back from the wheels into the middle of the hall
+## by the opening's end (`Mark_Talk2`), the companions beside Álvar.
+const AT_THE_WAKING: Array[Vector3] = [Vector3(0, 0.3, 2.0), Vector3(-1.2, 0.3, 2.6), Vector3(1.2, 0.3, 2.6)]
+
+
+func _to_the_waking() -> void:
+	for index: int in main.party.size():
+		main.party[index].global_position = AT_THE_WAKING[index]
+
+
+static func _no_rules() -> Array:
+	return [Callable(), Callable()]
+
+
+static func _clears_at_least(label: String) -> Callable:
+	return func(runs: Array[Dictionary]) -> Array[String]:
+		return _failed([[_count(runs, "cleared") >= _at_least(CAVE_BARS[label], runs.size()),
+				"%s clears %d of 10 at least" % [label, roundi(CAVE_BARS[label] * 10)]]])
+
+
+## A clicker's row held against its fight's careful row, `careful` as played.
+static func _clears_fewer(label: String, careful: Array[Dictionary]) -> Callable:
+	return func(runs: Array[Dictionary]) -> Array[String]:
+		var gap: float = float(_count(careful, "cleared")) / careful.size() - float(_count(runs, "cleared")) / runs.size()
+		return _failed([[gap >= CAVE_FEWER[label] - 0.0001, "%s clears at least %d in 10 fewer than the careful (%.1f)"
+				% [label, roundi(CAVE_FEWER[label] * 10), gap]]])
+
+
+func _c1a() -> Array[Dictionary]:
+	return await _cave_row("C1a archers, answerer", _cave_c1, VaultFight.Kind.PLAYER,
+			func() -> Array: return [CavePlayers.answerer(), Callable()], _clears_at_least("C1a"), false, false, PLAYER_RUNS)
+
+
+func _c2a() -> Array[Dictionary]:
+	return await _cave_row("C2a doorway, holder", _cave_c2, VaultFight.Kind.PLAYER,
+			func() -> Array: return [CavePlayers.holder(), Callable()], _clears_at_least("C2a"))
+
+
+func _c3a() -> Array[Dictionary]:
+	return await _cave_row("C3a wardens, half Blood, Iron Sinew", func() -> GameState: return _cave_c3(50),
+			VaultFight.Kind.PLAYER, func() -> Array: return [Callable(), CavePlayers.mover_watch()], _clears_at_least("C3a"),
+			false, true)
+
+
+func test_c1_the_archers_answered_are_won() -> void:
+	var runs: Array[Dictionary] = await _c1a()
+	assert_eq(_clears_at_least("C1a").call(runs), [] as Array[String])
+
+
+func test_c1_a_plain_clicker_wins_the_archers_clearly_less() -> void:
+	var careful: Array[Dictionary] = await _c1a()
+	var misses: Callable = _clears_fewer("C1b", careful)
+	var runs: Array[Dictionary] = await _cave_row("C1b archers, clicker", _cave_c1, VaultFight.Kind.SPAM, _no_rules, misses,
+			false, false, PLAYER_RUNS)
+	assert_eq(misses.call(runs), [] as Array[String])
+
+
+func test_c2_the_doorway_held_is_won() -> void:
+	var runs: Array[Dictionary] = await _c2a()
+	assert_eq(_clears_at_least("C2a").call(runs), [] as Array[String])
+
+
+func test_c2_a_plain_clicker_who_lets_them_into_the_open_wins_clearly_less() -> void:
+	var careful: Array[Dictionary] = await _c2a()
+	var misses: Callable = _clears_fewer("C2b", careful)
+	var runs: Array[Dictionary] = await _cave_row("C2b doorway, clicker", _cave_c2, VaultFight.Kind.SPAM, _no_rules, misses)
+	assert_eq(misses.call(runs), [] as Array[String])
+
+
+func test_c3_half_the_blood_and_iron_sinew_win_against_the_wardens() -> void:
+	var runs: Array[Dictionary] = await _c3a()
+	assert_eq(_clears_at_least("C3a").call(runs), [] as Array[String])
+
+
+func test_c3_with_no_blood_keeping_moving_still_wins() -> void:
+	var runs: Array[Dictionary] = await _cave_row("C3b wardens, no Blood, kept moving", func() -> GameState: return _cave_c3(0),
+			VaultFight.Kind.PLAYER, func() -> Array: return [CavePlayers.mover(), CavePlayers.mover_watch()], _clears_at_least("C3b"),
+			false, true)
+	assert_eq(_clears_at_least("C3b").call(runs), [] as Array[String])
+
+
+func test_c3_a_plain_clicker_wins_against_the_wardens_clearly_less() -> void:
+	var careful: Array[Dictionary] = await _c3a()
+	var misses: Callable = _clears_fewer("C3c", careful)
+	var runs: Array[Dictionary] = await _cave_row("C3c wardens, clicker", func() -> GameState: return _cave_c3(50),
+			VaultFight.Kind.SPAM, _no_rules, misses, false, true)
+	assert_eq(misses.call(runs), [] as Array[String])
+
+
+func test_below_after_enough_falls_a_plain_clicker_wins_each_fight() -> void:
+	var rows: Array = [["C1t", "C1t archers, clicker, guard at the floor", _cave_c1],
+		["C2t", "C2t doorway, clicker, guard at the floor", _cave_c2],
+		["C3t", "C3t wardens, clicker, guard at the floor", func() -> GameState: return _cave_c3(50)]]
+	for row: Array in rows:
+		var runs: Array[Dictionary] = await _cave_row(row[1], row[2], VaultFight.Kind.SPAM, _no_rules,
+				_clears_at_least(row[0]), true)
+		assert_eq(_clears_at_least(row[0]).call(runs), [] as Array[String], row[1])
