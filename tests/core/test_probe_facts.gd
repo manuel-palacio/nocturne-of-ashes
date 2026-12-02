@@ -70,3 +70,35 @@ func test_followers_tell_their_names_and_screen_points() -> void:
 	assert_true(found[0].has("at"))
 	probe._main = null
 	Story.finish(story)
+
+
+## What the probe tells of the rooms below: who wades, the bolts in flight, who has just shot, and the
+## locks of wheels; and a wheel is among the things on show, by its node name. In the test room.
+func test_the_probe_tells_of_wading_bolts_shooters_and_wheels() -> void:
+	var state: GameState = PageBoot.haven_finished()
+	state.room = CaveBench.ROOM_ID
+	state.entry = &"start"
+	var story: Main = Story.boot(self, state, false, {CaveBench.ROOM_ID: CaveBench.scene(func(bench: Room) -> void:
+			bench.spawn_kinds = {&"EnemySpawnArcher1": &"crossbowman"})})
+	main.queue_free()
+	await wait_physics_frames(3)
+	await VaultFight.settle(self, story)
+	var probe: Node = get_node("/root/Probe")
+	probe._main = story
+	story.set_paused(true)
+	story.party[1].global_position = Vector3(0, 0, -4)
+	var archer: Unit = story.enemies.filter(func(e: Unit) -> bool: return e.display_name == "Crossbowman")[0]
+	story.player.global_position = archer.global_position + Vector3(-6, 0, 0)
+	await wait_physics_frames(2)
+	assert_true((archer.get_node("Ranged") as RangedAttack).try_shoot(story.player))
+	var lock := story.room.get_node("Wheels") as WheelLock
+	lock.turn(lock.wheel(&"goth"), story.party[2])
+	assert_true(probe._member_state(story.party[1])["wading"])
+	assert_false(probe._member_state(story.player)["wading"])
+	assert_eq(probe._bolts(), 1)
+	var shooting: Array = probe._foe_details(Vector2(1280, 720)).filter(func(d: Dictionary) -> bool: return d.kind == "crossbowman")
+	assert_true(shooting.size() == 1 and shooting[0].shooting)
+	assert_eq(probe._wheels(), {"cave_bench_wheels": {"turned": ["goth"], "wrong": 0, "open": false}})
+	assert_true(probe._people(Vector2(1280, 720)).has("Wheel_Goth"))
+	probe._main = null
+	Story.finish(story)

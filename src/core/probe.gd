@@ -113,6 +113,9 @@ func _write_state(_args: Array) -> void:
 				if _main.hud.is_story_card_open() else ""),
 		# The room's marks (`Mark_…`): each its screen point and its world x and z.
 		"marks": _marks(view),
+		# The bolts in flight, and each lock of wheels: {lock id: {turned, wrong, open}}.
+		"bolts": _bolts(),
+		"wheels": _wheels(),
 	}
 	# The selected member's, under the names the single-character tests read.
 	if is_instance_valid(selected):
@@ -137,6 +140,8 @@ func _member_state(member: Unit) -> Dictionary:
 		# Has an enemy to strike, walking to it or striking.
 		"attacking": member.attack_target() != null,
 		"effects": effects,
+		# Standing in water, walking slowly (`Water`).
+		"wading": member.is_wading(),
 	}
 
 
@@ -192,8 +197,36 @@ func _foe_details(view: Vector2) -> Array[Dictionary]:
 			"marked": enemy.has_feed_mark(),
 			"attacking": victim != null and _main.party.has(victim),
 			"stunned": enemy.is_stunned(),
+			# Has just loosed a bolt: the fight's marks say "Shooting" under him.
+			"shooting": _has_just_shot(enemy),
 		})
 	return details
+
+
+## Whether `enemy` shoots and has loosed a bolt within the time the fight's marks say so.
+static func _has_just_shot(enemy: Unit) -> bool:
+	var weapon := enemy.get_node_or_null(^"Ranged") as RangedAttack
+	return weapon != null and weapon.since_shot() < FightMarks.SHOT_WORD_TIME
+
+
+## The bolts in flight (`Bolt`).
+func _bolts() -> int:
+	return get_tree().get_nodes_in_group(&"bolts").size()
+
+
+## Each lock of wheels in the room (`WheelLock`), by its id: the wheels turned in order, the wrong tries
+## and whether it is open.
+func _wheels() -> Dictionary:
+	var locks: Dictionary = {}
+	if _main.room == null:
+		return locks
+	for node: Node in _main.room.find_children("*", "WheelLock", true, false):
+		var lock := node as WheelLock
+		var turned: Array[String] = []
+		for wheel_id: StringName in lock.turned_ids():
+			turned.append(String(wheel_id))
+		locks[String(lock.id())] = {"turned": turned, "wrong": lock.wrong_tries(), "open": lock.is_open()}
+	return locks
 
 
 func _title() -> TitleScreen:
@@ -265,7 +298,8 @@ func _marks(view: Vector2) -> Dictionary:
 
 
 ## Each visible character's and door's screen point, `PERSON_HEIGHT` up, in CSS pixels relative to the
-## canvas, whose size is `view`: a character under its untranslated label, a door under its node name.
+## canvas, whose size is `view`: a character under its untranslated label, a door or a wheel under its
+## node name.
 ## A point off screen is reported as it is, outside the canvas; only those behind the camera are left out.
 func _people(view: Vector2) -> Dictionary:
 	var people: Dictionary = {}
@@ -278,7 +312,7 @@ func _people(view: Vector2) -> Dictionary:
 		var key: String = ""
 		if thing is Npc:
 			key = thing.label
-		elif thing is Door:
+		elif thing is Door or thing is Wheel:
 			key = String(thing.name)
 		if key.is_empty() or not thing.is_visible_in_tree():
 			continue
