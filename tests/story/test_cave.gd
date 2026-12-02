@@ -6,7 +6,7 @@ extends GutTest
 ## Álvar did before; the conversations said once each and never in a fight, in any order of walking and
 ## after a reload; the wheels in each case the review names; a fall in each fight restarting it with
 ## what was done kept, for a party with no Blood that still finishes; the three hints once each and in
-## order; old saves at the old closing card and mid-vault going on down the stair; a descent in
+## order; old saves at the old closing card and mid-vault going on to the end; a descent in
 ## Spanish; Malakor's word for a party come back up; and the retreat upward losing nothing.
 
 const FIXTURES: String = "res://tests/fixtures/saves/vault_end/"
@@ -479,28 +479,16 @@ func test_the_first_plain_blow_a_warden_turns_says_what_stone_is() -> void:
 	assert_eq(main.hud.notice(), "Stone turns a plain blow. A Rite cuts through.")
 
 
-## Down the stair, the descent begins as for any party: Gonzalo's word at its foot, then the gallery's
-## fight. (From there on an old save plays as a new one: the descents above.)
-func _the_descent_begins() -> void:
-	await _go_down()
-	var descent := Descent.new(main, {})
-	var why: String = await descent.play(self, 60.0, func(d: Descent) -> bool:
-			return d.main.state.has_flag(CaveDescent.STAIR_SPOKEN) and not d.main.is_talking())
-	VaultFight.slow_down()
-	assert_eq(why, "done", "Gonzalo's word at the stair's foot: %s" % [descent.talked])
-	assert_eq(descent.talked, ["stair"] as Array[String])
-	assert_false(main.is_cleared(), "the gallery's fight is next")
-
-
-## A save at the old closing card goes down the stair, where the descent begins.
-func test_a_save_at_the_old_closing_card_goes_on_down() -> void:
+## A save at the old closing card goes down the stair and on to the last door.
+func test_a_save_at_the_old_closing_card_goes_on_to_the_last_door() -> void:
 	await _boot(_fixture("at_the_closing_card.json"))
 	assert_eq(main.room.room_id, &"vault")
-	await _the_descent_begins()
+	await _go_down()
+	await _descend({})
 
 
-## A save in the middle of the vault's fight: the fight won, then down, where the descent begins.
-func test_a_save_mid_vault_wins_its_fight_and_goes_on_down() -> void:
+## A save in the middle of the vault's fight: the fight won, then down and on to the last door.
+func test_a_save_mid_vault_wins_its_fight_and_goes_on_to_the_last_door() -> void:
 	await _boot(_fixture("mid_vault.json"))
 	assert_eq(main.room.room_id, &"vault")
 	for attempt: int in 6:
@@ -511,7 +499,8 @@ func test_a_save_mid_vault_wins_its_fight_and_goes_on_down() -> void:
 		main.reload_checkpoint()
 		await wait_physics_frames(4)
 	assert_true(main.is_cleared(), "the first hall won")
-	await _the_descent_begins()
+	await _go_down()
+	await _descend({})
 
 
 func _fixture(file: String) -> GameState:

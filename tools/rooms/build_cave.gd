@@ -437,6 +437,9 @@ func _gallery() -> void:
 	# descent's conversations at the east end, `CaveDescent`).
 	on.needs_flags = [&"sergeant_answered"] as Array[StringName]
 	on.locked_text = "Not with the gallery's guard at your back."
+	# The fight won, the sergeant still waiting for an answer.
+	on.later_flag = &"flooded_gallery_cleared"
+	on.later_text = "Not yet. Someone in the bay is still waiting on you."
 	_finish_cave(path)
 	_save_cave(path)
 

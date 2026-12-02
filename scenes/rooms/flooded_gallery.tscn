@@ -1238,6 +1238,8 @@ to_room = &"hall_of_locks"
 to_entry = &"from_gallery"
 needs_flags = Array[StringName]([&"sergeant_answered"])
 locked_text = "Not with the gallery's guard at your back."
+later_flag = &"flooded_gallery_cleared"
+later_text = "Not yet. Someone in the bay is still waiting on you."
 drawn_with = NodePath("../NavigationRegion3D/Walls/East/OnFrame")
 leader_only = true
 

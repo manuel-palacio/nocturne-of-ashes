@@ -106,6 +106,9 @@ msgstr "El cerrojo muerde. Todas las ruedas vuelven atrás."
 msgid "Not with the gallery's guard at your back."
 msgstr "No con la guardia de la galería a tu espalda."
 
+msgid "Not yet. Someone in the bay is still waiting on you."
+msgstr "Aún no. Alguien en el recodo sigue esperándote."
+
 msgid "The bars are drawn. The last lock holds."
 msgstr "Las barras están corridas. El último candado aguanta."
 
