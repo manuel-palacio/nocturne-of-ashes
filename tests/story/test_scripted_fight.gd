@@ -12,7 +12,14 @@ const STAGE: PackedScene = preload("res://tests/fixtures/stage_room.tscn")
 var main: Main
 
 
+func before_each() -> void:
+	# On game time, faster than the clock (`VaultFight.speed_up()`): every wait here is of game
+	# seconds, each physics tick still a sixtieth of one.
+	VaultFight.speed_up()
+
+
 func after_each() -> void:
+	VaultFight.slow_down()
 	Story.finish(main)
 
 
@@ -105,6 +112,8 @@ func test_a_scripted_fight_cannot_be_won_or_lost_and_ends_once_he_is_down() -> v
 
 
 func test_a_scripted_fight_ends_by_time_when_he_holds() -> void:
+	# On the clock: it reads time, or drawn frames, as a player has them.
+	VaultFight.slow_down()
 	await _boot()
 	main.player.stats.max_health = 100000
 	main.player.stats.heal(100000)
@@ -320,6 +329,8 @@ func test_an_enemy_held_by_a_floor_cannot_be_fed_on() -> void:
 
 
 func test_when_a_scripted_fight_ends_everyone_leaves_the_fight() -> void:
+	# On the clock: it reads time, or drawn frames, as a player has them.
+	VaultFight.slow_down()
 	await _boot()
 	await _play("ambush_long")
 	await wait_seconds(0.5)
@@ -339,6 +350,8 @@ func test_when_a_scripted_fight_ends_everyone_leaves_the_fight() -> void:
 		assert_eq(member.health_floor, 0, "the party's floors are gone")
 
 func test_the_reading_aids_and_the_hints_pass_over_a_staged_enemy() -> void:
+	# On the clock: it reads time, or drawn frames, as a player has them.
+	VaultFight.slow_down()
 	await _boot()
 	var shown: Array[StringName] = []
 	(main.find_child("Hints") as Hints).shown.connect(func(id: StringName) -> void: shown.append(id))
