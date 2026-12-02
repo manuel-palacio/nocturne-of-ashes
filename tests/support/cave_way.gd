@@ -69,14 +69,20 @@ static func open_the_lock(test: GutTest, main: Main) -> void:
 
 ## From the gallery (or anywhere a door named `OnDoor` leads on to the hall), on to the last door: the
 ## gallery's east end taken as heard (`PageBoot.GALLERY_BEHIND`), then the hall as
-## `in_the_hall_to_the_last_door()`.
+## `in_the_hall_to_the_last_door()`. The way is played with the engine sped up (`VaultFight.speed_up()`,
+## each tick still 1/60 s of game time), its scenes' walks and waits taking a twelfth of the clock's
+## time, until the closing card opens at the last door: from that moment (its delay is timed) the engine
+## is back at its own pace.
 static func from_the_gallery_to_the_last_door(test: GutTest, main: Main) -> void:
+	VaultFight.speed_up()
+	main.hud.closing_toggled.connect(func(_open: bool) -> void: VaultFight.slow_down(), CONNECT_ONE_SHOT)
 	await talk_through(test, main)
 	for flag: StringName in PageBoot.GALLERY_BEHIND:
 		main.state.set_flag(flag)
 	(main.room.find_child("OnDoor") as Door).use(main.player)
 	await test.wait_physics_frames(5)
 	await in_the_hall_to_the_last_door(test, main)
+	VaultFight.slow_down()
 
 
 ## In the hall of the locks: the captain heard, his guard felled, Zahra's word on them taken as heard,
