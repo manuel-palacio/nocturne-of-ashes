@@ -8,8 +8,10 @@ extends CombatBrain
 ##   ready (weakly: its kind's melee is poor) and otherwise gives ground, backing away to
 ##   `keep_distance` where the floor allows;
 ## - nearer than `keep_distance` (less `KEEP_SLACK`), it backs away the same way;
-## - out of range, or with a wall in the way, it walks towards the foe until it has him in range and
-##   in sight;
+## - with a wall in the way, it goes to the nearest reachable place at about `keep_distance` from the
+##   foe from which it sees him (`_place_with_a_line()`), or, with none, holds where it is; it gives
+##   ground only with a line to him or once reached;
+## - out of range, it walks towards the foe;
 ## - otherwise it stands, faces him and shoots when the weapon is ready.
 ## A blow does not send it chasing (`_on_unit_hit()`); it does nothing while stunned (the Baleful Eye),
 ## as no brain does. Without a `Ranged` node it thinks as a `CombatBrain`.
@@ -20,6 +22,8 @@ const KEEP_SLACK: float = 1.5
 const RETARGET: float = 1.0
 ## A place to back away to must take it at least this much farther from the foe, in metres.
 const GAIN: float = 0.75
+## Places in sight of a foe are looked for every this many radians round him.
+const SIGHT_STEP: float = PI / 8.0
 ## The turns, in radians from straight away from the foe, at which a place to back away to is looked
 ## for: straight back first, then ever more to the sides.
 const BACK_TURNS: Array[float] = [0.0, PI / 4.0, -PI / 4.0, PI / 2.0, -PI / 2.0, 3.0 * PI / 4.0, -3.0 * PI / 4.0]
@@ -68,9 +72,18 @@ func _think() -> void:
 	# Its own swing is over once the foe is no longer upon it: it does not chase.
 	if _unit.current_order() == Unit.Order.ATTACK:
 		_unit.stop()
+	if not weapon.has_line(foe):
+		# Out of sight: to a place at about his distance from which the foe is seen, or nowhere.
+		var place: Variant = _place_with_a_line(foe, weapon)
+		if place != null:
+			_walk(place as Vector3)
+		elif _unit.current_order() == Unit.Order.MOVE:
+			_unit.stop()
+			_walking_to = Vector3.INF
+		return
 	if distance < weapon.keep_distance - KEEP_SLACK and _give_ground(foe, weapon):
 		return
-	if not weapon.in_range(foe) or not weapon.has_line(foe):
+	if not weapon.in_range(foe):
 		_walk(foe.global_position)
 		return
 	if _unit.current_order() == Unit.Order.MOVE:
@@ -104,6 +117,40 @@ func _give_ground(foe: Unit, weapon: RangedAttack) -> bool:
 		return false
 	_walk(best)
 	return true
+
+
+## The reachable place nearest to the unit, at about `keep_distance` from `foe` (rings at it, a little
+## nearer and a little farther, every `SIGHT_STEP` of a turn), from which `foe` is in sight; null when
+## there is none.
+func _place_with_a_line(foe: Unit, weapon: RangedAttack) -> Variant:
+	var map: RID = _unit.get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(map) == 0:
+		return null
+	var space: PhysicsDirectSpaceState3D = _unit.get_world_3d().direct_space_state
+	var lift := Vector3.UP * RangedAttack.AIM_HEIGHT
+	var here: Vector3 = _unit.global_position
+	var best: Variant = null
+	var best_distance: float = INF
+	for ring: float in [weapon.keep_distance, weapon.keep_distance - KEEP_SLACK, weapon.keep_distance + KEEP_SLACK]:
+		for step: int in roundi(TAU / SIGHT_STEP):
+			var angle: float = step * SIGHT_STEP
+			var wanted: Vector3 = foe.global_position + Vector3(cos(angle), 0.0, sin(angle)) * ring
+			var spot: Vector3 = NavigationServer3D.map_get_closest_point(map, wanted)
+			if _flat(spot, wanted) > 0.5 or _flat(spot, foe.global_position) > weapon.attack_range:
+				continue
+			var query := PhysicsRayQueryParameters3D.create(spot + lift, foe.global_position + lift, RangedAttack.SIGHT_MASK)
+			if not space.intersect_ray(query).is_empty():
+				continue
+			var path: PackedVector3Array = NavigationServer3D.map_get_path(map, here, spot, true)
+			if path.is_empty() or path[path.size() - 1].distance_to(spot) > 0.5:
+				continue
+			var length: float = 0.0
+			for index: int in range(1, path.size()):
+				length += path[index - 1].distance_to(path[index])
+			if length < best_distance:
+				best_distance = length
+				best = spot
+	return best
 
 
 ## Walks to `spot`, unless a walk of its own is already aimed near it.

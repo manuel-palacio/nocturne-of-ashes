@@ -216,3 +216,31 @@ func test_a_fallen_companion_stays_down_while_an_archer_shoots() -> void:
 	assert_true(encounter.fight_is_on(), "a shooting archer is a fight")
 	assert_false(zahra.is_alive(), "she stays down while they shoot")
 	Story.finish(game)
+
+
+## With the wall block between them, he does not pace at his distance: he goes to a place at about his
+## distance from which he sees his foe, and shoots from there.
+func test_out_of_sight_he_finds_a_place_with_a_line_and_shoots() -> void:
+	var archer: Unit = _spawn(CROSSBOWMAN, Vector3(12, 0, -7), true)
+	var alvar: Unit = _spawn(ALVAR, Vector3(4, 0, -7))
+	alvar.health_floor = 1
+	await wait_physics_frames(2)
+	assert_false(_ranged(archer).has_line(alvar), "the wall between them")
+	watch_signals(_ranged(archer))
+	await wait_seconds(5.0)
+	assert_signal_emitted(_ranged(archer), "shot", "he found a line")
+	assert_true(_ranged(archer).has_line(alvar))
+	var settled: Vector3 = archer.global_position
+	await wait_seconds(1.5)
+	assert_lt(Arena.flat(archer.global_position, settled), 0.5, "and holds there, not pacing")
+
+
+## A foe out of range he walks towards.
+func test_he_walks_towards_a_foe_out_of_range() -> void:
+	var archer: Unit = _spawn(CROSSBOWMAN, Vector3(13, 0, 8), true)
+	var alvar: Unit = _spawn(ALVAR, Vector3(-13, 0, -8))
+	alvar.health_floor = 1
+	await wait_physics_frames(2)
+	var before: float = Arena.flat(archer.global_position, alvar.global_position)
+	await wait_seconds(2.0)
+	assert_lt(Arena.flat(archer.global_position, alvar.global_position), before - 2.0)
