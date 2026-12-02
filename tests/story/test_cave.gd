@@ -14,10 +14,12 @@ const HAVEN: Resource = preload("res://dialogue/haven.dialogue")
 ## Seconds of game time a descent may take, falls and all.
 const LIMIT: float = 900.0
 ## The conversations of a whole descent, in order, with two wrong orders turned at the wheels.
-const ALL_TALKED: Array[String] = ["stair", "candle", "sergeant", "captain", "his_men", "order", "opened", "gonzalo", "door"]
+const ALL_TALKED: Array[String] = ["stair", "faith", "candle", "sergeant", "served", "captain", "his_men", "order", "opened",
+	"bled", "gonzalo", "door"]
 ## The flags every descent leaves, whatever was answered.
-const ALWAYS: Array[StringName] = [&"cave_stair_spoken", &"cave_wall_read", &"sergeant_answered", &"captain_spoke",
-	&"zahra_spoke_of_his_men", &"hall_of_locks_wardens_woken", &"gonzalo_spoke", &"last_door_heard",
+const ALWAYS: Array[StringName] = [&"cave_stair_spoken", &"zahra_asked_of_faith", &"cave_wall_read", &"sergeant_answered",
+	&"zahra_asked_gonzalo", &"captain_spoke", &"zahra_spoke_of_his_men", &"hall_of_locks_wardens_woken",
+	&"nothing_bled_spoken", &"gonzalo_spoke", &"last_door_heard",
 	&"flooded_gallery_cleared", &"hall_of_locks_cleared", &"hall_of_locks_wheels_open"]
 const SERGEANT_FLAGS: Array[StringName] = [&"sergeant_fed", &"sergeant_drained", &"sergeant_left"]
 const SERGEANT_FALLEN: StringName = &"flooded_gallery_fallen_EnemySpawnSergeantWounded"
@@ -107,6 +109,13 @@ func _assert_flags(set_flags: Array[StringName], unset: Array[StringName]) -> vo
 		assert_false(main.state.has_flag(flag), "%s is not set" % flag)
 
 
+## `lines` were said one straight after another, in this order.
+func _assert_in_a_row(descent: Descent, lines: Array[String], why: String) -> void:
+	var at: int = descent.lines.find(lines[0])
+	assert_gte(at, 0, "%s: said %s" % [why, lines[0]])
+	assert_eq(descent.lines.slice(at, at + lines.size()), lines, why)
+
+
 func _assert_said(descent: Descent, lines: Array[String], not_lines: Array[String] = []) -> void:
 	for line: String in lines:
 		assert_true(descent.lines.has(line), "said: %s" % line)
@@ -135,14 +144,20 @@ func test_feeding_the_sergeant_and_telling_gonzalo_to_choose() -> void:
 	assert_eq(watch.after, mini(watch.before + 60, main.player.stats.max_blood), "a drink of 60")
 	_assert_flags([&"sergeant_fed", &"gonzalo_told_to_choose"], [&"sergeant_drained", &"sergeant_left", SERGEANT_FALLEN])
 	_assert_said(descent, ["Zahra: Another crusader who cannot stand, friar. The last one you left breathing.",
-		"Zahra: Is he the first you have stood over like this? Before the Fragua, the night you died?",
+		"Zahra: And before the captive? The night you died, was there another at your feet?",
 		"Álvar: A boy, with a sword. I sent him to carry water at the gate.",
-		"Zahra: Enough to walk on, and he keeps his life. A physician's measure.",
-		"Zahra: He will sit by his candle and wait for them. Should we have told him?",
+		"Zahra: Enough to walk on, and he keeps his life. A physician's measure. Does it feel like mercy?",
+		"Zahra: He will sit by his lamp and wait for them. Who goes back to tell him?", "Álvar: Nobody.",
 		"Zahra: The cross, the star, the castle: the kings in the order they held the city.",
-		"Gonzalo: Then I will choose. When it comes to it.",
-		"Gonzalo: You told him the letter burned. I was at the forge. I heard you, and I said nothing.",
-		"A voice: ...quinque, sex, septem, octo...", "Elena: Álvar?"])
+		"Gonzalo: Then I will choose. When it comes, not before.",
+		"Gonzalo: You told him the letter burned. It is at your belt still; you touch it when you think. I said nothing.",
+		"A voice: ...quinque, sex, septem, octo...", "Álvar: Who is there?", "Elena: ...Álvar?"],
+		["Zahra: Ah."])
+	_assert_in_a_row(descent, ["Gonzalo: Whoever.",
+		"Gonzalo: You told him the letter burned. It is at your belt still; you touch it when you think. I said nothing.",
+		"Gonzalo: Then I will choose. When it comes, not before."], "the letter before the choice, his answer last")
+	_assert_in_a_row(descent, ["A voice: ...quinque, sex, septem, octo...", "Álvar: Who is there?", "Elena: ...Álvar?"],
+		"Álvar asks, and the counting stops")
 	var lock := main.room.get_node("Wheels") as WheelLock
 	assert_eq(lock.wrong_tries(), 2)
 	for bar: String in ["Bar1", "Bar2", "Bar3"]:
@@ -154,7 +169,7 @@ func test_feeding_the_sergeant_and_telling_gonzalo_to_choose() -> void:
 	await wait_physics_frames(4)
 	assert_eq(main.room.room_id, &"hall_of_locks")
 	assert_false(main.is_closing_open(), "once")
-	assert_eq(main.hud.notice(), "The last door is shut, and its last lock not yet built. The story rests here, for now.")
+	assert_eq(main.hud.notice(), "The last door is shut, and its last lock not yet made. The story rests here, for now.")
 	assert_almost_eq((main.room.find_child("Bar3") as Node3D).position.x, CaveDescent.BAR_DRAWN, 0.01, "still drawn")
 	assert_eq((main.room.find_child("LastDoor") as Door).locked_text_for(main.state), "The bars are drawn. The last lock holds.")
 
@@ -172,10 +187,12 @@ func test_draining_the_sergeant_and_telling_gonzalo_to_do_as_he_was_told() -> vo
 	assert_gte(watch.fade_at_his_fall, 0.99, "he falls with the screen dark")
 	_assert_flags([&"sergeant_drained", SERGEANT_FALLEN], [&"sergeant_fed", &"sergeant_left", &"gonzalo_told_to_choose"])
 	_assert_said(descent, ["Zahra: Another crusader who cannot stand, friar. You know how the last one ended.",
-		"Zahra: Full, then, and his men will come back to a cold candle. Was that the hunger, friar, or the dark?",
+		"Zahra: Full, then, and his men will come back to a dark lamp. Was that the hunger, friar, or the dark?",
 		"Zahra: So nobody is left waiting for anybody. Does that make it lighter, friar?",
-		"Gonzalo: I will. So will you.", "Gonzalo: You handed him the letter without a word. I saw that too."],
-		["Zahra: Is he the first you have stood over like this? Before the Fragua, the night you died?"])
+		"Gonzalo: I will. So will you.", "Gonzalo: You gave him her letter without a word. He will remember that you did."],
+		["Zahra: And before the captive? The night you died, was there another at your feet?"])
+	_assert_in_a_row(descent, ["Gonzalo: Whoever.", "Gonzalo: You gave him her letter without a word. He will remember that you did.",
+		"Gonzalo: I will. So will you."], "the letter before the choice, his answer last")
 	# Back in the gallery, he sits there no more.
 	main.hud.hide_closing()
 	await wait_physics_frames(3)
@@ -196,7 +213,7 @@ func test_leaving_the_sergeant_and_telling_gonzalo_to_choose() -> void:
 	assert_eq(watch.after, watch.before, "no Blood")
 	_assert_flags([&"sergeant_left", &"gonzalo_told_to_choose"], [&"sergeant_fed", &"sergeant_drained", SERGEANT_FALLEN])
 	_assert_said(descent, ["Zahra: Another crusader who cannot stand, friar. From the last one you drank a little, and let him be.",
-		"Álvar: A boy, with a sword. I cut him down.",
+		"Álvar: A boy, with a sword. I cut him down.", "Zahra: Ah.",
 		"Zahra: You are thirsty, and you walked past a full cup. I will remember that.",
 		"Zahra: You left him to wait for them, and you walk on thirsty. Was it worth it?"])
 
@@ -211,8 +228,10 @@ func test_a_descent_in_spanish_plays_the_same_story() -> void:
 	var descent: Descent = await _descend({"sergeant": 2, "gonzalo": 1})
 	_assert_flags([&"sergeant_left"], [&"sergeant_fed", &"sergeant_drained", &"gonzalo_told_to_choose", SERGEANT_FALLEN])
 	_assert_said(descent, ["Álvar: Un muchacho, con una espada. Acabé con él.",
-		"Zahra: Tienes sed, y has pasado de largo junto a una copa llena. Me acordaré.",
-		"Zahra: Lo dejaste esperándolos, y tú sigues adelante con sed. ¿Ha valido la pena?",
+		"Zahra: Tienes sed y has pasado de largo junto a una copa llena. Me acordaré.",
+		"Zahra: Lo has dejado esperándolos, y tú sigues adelante con sed. ¿Ha valido la pena?",
+		"Zahra: Te has santiguado cuando han parado los virotes. ¿Todavía te sirve?", "Gonzalo: Es la mía.",
+		"Álvar: No ha sangrado nada.", "Álvar: ¿Quién anda ahí?", "Elena: ¿...Álvar?",
 		"Gonzalo: Lo haré. Y tú también.", "Una voz: ...quinque, sex, septem, octo..."])
 	for line: String in descent.lines:
 		assert_false(line.contains(" friar") or line.contains(" the "), "Spanish: %s" % line)
@@ -294,8 +313,8 @@ func test_the_east_end_says_the_wall_first_whatever_the_way_and_once_after_a_rel
 	assert_false(main.is_talking(), "nothing before the east end")
 	main.player.global_position = (main.room.find_child("Mark_Sergeant") as Node3D).global_position
 	var descent := Descent.new(main, {"sergeant": 0})
-	await descent.play(self, 60.0, func(d: Descent) -> bool: return d.main.state.has_flag(&"cave_wall_read") and d.talked.size() >= 2)
-	assert_eq(descent.talked, ["candle", "sergeant"] as Array[String], "the wall first, then the sergeant")
+	await descent.play(self, 60.0, func(d: Descent) -> bool: return d.main.state.has_flag(&"cave_wall_read") and d.talked.size() >= 3)
+	assert_eq(descent.talked, ["faith", "candle", "sergeant"] as Array[String], "Zahra's question, the wall, then the sergeant")
 	main.reload_checkpoint()
 	await wait_physics_frames(4)
 	assert_true(main.state.has_flag(&"cave_wall_read"), "the wall kept")
@@ -322,7 +341,7 @@ func test_a_fight_from_the_dry_way_round_leaves_the_wall_to_be_read_after() -> v
 	VaultFight.slow_down()
 	assert_eq(why, "done", "talked %s, falls %s" % [descent.talked, descent.falls])
 	assert_eq(descent.talked_in_a_fight, [] as Array[String], "nothing said while the fight is on")
-	assert_eq(descent.talked, ["candle", "sergeant"] as Array[String], "the wall, then the sergeant, once each")
+	assert_eq(descent.talked, ["faith", "candle", "sergeant"] as Array[String], "the question, the wall, the sergeant, once each")
 	assert_true(main.state.has_flag(&"flooded_gallery_cleared"), "the fight was fought first")
 
 

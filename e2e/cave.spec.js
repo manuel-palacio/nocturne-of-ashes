@@ -10,7 +10,9 @@ const { test, expect } = require('@playwright/test');
 const { state, open, playTheDescent } = require('./helpers');
 
 const SERGEANT = 'Well, friar? I cannot run, and I am too tired to beg.';
-const GONZALO = 'Whoever.';
+// Gonzalo's choice comes with his word on the letter: kept (said to have burned), or given.
+const GONZALO = 'You gave him her letter without a word. He will remember that you did.';
+const GONZALO_KEPT = 'You told him the letter burned. It is at your belt still; you touch it when you think. I said nothing.';
 
 // The frames of the descent's moments (`build/shots/cave-play-<name>.png`), each taken once, as the
 // line that opens it is shown, or as the moment comes: by the line in English, and in Spanish.
@@ -21,22 +23,23 @@ const FRAME_LINES = {
   'Elena could.': '06-elena-could',
   'So it was you out there. I heard the crossbows stop.': '07-sergeant',
   [SERGEANT]: '08-sergeant-choice',
-  'Enough to walk on, and he keeps his life. A physician\'s measure.': '09-sergeant-fed',
+  'Enough to walk on, and he keeps his life. A physician\'s measure. Does it feel like mercy?': '09-sergeant-fed',
   'Far enough, friar. We found this door, and what is behind it is ours. Go back up.': '10-captain',
   'These were the sergeant\'s men. The ones who were going back for him.': '12-his-men',
   'Twice it has bitten. Wait. What did the wall say?': '14-order',
   'Two bars drawn. The third is plain iron. A hand can draw that one.': '15-opened',
   'Álvar. Before we came down, Malakor spoke to me alone.': '17-gonzalo',
   [GONZALO]: '18-gonzalo-choice',
+  [GONZALO_KEPT]: '18-gonzalo-choice',
   '...quinque, sex, septem, octo...': '19-voice',
-  'Álvar?': '20-elena',
-  'Bajé por esta escalera una vez, hace mucho. Hasta el agua, y ni un paso más.': '01-stair',
-  'Tres manos en un mismo muro. La línea de en medio es árabe, y antigua.': '05-wall',
-  '¿Y bien, fraile? No puedo correr, y estoy demasiado cansado para suplicar.': '08-sergeant-choice',
-  'Hasta aquí, fraile. Esta puerta la hemos encontrado nosotros, y lo que haya detrás es nuestro. Vuélvete arriba.': '10-captain',
+  '...Álvar?': '20-elena',
+  'Bajé por esta escalera una vez, hace mucho. Hasta el agua y ni un paso más.': '01-stair',
+  'Tres manos en un mismo muro. La línea de en medio está en árabe, y es antigua.': '05-wall',
+  '¿Y bien, fraile? No puedo correr y estoy demasiado cansado para suplicar.': '08-sergeant-choice',
+  'Hasta aquí, fraile. Esta puerta la hemos encontrado nosotros, y lo que haya detrás es nuestro. Vuelve por donde has venido.': '10-captain',
   'Ya ha mordido dos veces. Espera. ¿Qué decía el muro?': '14-order',
-  'Sea quien sea.': '18-gonzalo-choice',
-  '¿Álvar?': '20-elena',
+  'Le diste la carta de ella sin decir palabra. Él no olvidará que lo hiciste.': '18-gonzalo-choice',
+  '¿...Álvar?': '20-elena',
 };
 
 // Takes the frame of each moment once, in Chromium, its name after `prefix`.
@@ -79,7 +82,7 @@ test('the descent from the stair to the last door, at a reading pace', async ({ 
   expect(s.flags).toEqual(expect.arrayContaining(['cave_wall_read', 'sergeant_fed', 'gonzalo_told_to_choose',
     'hall_of_locks_wheels_open', 'last_door_heard']));
   expect(seen.lines).toContain('Elena could.');
-  expect(seen.lines).toContain('Álvar?');
+  expect(seen.lines).toContain('...Álvar?');
   await page.screenshot({ path: `build/e2e/cave-door-${test.info().project.name}.png` });
   expect(errors).toEqual([]);
 });
@@ -114,6 +117,6 @@ test('the descent in Spanish, at a clicking pace', async ({ page }) => {
   expect(s.closing).toBe(true);
   expect(s.flags).toEqual(expect.arrayContaining(['sergeant_fed', 'gonzalo_told_to_choose', 'last_door_heard']));
   expect(seen.lines).toContain('Elena sí sabría.');
-  expect(seen.lines).toContain('¿Álvar?');
+  expect(seen.lines).toContain('¿...Álvar?');
   expect(errors).toEqual([]);
 });

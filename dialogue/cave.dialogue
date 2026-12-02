@@ -2,9 +2,17 @@
 do face("gonzalo", "alvar")
 do shift_view(0, 2.5)
 Gonzalo: I came down this stair once, long ago. As far as the water, and no further. [ID:cave_0a0101]
-Zahra: Someone has come further since. These steps are trodden with boots. Whose? [ID:cave_0a0102]
+Zahra: Someone has been further since. Boot marks on these steps, and fresh. Whose? [ID:cave_0a0102]
 Gonzalo: The men from over the mountains. They have heard there is a treasure down here. [ID:cave_0a0103]
 do set_flag("cave_stair_spoken")
+=> END
+
+~ faith
+do face("zahra", "alvar")
+do face("alvar", "zahra")
+Zahra: You crossed yourself when the bolts stopped. Does it still help? [ID:cave_1b0101]
+Álvar: It helps me. I ask nothing more of it tonight. [ID:cave_1b0102]
+do set_flag("zahra_asked_of_faith")
 => END
 
 ~ candle
@@ -13,14 +21,14 @@ do walk("zahra", "Mark_CandleZahra")
 do face("alvar", "zahra")
 do face("zahra", "alvar")
 Zahra: A candle, burned down to its dish. The wax is still soft. [ID:cave_1a0101]
-Álvar: Then someone came this way today, with a light, and stopped here to read. [ID:cave_1a0102]
+Álvar: Then someone stood here not an hour ago, with a light, and stopped to read. [ID:cave_1a0102]
 Zahra: Three hands on one wall. The middle line is Arabic, and old. [ID:cave_1a0103]
-Zahra: "When the Goths had broken their own locks, we hung ours on the house of Hercules, and set it a guard that does not sleep." [ID:cave_1a0104]
-Álvar: The top line is Latin. "Every king of the Goths hung a lock on this house. Roderic broke them all, and lost the kingdom." [ID:cave_1a0105]
+Zahra: "When the Goths had broken their own locks, we hung ours on the house of the kings, and set it a guard that does not sleep." [ID:cave_1a0104]
+Álvar: The top line is Latin. "Every king of the Goths hung a lock on the house of Hercules. Roderic broke all but the first, and lost the kingdom." [ID:cave_1a0105]
 Álvar: "Alfonso of Castile, who took the city back, hung his lock after the Moors' lock." [ID:cave_1a0106]
 Gonzalo: And the bottom line? [ID:cave_1a0107]
 Álvar: Hebrew. I cannot read it. [ID:cave_1a0108]
-Zahra: Nor can I. [ID:cave_1a0109]
+Zahra: Nor can I. But it is new: scratched, not cut, and the dust is still on the ledge. [ID:cave_1a0109]
 Álvar: Elena could. [ID:cave_1a0110]
 do set_flag("cave_wall_read")
 => END
@@ -31,12 +39,12 @@ do face("alvar", "EnemySpawnSergeantWounded")
 do pose("EnemySpawnSergeantWounded", "sit_talk")
 do shift_view(0, 3)
 The sergeant: So it was you out there. I heard the crossbows stop. [ID:cave_2a0101]
-The sergeant: My men went on to the door at the end. They left me the candle, and said they would come back for me. [ID:cave_2a0102]
+The sergeant: My men went on to the door at the end. They left me the lamp, and said they would come back for me. [ID:cave_2a0102]
 do face("zahra", "EnemySpawnSergeantWounded")
 Zahra: The leg is crushed below the knee. Fallen stone, not a blade. Did you set it yourself? [ID:cave_2a0103]
 The sergeant: Badly. Twenty years I have carried a spear for bishops and counts, and I came down here after a treasure in a story. [ID:cave_2a0104]
 Álvar: Were you in the Jewish quarter, the night it burned? [ID:cave_2a0105]
-The sergeant: Half the army was. I took nothing I could not carry. [ID:cave_2a0106]
+The sergeant: Half of us who came over the mountains were. I took nothing I could not carry. [ID:cave_2a0106]
 if has_flag("captive_dead")
 	Zahra: Another crusader who cannot stand, friar. You know how the last one ended. [ID:cave_2b0101]
 elif has_flag("captive_spared")
@@ -44,9 +52,10 @@ elif has_flag("captive_spared")
 else
 	Zahra: Another crusader who cannot stand, friar. From the last one you drank a little, and let him be. [ID:cave_2b0103]
 if has_flag("boy_spared") or has_flag("boy_cut_down")
-	Zahra: Is he the first you have stood over like this? Before the Fragua, the night you died? [ID:cave_2c0101]
+	Zahra: And before the captive? The night you died, was there another at your feet? [ID:cave_2c0101]
 	if has_flag("boy_cut_down")
 		Álvar: A boy, with a sword. I cut him down. [ID:cave_2c0102]
+		Zahra: Ah. [ID:cave_2c0105]
 	elif has_flag("boy_at_gate")
 		Álvar: A boy, with a sword. I sent him to carry water at the gate. [ID:cave_2c0103]
 	else
@@ -59,7 +68,7 @@ The sergeant: Well, friar? I cannot run, and I am too tired to beg. [ID:cave_2a0
 	do give_blood(60)
 	do set_flag("sergeant_fed")
 	The sergeant: That is all? Then go on. If you meet my men, tell them I am still here. [ID:cave_2d0102]
-	Zahra: Enough to walk on, and he keeps his life. A physician's measure. [ID:cave_2d0103]
+	Zahra: Enough to walk on, and he keeps his life. A physician's measure. Does it feel like mercy? [ID:cave_2d0103]
 - Drain him [ID:cave_2e0101]
 	do fade_out(0.8)
 	do give_blood(100)
@@ -68,13 +77,23 @@ The sergeant: Well, friar? I cannot run, and I am too tired to beg. [ID:cave_2a0
 	do fall("EnemySpawnSergeantWounded")
 	do set_flag("flooded_gallery_fallen_EnemySpawnSergeantWounded")
 	do fade_in(0.8)
-	Zahra: Full, then, and his men will come back to a cold candle. Was that the hunger, friar, or the dark? [ID:cave_2e0102]
+	Zahra: Full, then, and his men will come back to a dark lamp. Was that the hunger, friar, or the dark? [ID:cave_2e0102]
 - Leave him [ID:cave_2f0101]
 	do change_conscience(1)
 	do set_flag("sergeant_left")
 	The sergeant: Leaving me to God? He has been slow to come down here. [ID:cave_2f0102]
 	Zahra: You are thirsty, and you walked past a full cup. I will remember that. [ID:cave_2f0103]
 do set_flag("sergeant_answered")
+=> END
+
+~ served
+do face("zahra", "gonzalo")
+do face("gonzalo", "zahra")
+Zahra: How long have you served him, Gonzalo? [ID:cave_2g0101]
+Gonzalo: Longer than you. [ID:cave_2g0102]
+Zahra: That is not an answer. [ID:cave_2g0103]
+Gonzalo: It is mine. [ID:cave_2g0104]
+do set_flag("zahra_asked_gonzalo")
 => END
 
 ~ captain
@@ -89,8 +108,8 @@ do face("zahra", "alvar")
 do face("alvar", "zahra")
 Zahra: These were the sergeant's men. The ones who were going back for him. [ID:cave_4a0101]
 if has_flag("sergeant_fed")
-	Zahra: He will sit by his candle and wait for them. Should we have told him? [ID:cave_4a0102]
-	Álvar: He would not have believed us. [ID:cave_4a0103]
+	Zahra: He will sit by his lamp and wait for them. Who goes back to tell him? [ID:cave_4a0102]
+	Álvar: Nobody. [ID:cave_4a0103]
 elif has_flag("sergeant_drained")
 	Zahra: So nobody is left waiting for anybody. Does that make it lighter, friar? [ID:cave_4a0104]
 	Álvar: No. [ID:cave_4a0105]
@@ -123,6 +142,15 @@ do set_flag("hall_of_locks_wardens_woken")
 do fight("EnemySpawnWarden1, EnemySpawnWarden2, EnemySpawnWarden3, EnemySpawnWarden4")
 => END
 
+~ bled
+do face("alvar", "zahra")
+do face("zahra", "alvar")
+Álvar: Nothing bled. [ID:cave_6b0101]
+Zahra: Does that make it easier, friar? [ID:cave_6b0102]
+Álvar: For once. [ID:cave_6b0103]
+do set_flag("nothing_bled_spoken")
+=> END
+
 ~ gonzalo
 do walk("alvar", "Mark_Wheels")
 do walk("gonzalo", "Mark_Gonzalo")
@@ -133,15 +161,15 @@ Gonzalo: Álvar. Before we came down, Malakor spoke to me alone. [ID:cave_7a0101
 Gonzalo: Nobody reaches what these locks hold but his own. I am to see to that, whoever is down here. [ID:cave_7a0102]
 Álvar: Whoever? [ID:cave_7a0103]
 Gonzalo: Whoever. [ID:cave_7a0104]
+if has_flag("kept_letter")
+	Gonzalo: You told him the letter burned. It is at your belt still; you touch it when you think. I said nothing. [ID:cave_7d0101]
+else
+	Gonzalo: You gave him her letter without a word. He will remember that you did. [ID:cave_7d0102]
 - Then you will have to choose too. [ID:cave_7b0101]
 	do set_flag("gonzalo_told_to_choose")
-	Gonzalo: Then I will choose. When it comes to it. [ID:cave_7b0102]
+	Gonzalo: Then I will choose. When it comes, not before. [ID:cave_7b0102]
 - Do as you were told. [ID:cave_7c0101]
 	Gonzalo: I will. So will you. [ID:cave_7c0102]
-if has_flag("kept_letter")
-	Gonzalo: You told him the letter burned. I was at the forge. I heard you, and I said nothing. [ID:cave_7d0101]
-else
-	Gonzalo: You handed him the letter without a word. I saw that too. [ID:cave_7d0102]
 do set_flag("gonzalo_spoke")
 => END
 
@@ -151,8 +179,9 @@ do shift_view(0, -1.5)
 do slide("Bar3", 3.6, 1.4)
 do linger(1.0)
 A voice: ...quinque, sex, septem, octo... [ID:cave_8a0101]
+Álvar: Who is there? [ID:cave_8a0103]
 do linger(1.5)
-Elena: Álvar? [ID:cave_8a0102]
+Elena: ...Álvar? [ID:cave_8a0102]
 do set_flag("last_door_heard")
 do fade_out(2.0)
 => END

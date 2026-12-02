@@ -8,10 +8,10 @@ extends AnswerCard
 
 const HEADING: String = "Here the descent rests"
 ## Formatted with the Alma carried.
-const BODY: String = "The last lock is not yet built. Your game is saved: when the story goes on, it goes on from here, with the Alma you carry (%d of 10)."
+const BODY: String = "The last lock is not yet made. Your game is saved: when the story goes on, it goes on from here, with the Alma you carry (%d of 10)."
 ## In place of `BODY` when the game is not saved (the browser keeps no saves, or the write failed).
 ## Formatted with the Alma carried.
-const BODY_UNSAVED: String = "The last lock is not yet built. This browser is not keeping saves: your progress, and the Alma you carry (%d of 10), last until the page is closed."
+const BODY_UNSAVED: String = "The last lock is not yet made. This browser is not keeping saves: your progress, and the Alma you carry (%d of 10), last until the page is closed."
 const HINT: String = "Enter or click to stay in the vault"
 ## Seconds after it opens before a key or a click closes it.
 const ANSWER_DELAY: float = 2.5

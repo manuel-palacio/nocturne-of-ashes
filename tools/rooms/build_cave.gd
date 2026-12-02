@@ -467,7 +467,7 @@ func _hall() -> void:
 	room.set("story_rests", true)
 	room.set("rests_after", &"last_door_heard")
 	room.set("enemy_feed_value", CAVE_FEED)
-	room.set("rest_notice", "The last door is shut, and its last lock not yet built. The story rests here, for now.")
+	room.set("rest_notice", "The last door is shut, and its last lock not yet made. The story rests here, for now.")
 	room.set("closing_hint", "Enter or click to stay at the door")
 	room.set("staged_spawns", [&"EnemySpawnWarden1", &"EnemySpawnWarden2", &"EnemySpawnWarden3", &"EnemySpawnWarden4"] as Array[StringName])
 	room.set("niche_spawns", [&"EnemySpawnWarden1", &"EnemySpawnWarden2", &"EnemySpawnWarden3", &"EnemySpawnWarden4"] as Array[StringName])

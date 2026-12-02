@@ -9,10 +9,12 @@ extends ChapterScript
 ##
 ## The gallery: Gonzalo's word at the foot of the stair on arriving (`STAIR_SPOKEN`), the party's breath
 ## caught on the way down (`_catch_breath()`); the archers' fight
-## is the room's own (its enemies awake from the start). Past it, once the leader is east of `Mark_Talk3`
-## with the world quiet, the wall and its candle (`WALL_READ`), then the wounded sergeant's choice
-## (`SERGEANT_ANSWERED`): lines across the way (`PlaceLine.past`), so no route misses them; the way on
-## to the hall waits for that answer (its door's `needs_flags`).
+## is the room's own (its enemies awake from the start). Past it, east of `Mark_Talk2`, Zahra on Álvar's
+## faith (`FAITH_ASKED`); once the leader is east of `Mark_Talk3` with the world quiet, the wall and its
+## candle (`WALL_READ`), then the wounded sergeant's choice (`SERGEANT_ANSWERED`): lines across the way
+## (`PlaceLine.past`), so no route misses them; the way on to the hall waits for that answer (its door's
+## `needs_flags`). Coming north out of the sergeant's bay, Zahra asks Gonzalo how long he has served
+## (`GONZALO_ASKED`).
 ##
 ## The hall: the captain's word on arriving, while he stands; the doorway's fight is the room's own.
 ## Once it is over and the leader walks into the hall past `Mark_Talk2`, Zahra on the sergeant's men
@@ -20,7 +22,8 @@ extends ChapterScript
 ## wrong orders, with the world quiet, Zahra works the order out aloud (`ORDER_SAID`); once the lock is
 ## open, with the world quiet, two of the door's bars draw and the four wardens set to guard the wheels
 ## wake (`WARDENS_WOKEN`, a plain fight the conversation asks for, so their waking is in the state). With
-## them fallen, past `Mark_Talk2`, Gonzalo's word (`GONZALO_SPOKE`), and at the door the last bar and the
+## them fallen, past `Mark_Talk2`, Álvar on the stone that did not bleed (`NOTHING_BLED`), then Gonzalo's
+## word (`GONZALO_SPOKE`), and at the door the last bar and the
 ## voice behind it (`DOOR_HEARD`): the hall's `Room.rests_after`, where the story rests for now. The
 ## door's bars are drawn as those flags have them whenever the hall is entered (`begin_room()`).
 
@@ -52,12 +55,15 @@ const BAR_DRAWN: float = 3.6
 
 ## The flags the conversations set at their moments.
 const STAIR_SPOKEN: StringName = &"cave_stair_spoken"
+const FAITH_ASKED: StringName = &"zahra_asked_of_faith"
 const WALL_READ: StringName = &"cave_wall_read"
 const SERGEANT_ANSWERED: StringName = &"sergeant_answered"
+const GONZALO_ASKED: StringName = &"zahra_asked_gonzalo"
 const CAPTAIN_SPOKE: StringName = &"captain_spoke"
 const HIS_MEN: StringName = &"zahra_spoke_of_his_men"
 const ORDER_SAID: StringName = &"zahra_said_the_order"
 const WARDENS_WOKEN: StringName = &"hall_of_locks_wardens_woken"
+const NOTHING_BLED: StringName = &"nothing_bled_spoken"
 const GONZALO_SPOKE: StringName = &"gonzalo_spoke"
 const DOOR_HEARD: StringName = &"last_door_heard"
 ## Wrong orders after which Zahra says the order aloud.
@@ -68,6 +74,12 @@ const AT_THE_DOOR: float = 2.5
 
 func _init() -> void:
 	rooms = [FLOODED_GALLERY, HALL_OF_LOCKS]
+	# On the walk past the fight, once it is won: Zahra on Álvar's crossing himself. Across the way, west
+	# of the east end, so it comes before the wall whatever the route.
+	var faith := PlaceLine.at(FLOODED_GALLERY, "Mark_Talk2", DIALOGUE, "faith", FAITH_ASKED)
+	faith.past = Vector3.RIGHT
+	faith.needs_down = GALLERY_FIGHT
+	place_lines.append(faith)
 	# The gallery's east end, past its fight: the wall first, then the sergeant; across the way, so no
 	# route misses them, and only with the world quiet (the candle's niche is also on the dry way round
 	# to the archers).
@@ -78,15 +90,25 @@ func _init() -> void:
 	sergeant.past = Vector3.RIGHT
 	sergeant.needs_flags = [WALL_READ]
 	place_lines.append(sergeant)
+	# Out of the sergeant's bay (south of the walk's middle) toward the way on: Zahra asks Gonzalo.
+	var asked := PlaceLine.at(FLOODED_GALLERY, "Mark_Talk2", DIALOGUE, "served", GONZALO_ASKED)
+	asked.past = Vector3.FORWARD
+	asked.needs_flags = [SERGEANT_ANSWERED]
+	place_lines.append(asked)
 	# Into the hall past its middle (the way runs north from the doorway): Zahra on the sergeant's men,
 	# once they have fallen; Gonzalo, once the wardens have; then the door's moment at the door.
 	var his_men := PlaceLine.at(HALL_OF_LOCKS, "Mark_Talk2", DIALOGUE, "his_men", HIS_MEN)
 	his_men.past = Vector3.FORWARD
 	his_men.needs_down = DOORWAY_FIGHT
 	place_lines.append(his_men)
+	var bled := PlaceLine.at(HALL_OF_LOCKS, "Mark_Talk2", DIALOGUE, "bled", NOTHING_BLED)
+	bled.past = Vector3.FORWARD
+	bled.needs_flags = [WARDENS_WOKEN]
+	bled.needs_down = WARDENS
+	place_lines.append(bled)
 	var gonzalo := PlaceLine.at(HALL_OF_LOCKS, "Mark_Talk2", DIALOGUE, "gonzalo", GONZALO_SPOKE)
 	gonzalo.past = Vector3.FORWARD
-	gonzalo.needs_flags = [WARDENS_WOKEN]
+	gonzalo.needs_flags = [WARDENS_WOKEN, NOTHING_BLED]
 	gonzalo.needs_down = WARDENS
 	place_lines.append(gonzalo)
 	var door := PlaceLine.at(HALL_OF_LOCKS, "Mark_Door", DIALOGUE, "door", DOOR_HEARD)

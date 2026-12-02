@@ -101,7 +101,7 @@ msgid "Not while the fight goes on"
 msgstr "No mientras siga la lucha"
 
 msgid "The lock bites. Every wheel turns back."
-msgstr "El cerrojo muerde. Todas las ruedas vuelven atrás."
+msgstr "La cerradura muerde. Todas las ruedas vuelven atrás."
 
 msgid "Not with the gallery's guard at your back."
 msgstr "No con la guardia de la galería a tu espalda."
@@ -110,7 +110,7 @@ msgid "Not yet. Someone in the bay is still waiting on you."
 msgstr "Aún no. Alguien en el recodo sigue esperándote."
 
 msgid "The bars are drawn. The last lock holds."
-msgstr "Las barras están corridas. El último candado aguanta."
+msgstr "Las barras están descorridas. El último candado aguanta."
 
 msgid "Crossbowmen shoot slowly, and hard. Still one with Baleful Eye, or close in on them: wading is slow."
 msgstr "Los ballesteros disparan despacio, pero fuerte. Paraliza a uno con el Ojo Funesto, o llega hasta ellos: vadear es lento."
@@ -149,7 +149,7 @@ msgstr "La última puerta"
 msgid "Barred, and hung with the locks of every king who held the city."
 msgstr "Una puerta atrancada, de la que cuelgan los candados de todos los reyes que tuvieron la ciudad."
 
-msgid "The last door is shut, and its last lock not yet built. The story rests here, for now."
+msgid "The last door is shut, and its last lock not yet made. The story rests here, for now."
 msgstr "La última puerta sigue cerrada, y su último candado aún no está hecho. La historia descansa aquí, por ahora."
 
 msgid "Enter or click to stay at the door"
@@ -171,7 +171,7 @@ msgid "The west door"
 msgstr "La puerta oeste"
 
 msgid "The last lock"
-msgstr "El último cerrojo"
+msgstr "El último candado"
 
 msgid "The School's side door"
 msgstr "La puerta lateral de la Escuela"
@@ -286,13 +286,13 @@ msgid "Beyond the gate lie the river and the dark."
 msgstr "Más allá de la puerta están el río y la oscuridad."
 
 msgid "The last lock does not yield. Not yet."
-msgstr "El último cerrojo no cede. Aún no."
+msgstr "El último candado no cede. Aún no."
 
 msgid "Not with the hall's guard at your back."
 msgstr "No con la guardia de la sala a tu espalda."
 
 msgid "The last lock does not yield from this side. The way on is the stair down."
-msgstr "El último cerrojo no cede por este lado. El camino sigue por la escalera de bajada."
+msgstr "El último candado no cede por este lado. El camino sigue por la escalera de bajada."
 
 # Feeding
 msgid "%s's Blood is full"
@@ -370,10 +370,10 @@ msgstr "Volver a empezar desde el último punto de control"
 msgid "Here the descent rests"
 msgstr "Aquí se detiene el descenso"
 
-msgid "The last lock is not yet built. Your game is saved: when the story goes on, it goes on from here, with the Alma you carry (%d of 10)."
+msgid "The last lock is not yet made. Your game is saved: when the story goes on, it goes on from here, with the Alma you carry (%d of 10)."
 msgstr "El último candado aún no está hecho. Tu partida está guardada: cuando la historia continúe, lo hará desde aquí, con el Alma que llevas (%d de 10)."
 
-msgid "The last lock is not yet built. This browser is not keeping saves: your progress, and the Alma you carry (%d of 10), last until the page is closed."
+msgid "The last lock is not yet made. This browser is not keeping saves: your progress, and the Alma you carry (%d of 10), last until the page is closed."
 msgstr "El último candado aún no está hecho. Este navegador no guarda las partidas: tu progreso, y el Alma que llevas (%d de 10), duran hasta que se cierre la página."
 
 msgid "Enter or click to stay in the vault"

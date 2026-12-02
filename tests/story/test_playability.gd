@@ -157,7 +157,7 @@ func test_enter_closes_the_closing_card_and_it_is_not_shown_again_after_a_reload
 	await wait_physics_frames(3)
 	assert_eq(main.room.room_id, REST_ROOM)
 	assert_false(main.is_closing_open(), "not again on a reload")
-	assert_eq(main.hud.notice(), "The last door is shut, and its last lock not yet built. The story rests here, for now.")
+	assert_eq(main.hud.notice(), "The last door is shut, and its last lock not yet made. The story rests here, for now.")
 
 
 func test_a_click_closes_the_closing_card_and_gives_no_order() -> void:

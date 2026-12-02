@@ -139,6 +139,6 @@ test('the story from New game to the last door, and Continue after a reload', as
   expect(s.flags).toEqual(expect.arrayContaining(['order_given', 'kept_letter', 'captive_spared', 'boy_spared', 'vault_cleared',
     'last_door_heard']));
   expect(s.closing).toBe(false);
-  expect(s.notice).toBe('The last door is shut, and its last lock not yet built. The story rests here, for now.');
+  expect(s.notice).toBe('The last door is shut, and its last lock not yet made. The story rests here, for now.');
   expect(errors).toEqual([]);
 });

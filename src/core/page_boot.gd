@@ -22,10 +22,10 @@ const HALL_ORDER: Array[StringName] = [&"goth", &"moor", &"castile"]
 
 ## The story flags set by the gallery below the first hall once it is behind the party.
 const GALLERY_BEHIND: Array[StringName] = [&"flooded_gallery_cleared", &"cave_stair_spoken", &"cave_wall_read",
-	&"sergeant_fed", &"sergeant_answered"]
+	&"sergeant_fed", &"sergeant_answered", &"zahra_asked_of_faith", &"zahra_asked_gonzalo"]
 ## The story flags set in the hall of the locks by its last door.
 const HALL_ENDED: Array[StringName] = [&"captain_spoke", &"zahra_spoke_of_his_men", &"hall_of_locks_wardens_woken",
-	&"gonzalo_spoke", &"last_door_heard"]
+	&"nothing_bled_spoken", &"gonzalo_spoke", &"last_door_heard"]
 
 ## The story flags set by the end of the haven.
 const HAVEN_FLAGS: Array[StringName] = [
