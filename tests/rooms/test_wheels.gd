@@ -144,6 +144,10 @@ func test_the_lock_comes_back_as_it_was_after_a_reload() -> void:
 		main.reload_checkpoint()
 		await wait_physics_frames(3)
 		assert_eq(_lock().turned_ids(), ORDER.slice(0, right), "after %d right turns" % right)
+		var stored: GameState = main.store.load_state()
+		for wheel_id: StringName in ORDER:
+			assert_eq(stored.has_flag(WheelLock.turned_flag(LOCK, wheel_id)), ORDER.slice(0, right).has(wheel_id),
+					"the stored save after %d right turns: %s" % [right, wheel_id])
 		for wheel_id: StringName in ORDER.slice(0, right):
 			assert_true(_wheel(wheel_id).is_turned(), "%s shows turned" % wheel_id)
 		if right < 2:
@@ -251,3 +255,14 @@ func test_a_lock_nested_deep_in_its_room_takes_the_rooms_id() -> void:
 	room.add_child(holder)
 	assert_eq(lock.id(), &"hall_wheels")
 	room.free()
+
+
+func test_no_wheel_turns_during_a_scripted_fight() -> void:
+	await _boot(_state(), func(bench: Room) -> void: bench.staged_spawns = [&"EnemySpawnGuard1"] as Array[StringName])
+	var encounter := main.find_child("Encounter") as Encounter
+	encounter.begin_scripted_fight([&"EnemySpawnGuard1"] as Array[StringName], 30.0)
+	assert_true(encounter.is_scripted_fight_on())
+	main.player.global_position = _wheel(&"goth").global_position + Vector3(0, 0, 1.2)
+	await wait_physics_frames(1)
+	assert_false(_lock().turn(_wheel(&"goth"), main.player))
+	assert_eq(main.hud.notice(), Travel.NO_WAY_TEXT)

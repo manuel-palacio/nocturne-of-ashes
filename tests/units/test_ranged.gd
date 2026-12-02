@@ -304,3 +304,34 @@ func test_a_shut_door_blocks_sight_and_bolts_and_an_open_one_does_not() -> void:
 	assert_true(_ranged(archer).try_shoot(alvar))
 	await wait_seconds(1.0)
 	assert_lt(alvar.stats.health, health, "through the open door")
+
+
+## A bolt passes a follower (out of every fight) and a figure standing as scenery (on no layer), and
+## hits the foe behind them.
+func test_a_bolt_passes_followers_and_figures_standing_as_scenery() -> void:
+	var archer: Unit = _spawn(CROSSBOWMAN, Vector3(12, 0, 2))
+	var elena: Unit = _spawn(load("res://scenes/units/elena.tscn"), Vector3(9, 0, 2))
+	var scenery: Unit = _spawn(load("res://scenes/units/zahra.tscn"), Vector3(7, 0, 2))
+	scenery.set_deferred(&"collision_layer", 0)
+	var alvar: Unit = _spawn(ALVAR, Vector3(4, 0, 2))
+	await wait_physics_frames(3)
+	var healths: Array[int] = [scenery.stats.health, alvar.stats.health]
+	var bolt := Bolt.new()
+	bolt.loose(archer, Vector3(12, 1.3, 2), Vector3(4, 1.3, 2), 14.0, 18.0, 20)
+	room.add_child(bolt)
+	await wait_seconds(1.0)
+	assert_eq(scenery.stats.health, healths[0], "the figure standing as scenery is passed")
+	assert_eq(alvar.stats.health, healths[1] - 20, "the foe behind is hit")
+	assert_true(elena.is_inside_tree())
+
+
+func test_a_bolt_in_flight_when_its_shooter_dies_still_lands() -> void:
+	var archer: Unit = _spawn(CROSSBOWMAN, Vector3(12, 0, 2))
+	var alvar: Unit = _spawn(ALVAR, Vector3(2, 0, 2))
+	await wait_physics_frames(2)
+	var health: int = alvar.stats.health
+	assert_true(_ranged(archer).try_shoot(alvar))
+	await wait_physics_frames(3)
+	archer.take_hit(Arena.LETHAL)
+	await wait_seconds(1.0)
+	assert_eq(alvar.stats.health, health - _ranged(archer).damage)

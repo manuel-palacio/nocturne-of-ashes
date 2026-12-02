@@ -52,10 +52,25 @@ func test_she_goes_for_an_archer_shooting_at_the_party() -> void:
 	assert_lte(Arena.flat(zahra.global_position, archer.global_position), 2.0, "and reaches him")
 
 
-func test_an_archer_who_shot_at_no_one_is_left_to_the_usual_rules() -> void:
+## Beyond her notice, an archer who shot at the party longer ago than `ANSWER_WINDOW`, or who shot
+## lately at someone not of her side, is left to the usual rules.
+func test_an_archer_who_shot_long_ago_or_at_no_friend_of_hers_is_left_to_the_usual_rules() -> void:
 	var archer: Unit = _spawn(CROSSBOWMAN, Vector3(5, 0, -2), false)
-	await wait_seconds(1.0)
-	assert_ne(zahra.attack_target(), archer, "beyond her reach of notice, and he has not shot")
+	var weapon: RangedAttack = _ranged(archer)
+	weapon.last_target = alvar
+	weapon._since_shot = CombatBrain.ANSWER_WINDOW + 1.0
+	await wait_seconds(0.6)
+	assert_ne(zahra.attack_target(), archer, "he shot at Álvar too long ago")
+	var crusader: Unit = _spawn(CRUSADER, Vector3(12, 0, 2), false)
+	await wait_physics_frames(2)
+	assert_true(weapon.try_shoot(crusader), "he shoots at one of his own side")
+	await wait_seconds(0.6)
+	assert_ne(zahra.attack_target(), archer, "not at a friend of hers")
+	# The same archer shooting at Álvar is gone for at once: the two cases above are the rule's.
+	weapon._cooldown_left = 0.0
+	assert_true(weapon.try_shoot(alvar))
+	await wait_seconds(0.6)
+	assert_eq(zahra.attack_target(), archer)
 
 
 func test_with_a_foe_upon_her_she_fights_him_first() -> void:
