@@ -430,3 +430,18 @@ func test_with_nowhere_to_shoot_from_he_looks_again_only_now_and_then() -> void:
 	assert_eq(brain.place_searches, 1, "once in the first half second")
 	await wait_seconds(1.0)
 	assert_eq(brain.place_searches, 2, "and again a second later")
+
+
+## Out of sight and nearer than his keeping distance, he does not back away: only a line or a foe upon
+## him makes him give ground.
+func test_with_no_line_he_does_not_back_away_from_a_near_foe() -> void:
+	var inside := Vector3(-9, 0, -2)
+	_wall_in(room, inside, 1.6)
+	var alvar: Unit = _spawn(ALVAR, inside)
+	alvar.health_floor = 1
+	var archer: Unit = _spawn(CROSSBOWMAN, inside + Vector3(4.5, 0, 0), true)
+	await wait_physics_frames(2)
+	assert_false(_ranged(archer).has_line(alvar))
+	var before: float = Arena.flat(archer.global_position, alvar.global_position)
+	await wait_seconds(2.0)
+	assert_lte(Arena.flat(archer.global_position, alvar.global_position), before + 0.3, "he did not back away")
