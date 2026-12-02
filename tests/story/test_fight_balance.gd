@@ -462,9 +462,10 @@ func test_a_plain_clicker_wins_the_way_to_the_gate_the_second_fight_closer() -> 
 # - C3, the wardens (the lock open, they woken, the party whole and drawn back into the middle of the
 #   hall as the opening leaves it; the companions' Blood at 20): Álvar at the Blood of the sergeant's
 #   drink (60) as a careful person (Iron Sinew while he can pay for it, else kept moving, blows seen
-#   coming stepped back from: `CavePlayers.careful_in_the_hall()`), the same at the Blood of leaving
-#   him (20), the plain clicker at 60 using no Rite, and a party with no Blood at all, kept moving
-#   (`CavePlayers.mover()`). The movers see only what a person sees (`CavePlayers.Seen`).
+#   coming stepped back from: `CavePlayers.careful_in_the_hall()`), the plain clicker at 60 using no
+#   Rite, and a party with no Blood at all, kept moving (`CavePlayers.mover()`): the proof that a party
+#   with little or no Blood (the Blood of leaving the sergeant, 20, among them) is not walled in. The
+#   movers see only what a person sees (`CavePlayers.Seen`).
 # - And each fight's plain clicker once the guard has tired to `Main.TIRING_FLOOR` (as rows H and I,
 #   the guard's strength set, not played), and, from the real restart, his falls until he wins (F1-F3:
 #   below the first hall the guard tires from the first fall, `Room.tires_from_fall`): no one is
@@ -473,16 +474,24 @@ func test_a_plain_clicker_wins_the_way_to_the_gate_the_second_fight_closer() -> 
 #   row  bar (of 10)                              measured, seeds 1000 / 1010      target
 #   C1a  answerer clears >= 9                     10 / 10                          >= 7
 #   C1b  clicker clears >= 3 fewer than C1a       7 / 7 (gaps 3 / 3)               3 fewer
-#   C2a  holder clears >= 7                       8 / 10                           >= 7
-#   C2b  clicker clears >= 7 fewer than C2a       0 / 1 (gaps 8 / 9)               3 fewer
+#   C2a  holder clears >= 7                       9 / 10 (8 / 10 before *)         >= 7
+#   C2b  clicker clears >= 7 fewer than C2a       0 / 0 (0 / 1 before *; gaps 9 / 10)  3 fewer
 #   C3a  drank (60), careful clears >= 9          10 / 10                          >= 7
-#   C3b  left him (20), careful clears >= 6       8 / 7                            >= 4
 #   C3c  clicker at 60 clears >= 3 fewer than C3a 6 / 4 (gaps 4 / 6)               3 fewer
 #   C3d  no Blood, kept moving clears >= 6        8 / 7                            >= 3
 #   C1t  clicker at the floor clears >= 8         9 / 8                            >= 8
 #   C2t  clicker at the floor clears >= 9         10 / 10                          >= 8
 #   C3t  clicker at the floor clears >= 9         10 / 10                          >= 8
 #   F1-3 clicker wins within 3 falls >= 9         10, 10, 10 / 10, 10, 10          >= 9
+#
+# (*) Both passes played again whole once three of the Cave's conversations were restaged (the party
+# walks before Zahra's lines: the dialogue file changed, nothing the fights use): every row as before,
+# to the run, but the doorway's two, which moved by one run each (C2a 8 -> 9 at seeds 1000, C2b 1 -> 0
+# at 1010). Played alone they give the same again, twice; with the dialogue file put back as it was,
+# C2a gives 10 at 1000, a third figure: the doorway's rows are that sensitive to what is loaded with
+# the room. Their bars were not touched and hold.
+# The tired rows C1t-C3t, whose guard is now set to the floor directly, measured as before (9 / 8,
+# 10 / 10, 10 / 10).
 #
 # Measured by this whole file at ten runs (`FIGHT_RUNS=10`, `FIGHT_SEED` 1000 and 1010), its own row
 # order, with the gallery's crossbows at 50 a bolt every 4 s, taking aim 1.5 s from first sight (a
@@ -496,17 +505,18 @@ func test_a_plain_clicker_wins_the_way_to_the_gate_the_second_fight_closer() -> 
 # 2 3 2 2 2 2 2 2 1 1 / 2 2 0 2 2 0 0 0 0 0; seeds 1010: 1 0 0 0 0 1 0 2 0 0 / 2 1 2 2 2 1 2 3 2 2 /
 # 2 0 0 2 2 2 2 0 0 2. The plain clicker wins the doorway in the open once in 20: "not never" holds
 # there through the tiring guard, within three falls. At 20 Blood the careful person cannot pay for
-# Iron Sinew above the Fury's line, and the companions at 20 for none of their Rites: rows C3b and C3d
-# are the same play but for the Blood, and measured alike.
+# Iron Sinew above the Fury's line, and the companions at 20 for none of their Rites: a row for the
+# careful person at 20 (C3b, measured 8 / 7, bar 6) played the same fight as C3d but for the Blood, and
+# measured alike, so it was dropped; C3d stands for both.
 
 ## Each Cave row's bar: the share of runs it must clear at least.
-const CAVE_BARS: Dictionary = {"C1a": 0.9, "C2a": 0.7, "C3a": 0.9, "C3b": 0.6, "C3d": 0.6, "C1t": 0.8, "C2t": 0.9, "C3t": 0.9}
+const CAVE_BARS: Dictionary = {"C1a": 0.9, "C2a": 0.7, "C3a": 0.9, "C3d": 0.6, "C1t": 0.8, "C2t": 0.9, "C3t": 0.9}
 ## Each clicker's row clears at least this share fewer than its fight's careful player's.
 const CAVE_FEWER: Dictionary = {"C1b": 0.3, "C2b": 0.7, "C3c": 0.3}
-## Álvar's Blood as the wardens wake, by the sergeant's answer (the scripted descents: about 60 for the
-## party that drank, about 20 for the one that left him), and the companions'.
+## Álvar's Blood as the wardens wake for the party that gave the sergeant a drink (the scripted descents
+## leave about 60; about 20 for one that left him, which row C3d's dry party stands for), and the
+## companions'.
 const DRANK_AT_C3: int = 60
-const LEFT_AT_C3: int = 20
 const COMPANIONS_AT_C3: int = 20
 
 
@@ -692,12 +702,6 @@ func test_c2_a_plain_clicker_who_lets_them_into_the_open_wins_clearly_less() -> 
 func test_c3_the_blood_of_the_drink_and_iron_sinew_win_against_the_wardens() -> void:
 	var runs: Array[Dictionary] = await _c3a()
 	assert_eq(_clears_at_least("C3a").call(runs), [] as Array[String])
-
-
-func test_c3_with_the_blood_of_leaving_him_the_careful_still_win() -> void:
-	var runs: Array[Dictionary] = await _cave_row("C3b wardens, left him, careful", func() -> GameState: return _cave_c3(LEFT_AT_C3),
-			VaultFight.Kind.PLAYER, _careful_with_the_wardens, _clears_at_least("C3b"), false, true)
-	assert_eq(_clears_at_least("C3b").call(runs), [] as Array[String])
 
 
 func test_c3_a_plain_clicker_wins_against_the_wardens_clearly_less() -> void:
