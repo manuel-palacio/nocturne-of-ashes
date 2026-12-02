@@ -108,6 +108,9 @@ test('the story from New game to the last lock, and Continue after a reload', as
   await until(page, () => { window.nocturneProbe(); return !window.nocturneState.closing; });
   s = await state(page);
   expect(s.flags).toContain('flooded_gallery_rest_shown');
+  // The page keeps a written save in the browser's storage a moment later: a person does not reload
+  // in the same instant.
+  await page.waitForTimeout(2000);
 
   // A reload, and Continue from the title: where the story rests, the party and Conscience come back.
   await page.goto('/?probe=1&title=1');
