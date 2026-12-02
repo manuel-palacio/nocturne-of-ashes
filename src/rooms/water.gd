@@ -7,10 +7,11 @@ extends Node3D
 ## whose `NavigationRegion3D.travel_cost` is 1 / `speed_factor`, so a path through it is weighed by the
 ## time it takes. The region's mesh is `navigation_mesh`, which a room's generator bakes from the room's
 ## own geometry clipped to the box (`bake()`: piers and pillars standing in the water are left out, with
-## the agents' margin round them; a box turned otherwise than by right angles, or with an edge off the
-## cells, is refused with an error); unset, it is the box's flat rectangle at its origin's height. The
-## room's own navmesh must leave the box out, its edges meeting the box's: the generator bakes the floor
-## with the box as a carving obstruction (`carve()`), so the two regions join along them. Tests check
+## the agents' margin round them, and nothing wide standing in it is walkable on top; a box turned
+## otherwise than by right angles, or with an edge off the cells, is refused with an error); unset, it
+## is the box's flat rectangle at its origin's height. The room's own navmesh must leave the box out,
+## its edges meeting the box's: the generator bakes the floor with the box as a carving obstruction
+## (`carve()`), so the two regions join along them. Tests check
 ## the join with `tests/support/water_check.gd`. Baking needs the box unturned, or turned by a right
 ## angle, and its edges on the 0.2 m cells. A click whose walk would wade says so
 ## before it is made (`path_wades()`, the pointer's "Wade").
@@ -30,6 +31,10 @@ const BANK: float = 0.3
 ## The mesh of its navigation region, in its own frame, baked by `bake()`; null for the box's rectangle.
 @export var navigation_mesh: NavigationMesh
 
+## The water's region holds no ground higher than this above its origin, in metres: the bed and the
+## steps up to the floor (whose baked surface lies some 0.3 m over the stone), not the top of anything
+## wide standing in it (a fallen arch's rubble), which nobody could climb to.
+const HIGHEST_WALK: float = 0.75
 ## The agents' radius and the cells the rooms are baked with.
 const AGENT_RADIUS: float = 0.4
 const CELL_SIZE: float = 0.2
@@ -135,10 +140,27 @@ func bake(source: Node, collision_mask: int = 1) -> NavigationMesh:
 	for index: int in vertices.size():
 		vertices[index] = to_local * vertices[index]
 	mesh.set_vertices(vertices)
+	_drop_high_ground(mesh)
 	navigation_mesh = mesh
 	if _region != null:
 		_region.navigation_mesh = mesh
 	return mesh
+
+
+## Takes out of `mesh` (in the water's frame) every polygon lying wholly above `HIGHEST_WALK`.
+static func _drop_high_ground(mesh: NavigationMesh) -> void:
+	var vertices: PackedVector3Array = mesh.get_vertices()
+	var kept: Array[PackedInt32Array] = []
+	for index: int in mesh.get_polygon_count():
+		var polygon: PackedInt32Array = mesh.get_polygon(index)
+		var lowest: float = INF
+		for vertex: int in polygon:
+			lowest = minf(lowest, vertices[vertex].y)
+		if lowest < HIGHEST_WALK:
+			kept.append(polygon)
+	mesh.clear_polygons()
+	for polygon: PackedInt32Array in kept:
+		mesh.add_polygon(polygon)
 
 
 ## Why the box cannot be baked true, or empty: it must be turned about Y by a right angle or not at

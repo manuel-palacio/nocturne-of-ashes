@@ -220,3 +220,25 @@ func test_a_turned_or_off_grid_water_refuses_to_bake() -> void:
 	square.position = Vector3(-8, 0, -6)
 	assert_not_null(square.bake(room), "a right angle on the cells bakes")
 	square.free()
+
+
+## Something wide standing in the water leaves no walkable top in the water's region: the region holds
+## only what lies about its own height (the bed, steps up to the floor).
+func test_nothing_wide_standing_in_the_water_has_a_walkable_top() -> void:
+	await _bench()
+	var block := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.4, 0.9, 2.4)
+	shape.shape = box
+	block.add_child(shape)
+	room.add_child(block)
+	block.global_position = Vector3(0, 0.45, 1.0)
+	var water := room.get_node("Water") as Water
+	var mesh: NavigationMesh = water.bake(room)
+	for index: int in mesh.get_polygon_count():
+		var lowest: float = INF
+		for vertex_index: int in mesh.get_polygon(index):
+			lowest = minf(lowest, mesh.get_vertices()[vertex_index].y)
+		assert_lt(lowest, 0.75, "polygon %d lies about the water's height, not on the block" % index)
+	block.free()
