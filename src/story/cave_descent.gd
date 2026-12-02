@@ -14,7 +14,7 @@ extends ChapterScript
 const FLOODED_GALLERY: StringName = &"flooded_gallery"
 const HALL_OF_LOCKS: StringName = &"hall_of_locks"
 ## The hall's lock of wheels, by its node's name, and the wardens its opening wakes, by their markers.
-const WHEELS: NodePath = ^"Wheels"
+const WHEELS: StringName = &"Wheels"
 const WARDENS: Array[StringName] = [&"EnemySpawnWarden1", &"EnemySpawnWarden2", &"EnemySpawnWarden3", &"EnemySpawnWarden4"]
 
 
@@ -26,7 +26,7 @@ func begin_room(room: Room, state: GameState) -> void:
 	super(room, state)
 	if room.room_id != HALL_OF_LOCKS:
 		return
-	var lock := room.get_node_or_null(WHEELS) as WheelLock
+	var lock := room.get_node_or_null(NodePath(WHEELS)) as WheelLock
 	if lock == null:
 		return
 	if lock.is_open():

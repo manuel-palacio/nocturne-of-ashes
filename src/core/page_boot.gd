@@ -15,7 +15,7 @@ extends RefCounted
 ##   fight over and its lock open, where the story rests (`at_the_last_door()`).
 
 ## The rooms below the first hall a probe may start in (`at=`).
-const BELOW: Array[String] = ["flooded_gallery", "hall_of_locks"]
+const BELOW: Array[StringName] = [&"flooded_gallery", &"hall_of_locks"]
 ## The hall's lock of wheels, by its id, and their order.
 const HALL_LOCK: StringName = &"hall_of_locks_wheels"
 const HALL_ORDER: Array[StringName] = [&"goth", &"moor", &"castile"]
@@ -48,7 +48,7 @@ static func configure(
 	if fresh and at == "vault":
 		main.state = haven_finished()
 		main.opening_enabled = false
-	elif fresh and at in BELOW:
+	elif fresh and StringName(at) in BELOW:
 		main.state = below(StringName(at))
 		main.opening_enabled = false
 	elif fresh and at == "last_door":
