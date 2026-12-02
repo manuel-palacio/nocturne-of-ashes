@@ -485,7 +485,7 @@ func select_next() -> void:
 	_party.select_next()
 
 
-## True while any living enemy is attacking someone.
+## True while any living enemy is attacking someone, or shooting at someone (`Encounter.fight_is_on()`).
 func fight_is_on() -> bool:
 	return _encounter.fight_is_on()
 

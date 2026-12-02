@@ -155,3 +155,24 @@ func test_a_line_waits_for_what_it_needs() -> void:
 	main.party[1].global_position = _mark("Mark_Line1") + Vector3(2, 0, 0)
 	await wait_physics_frames(4)
 	assert_true(main.is_talking())
+
+
+## An archer shooting from 13 m (beyond the line's quiet radius, within his range) is a fight: the line
+## waits.
+func test_a_line_waits_while_an_archer_shoots_from_beyond_its_quiet_radius() -> void:
+	await _boot(_two_lines, func(bench: Room) -> void:
+			bench.spawn_kinds = {&"EnemySpawnArcher1": &"crossbowman"}
+			bench.spawn_unless = {&"EnemySpawnArcher2": &"never_here", &"EnemySpawnGuard1": &"never_here"})
+	main.state.set_flag(&"never_here")
+	main.enter_room(CaveBench.ROOM_ID)
+	await wait_physics_frames(3)
+	var archer: Unit = main.enemies[0]
+	main.player.health_floor = 1
+	archer.global_position = _mark("Mark_Line1") + Vector3(13, 0, 0)
+	(archer.get_node("Brain") as CombatBrain).alerted = true
+	(archer.get_node("Brain") as CombatBrain).enabled = true
+	await wait_seconds(0.5)
+	assert_true((main.find_child("Encounter") as Encounter).fight_is_on(), "he is shooting at them")
+	await _stand(_mark("Mark_Line1"))
+	await wait_seconds(1.5)
+	assert_false(main.is_talking(), "not under fire")

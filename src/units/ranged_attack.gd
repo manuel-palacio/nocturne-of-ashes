@@ -34,6 +34,9 @@ const SIGHT_MASK: int = 0b001
 
 ## The unit the last bolt was loosed at; null before the first.
 var last_target: Unit
+## The foe its brain is dealing with now (keeping its distance from him, closing on him, aiming at
+## him); null when it has none. Set by the brain each think (`RangedBrain`).
+var aiming_at: Unit
 
 var _cooldown_left: float = 0.0
 var _since_shot: float = INF
@@ -58,6 +61,17 @@ func has_line(target: Unit) -> bool:
 	var to: Vector3 = target.global_position + Vector3.UP * AIM_HEIGHT
 	var query := PhysicsRayQueryParameters3D.create(from, to, SIGHT_MASK)
 	return _unit.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## Whether it is shooting at someone: its brain is dealing with a living foe, or a bolt was loosed at
+## a living target within its cooldown and a second. An enemy so engaged is in the room's fight
+## (`Encounter.fight_is_on()`), as one with an attack order is.
+func engaged() -> bool:
+	if not _unit.is_alive():
+		return false
+	if is_instance_valid(aiming_at) and aiming_at.is_alive():
+		return true
+	return is_instance_valid(last_target) and last_target.is_alive() and _since_shot <= cooldown + 1.0
 
 
 func ready_to_shoot() -> bool:

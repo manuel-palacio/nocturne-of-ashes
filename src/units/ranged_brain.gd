@@ -46,12 +46,15 @@ func _think() -> void:
 		return
 	var taunter: Unit = _nearest_taunter()
 	if taunter != null:
+		weapon.aiming_at = null
 		if _unit.attack_target() != taunter:
 			_attack(taunter)
 		return
 	var foe: Unit = _nearest_hostile()
 	if foe == null or not (alerted or _flat_to(foe) <= aggro_radius):
+		weapon.aiming_at = null
 		return
+	weapon.aiming_at = foe
 	var distance: float = _flat_to(foe)
 	if distance <= weapon.reached_distance:
 		var melee := _unit.get_node_or_null(^"Melee") as MeleeAttack

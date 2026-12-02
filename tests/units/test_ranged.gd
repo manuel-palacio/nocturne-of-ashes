@@ -177,3 +177,42 @@ func test_a_bolt_in_flight_stays_where_it_is_while_the_world_is_held() -> void:
 	assert_false(is_instance_valid(bolt) and bolt.global_position == held_at, "it flies on")
 	assert_true((main.find_child("Encounter") as Encounter).has_shot_at_party(), "the room knows the party was shot at")
 	Story.finish(main)
+
+
+## Boots the game in the test room with crossbowmen only (at `EnemySpawnArcher1`, `…2`), every other
+## marker empty; the bench added by `before_each` is taken out first, so the two do not overlap.
+func _boot_with_archers() -> Main:
+	room.get_parent().remove_child(room)
+	room.queue_free()
+	await wait_physics_frames(2)
+	var state: GameState = PageBoot.haven_finished()
+	state.room = CaveBench.ROOM_ID
+	state.entry = &"start"
+	state.set_flag(&"never_here")
+	var game: Main = Story.boot(self, state, false, {CaveBench.ROOM_ID: CaveBench.scene(func(bench: Room) -> void:
+			bench.spawn_kinds = {&"EnemySpawnArcher1": &"crossbowman", &"EnemySpawnArcher2": &"crossbowman"}
+			bench.spawn_unless = {&"EnemySpawnGuard1": &"never_here"})})
+	await wait_physics_frames(3)
+	await VaultFight.settle(self, game)
+	return game
+
+
+## A shooting archer is in the fight: a fallen companion stays down while one shoots at the party.
+func test_a_fallen_companion_stays_down_while_an_archer_shoots() -> void:
+	var game: Main = await _boot_with_archers()
+	var encounter := game.find_child("Encounter") as Encounter
+	game.player.health_floor = 1
+	game.player.global_position = Vector3(4, 0, 0)
+	game.party[2].global_position = Vector3(-10, 0, 6)
+	var zahra: Unit = game.party[1]
+	zahra.global_position = Vector3(-10, 0, 8)
+	await wait_physics_frames(2)
+	zahra.take_hit(Arena.LETHAL)
+	var shots: Array[int] = [0]
+	for enemy: Unit in game.enemies:
+		(enemy.get_node("Ranged") as RangedAttack).shot.connect(func(_b: Bolt, _t: Unit) -> void: shots[0] += 1)
+	await wait_seconds(encounter.calm_time + 2.0)
+	assert_gt(shots[0], 0, "they shot meanwhile")
+	assert_true(encounter.fight_is_on(), "a shooting archer is a fight")
+	assert_false(zahra.is_alive(), "she stays down while they shoot")
+	Story.finish(game)

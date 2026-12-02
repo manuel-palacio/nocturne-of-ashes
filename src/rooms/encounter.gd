@@ -299,10 +299,16 @@ func is_disturbed() -> bool:
 		return not enemy.is_alive() or enemy.stats.health < enemy.stats.max_health)
 
 
-## True while any living enemy is attacking someone.
+## True while any living enemy is attacking someone, or, awake, shooting at someone
+## (`RangedAttack.engaged()`).
 func fight_is_on() -> bool:
 	for enemy: Unit in enemies:
-		if enemy.is_alive() and enemy.attack_target() != null:
+		if not enemy.is_alive():
+			continue
+		if enemy.attack_target() != null:
+			return true
+		var weapon := enemy.get_node_or_null(^"Ranged") as RangedAttack
+		if weapon != null and weapon.engaged() and not is_staged(enemy):
 			return true
 	return false
 
