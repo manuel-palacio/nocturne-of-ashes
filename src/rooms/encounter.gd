@@ -36,6 +36,7 @@ const KINDS: Dictionary = {
 	&"crossbowman": "res://scenes/units/crossbowman.tscn",
 	&"warden": "res://scenes/units/warden.tscn",
 	&"captain": "res://scenes/units/captain.tscn",
+	&"sergeant_wounded": "res://scenes/units/sergeant_wounded.tscn",
 }
 ## Seconds after the first blow of a room's fight before all its enemies are alerted.
 const ALERT_TIME: float = 10.0
@@ -264,8 +265,9 @@ func is_scripted_fight_on() -> bool:
 	return _scripted_left >= 0.0
 
 
-## A staged enemy stands as scenery: no brain, no group, no layer; one whose figure stands as a statue
-## (`UnitVisual.stands_as_statue`, the wardens) is frozen still until woken.
+## A staged enemy stands as scenery: no brain, no group, no layer; its figure shows its staged clip
+## (`UnitVisual.staged_clip`, the wounded sergeant seated), or, if it stands as a statue
+## (`UnitVisual.stands_as_statue`, the wardens), is frozen still until woken.
 func _stage(enemy: Unit) -> void:
 	enemy.remove_from_group(&"units")
 	enemy.collision_layer = 0
@@ -277,7 +279,10 @@ func _stage(enemy: Unit) -> void:
 
 static func _show_staged(enemy: Unit, still: bool) -> void:
 	var visual := enemy.get_node_or_null(^"Visual") as UnitVisual
-	if visual != null and visual.stands_as_statue:
+	if visual == null:
+		return
+	visual.staged = still
+	if visual.stands_as_statue:
 		visual.frozen = still
 
 

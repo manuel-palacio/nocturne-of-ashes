@@ -14,12 +14,13 @@
 [ext_resource type="PackedScene" path="res://assets/kit/sconce.glb" id="e12"]
 [ext_resource type="PackedScene" path="res://assets/kit/door_frame.glb" id="e13"]
 [ext_resource type="PackedScene" path="res://assets/kit/candle.glb" id="e14"]
-[ext_resource type="Script" path="res://src/rooms/water.gd" id="e15"]
-[ext_resource type="PackedScene" path="res://assets/kit/water_surface.glb" id="e16"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/door.tscn" id="e17"]
-[ext_resource type="Script" path="res://src/rooms/door.gd" id="e18"]
-[ext_resource type="Environment" path="res://resources/environment/cellar.tres" id="e19"]
-[ext_resource type="LightmapGIData" path="res://scenes/rooms/flooded_gallery.lmbake" id="e20"]
+[ext_resource type="PackedScene" path="res://assets/kit/fallen_block.glb" id="e15"]
+[ext_resource type="Script" path="res://src/rooms/water.gd" id="e16"]
+[ext_resource type="PackedScene" path="res://assets/kit/water_surface.glb" id="e17"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/door.tscn" id="e18"]
+[ext_resource type="Script" path="res://src/rooms/door.gd" id="e19"]
+[ext_resource type="Environment" path="res://resources/environment/cellar.tres" id="e20"]
+[ext_resource type="LightmapGIData" path="res://scenes/rooms/flooded_gallery.lmbake" id="e21"]
 
 [sub_resource type="NavigationMesh" id="s1"]
 vertices = PackedVector3Array(8, 0.5, -2.2000008, 8, 0.5, -3.3999977, -11.4, 0.5, -3.3999977, -11.4, 0.5, -2.2000008, 8.400002, 0.5, 1.6000023, 8, 0.5, 1.6000023, 8, 0.5, 2, 10.400002, 0.5, 5.6000023, 8.400002, 0.5, -2, 15.600002, 0.5, -3.3999977, 5.6000023, 0.5, 3.6000023, 4.200001, 0.5, 3.7999992, 4.200001, 0.5, 5.6000023, 5.6000023, 0.5, 2, 10.600002, 0.5, 9.600002, 13.600002, 0.5, 9.600002, 13.600002, 0.5, 5.799999, 15.600002, 0.5, 5.6000023, -3.7999992, 0.5, 5.6000023, -3.7999992, 0.5, 3.7999992, -5.3999977, 0.5, 3.6000023, -15.4, 0.5, 2.6000023, -15.6, 0.5, 3.6000023, -15.4, 0.5, 5.6000023, -11.6, 0.5, 2.6000023, -5.3999977, 0.5, 2, -11.4, 0.5, 2, -4.3999977, 1.25, 2, -4.3999977, 1.25, 2.7999992, -3.3999977, 1.25, 2.7999992, -3.3999977, 1.25, 2, -2.3999977, 0.5, 3.6000023, 2.6000023, 0.5, 3.6000023, 2.6000023, 0.5, 2, -2.3999977, 0.5, 2, 3.6000023, 1.25, 2, 3.6000023, 1.25, 2.7999992, 4.6000023, 1.25, 2.7999992, 4.6000023, 1.25, 2)
@@ -183,7 +184,7 @@ spawn_kinds = {
 &"EnemySpawnMan1": &"crusader",
 &"EnemySpawnMan2": &"crusader",
 &"EnemySpawnMan3": &"crusader",
-&"EnemySpawnSergeantWounded": &"sergeant"
+&"EnemySpawnSergeantWounded": &"sergeant_wounded"
 }
 staged_spawns = Array[StringName]([&"EnemySpawnSergeantWounded"])
 floor_rect = Rect2(-16, -4, 32, 14)
@@ -746,6 +747,9 @@ mesh = SubResource("s3")
 [node name="Candle" type="Node3D" parent="NavigationRegion3D/Props" unique_id=600078058 instance=ExtResource("e14")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.65, 1, -4.1)
 
+[node name="SergeantsSeat" type="Node3D" parent="NavigationRegion3D/Props" unique_id=249123356 instance=ExtResource("e15")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 9.75)
+
 [node name="Lights" type="Node3D" parent="." unique_id=1395752814]
 
 [node name="TorchStair" type="OmniLight3D" parent="Lights" unique_id=237944355]
@@ -937,23 +941,23 @@ omni_attenuation = 0.8
 
 [node name="Water" type="Node3D" parent="." unique_id=1287028006]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0)
-script = ExtResource("e15")
+script = ExtResource("e16")
 size = Vector3(20, 0.6, 4)
 navigation_mesh = SubResource("s17")
 
-[node name="Surface1" type="Node3D" parent="Water" unique_id=380756786 instance=ExtResource("e16")]
+[node name="Surface1" type="Node3D" parent="Water" unique_id=380756786 instance=ExtResource("e17")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, -0.22, 0)
 
-[node name="Surface2" type="Node3D" parent="Water" unique_id=380756787 instance=ExtResource("e16")]
+[node name="Surface2" type="Node3D" parent="Water" unique_id=380756787 instance=ExtResource("e17")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, -0.22, 0)
 
-[node name="Surface3" type="Node3D" parent="Water" unique_id=380756788 instance=ExtResource("e16")]
+[node name="Surface3" type="Node3D" parent="Water" unique_id=380756788 instance=ExtResource("e17")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.22, 0)
 
-[node name="Surface4" type="Node3D" parent="Water" unique_id=380756789 instance=ExtResource("e16")]
+[node name="Surface4" type="Node3D" parent="Water" unique_id=380756789 instance=ExtResource("e17")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, -0.22, 0)
 
-[node name="Surface5" type="Node3D" parent="Water" unique_id=380756790 instance=ExtResource("e16")]
+[node name="Surface5" type="Node3D" parent="Water" unique_id=380756790 instance=ExtResource("e17")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, -0.22, 0)
 
 [node name="Entry_start" type="Marker3D" parent="." unique_id=705029922]
@@ -1008,7 +1012,7 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0.4,
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 1.4, 0.3, 3.4)
 
 [node name="EnemySpawnSergeantWounded" type="Marker3D" parent="." unique_id=58684089]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0.3, 8.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0.3, 9.38)
 
 [node name="Mark_Stair" type="Marker3D" parent="." unique_id=1079560240]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.6, 0.3, 4)
@@ -1028,22 +1032,22 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0.3, 4)
 [node name="Mark_Talk3" type="Marker3D" parent="." unique_id=1080075340]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 0.3, -1)
 
-[node name="StairUp" type="StaticBody3D" parent="." unique_id=1264441003 node_paths=PackedStringArray("drawn_with") instance=ExtResource("e17")]
+[node name="StairUp" type="StaticBody3D" parent="." unique_id=1264441003 node_paths=PackedStringArray("drawn_with") instance=ExtResource("e18")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -16.1, 0, 4)
 collision_layer = 8
 collision_mask = 0
-script = ExtResource("e18")
+script = ExtResource("e19")
 display_name = "The stair up"
 to_room = &"haven"
 to_entry = &"from_vault"
 drawn_with = NodePath("../NavigationRegion3D/Walls/West/StairFrame")
 leader_only = true
 
-[node name="OnDoor" type="StaticBody3D" parent="." unique_id=1517838260 node_paths=PackedStringArray("drawn_with") instance=ExtResource("e17")]
+[node name="OnDoor" type="StaticBody3D" parent="." unique_id=1517838260 node_paths=PackedStringArray("drawn_with") instance=ExtResource("e18")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 16.1, 0, -1)
 collision_layer = 8
 collision_mask = 0
-script = ExtResource("e18")
+script = ExtResource("e19")
 display_name = "On, into the dark"
 to_room = &"hall_of_locks"
 to_entry = &"from_gallery"
@@ -1051,10 +1055,10 @@ drawn_with = NodePath("../NavigationRegion3D/Walls/East/OnFrame")
 leader_only = true
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=779767488]
-environment = ExtResource("e19")
+environment = ExtResource("e20")
 
 [node name="LightmapGI" type="LightmapGI" parent="." unique_id=87524745]
 environment_mode = 3
 environment_custom_color = Color(0.2, 0.23, 0.33, 1)
 environment_custom_energy = 0.8
-light_data = ExtResource("e20")
+light_data = ExtResource("e21")

@@ -177,6 +177,9 @@ func _bake_and_report() -> void:
 ## 0.3 m over the stone): not the tops the bake leaves on the fallen arches and the deep doorway's
 ## blocks, cut off where it stops looking (`filter_baking_aabb`), which nobody could climb to.
 const HIGHEST_WALK := 0.75
+## Where the wounded sergeant's marker stands, z: seated (`sit`), his hips 0.34 m behind it come over the
+## fallen block against the bay's back wall (z 9.5 to 10).
+const SERGEANT_SEAT_Z := 9.38
 
 
 ## Takes out of `mesh` every polygon lying wholly above `HIGHEST_WALK`.
@@ -236,7 +239,7 @@ func _gallery() -> void:
 	room.set("staged_spawns", [&"EnemySpawnSergeantWounded"] as Array[StringName])
 	room.set("spawn_kinds", {&"EnemySpawnArcher1": &"crossbowman", &"EnemySpawnArcher2": &"crossbowman",
 			&"EnemySpawnMan1": &"crusader", &"EnemySpawnMan2": &"crusader", &"EnemySpawnMan3": &"crusader",
-			&"EnemySpawnSergeantWounded": &"sergeant"})
+			&"EnemySpawnSergeantWounded": &"sergeant_wounded"})
 	var floor_node := _group(region, "Floor")
 	var odd_x: Array = []
 	for i: int in 16:
@@ -328,6 +331,7 @@ func _gallery() -> void:
 	# The candle, burned to a stub in the inscription's niche; the inscription's bay is at x = 13.
 	var props := _group(region, "Props")
 	_piece(props, "candle", "Candle", Vector3(12.65, 1.0, -4.1))
+	_piece(props, "fallen_block", "SergeantsSeat", Vector3(12.0, 0, 9.75))
 
 	# Light: the crusaders' torches, the candle, and a dim cold fill, baked.
 	_torch(north, "TorchStair", Vector3(-13.6, 0, 2.0), 0.0, 1.3)
@@ -353,7 +357,8 @@ func _gallery() -> void:
 	_facing_marker("EnemySpawnMan1", Vector3(-1.0, 0, 3.6), Vector3(-1, 0, 0))
 	_facing_marker("EnemySpawnMan2", Vector3(0.4, 0, 4.8), Vector3(-1, 0, 0))
 	_facing_marker("EnemySpawnMan3", Vector3(1.4, 0, 3.4), Vector3(-1, 0, 0))
-	_facing_marker("EnemySpawnSergeantWounded", Vector3(12.0, 0, 8.6), Vector3(0, 0, -1))
+	# The wounded sergeant sits on the fallen block against the bay's back wall, facing out.
+	_facing_marker("EnemySpawnSergeantWounded", Vector3(12.0, 0, SERGEANT_SEAT_Z), Vector3(0, 0, -1))
 	_marker(room, "Mark_Stair", Vector3(-13.6, 0, 4.0))
 	_marker(room, "Mark_Candle", Vector3(12.65, 0, -2.9))
 	_marker(room, "Mark_Sergeant", Vector3(12.0, 0, 6.8))

@@ -19,6 +19,7 @@ characters scale the whole model, gear and all.
 | helmet, mail_coif, kettle_hat | DEF-head | own |
 | crossbow | DEF-forearm.L | own |
 | warden_bar | DEF-hand.R | own (bronze) |
+| splint | DEF-shin.L | own (wood, linen) |
 | casket | DEF-hand.L | own (lead) |
 | veil, toca | DEF-head | the wearer's palette (`trim`) |
 | hood | DEF-head | the wearer's palette (`hose`) |
@@ -81,6 +82,7 @@ BONES = {
     "DEF-upper_arm.L": (-0.1919, 1.4408, 0.0654),
     "DEF-forearm.R": (0.4663, 1.4408, 0.0701),
     "DEF-forearm.L": (-0.4663, 1.4408, 0.0701),
+    "DEF-shin.L": (-0.089, 0.5318, 0.0014),
 }
 # The middle of the right fist, from the wrist (the hand's bone head) at rest: the fingers curl
 # down, under the hand, and the grip runs front to back (along z), the index finger in front.
@@ -427,9 +429,22 @@ def warden_bar() -> Piece:
     return p
 
 
+def splint() -> Piece:
+    """The wounded sergeant's splint: two laths along the shin, outside and in front, bound with three
+    bands of linen."""
+    p = Piece("splint", "DEF-shin.L", False)
+    top = BONES["DEF-shin.L"]
+    for offset in ((-0.065, 0.0), (0.0, -0.065)):  # outside (-x on the left leg), in front (-z)
+        p.box(add(top, (offset[0], -0.2, offset[1])), (0.022 if offset[0] else 0.05, 0.4, 0.05 if offset[0] else 0.022),
+              PALE_WOOD)
+    for depth in (0.06, 0.2, 0.34):
+        p.box(add(top, (-0.005, -depth, -0.005)), (0.15, 0.035, 0.15), LINEN)
+    return p
+
+
 PIECES = [sword, hammer, staff, lambda: shield("shield", 0.85, 0.5), lambda: shield("shield_large", 1.05, 0.58),
           helmet, mail_coif, veil, skirt_long, skirt_short, apron, mantle, lambda: wrap("toca", TOCA_RINGS),
-          lambda: wrap("hood", HOOD_RINGS), casket, kettle_hat, crossbow, warden_bar]
+          lambda: wrap("hood", HOOD_RINGS), casket, kettle_hat, crossbow, warden_bar, splint]
 
 
 # ---- writing them ------------------------------------------------------------------------------

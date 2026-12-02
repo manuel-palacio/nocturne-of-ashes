@@ -23,6 +23,8 @@ extends Node3D
 ## walking or striking stands for the talk instead of freezing on the frame it was on, and carries on
 ## from what it is doing once released.
 ##
+## Below a scene's pose, a unit `staged` as scenery shows its `staged_clip`, if it has one.
+##
 ## A unit `frozen` (a warden standing staged in its niche, see `stands_as_statue`) holds the first
 ## frame of `idle`, not breathing, so it stands as a statue.
 ##
@@ -108,6 +110,12 @@ static var _own_colours: StandardMaterial3D
 
 ## Whether this figure stands as a statue while its unit is staged (`Encounter` freezes it then).
 @export var stands_as_statue: bool = false
+
+## The clip shown while its unit stands staged as scenery (`staged`), below a scene's pose: the wounded
+## sergeant's `sit`. Empty: its rules as ever.
+@export var staged_clip: StringName = &""
+## Whether its unit stands staged as scenery (`Encounter` says so); see `staged_clip`.
+var staged: bool = false
 
 ## Holds the figure still on the first frame of `idle` until released.
 var frozen: bool = false:
@@ -450,6 +458,8 @@ func _choose() -> StringName:
 		return posed
 	if frozen and _unit.is_alive():
 		return &"idle"
+	if staged and not staged_clip.is_empty() and _unit.is_alive():
+		return staged_clip
 	var higher: StringName = &""
 	if not _unit.is_alive() or _is_rising():
 		higher = &"death"

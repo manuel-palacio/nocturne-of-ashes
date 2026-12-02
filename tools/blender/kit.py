@@ -1664,6 +1664,16 @@ def hall_floor() -> Piece:
     return p
 
 
+def fallen_block() -> Piece:
+    """A dressed block fallen from the vault and pushed against a wall, low enough to sit on: where the
+    wounded sergeant sits in his bay, his back to the wall. It blocks nothing: it stands in a corner
+    he fills, and a body pushing out of it would move him off his seat."""
+    p = Piece("fallen_block")
+    p.box((-0.65, 0, -0.25), (0.65, 0.46, 0.25), "stone", skip=("-y",))
+    p.box((-0.55, 0.46, -0.2), (0.3, 0.5, 0.17), "stone", skip=("-y",))  # a broken course still on it
+    return p
+
+
 def doorway_block() -> Piece:
     """Dressed masonry, 2 m wide and 3 m through, 3 m high: the side of a deep doorway, seen from above
     by its top. Big coursed stone, its edges in long and short quoins."""
@@ -1687,7 +1697,8 @@ def doorway_block() -> Piece:
 
 
 CAVE_PIECES = [cistern_pier, cistern_arch, collapsed_arch, water_surface, water_steps, ledge, lock_plinth, wheel_goth, wheel_moor,
-               wheel_castile, wheel_glow, last_door, door_bar, hung_locks, niche, inscribed_wall, candle, hall_floor, doorway_block]
+               wheel_castile, wheel_glow, last_door, door_bar, hung_locks, niche, inscribed_wall, candle, hall_floor, doorway_block,
+               fallen_block]
 
 
 PIECES = [floor_slab, lambda: wall("wall", "stone"), lambda: wall("wall_brick", "brick"), wall_corner, pillar, arch_horseshoe,

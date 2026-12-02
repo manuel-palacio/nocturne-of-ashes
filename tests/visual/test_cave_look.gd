@@ -36,7 +36,7 @@ const ROOMS: Dictionary = {
 		"staged": [&"EnemySpawnSergeantWounded"],
 		"kinds": {&"EnemySpawnArcher1": &"crossbowman", &"EnemySpawnArcher2": &"crossbowman",
 			&"EnemySpawnMan1": &"crusader", &"EnemySpawnMan2": &"crusader", &"EnemySpawnMan3": &"crusader",
-			&"EnemySpawnSergeantWounded": &"sergeant"},
+			&"EnemySpawnSergeantWounded": &"sergeant_wounded"},
 	},
 	&"hall_of_locks": {
 		"scene": "res://scenes/rooms/hall_of_locks.tscn",

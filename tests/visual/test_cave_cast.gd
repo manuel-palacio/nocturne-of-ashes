@@ -12,6 +12,7 @@ const KINDS: Dictionary = {
 	&"crossbowman": ["crossbowman", "Crossbowman", 60, 2.6, 2, 2.0],
 	&"warden": ["warden", "Warden", 220, 1.6, 14, 2.4],
 	&"captain": ["captain", "Captain", 1200, 2.0, 16, 3.0],
+	&"sergeant_wounded": ["sergeant_wounded", "Sergeant", 1200, 2.0, 16, 3.0],
 }
 ## The square of each dress's palette that colours most of it from above: the jack, the cloak.
 const SEEN_FROM_ABOVE: Dictionary = {"crossbowman": Dress.Region.TUNIC, "captain": Dress.Region.TRIM}
@@ -63,6 +64,7 @@ func test_each_kind_of_the_cave_wears_its_dress_with_the_placeholders_numbers() 
 
 func test_the_rooms_put_the_captain_and_the_wounded_sergeant_by_their_kinds() -> void:
 	var gallery: Room = autofree(Main.room_scene(&"flooded_gallery").instantiate())
+	assert_eq(gallery.spawn_kinds[&"EnemySpawnSergeantWounded"], &"sergeant_wounded")
 	assert_eq(gallery.spawn_kinds[&"EnemySpawnArcher1"], &"crossbowman")
 	var hall: Room = autofree(Main.room_scene(&"hall_of_locks").instantiate())
 	assert_eq(hall.spawn_kinds[&"EnemySpawnCaptain"], &"captain")
@@ -202,6 +204,34 @@ func test_the_hall_s_wardens_stand_as_statues_until_the_wheels_wake_them() -> vo
 	await wait_physics_frames(2)
 	for warden: Unit in wardens:
 		assert_false(_visual(warden).frozen, "%s is woken" % warden.name)
+
+
+## In the gallery the wounded sergeant sits in his bay, against its back wall, while he stands staged;
+## a scene's pose is shown over it, and released, he sits again.
+func test_the_wounded_sergeant_sits_in_his_bay_while_staged() -> void:
+	var state := PageBoot.haven_finished()
+	state.set_flag(&"vault_cleared")
+	state.room = &"flooded_gallery"
+	state.entry = &"start"
+	main = Story.boot(self, state)
+	await wait_physics_frames(4)
+	var encounter := main.find_child("Encounter") as Encounter
+	var sergeant: Unit = encounter.enemy_named(&"EnemySpawnSergeantWounded")
+	assert_true(encounter.is_staged(sergeant))
+	var visual: UnitVisual = _visual(sergeant)
+	assert_eq(visual.clip(), &"sit")
+	assert_false(visual.frozen, "he is no statue")
+	var seat := main.room.find_child("SergeantsSeat", true, false) as Node3D
+	assert_not_null(seat, "the block he sits on")
+	if seat != null:
+		var behind: float = seat.global_position.z - sergeant.global_position.z
+		assert_between(behind, 0.25, 0.5, "the seat under his hips, behind his feet")
+	visual.posed = &"talk"
+	await wait_process_frames(2)
+	assert_eq(visual.clip(), &"talk")
+	visual.posed = &""
+	await wait_process_frames(2)
+	assert_eq(visual.clip(), &"sit", "seated again")
 
 
 ## The bolt: a pale shaft, a dark head at its front (-z, the way it flies), pale fletching wider than

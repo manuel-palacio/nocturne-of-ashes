@@ -64,6 +64,7 @@ const BOUNDS: Dictionary = {
 	"candle": [Vector3(-0.08, 0, -0.08), Vector3(0.08, 0.12, 0.08)],
 	"hall_floor": [Vector3(-7, -0.1, -7), Vector3(7, 0, 7)],
 	"doorway_block": [Vector3(-1, 0, -1.52), Vector3(1, 3, 1.52)],
+	"fallen_block": [Vector3(-0.65, 0, -0.25), Vector3(0.65, 0.5, 0.25)],
 }
 ## Pieces that block nothing: the vault and the eaves are overhead, the sconce, the seal and a burning
 ## window's glow lie flat on a wall, the embers lie in the forge's pan, and a door's own body
@@ -73,7 +74,7 @@ const BOUNDS: Dictionary = {
 ## candle lie on what holds them.
 const OPEN: Array[String] = ["vault_barrel", "door_leaf", "sconce", "lock_seal", "embers", "eave", "window_glow",
 	"cistern_arch", "water_surface", "ledge", "wheel_goth", "wheel_moor", "wheel_castile", "wheel_glow", "door_bar",
-	"hung_locks", "candle"]
+	"hung_locks", "candle", "fallen_block"]
 ## Blocking pieces a click passes through, to whatever lies beyond: the wall nearest the camera is
 ## not drawn, a grille is seen through, and a click on the stairwell means the floor. The others stop a
 ## click where they stand.
