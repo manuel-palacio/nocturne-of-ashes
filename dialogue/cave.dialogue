@@ -111,8 +111,8 @@ do set_flag("zahra_said_the_order")
 
 ~ opened
 do shift_view(0, -3)
-do slide("Bar1", 1.6, 0.9)
-do slide("Bar2", 1.6, 0.9)
+do slide("Bar1", 3.6, 1.2)
+do slide("Bar2", 3.6, 1.2)
 Gonzalo: Two bars drawn. The third is plain iron. A hand can draw that one. [ID:cave_6a0101]
 Zahra: Álvar. The statues. "A guard that does not sleep." [ID:cave_6a0102]
 Gonzalo: Stone. A blade skids off stone. Iron in the sinew, Álvar. [ID:cave_6a0103]
@@ -124,6 +124,7 @@ do fight("EnemySpawnWarden1, EnemySpawnWarden2, EnemySpawnWarden3, EnemySpawnWar
 => END
 
 ~ gonzalo
+do walk("alvar", "Mark_Wheels")
 do walk("gonzalo", "Mark_Gonzalo")
 do face("gonzalo", "alvar")
 do face("alvar", "gonzalo")
@@ -147,7 +148,7 @@ do set_flag("gonzalo_spoke")
 ~ door
 do walk("alvar", "Mark_Door")
 do shift_view(0, -1.5)
-do slide("Bar3", 1.6, 1.2)
+do slide("Bar3", 3.6, 1.4)
 do linger(1.0)
 A voice: ...quinque, sex, septem, octo... [ID:cave_8a0101]
 do linger(1.5)
