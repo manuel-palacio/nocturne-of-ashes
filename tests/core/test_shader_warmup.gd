@@ -68,6 +68,28 @@ func test_each_room_is_shown_a_kind_at_a_time_in_its_own_world_then_freed() -> v
 	assert_eq(warmup.get_child_count(), 0)
 
 
+## The people who will be drawn in a room are drawn there in its warm-up, under its own lights (the hall's
+## shaft is the only spot light of the game, whose light on a figure is a program of its own): the party
+## and one of each kind its markers put on its floor, standing in its middle, at the people's step.
+func test_a_room_is_warmed_with_the_party_and_its_kinds_standing_in_its_light() -> void:
+	var warmup: ShaderWarmup = add_child_autofree(ShaderWarmup.new())
+	warmup.start([load("res://scenes/rooms/hall_of_locks.tscn")])
+	var dresses: Array[String] = []
+	var shown_at_people_step: Array[bool] = []
+	var record := func() -> void:
+		var view: SubViewport = warmup.view()
+		if view == null or not dresses.is_empty():
+			return
+		for figure: Node in view.get_child(0).find_children("*", "UnitVisual", true, false):
+			dresses.append((figure as UnitVisual).dress.resource_path.get_file().get_basename())
+	get_tree().process_frame.connect(record)
+	await wait_until(func() -> bool: return not warmup.is_warming(), 3.0)
+	get_tree().process_frame.disconnect(record)
+	dresses.sort()
+	assert_eq(dresses, ["alvar", "captain", "crusader", "gonzalo", "warden", "zahra"] as Array[String],
+			"the party, and the hall's captain, men-at-arms and wardens")
+
+
 func test_stop_frees_the_room_being_drawn() -> void:
 	var warmup: ShaderWarmup = add_child_autofree(ShaderWarmup.new())
 	warmup.start([HAVEN, VAULT])

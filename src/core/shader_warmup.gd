@@ -217,6 +217,7 @@ func _fill(view: SubViewport, room: PackedScene) -> void:
 	# The kinds of enemy it puts on its floor are loaded now too, not on its first spawn.
 	if instance is Room:
 		Encounter.load_kinds(instance as Room)
+		_stand_in(instance as Room)
 	_kit.clear()
 	_pieces.clear()
 	_people.clear()
@@ -240,6 +241,35 @@ func _fill(view: SubViewport, room: PackedScene) -> void:
 		if light.shadow_enabled:
 			_shadowed.append(light)
 			light.shadow_enabled = false
+
+
+## The dresses of the people who will be drawn in a room: the party, and each kind its markers put on
+## its floor (`Room.spawn_kinds`; a sergeant for `Room.sergeant_spawns`; else a crusader).
+const PARTY_DRESSES: Array[String] = ["alvar", "zahra", "gonzalo"]
+const DRESSES: String = "res://resources/dress/%s.tres"
+## How far apart the stand-ins stand, in metres, in a row across the room's middle.
+const STAND_IN_GAP: float = 0.9
+
+
+## A room with no people of its own (the vault, the rooms below) gets the figures that will be drawn in
+## it standing in its middle, under its own lights, for its people's step: a figure lit by a kind of
+## light it has not been drawn under before (the hall's shaft, the game's only spot light) links a
+## program of its own, which held Firefox's page for about 0.6 s on first sight of the hall.
+func _stand_in(room: Room) -> void:
+	if not room.find_children("*", "UnitVisual", true, false).is_empty():
+		return
+	var names: Array[String] = PARTY_DRESSES.duplicate()
+	for marker: Node in room.find_children("EnemySpawn*", "Node3D", true, false):
+		var kind: String = str(room.spawn_kinds.get(StringName(marker.name),
+				&"sergeant" if room.sergeant_spawns.has(StringName(marker.name)) else &"crusader"))
+		if not names.has(kind) and ResourceLoader.exists(DRESSES % kind):
+			names.append(kind)
+	for k: int in names.size():
+		var figure := UnitVisual.new()
+		figure.name = &"StandIn_%s" % names[k]
+		figure.dress = load(DRESSES % names[k]) as Dress
+		figure.position = Vector3((k - (names.size() - 1) / 2.0) * STAND_IN_GAP, 0.0, 0.0)
+		room.add_child(figure)
 
 
 ## Whether `thing` belongs to a person's figure (under a `UnitVisual`) inside `room`.
