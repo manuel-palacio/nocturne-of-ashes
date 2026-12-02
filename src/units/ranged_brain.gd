@@ -48,6 +48,7 @@ func _think() -> void:
 	if weapon == null:
 		super()
 		return
+	weapon.aim_open = false
 	var taunter: Unit = _nearest_taunter()
 	if taunter != null:
 		weapon.aiming_at = null
@@ -61,6 +62,7 @@ func _think() -> void:
 	weapon.aiming_at = foe
 	var distance: float = _flat_to(foe)
 	if distance <= weapon.reached_distance:
+		weapon.aim_open = true
 		var melee := _unit.get_node_or_null(^"Melee") as MeleeAttack
 		if melee != null and melee.ready_to_swing() and melee.in_range(foe):
 			if _unit.attack_target() != foe:
@@ -76,11 +78,13 @@ func _think() -> void:
 		# Out of sight: to a place at about his distance from which the foe is seen, or nowhere.
 		var place: Variant = _place_with_a_line(foe, weapon)
 		if place != null:
+			weapon.aim_open = true
 			_walk(place as Vector3)
 		elif _unit.current_order() == Unit.Order.MOVE:
 			_unit.stop()
 			_walking_to = Vector3.INF
 		return
+	weapon.aim_open = true
 	if distance < weapon.keep_distance - KEEP_SLACK and _give_ground(foe, weapon):
 		return
 	if not weapon.in_range(foe):

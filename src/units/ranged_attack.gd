@@ -38,6 +38,10 @@ var last_target: Unit
 ## The foe its brain is dealing with now (keeping its distance from him, closing on him, aiming at
 ## him); null when it has none. Set by the brain each think (`RangedBrain`).
 var aiming_at: Unit
+## Whether it can do something about `aiming_at` from where it is: shoot him (in range, in sight), walk
+## to where it can, or fight him off once reached. Set by the brain each think; false when it holds with
+## no line and no place to shoot from.
+var aim_open: bool = false
 
 var _cooldown_left: float = 0.0
 var _since_shot: float = INF
@@ -81,13 +85,15 @@ static func obstacle(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector
 	return {}
 
 
-## Whether it is shooting at someone: its brain is dealing with a living foe, or a bolt was loosed at
-## a living target within its cooldown and a second. An enemy so engaged is in the room's fight
-## (`Encounter.fight_is_on()`), as one with an attack order is.
+## Whether it is shooting at someone: its brain is dealing with a living foe it can do something
+## about (`aim_open`: in range and in sight, on its way to where it will be, or reached), or a bolt was
+## loosed at a living target within its cooldown and a second. An enemy so engaged is in the room's
+## fight (`Encounter.fight_is_on()`), as one with an attack order is; one that holds with no line and
+## no place to shoot from is not.
 func engaged() -> bool:
 	if not _unit.is_alive():
 		return false
-	if is_instance_valid(aiming_at) and aiming_at.is_alive():
+	if is_instance_valid(aiming_at) and aiming_at.is_alive() and aim_open:
 		return true
 	return is_instance_valid(last_target) and last_target.is_alive() and _since_shot <= cooldown + 1.0
 

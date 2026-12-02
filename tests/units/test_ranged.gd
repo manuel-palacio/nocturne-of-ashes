@@ -341,3 +341,48 @@ func test_a_bolt_in_flight_when_its_shooter_dies_still_lands() -> void:
 	archer.take_hit(Arena.LETHAL)
 	await wait_seconds(1.0)
 	assert_eq(alvar.stats.health, health - _ranged(archer).damage)
+
+
+## Walls on the world's layer round `at`, 2.5 m high and `half` metres out on every side, added under
+## `parent`: nobody outside sees in, nobody inside sees out.
+func _wall_in(parent: Node, at: Vector3, half: float) -> void:
+	for side: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+		var block := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(0.3, 2.5, half * 2.0 + 0.3) if side.x != 0.0 else Vector3(half * 2.0 + 0.3, 2.5, 0.3)
+		shape.shape = box
+		block.add_child(shape)
+		parent.add_child(block)
+		block.global_position = at + side * half + Vector3(0, 1.25, 0)
+
+
+## An alerted archer who has no line to anyone and no place to shoot from is not in the fight: it does
+## not hold `Encounter.fight_is_on()` for good, and a fallen companion rises after the calm time.
+func test_an_archer_with_no_line_and_no_place_is_not_a_fight() -> void:
+	var game: Main = await _boot_with_archers()
+	var encounter := game.find_child("Encounter") as Encounter
+	var inside := Vector3(-9, 0, 3)
+	_wall_in(game.room, inside, 1.6)
+	game.player.global_position = inside
+	game.party[1].global_position = inside + Vector3(0.7, 0, 0.6)
+	game.party[2].global_position = inside + Vector3(-0.7, 0, -0.6)
+	for member: Unit in [game.party[1], game.party[2]]:
+		var brain: Node = member.get_node_or_null(^"Brain")
+		if brain != null:
+			brain.set(&"enabled", false)
+	for enemy: Unit in game.enemies:
+		(enemy.get_node("Brain") as CombatBrain).alerted = true
+	game.player.health_floor = 1
+	# They come into range and find nowhere to see the party from.
+	await wait_seconds(8.0)
+	for enemy: Unit in game.enemies:
+		assert_false((enemy.get_node("Ranged") as RangedAttack).has_line(game.player), "%s sees nobody" % enemy.name)
+		assert_false((enemy.get_node("Ranged") as RangedAttack).engaged(), "%s is not engaged" % enemy.name)
+	assert_false(encounter.fight_is_on(), "no fight while nobody can shoot anybody")
+	var zahra: Unit = game.party[1]
+	zahra.take_hit(Arena.LETHAL)
+	assert_false(zahra.is_alive())
+	await wait_seconds(encounter.calm_time + 1.0)
+	assert_true(zahra.is_alive(), "she rises after the calm time")
+	Story.finish(game)

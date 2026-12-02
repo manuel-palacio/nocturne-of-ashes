@@ -221,3 +221,44 @@ func test_a_line_waits_while_an_archer_shoots_from_beyond_its_quiet_radius() -> 
 	await _stand(_mark("Mark_Line1"))
 	await wait_seconds(1.5)
 	assert_false(main.is_talking(), "not under fire")
+
+
+## An archer awake and alerted who sees nobody and has nowhere to see them from holds no fight: the
+## line comes.
+func test_a_line_is_said_while_an_archer_holds_with_no_line() -> void:
+	await _boot(func(script: Lines) -> void:
+		var line: PlaceLine = _line("Mark_Line1", "first", &"said_first")
+		line.radius = 0.5
+		script.place_lines = [line], func(bench: Room) -> void:
+			bench.spawn_kinds = {&"EnemySpawnArcher1": &"crossbowman"}
+			bench.spawn_unless = {&"EnemySpawnArcher2": &"never_here", &"EnemySpawnGuard1": &"never_here"})
+	main.state.set_flag(&"never_here")
+	main.enter_room(CaveBench.ROOM_ID)
+	await wait_physics_frames(3)
+	var mark: Vector3 = _mark("Mark_Line1")
+	for side: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+		var block := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(0.3, 2.5, 4.3) if side.x != 0.0 else Vector3(4.3, 2.5, 0.3)
+		shape.shape = box
+		block.add_child(shape)
+		main.room.add_child(block)
+		block.global_position = mark + side * 2.0 + Vector3(0, 1.25, 0)
+	var aside := mark + Vector3(0, 0, 1.2)
+	main.party[1].global_position = mark + Vector3(1.2, 0, -1.2)
+	main.party[2].global_position = mark + Vector3(-1.2, 0, -1.2)
+	for member: Unit in [main.party[1], main.party[2]]:
+		member.get_node(^"Brain").set(&"enabled", false)
+	var archer: Unit = main.enemies[0]
+	archer.global_position = mark + Vector3(13, 0, 0)
+	(archer.get_node("Brain") as CombatBrain).alerted = true
+	(archer.get_node("Brain") as CombatBrain).enabled = true
+	main.player.health_floor = 1
+	main.player.global_position = aside
+	await wait_seconds(3.0)
+	assert_false(main.is_talking(), "not at the mark yet")
+	assert_true(main.party.has((archer.get_node("Ranged") as RangedAttack).aiming_at), "he has the party in mind")
+	assert_false((main.find_child("Encounter") as Encounter).fight_is_on(), "he can shoot nobody")
+	await _stand(mark)
+	assert_true(main.is_talking(), "the line is said")
