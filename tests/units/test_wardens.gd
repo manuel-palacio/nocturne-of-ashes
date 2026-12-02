@@ -101,3 +101,26 @@ func test_the_wardens_figure_swings_as_the_blow_is_wound_up() -> void:
 	_melee().try_hit(alvar)
 	await wait_physics_frames(2)
 	assert_eq(visual.clip(), &"attack", "the swing is seen from the start")
+
+
+## A felled warden falls as a made thing: its pose held as it was when it broke (not a man's fall),
+## and the figure toppled stiff onto its back, lying flat, within a second.
+func test_a_felled_warden_topples_stiff_in_the_pose_it_held() -> void:
+	var visual := warden.get_node("Visual") as UnitVisual
+	_melee().try_hit(alvar)
+	await wait_physics_frames(4)
+	assert_eq(visual.clip(), &"attack", "felled mid-swing")
+	warden.take_hit(Arena.LETHAL, null, true)
+	await wait_physics_frames(2)
+	assert_false(warden.is_alive())
+	assert_ne(visual.clip(), &"death", "no man's fall")
+	var model: Node3D = visual.model()
+	var held: float = (model.get_node("AnimationPlayer") as AnimationPlayer).current_animation_position \
+			if model.has_node("AnimationPlayer") else -1.0
+	await wait_seconds(1.0)
+	assert_almost_eq(absf(model.rotation.x), PI / 2.0, 0.05, "lying flat")
+	if held >= 0.0:
+		assert_almost_eq((model.get_node("AnimationPlayer") as AnimationPlayer).current_animation_position, held, 0.001,
+				"the pose held")
+	var head: Vector3 = model.global_transform * Vector3(0, 1.6, 0)
+	assert_lt(head.y, 0.5, "its head down on the floor")

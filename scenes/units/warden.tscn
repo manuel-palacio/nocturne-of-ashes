@@ -21,6 +21,7 @@ cut_through_by = &"iron_sinew"
 [node name="Visual" parent="." index="1"]
 dress = ExtResource("9_dress")
 stands_as_statue = true
+falls_stiff = true
 
 [node name="Melee" parent="." index="4"]
 damage = 16

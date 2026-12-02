@@ -13,7 +13,7 @@ extends SceneTree
 ## as a scene would (`cast` for an archer's aim). `wake` fells the hall's guard, wakes its wardens and
 ## lets everyone move for `WAKE_FRAMES` before stilling them again. `lineup` stands one of each kind
 ## of enemy (`LINEUP`, in order) in a row two metres beyond the party (north), for telling them apart
-## at the game's camera.
+## at the game's camera. `fell=<n>` (after `wake`) fells the first `n` wardens before the frames.
 ## It draws, so it needs a window (not `--headless`).
 
 const OUT: String = "res://build/shots/"
@@ -48,6 +48,10 @@ func _run() -> void:
 			turned = int(arg.trim_prefix("turned="))
 		elif arg == "open":
 			turned = 3
+	if args.has("wake"):
+		# The hall's earlier words said, so none holds the frames.
+		for flag: StringName in [CaveDescent.CAPTAIN_SPOKE, CaveDescent.HIS_MEN, CaveDescent.WARDENS_WOKEN]:
+			state.set_flag(flag)
 	var order: Array[StringName] = [&"goth", &"moor", &"castile"]
 	for k: int in turned:
 		state.set_flag(WheelLock.turned_flag(&"hall_of_locks_wheels", order[k]))
@@ -72,6 +76,13 @@ func _run() -> void:
 		encounter.wake(CaveDescent.WARDENS)
 		for frame: int in WAKE_FRAMES:
 			await process_frame
+	for arg: String in args:
+		if arg.begins_with("fell="):
+			# The first `n` wardens felled, and the frames taken once they have fallen.
+			for k: int in int(arg.trim_prefix("fell=")):
+				encounter.enemy_named(CaveDescent.WARDENS[k]).take_hit(99999, null, true)
+			for frame: int in 90:
+				await process_frame
 	_still()
 	for arg: String in args:
 		if arg.begins_with("pose="):
@@ -79,7 +90,7 @@ func _run() -> void:
 			if unit != null:
 				(unit.get_node(^"Visual") as UnitVisual).posed = StringName(arg.get_slice(":", 1))
 	for arg: String in args.slice(1):
-		if arg.begins_with("turned=") or arg.begins_with("pose=") or arg in ["open", "wet", "wake", "lineup"]:
+		if arg.begins_with("turned=") or arg.begins_with("pose=") or arg.begins_with("fell=") or arg in ["open", "wet", "wake", "lineup"]:
 			continue
 		var mark: String = arg.get_slice("@", 0)
 		var turns: Array = [0, 1, 2, 3]

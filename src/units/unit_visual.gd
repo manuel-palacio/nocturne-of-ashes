@@ -67,6 +67,8 @@ const WALK_BELOW: float = 2.0
 const FEED_REACH: float = 0.8
 const FEED_GAP: float = 0.55
 const FEED_EASE: float = 0.2
+## Seconds a figure that falls stiff (`falls_stiff`) takes to topple flat, gathering speed as it goes.
+const TOPPLE_TIME: float = 0.55
 ## How fast a revived unit plays its fall backwards.
 const RISE_SPEED: float = 2.0
 ## The ground speed, in metres per second at scale 1, at which each clip's planted foot stays put:
@@ -111,6 +113,9 @@ static var _own_colours: StandardMaterial3D
 
 ## Whether this figure stands as a statue while its unit is staged (`Encounter` freezes it then).
 @export var stands_as_statue: bool = false
+## Whether this figure falls as a made thing, not a man: felled, it holds the pose it was in and
+## topples stiff onto its back (`TOPPLE_TIME`), in place of `death`. A warden of stone.
+@export var falls_stiff: bool = false
 
 ## The clip shown while its unit stands staged as scenery (`staged`), below a scene's pose: the wounded
 ## sergeant's `sit`. Empty: its rules as ever.
@@ -182,6 +187,8 @@ var _moving: bool = false
 var _running: bool = false
 ## How far the feed's lean towards the victim has eased in, from 0 to 1.
 var _lean: float = 0.0
+## How far a figure that falls stiff has toppled, 0 standing to 1 flat.
+var _toppled: float = 0.0
 ## Where the lean goes, flat in world space, as of the last frame of drinking.
 var _lean_offset: Vector3 = Vector3.ZERO
 ## The material's own colour, which the Fury's tint leaves and gives back.
@@ -227,6 +234,8 @@ func _process(delta: float) -> void:
 	_show(_choose(), _is_rising())
 	if _unit != null:
 		_lean_towards_victim(delta)
+		if falls_stiff:
+			_topple(delta)
 	var tinted: bool = _unit != null and _unit.is_in_fury()
 	if tinted != _tinted:
 		_tinted = tinted
@@ -487,6 +496,9 @@ func _choose() -> StringName:
 	if staged and not staged_clip.is_empty() and _unit.is_alive():
 		return staged_clip
 	var higher: StringName = &""
+	if falls_stiff and not _unit.is_alive():
+		# Held as it broke: the clip it was in, stopped (`_show()`).
+		return _clip
 	if not _unit.is_alive() or _is_rising():
 		higher = &"death"
 	elif _unit.is_feeding():
@@ -506,6 +518,13 @@ func _choose() -> StringName:
 	if _span_left > 0.0:
 		return &"feed"
 	return &"idle"
+
+
+## Topples a fallen figure that falls stiff onto its back about its feet, faster as it goes, and stands
+## it up again at once if its unit lives (a revived or reset unit).
+func _topple(delta: float) -> void:
+	_toppled = move_toward(_toppled, 0.0 if _unit.is_alive() else 1.0, INF if _unit.is_alive() else delta / TOPPLE_TIME)
+	_model.rotation.x = _toppled * _toppled * PI / 2.0
 
 
 ## Eases the model towards the victim while drinking, and back once the drinking ends.
@@ -545,7 +564,7 @@ func _show(clip_name: StringName, rising: bool, restart: bool = false) -> void:
 		# Posed at once: a unit spawned or revived while held does not process, and would show its rest pose.
 		_player.advance(0.0)
 	_player.speed_scale = 1.0
-	if frozen:
+	if frozen or (falls_stiff and _unit != null and not _unit.is_alive()):
 		_player.speed_scale = 0.0
 	elif STRIDE_SPEED.has(clip_name):
 		_player.speed_scale = _flat_speed() / (STRIDE_SPEED[clip_name] * _model.scale.x)
