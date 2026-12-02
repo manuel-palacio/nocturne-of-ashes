@@ -217,7 +217,7 @@ staged_spawns = Array[StringName]([&"EnemySpawnSergeantWounded"])
 floor_rect = Rect2(-16, -4, 32, 14)
 camera_far_fraction = 0.3
 camera_distance = 38.0
-camera_look_ahead = 3.5
+camera_look_ahead = 2.8
 remembers_fallen = true
 cleared_notice = "The gallery is quiet"
 
@@ -794,7 +794,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, 2)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.65, 1, -4.1)
 
 [node name="SergeantsSeat" type="Node3D" parent="NavigationRegion3D/Props" unique_id=249123356 instance=ExtResource("e16")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 9.75)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10.5, 0, 7.4)
 
 [node name="Lights" type="Node3D" parent="." unique_id=1395752814]
 
@@ -1139,7 +1139,7 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 6.8,
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 7.2, 0.3, 3.8)
 
 [node name="EnemySpawnSergeantWounded" type="Marker3D" parent="." unique_id=58684089]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0.3, 9.38)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 10.88, 0.3, 7.4)
 
 [node name="Mark_Stair" type="Marker3D" parent="." unique_id=1079560240]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.6, 0.3, 4)
@@ -1148,7 +1148,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.6, 0.3, 4)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.65, 0.3, -2.9)
 
 [node name="Mark_Sergeant" type="Marker3D" parent="." unique_id=482113158]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0.3, 8.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 0.3, 7.4)
 
 [node name="Mark_Talk1" type="Marker3D" parent="." unique_id=1080075338]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.3, 4)

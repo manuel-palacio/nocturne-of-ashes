@@ -550,7 +550,7 @@ func test_the_wounded_sergeant_is_seen_from_his_mark() -> void:
 	var view := Rect2(Vector2.ZERO, main.get_viewport().get_visible_rect().size)
 	main.player.global_position = (main.room.get_node("Mark_Sergeant") as Node3D).global_position
 	main.rig.snap_to_target()
-	await wait_physics_frames(1)
+	await wait_physics_frames(30)
 	var sergeant: Vector3 = (main.room.get_node("EnemySpawnSergeantWounded") as Node3D).global_position + Vector3(0, 0.6, 0)
 	var seen: Vector2 = main.rig.camera().unproject_position(sergeant)
 	assert_true(view.has_point(seen), "on screen at %s" % seen)

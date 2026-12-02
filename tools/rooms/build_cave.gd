@@ -180,9 +180,11 @@ func _bake_and_report() -> void:
 	print("%s: navmesh %d vertices, %d polygons" % [room.name, nav.get_vertices().size(), nav.get_polygon_count()])
 
 
-## Where the wounded sergeant's marker stands, z: seated (`sit`), his hips 0.34 m behind it come over the
-## fallen block against the bay's back wall (z 9.5 to 10).
-const SERGEANT_SEAT_Z := 9.38
+## Where the wounded sergeant sits: on a fallen block against the bay's west wall near its mouth, facing
+## east, where the camera from his mark sees him level with Álvar; his marker stands `SERGEANT_SEAT_OUT`
+## in front of the block's middle, so seated (`sit`) his hips, 0.34 m behind the marker, come over it.
+const SERGEANT_SEAT := Vector3(10.5, 0, 7.4)
+const SERGEANT_SEAT_OUT := 0.38
 
 
 ## Saves the room to `scene_path`, or into the `out=` directory under the same file name.
@@ -217,7 +219,7 @@ func _save_cave(scene_path: String) -> void:
 ## bay in the south wall where the wounded sergeant sits, and the way on to the hall of the locks.
 func _gallery() -> void:
 	var path := "res://scenes/rooms/flooded_gallery.tscn"
-	var region := _begin_cave("FloodedGallery", &"flooded_gallery", Rect2(-16, -4, 32, 14), 38.0, 3.5)
+	var region := _begin_cave("FloodedGallery", &"flooded_gallery", Rect2(-16, -4, 32, 14), 38.0, 2.8)
 	room.set("cleared_notice", "The gallery is quiet")
 	# The sergeant waits in his bay for the story (a choice, not a fight); the rest fight when they see
 	# the party.
@@ -337,7 +339,7 @@ func _gallery() -> void:
 	# The candle, burned to a stub in the inscription's niche; the inscription's bay is at x = 13.
 	var props := _group(region, "Props")
 	_piece(props, "candle", "Candle", Vector3(12.65, 1.0, -4.1))
-	_piece(props, "fallen_block", "SergeantsSeat", Vector3(12.0, 0, 9.75))
+	_piece(props, "fallen_block", "SergeantsSeat", SERGEANT_SEAT, 90.0)
 
 	# Light: the crusaders' torches, the candle, and a dim cold fill, baked.
 	_torch(west, "TorchStair", Vector3(-16.0, 0, 2.6), 90.0, 1.3)
@@ -375,11 +377,11 @@ func _gallery() -> void:
 	_facing_marker("EnemySpawnMan1", Vector3(5.6, 0, 4.4), Vector3(-1, 0, 0))
 	_facing_marker("EnemySpawnMan2", Vector3(6.8, 0, 5.2), Vector3(-1, 0, 0))
 	_facing_marker("EnemySpawnMan3", Vector3(7.2, 0, 3.8), Vector3(-1, 0, 0))
-	# The wounded sergeant sits on the fallen block against the bay's back wall, facing out.
-	_facing_marker("EnemySpawnSergeantWounded", Vector3(12.0, 0, SERGEANT_SEAT_Z), Vector3(0, 0, -1))
+	# The wounded sergeant sits on the fallen block against the bay's west wall, facing across it.
+	_facing_marker("EnemySpawnSergeantWounded", SERGEANT_SEAT + Vector3(SERGEANT_SEAT_OUT, 0, 0), Vector3(1, 0, 0))
 	_marker(room, "Mark_Stair", Vector3(-13.6, 0, 4.0))
 	_marker(room, "Mark_Candle", Vector3(12.65, 0, -2.9))
-	_marker(room, "Mark_Sergeant", Vector3(12.0, 0, 8.4))
+	_marker(room, "Mark_Sergeant", Vector3(12.5, 0, 7.4))
 	_marker(room, "Mark_Talk1", Vector3(-9.0, 0, 4.0))
 	_marker(room, "Mark_Talk2", Vector3(6.5, 0, 4.0))
 	_marker(room, "Mark_Talk3", Vector3(10.5, 0, -1.0))

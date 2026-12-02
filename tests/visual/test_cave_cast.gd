@@ -224,7 +224,8 @@ func test_the_wounded_sergeant_sits_in_his_bay_while_staged() -> void:
 	var seat := main.room.find_child("SergeantsSeat", true, false) as Node3D
 	assert_not_null(seat, "the block he sits on")
 	if seat != null:
-		var behind: float = seat.global_position.z - sergeant.global_position.z
+		# Along his back (he faces into the bay from its west wall).
+		var behind: float = (seat.global_position - sergeant.global_position).dot(sergeant.global_basis.z)
 		assert_between(behind, 0.25, 0.5, "the seat under his hips, behind his feet")
 	visual.posed = &"talk"
 	await wait_process_frames(2)
