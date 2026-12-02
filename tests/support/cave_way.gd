@@ -39,11 +39,13 @@ static func in_the_hall_to_the_last_door(test: GutTest, main: Main) -> void:
 	await test.wait_process_frames(3)
 
 
-## Sets in `state` what the hall's end leaves: its fight over and its lock open, so the party arriving
+## Sets in `state` what the hall's end leaves: its fights over (the wardens fallen) and its lock open, so the party arriving
 ## there finds the story resting.
 static func rested(state: GameState) -> GameState:
 	state.set_flag(&"hall_of_locks_cleared")
 	state.set_flag(WheelLock.open_flag(LOCK))
 	for wheel_id: StringName in ORDER:
 		state.set_flag(WheelLock.turned_flag(LOCK, wheel_id))
+	for marker: StringName in CaveDescent.WARDENS:
+		state.set_flag(Encounter.fallen_flag(HALL, marker))
 	return state

@@ -191,6 +191,7 @@ floor_rect = Rect2(-16, -4, 32, 14)
 camera_far_fraction = 0.3
 camera_distance = 38.0
 camera_look_ahead = 3.5
+remembers_fallen = true
 cleared_notice = "The gallery is quiet"
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=838552302]

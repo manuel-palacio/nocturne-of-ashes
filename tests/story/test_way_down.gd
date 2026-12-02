@@ -86,8 +86,8 @@ func test_the_wheels_wake_the_wardens_and_with_them_down_the_story_rests() -> vo
 		wardens.append(encounter.enemy_named(marker))
 		assert_true(encounter.is_staged(encounter.enemy_named(marker)), "%s stands as a statue" % marker)
 	await CaveWay.fell_the_awake(self, main)
-	assert_false(main.is_cleared(), "the wardens still stand")
-	assert_false(main.is_closing_open())
+	assert_true(main.is_cleared(), "quiet, the wardens standing as statues (a later fight of the room)")
+	assert_false(main.is_closing_open(), "not before the lock is open")
 	var lock := main.room.get_node("Wheels") as WheelLock
 	for wheel_id: StringName in CaveWay.ORDER:
 		lock.turn(lock.wheel(wheel_id), main.player)

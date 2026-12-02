@@ -2,7 +2,9 @@ class_name Encounter
 extends Node
 ## The fight in a room: spawns the room's crusaders, a sergeant at each of its sergeant markers, unless
 ## the room was cleared before; tells whether a fight is on; signals the room cleared once, when its last
-## enemy falls, and records that in the game state; raises the party's fallen at once then, and otherwise
+## enemy falls, and records that in the game state (a room that remembers who fell, `Room.remembers_fallen`,
+## clears whenever no enemy is awake, keeps each fallen enemy's marker in the state, `fallen_flag()`, and
+## spawns none there again; a cleared flag there keeps only the staged out of the fight's markers); raises the party's fallen at once then, and otherwise
 ## after `calm_time` without a fight; and marks the enemies the selected member can feed on. A room is
 ## one fight: when its first enemy falls, or `ALERT_TIME` seconds after the first blow lands on anyone,
 ## whichever comes first, every living enemy is alerted (`CombatBrain.alerted`) and comes for the party
@@ -61,6 +63,9 @@ var _party: Party
 var _state: GameState
 ## The state flag recording that this room was cleared.
 var _cleared_flag: StringName
+## The room's id, and whether it remembers who fell (`Room.remembers_fallen`).
+var _room_id: StringName
+var _remembers: bool = false
 var _cleared: bool = false
 ## Seconds since a fight was last on or a party member last fell.
 var _calm_for: float = 0.0
@@ -100,12 +105,20 @@ func begin(room: Room, state: GameState, parent: Node) -> void:
 	_scripted_left = -1.0
 	_shot_at_party = false
 	_cleared_flag = StringName("%s_cleared" % room.room_id)
-	var markers: Array[Marker3D] = []
-	markers.assign(room.enemy_markers().filter(
-			func(marker: Marker3D) -> bool: return room.holds_enemy(StringName(marker.name), state)))
+	_room_id = room.room_id
+	_remembers = room.remembers_fallen
 	var was_cleared: bool = state.has_flag(_cleared_flag)
+	var markers: Array[Marker3D] = []
+	markers.assign(room.enemy_markers().filter(func(marker: Marker3D) -> bool:
+		var marker_name := StringName(marker.name)
+		if not room.holds_enemy(marker_name, state):
+			return false
+		if _remembers:
+			return not state.has_flag(fallen_flag(room.room_id, marker_name)) and (
+					not was_cleared or room.staged_spawns.has(marker_name))
+		return true))
 	_cleared = was_cleared or markers.is_empty()
-	if was_cleared:
+	if was_cleared and not _remembers:
 		return
 	for member: Unit in _party.members:
 		if not member.was_hit.is_connected(_on_blow):
@@ -131,6 +144,8 @@ func begin(room: Room, state: GameState, parent: Node) -> void:
 		if state.has_flag(woken_flag(room.room_id, marker_name)):
 			woken.append(marker_name)
 	wake(woken)
+	if _remembers:
+		_cleared = enemies_awake() == 0
 
 
 ## The enemy for the marker `marker_name` of `room`: of the kind the room names for it (an unknown
@@ -178,6 +193,12 @@ static func load_kinds(room: Room) -> void:
 ## Whether the kind `kind`, given by path, has been loaded.
 static func is_kind_loaded(kind: StringName) -> bool:
 	return not KINDS.get(kind) is String or _loaded_kinds.has(kind)
+
+
+## The state flag recording that the enemy of the marker `marker_name` of `room_id` has fallen, in a
+## room that remembers who fell (`Room.remembers_fallen`).
+static func fallen_flag(room_id: StringName, marker_name: StringName) -> StringName:
+	return StringName("%s_fallen_%s" % [room_id, marker_name])
 
 
 ## The state flag recording that a conversation woke the staged enemy at `marker_name` of `room_id`
@@ -244,6 +265,11 @@ func wake(names: Array[StringName]) -> Array[Unit]:
 			brain.alerted = true
 			brain.enabled = true
 		woken.append(enemy)
+	if _remembers and not woken.is_empty():
+		# A later fight of a room that remembers who fell: it is not quiet now.
+		_cleared = false
+		_alerted = false
+		_since_first_blow = -1.0
 	return woken
 
 
@@ -405,9 +431,11 @@ func _advance(delta: float) -> void:
 	if not _cleared and not _alerted:
 		if enemies_alive() < enemies.size() or _since_first_blow >= ALERT_TIME:
 			_alert()
-	if not _cleared and enemies_alive() == 0:
+	if not _cleared and (enemies_awake() == 0 if _remembers else enemies_alive() == 0):
 		_cleared = true
 		_state.set_flag(_cleared_flag)
+		if _remembers:
+			_remember_the_fallen()
 		cleared.emit()
 		_party.revive_fallen()
 	if fight_is_on():
@@ -416,6 +444,13 @@ func _advance(delta: float) -> void:
 	_calm_for += delta
 	if _calm_for >= calm_time:
 		_party.revive_fallen()
+
+
+## Keeps in the state the marker of every enemy that has fallen, so none stands there again.
+func _remember_the_fallen() -> void:
+	for enemy: Unit in enemies:
+		if not enemy.is_alive() and enemy.has_meta(&"marker"):
+			_state.set_flag(fallen_flag(_room_id, enemy.get_meta(&"marker")))
 
 
 ## Every living enemy comes for the party: its brain, when it has one, engages at any distance.

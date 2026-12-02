@@ -158,6 +158,7 @@ story_rests = true
 rests_after = &"hall_of_locks_wheels_open"
 rest_notice = "The last door is shut, and its last lock not yet built. The story rests here, for now."
 closing_hint = "Enter or click to stay at the door"
+remembers_fallen = true
 cleared_notice = "The hall is quiet"
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=838552302]

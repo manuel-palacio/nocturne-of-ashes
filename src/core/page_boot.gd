@@ -90,12 +90,14 @@ static func below(room_id: StringName) -> GameState:
 	return state
 
 
-## A story state at the last door: in the hall of the locks, its fight over and its wheels turned, the
-## lock open; where the story rests, its closing card due.
+## A story state at the last door: in the hall of the locks, its fights over (the wardens' too) and its
+## wheels turned, the lock open; where the story rests, its closing card due.
 static func at_the_last_door() -> GameState:
 	var state := below(&"hall_of_locks")
 	state.set_flag(&"hall_of_locks_cleared")
 	for wheel: StringName in HALL_ORDER:
 		state.set_flag(WheelLock.turned_flag(HALL_LOCK, wheel))
 	state.set_flag(WheelLock.open_flag(HALL_LOCK))
+	for warden: int in 4:
+		state.set_flag(Encounter.fallen_flag(&"hall_of_locks", StringName("EnemySpawnWarden%d" % (warden + 1))))
 	return state

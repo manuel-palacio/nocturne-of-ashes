@@ -128,6 +128,8 @@ func _begin_cave(node_name: String, room_id: StringName, rect: Rect2, distance: 
 	# Whether a fall here keeps the vitals the party entered with is the story's to decide (Task 4's
 	# scripted players): left as every cellar has it.
 	room.set("fall_restarts_whole", false)
+	# Its fights come one after another: a fight won stays won (`Room.remembers_fallen`).
+	room.set("remembers_fallen", true)
 	(region.navigation_mesh as NavigationMesh).filter_baking_aabb = AABB(Vector3(-40, -1, -40), Vector3(80, 3, 80))
 	return region
 

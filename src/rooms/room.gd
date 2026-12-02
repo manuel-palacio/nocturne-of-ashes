@@ -69,6 +69,13 @@ const BESIDE_NPC: float = 2.0
 ## a place where the Blood runs short; −1 leaves each kind its own. An enemy that gives none
 ## (`Unit.gives_blood` false) still gives none.
 @export var enemy_feed_value: int = -1
+## Whether the room remembers who fell (the Cave's rooms, whose fights come one after another): each
+## time it goes quiet after a fight (no enemy awake; those waiting for the story do not count), each
+## fallen enemy's marker is kept in the save and holds no enemy again, so a fight won stays won through
+## leaving, a reload, or a fall in a later fight of the room; the room counts as cleared whenever no
+## enemy is awake (`Encounter`). Off, the room keeps the vault's rule: its whole guard comes back until
+## all of it has fallen at once.
+@export var remembers_fallen: bool = false
 ## What the HUD says once the room's fight is over; empty for the game's own ("The vault is quiet",
 ## `Hud.VAULT_QUIET`). English source text, translated when shown.
 @export var cleared_notice: String = ""
