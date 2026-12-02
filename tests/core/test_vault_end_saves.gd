@@ -3,7 +3,9 @@ extends GutTest
 ## Saves the published build wrote at the end of the Fragua as it stood before the descent
 ## (`tests/fixtures/saves/vault_end/`, made by playing that build from New game through the night,
 ## the haven and the vault): in the vault with its fight begun, at the closing card (the vault cleared,
-## the card not yet closed), and after it. Each loads and continues where it was.
+## the card not yet closed), and after it. Each loads and continues where it was. They were made from
+## commit 42d411c, which differs from the deployed 79831ca only by a chore that touches no save code
+## (a scene runner's walk, the gate's wait and a doc line).
 
 const SAVES: String = "res://tests/fixtures/saves/vault_end/"
 

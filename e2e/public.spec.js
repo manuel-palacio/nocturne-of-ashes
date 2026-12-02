@@ -7,28 +7,10 @@
 // it: the save is made as a player makes one (New game: entering the haven is a checkpoint), and read
 // back from the IndexedDB store the engine keeps `user://` in.
 const { test, expect } = require('@playwright/test');
+const { savedText } = require('./helpers');
 
-// Where the engine keeps `user://save.json` in the browser.
-const SAVE_KEY = '/userfs/godot/app_userdata/Nocturne of Ashes/save.json';
 // The title's buttons, in CSS pixels at 1280 × 720.
 const MENU = { x: 480, y: 180, width: 320, height: 380 };
-
-// The save's text as the browser holds it, or null when there is none.
-const savedText = (page) => page.evaluate(async (key) => {
-  const db = await new Promise((resolve, reject) => {
-    const open = indexedDB.open('/userfs');
-    open.onsuccess = () => resolve(open.result);
-    open.onerror = () => reject(open.error);
-  });
-  if (!db.objectStoreNames.contains('FILE_DATA')) return null;
-  const entry = await new Promise((resolve, reject) => {
-    const get = db.transaction('FILE_DATA').objectStore('FILE_DATA').get(key);
-    get.onsuccess = () => resolve(get.result);
-    get.onerror = () => reject(get.error);
-  });
-  db.close();
-  return entry && entry.contents ? new TextDecoder().decode(entry.contents) : null;
-}, SAVE_KEY);
 
 // Opens the page with the query `query` at 1280 × 720 and waits until the engine has started (the
 // page's loading overlay is gone) and three seconds more; returns the list the page's errors go in.

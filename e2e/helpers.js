@@ -168,4 +168,24 @@ function nextGoal(s) {
   return null;
 }
 
-module.exports = { state, open, until, talkThrough, usable, clickTowards, use, fightAsThePlayer, playTheNight };
+// Where the engine keeps `user://save.json` in the browser.
+const SAVE_KEY = '/userfs/godot/app_userdata/Nocturne of Ashes/save.json';
+
+// The save's text as the browser holds it, or null when there is none.
+const savedText = (page) => page.evaluate(async (key) => {
+  const db = await new Promise((resolve, reject) => {
+    const open = indexedDB.open('/userfs');
+    open.onsuccess = () => resolve(open.result);
+    open.onerror = () => reject(open.error);
+  });
+  if (!db.objectStoreNames.contains('FILE_DATA')) return null;
+  const entry = await new Promise((resolve, reject) => {
+    const get = db.transaction('FILE_DATA').objectStore('FILE_DATA').get(key);
+    get.onsuccess = () => resolve(get.result);
+    get.onerror = () => reject(get.error);
+  });
+  db.close();
+  return entry && entry.contents ? new TextDecoder().decode(entry.contents) : null;
+}, SAVE_KEY);
+
+module.exports = { state, open, until, talkThrough, usable, clickTowards, use, fightAsThePlayer, playTheNight, savedText };
