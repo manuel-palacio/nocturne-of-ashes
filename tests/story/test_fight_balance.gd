@@ -466,7 +466,7 @@ func test_a_plain_clicker_wins_the_way_to_the_gate_the_second_fight_closer() -> 
 #   him (20), the plain clicker at 60 using no Rite, and a party with no Blood at all, kept moving
 #   (`CavePlayers.mover()`). The movers see only what a person sees (`CavePlayers.Seen`).
 # - And each fight's plain clicker once the guard has tired to `Main.TIRING_FLOOR` (as rows H and I,
-#   played by falls), and, from the real restart, his falls until he wins (F1-F3:
+#   the guard's strength set, not played), and, from the real restart, his falls until he wins (F1-F3:
 #   below the first hall the guard tires from the first fall, `Room.tires_from_fall`): no one is
 #   walled in.
 #
@@ -587,11 +587,13 @@ func _cave_fight(make: Callable, kind: VaultFight.Kind, rules: Callable, seed_va
 	main = Story.boot(self, make.call())
 	await wait_physics_frames(3)
 	if tired:
+		# The guard at the tiring floor without playing the falls (the rows F1-F3 play them): the room's
+		# count of falls set to reach it, and the checkpoint played again, as after the last of them.
+		var falls: Dictionary = main.get(&"_falls")
 		while main.guard_strength() > Main.TIRING_FLOOR:
-			main.player.take_hit(Arena.LETHAL)
-			await wait_physics_frames(1)
-			main.reload_checkpoint()
-			await wait_physics_frames(3)
+			falls[main.room.room_id] = int(falls.get(main.room.room_id, 0)) + 1
+		main.reload_checkpoint()
+		await wait_physics_frames(3)
 	if at_the_waking:
 		_to_the_waking()
 	await VaultFight.settle(self, main)
