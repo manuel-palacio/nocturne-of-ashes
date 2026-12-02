@@ -113,7 +113,10 @@ do set_flag("captain_spoke")
 => END
 
 ~ his_men
-do shift_view(0, 2.5)
+do walk("alvar", "Mark_Talk2")
+do walk("zahra", "alvar")
+do walk("gonzalo", "alvar")
+do shift_view(0, 4.5)
 do face("zahra", "alvar")
 do face("alvar", "zahra")
 Zahra: These were the sergeant's men. The ones who were going back for him. [ID:cave_4a0101]

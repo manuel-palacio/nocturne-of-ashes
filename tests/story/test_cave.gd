@@ -401,6 +401,12 @@ func test_no_wheel_turns_while_the_doorways_fight_is_on_and_zahra_waits_for_the_
 	await wait_until(func() -> bool: return main.is_talking(), 3.0)
 	await CaveWay.talk_through(self, main)
 	assert_true(main.state.has_flag(&"zahra_spoke_of_his_men"), "in the doorway")
+	# Said once the three have stepped clear into the hall, the fallen behind them.
+	var clear: Vector3 = (main.room.find_child("Mark_Talk2") as Node3D).global_position
+	assert_lt(Vector2(main.player.global_position.x - clear.x, main.player.global_position.z - clear.z).length(), 0.8,
+			"Álvar stepped clear of the fallen")
+	for member: Unit in main.party:
+		assert_lt(member.global_position.distance_to(main.player.global_position), 2.5, "%s beside him" % member.member_id)
 
 
 ## The wheels below: a companion turning pays the bite from her own Blood, never her health; one with no
