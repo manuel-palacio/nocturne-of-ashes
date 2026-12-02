@@ -21,7 +21,6 @@ func before_each() -> void:
 
 func after_each() -> void:
 	VaultFight.slow_down()
-	VaultFight.slow_down()
 	Story.finish(main)
 
 

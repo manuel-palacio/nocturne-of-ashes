@@ -101,7 +101,6 @@ static func _lay_out() -> Room:
 	room.floor_rect = Rect2(-14.0, -9.0, 28.0, 18.0)
 	var region := NavigationRegion3D.new()
 	region.name = &"NavigationRegion3D"
-	region.navigation_mesh = _dry_navmesh()
 	_own(region, room)
 	var floor := StaticBody3D.new()
 	floor.name = &"Floor"
@@ -180,31 +179,6 @@ static func _wheel(lock: WheelLock, node_name: StringName, wheel_id: StringName,
 	_own(rim, wheel)
 	wheel.turns = rim
 	return wheel
-
-
-## The dry floor's navmesh: the floor without the water strip, in convex pieces that meet the water's
-## edges and each other at their corners.
-static func _dry_navmesh() -> NavigationMesh:
-	var west: float = WATER.position.x
-	var east: float = WATER.end.x
-	var dry_from: float = WATER.end.y
-	var mesh := NavigationMesh.new()
-	var corners: Array[Vector2] = [
-		Vector2(-15.0, -10.0), Vector2(west, -10.0), Vector2(west, dry_from), Vector2(-15.0, dry_from),
-		Vector2(west, 10.0), Vector2(-15.0, 10.0), Vector2(east, dry_from), Vector2(east, 10.0),
-		Vector2(east, -10.0), Vector2(15.0, -10.0), Vector2(15.0, dry_from), Vector2(15.0, 10.0),
-	]
-	var vertices := PackedVector3Array()
-	for corner: Vector2 in corners:
-		vertices.append(Vector3(corner.x, 0.0, corner.y))
-	mesh.vertices = vertices
-	# West of the water, south and north; the dry way; east of the water, south and north.
-	mesh.add_polygon(PackedInt32Array([0, 1, 2, 3]))
-	mesh.add_polygon(PackedInt32Array([3, 2, 4, 5]))
-	mesh.add_polygon(PackedInt32Array([2, 6, 7, 4]))
-	mesh.add_polygon(PackedInt32Array([8, 9, 10, 6]))
-	mesh.add_polygon(PackedInt32Array([6, 10, 11, 7]))
-	return mesh
 
 
 static func _box(body: StaticBody3D, at: Vector3, size: Vector3, material: Material) -> void:
