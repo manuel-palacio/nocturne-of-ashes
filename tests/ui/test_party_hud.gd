@@ -86,6 +86,27 @@ func test_pause_and_cleared_labels() -> void:
 	assert_true(hud.find_child("ClearedLabel").visible)
 	assert_eq(hud.find_child("ClearedLabel").text, "The vault is quiet")
 
+## A room's quiet notice is held while a conversation is open, whether it came before the
+## conversation opened or during it, and shown once it ends.
+func test_the_cleared_notice_waits_for_a_conversation_to_end() -> void:
+	var label := hud.find_child("ClearedLabel") as Label
+	for enemy: Unit in main.enemies:
+		enemy.take_hit(Arena.LETHAL)
+	await wait_physics_frames(3)
+	assert_true(label.visible, "shown as the room falls quiet")
+	main.talk(preload("res://tests/fixtures/test_talk.dialogue"), "start")
+	await wait_physics_frames(3)
+	assert_true(main.is_talking())
+	assert_false(label.visible and label.modulate.a > 0.0, "not over the conversation")
+	await wait_seconds(hud.cleared_time + Hud.CLEARED_FADE + 1.0)
+	assert_false(label.visible and label.modulate.a > 0.0, "still held")
+	main.dialogue.stop()
+	await wait_physics_frames(3)
+	assert_false(main.is_talking())
+	assert_true(label.visible and label.modulate.a > 0.99, "shown once it is over")
+	assert_eq(label.text, "The vault is quiet")
+
+
 func test_the_fallen_prompt_shows_and_restart_clears_the_labels() -> void:
 	main.player.take_hit(Arena.LETHAL)
 	await wait_physics_frames(2)

@@ -8,7 +8,7 @@ extends CanvasLayer
 ## (`controls_toggled`), and the dialogue box reads no keys meanwhile. Its `ClosingCard`, opened by
 ## `show_closing()` where the story rests, is held for the same way (`closing_toggled`), and so is its
 ## `StoryCard` (`show_story_card()`, `story_card_toggled`), over the dialogue box, which reads no keys
-## while it is open. The cleared line fades out
+## while it is open. The cleared line waits while a conversation is open, and fades out
 ## `cleared_time` seconds after it shows. Every control draws with `resources/ui/theme.tres`.
 ##
 ## Texts: every control whose text is set here or in a panel or button has automatic translation off
@@ -79,6 +79,10 @@ var _fallen_at: int = 0
 @onready var _cleared_label: Label = %ClearedLabel
 ## The cleared line shown last, an English source text.
 var _cleared_text: String = VAULT_QUIET
+## Whether the cleared line is being held back by an open conversation.
+var _cleared_held: bool = false
+## The conversations' runner, whose open conversation holds the cleared line back.
+var _dialogue: DialogueRunner
 @onready var _conscience_label: Label = %ConscienceLabel
 @onready var _notice_label: Label = %NoticeLabel
 @onready var _hint_label: Label = %HintLabel
@@ -113,7 +117,7 @@ func _process(delta: float) -> void:
 	if _fallen_label.visible:
 		_show_fallen_text()
 	if _cleared_label.visible:
-		_fade_cleared(delta)
+		_hold_or_fade_cleared(delta)
 	if _notice.is_empty():
 		return
 	_notice_left -= delta
@@ -208,6 +212,7 @@ func hint_text_rect() -> Rect2:
 ## Shows the conversations `runner` runs in the dialogue box.
 func bind_dialogue(runner: DialogueRunner) -> void:
 	_dialogue_box.bind(runner)
+	_dialogue = runner
 
 
 ## Marks `unit`'s panel and fills the Gift bar with its Gifts; a mortal has no Gift bar.
@@ -413,6 +418,19 @@ func _on_fallen_label_input(event: InputEvent) -> void:
 	if (button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT
 			and is_fallen_answerable()):
 		fallen_pressed.emit()
+
+
+## The cleared line waits, unseen, while a conversation is open, and is shown afresh once it ends.
+func _hold_or_fade_cleared(delta: float) -> void:
+	if _dialogue != null and _dialogue.is_running():
+		_cleared_label.modulate.a = 0.0
+		_cleared_held = true
+		return
+	if _cleared_held:
+		_cleared_held = false
+		_cleared_for = 0.0
+		_cleared_label.modulate.a = 1.0
+	_fade_cleared(delta)
 
 
 func _fade_cleared(delta: float) -> void:
