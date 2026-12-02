@@ -140,15 +140,16 @@ func bake(source: Node, collision_mask: int = 1) -> NavigationMesh:
 	for index: int in vertices.size():
 		vertices[index] = to_local * vertices[index]
 	mesh.set_vertices(vertices)
-	_drop_high_ground(mesh)
+	drop_high_ground(mesh)
 	navigation_mesh = mesh
 	if _region != null:
 		_region.navigation_mesh = mesh
 	return mesh
 
 
-## Takes out of `mesh` (in the water's frame) every polygon lying wholly above `HIGHEST_WALK`.
-static func _drop_high_ground(mesh: NavigationMesh) -> void:
+## Takes out of `mesh` every polygon lying wholly above `HIGHEST_WALK` (over the water's origin, or a
+## room's floor at height 0: the Cave's generator uses it on the rooms' own navmeshes too).
+static func drop_high_ground(mesh: NavigationMesh) -> void:
 	var vertices: PackedVector3Array = mesh.get_vertices()
 	var kept: Array[PackedInt32Array] = []
 	for index: int in mesh.get_polygon_count():

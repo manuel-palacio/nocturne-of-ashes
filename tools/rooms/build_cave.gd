@@ -171,35 +171,15 @@ func _bake_and_report() -> void:
 	for water: Node in waters:
 		water.call(&"carve", data)
 	NavigationServer3D.bake_from_source_geometry_data(nav, data)
-	_drop_high_ground(nav)
+	# Nothing standing high is walkable: not the tops the bake leaves on the fallen arches and the deep
+	# doorway's blocks, cut off where it stops looking (`filter_baking_aabb`).
+	Water.drop_high_ground(nav)
 	print("%s: navmesh %d vertices, %d polygons" % [room.name, nav.get_vertices().size(), nav.get_polygon_count()])
 
 
-## The floor's navmesh holds nothing standing higher than this, in metres (its baked surface lies some
-## 0.3 m over the stone): not the tops the bake leaves on the fallen arches and the deep doorway's
-## blocks, cut off where it stops looking (`filter_baking_aabb`), which nobody could climb to.
-const HIGHEST_WALK := 0.75
 ## Where the wounded sergeant's marker stands, z: seated (`sit`), his hips 0.34 m behind it come over the
 ## fallen block against the bay's back wall (z 9.5 to 10).
 const SERGEANT_SEAT_Z := 9.38
-
-
-## Takes out of `mesh` every polygon lying wholly above `HIGHEST_WALK`.
-static func _drop_high_ground(mesh: NavigationMesh) -> void:
-	var vertices: PackedVector3Array = mesh.get_vertices()
-	var kept: Array[PackedInt32Array] = []
-	for index: int in mesh.get_polygon_count():
-		var polygon: PackedInt32Array = mesh.get_polygon(index)
-		var lowest: float = INF
-		for vertex: int in polygon:
-			lowest = minf(lowest, vertices[vertex].y)
-		if lowest < HIGHEST_WALK:
-			kept.append(polygon)
-	if kept.size() < mesh.get_polygon_count():
-		print("dropped %d polygons standing high" % (mesh.get_polygon_count() - kept.size()))
-	mesh.clear_polygons()
-	for polygon: PackedInt32Array in kept:
-		mesh.add_polygon(polygon)
 
 
 ## Saves the room to `scene_path`, or into the `out=` directory under the same file name.
