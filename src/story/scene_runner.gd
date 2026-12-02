@@ -357,7 +357,7 @@ func run_off(figure_name: String, mark_name: String) -> void:
 			brain.enabled = false
 	_world_hold.let_go(unit, true)
 	unit.order_move(point, Unit.Issuer.SYSTEM)
-	var allowed: float = flat(unit.global_position, point) / maxf(unit.walk_speed(), 0.5) * WALK_ALLOWANCE + WALK_SPARE
+	var allowed: float = walk_time(unit, point) * WALK_ALLOWANCE + WALK_SPARE
 	var until: float = _clock + allowed
 	var out_of_view_at: Variant = null
 	var still_in_view: bool = false
@@ -418,7 +418,30 @@ func _out_of_view_by(beyond: float) -> Callable:
 		return not out_of_view_at.is_empty() and flat(unit.global_position, out_of_view_at[0]) >= beyond
 
 
-## Carries `unit` straight over the ground toward `point` at its own walking pace, off the floor one can
+## The seconds `unit` needs to walk to `point` along the path its navigation would take, at its pace
+## there: its speed with its effects, slower where it wades (`Water.speed_at()`), looked at every half
+## metre. The straight distance at its pace now where no path is found.
+func walk_time(unit: Unit, point: Vector3) -> float:
+	var base: float = maxf(unit.move_speed * unit.speed_multiplier(), 0.5)
+	var map: RID = unit.get_world_3d().navigation_map
+	var path: PackedVector3Array = PackedVector3Array()
+	if NavigationServer3D.map_get_iteration_id(map) > 0:
+		path = NavigationServer3D.map_get_path(map, unit.global_position, point, true)
+	if path.size() < 2:
+		return flat(unit.global_position, point) / maxf(unit.walk_speed(), 0.5)
+	var seconds: float = 0.0
+	for index: int in range(1, path.size()):
+		var from: Vector3 = path[index - 1]
+		var length: float = flat(from, path[index])
+		var steps: int = maxi(ceili(length / 0.5), 1)
+		for step: int in steps:
+			var middle: Vector3 = from.lerp(path[index], (step + 0.5) / steps)
+			seconds += length / steps / maxf(base * Water.speed_at(middle), 0.05)
+	return seconds
+
+
+## Carries `unit` straight over the ground toward `point` at its own walking pace (read again each tick,
+## slower in the water), off the floor one can
 ## walk and through nothing, as one leaves a room or comes into it through a gateway; its own moving is
 ## held meanwhile and given back at the end. Each tick `stop` (called with the unit) is asked first;
 ## then the unit steps, and within a step of `point` it is set down there. While the world holds it (a
@@ -443,6 +466,8 @@ func carry(unit: Unit, point: Vector3, stop: Callable, alive: Callable, limit: f
 		var way: Vector3 = point - unit.global_position
 		way.y = 0.0
 		var delta: float = get_physics_process_delta_time()
+		# Its pace where it is now: slower in the water (`Water`).
+		speed = maxf(unit.walk_speed(), 0.5)
 		if way.length() <= speed * delta:
 			unit.global_position = point
 			done = true
@@ -814,7 +839,7 @@ func _walk_to(unit: Unit, point: Vector3, allowed: float) -> void:
 	_world_hold.let_go(unit, true)
 	unit.order_move(point, Unit.Issuer.SYSTEM)
 	if allowed < 0.0:
-		allowed = flat(unit.global_position, point) / maxf(unit.walk_speed(), 0.5) * WALK_ALLOWANCE + WALK_SPARE
+		allowed = walk_time(unit, point) * WALK_ALLOWANCE + WALK_SPARE
 	var until: float = _clock + allowed
 	var retries: int = WALK_RETRIES
 	var tried_from: Vector3 = unit.global_position

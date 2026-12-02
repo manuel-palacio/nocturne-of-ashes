@@ -29,6 +29,7 @@ const WALL_SIZE: Vector3 = Vector3(1.0, 2.0, 2.0)
 const MARKS: Dictionary = {
 	&"Mark_Line1": Vector3(-9.0, 0.0, 3.0),
 	&"Mark_Line2": Vector3(-5.0, 0.0, -6.0),
+	&"Mark_Wet": Vector3(1.0, 0.0, -3.0),
 }
 ## The wheels, by node name, with their ids and places; the lock's order is the ids' order here.
 const WHEELS: Array[Array] = [
@@ -42,12 +43,17 @@ const IRON: Material = preload("res://resources/materials/iron.tres")
 
 
 ## Adds the room to `test` (freed after the test) and waits until the navigation map holds its
-## regions: the map is the root's, already synced by any test before, so it waits for its next sync.
+## regions: the map is the root's, whose syncs a test before may still be making, so it waits until a
+## point of the floor and one of the water answer with this room's regions.
 static func add_to(test: GutTest) -> Room:
 	var map: RID = test.get_tree().root.world_3d.navigation_map
-	var before: int = NavigationServer3D.map_get_iteration_id(map)
 	var room: Room = test.add_child_autofree(build())
-	await test.wait_until(func() -> bool: return NavigationServer3D.map_get_iteration_id(map) > before, 3.0)
+	var floor: RID = (room.get_node("NavigationRegion3D") as NavigationRegion3D).get_rid()
+	var water: Water = room.get_node("Water")
+	await test.wait_until(func() -> bool:
+		return (NavigationServer3D.map_get_iteration_id(map) > 0
+				and NavigationServer3D.map_get_closest_point_owner(map, Vector3(-10, 0, 0)) == floor
+				and NavigationServer3D.map_get_closest_point_owner(map, Vector3(0, 0, -2)) == water.region().get_rid()), 3.0)
 	await test.wait_physics_frames(2)
 	return room
 

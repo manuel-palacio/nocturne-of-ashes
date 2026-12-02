@@ -14,6 +14,7 @@ var main: Main
 
 
 func after_each() -> void:
+	VaultFight.slow_down()
 	Story.finish(main)
 	main = null
 
@@ -173,3 +174,26 @@ func test_the_water_joins_the_floor_and_its_pier_is_not_walkable() -> void:
 	var water: Water = room.get_node("Water")
 	assert_not_null(water.navigation_mesh, "baked from the room")
 	WaterCheck.check(self, room, [CaveBench.PIER_AT] as Array[Vector3])
+
+
+## A scripted walk (a conversation's `walk`) that starts dry and wades is allowed the time the water
+## costs: with the water slow (a tenth of the pace), Álvar still arrives at a mark in it.
+func test_a_scripted_walk_into_slow_water_arrives() -> void:
+	var state: GameState = PageBoot.haven_finished()
+	state.room = CaveBench.ROOM_ID
+	state.entry = &"start"
+	main = Story.boot(self, state, false, {CaveBench.ROOM_ID: CaveBench.scene(func(bench: Room) -> void:
+			(bench.get_node("Water") as Water).speed_factor = 0.1)})
+	await wait_physics_frames(3)
+	await VaultFight.settle(self, main)
+	for enemy: Unit in main.enemies:
+		enemy.take_hit(Arena.LETHAL)
+	main.player.global_position = Vector3(-6, 0, -3)
+	await wait_physics_frames(2)
+	var runner: SceneRunner = main._scene
+	VaultFight.speed_up()
+	await runner.walk("alvar", "Mark_Wet")
+	# Out of the runner's tick before the game is freed.
+	await wait_physics_frames(2)
+	VaultFight.slow_down()
+	assert_lt(Arena.flat(main.player.global_position, Vector3(1, 0, -3)), SceneRunner.ARRIVED + 0.1, "he got there")
