@@ -491,8 +491,8 @@ func test_a_plain_clicker_wins_the_way_to_the_gate_the_second_fight_closer() -> 
 # first hall worth 10 Blood; the party whole on entering the hall and as the lock opens. In the same
 # passes the vault's and the night's rows measured as their tables above, to the run. A row run alone
 # measures differently (the first fight loads the rooms below and their kinds mid-row): measure the
-# file whole. Rows C1a and C1b play the full ten in the suite, as row B does: five seeds are too few to
-# tell a gap of 3 from 2. Falls until a win (F1 / F2 / F3), seeds 1000: 1 0 0 0 0 0 1 1 0 0 /
+# file whole. Rows C1a, C1b and C2a play the full ten in the suite, as row B does: five seeds are too
+# few to tell a gap of 3 from 2, or 7 of 10 from 6 (C2a's first five seeds of 1000 clear 3). Falls until a win (F1 / F2 / F3), seeds 1000: 1 0 0 0 0 0 1 1 0 0 /
 # 2 3 2 2 2 2 2 2 1 1 / 2 2 0 2 2 0 0 0 0 0; seeds 1010: 1 0 0 0 0 1 0 2 0 0 / 2 1 2 2 2 1 2 3 2 2 /
 # 2 0 0 2 2 2 2 0 0 2. The plain clicker wins the doorway in the open once in 20: "not never" holds
 # there through the tiring guard, within three falls. At 20 Blood the careful person cannot pay for
@@ -644,7 +644,7 @@ func _c1a() -> Array[Dictionary]:
 
 func _c2a() -> Array[Dictionary]:
 	return await _cave_row("C2a doorway, holder", _cave_c2, VaultFight.Kind.PLAYER,
-			func() -> Array: return [CavePlayers.holder(), Callable()], _clears_at_least("C2a"))
+			func() -> Array: return [CavePlayers.holder(), Callable()], _clears_at_least("C2a"), false, false, PLAYER_RUNS)
 
 
 ## The wardens fought as a careful person does: Iron Sinew while Álvar can pay for it, else kept moving,
