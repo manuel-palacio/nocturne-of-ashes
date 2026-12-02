@@ -249,6 +249,12 @@ func order_interact(target: Interactable, issuer: Issuer = Issuer.PLAYER) -> voi
 	_orders.interact(target, issuer)
 
 
+## Spends `amount` Blood, if it has it, without starting the Fury (`Fury.spend_quietly()`): a lock's
+## bite. Returns whether it was spent.
+func spend_blood_quietly(amount: int) -> bool:
+	return _fury.spend_quietly(stats, amount)
+
+
 ## Sets the mark that tells the player this unit is weak enough to feed on; the HUD's `FightMarks`
 ## draws it.
 func set_feed_mark(on: bool) -> void:

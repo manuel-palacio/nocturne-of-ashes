@@ -3,7 +3,8 @@ extends Node3D
 ## A lock of wheels: its `Wheel` children, turned in the order `order` gives (their `wheel_id`s), open
 ## it. Each wheel turned in order holds turned. A wheel turned out of order bites whoever turned it:
 ## `bite` of their Blood, or what they have if less (never health; nothing for one with none), every
-## wheel turns back, and one more wrong try is counted. It can always be opened: a wrong order costs
+## wheel turns back, and one more wrong try is counted. The bite never starts the Fury, however low it
+## leaves the turner (`Unit.spend_blood_quietly()`). It can always be opened: a wrong order costs
 ## Blood, never the way on. A wheel is not turned while an enemy awake stands within `quiet_radius` of
 ## the one turning it (the doors' rule); the refusal is a notice.
 ##
@@ -140,7 +141,7 @@ func turn(which: Wheel, by: Unit) -> bool:
 		return true
 	var bitten: int = 0 if by.mortal else mini(bite, by.stats.blood)
 	if bitten > 0:
-		by.stats.spend_blood(bitten)
+		by.spend_blood_quietly(bitten)
 	var wheel_ids: Array[StringName] = order.duplicate()
 	_keep.call(func(state: GameState) -> void:
 		for wheel_id: StringName in wheel_ids:

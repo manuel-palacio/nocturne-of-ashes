@@ -218,3 +218,23 @@ func test_leaving_the_room_and_coming_back_keeps_the_wheels() -> void:
 	assert_eq(_lock().turned_ids(), [&"goth"] as Array[StringName])
 	assert_true(_wheel(&"goth").is_turned())
 	assert_eq(_lock().wrong_tries(), 1)
+
+
+## Ruling: a wrong wheel's bite never starts the Fury; the next ordinary spend behaves as usual.
+func test_the_bite_never_starts_the_fury() -> void:
+	await _boot()
+	main.player.stats.blood = 20
+	var zahra: Unit = main.party[1]
+	var gonzalo: Unit = main.party[2]
+	var healths: Array[int] = [zahra.stats.health, gonzalo.stats.health]
+	await _turn(&"moor")
+	assert_eq(main.player.stats.blood, 5)
+	assert_false(main.player.is_in_fury(), "no Fury from the bite")
+	await wait_seconds(1.0)
+	assert_eq([zahra.stats.health, gonzalo.stats.health], healths, "the companions untouched")
+	# Below the line already, an ordinary spend starts no Fury either, as ever; from above it does.
+	main.player.stats.spend_blood(2)
+	assert_false(main.player.is_in_fury())
+	main.player.stats.gain_blood(30)
+	main.player.stats.spend_blood(30)
+	assert_true(main.player.is_in_fury(), "an ordinary spend across the line still does")

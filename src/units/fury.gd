@@ -11,6 +11,8 @@ signal ended
 const EFFECT_ID: StringName = &"fury"
 
 var _active: bool = false
+## True while Blood is spent quietly (`spend_quietly()`): the change is noted, no Fury follows.
+var _quiet: bool = false
 ## Blood as of the latest change seen, to tell a fall across the threshold from a start below it.
 var _last_blood: int = 0
 
@@ -38,7 +40,8 @@ func end() -> void:
 	ended.emit()
 
 
-## The nearest living unit of any faction other than this one, flat on XZ, or null.
+## The nearest living unit in the `&"units"` group other than this unit itself, of any faction (its
+## friends included), flat on XZ, or null.
 func nearest_victim() -> Unit:
 	var nearest: Unit = null
 	var best: float = INF
@@ -54,9 +57,21 @@ func nearest_victim() -> Unit:
 	return nearest
 
 
+## Spends `amount` of the unit's Blood, if it has it, without starting the Fury, however low it goes
+## (a lock's bite, `WheelLock`); the Blood seen is kept up to date, so the next ordinary spend is
+## judged from here as any is. Returns whether it was spent.
+func spend_quietly(stats: Stats, amount: int) -> bool:
+	_quiet = true
+	var spent: bool = stats.spend_blood(amount)
+	_quiet = false
+	return spent
+
+
 func _on_blood_changed(current: int, _maximum: int) -> void:
 	var before: int = _last_blood
 	_last_blood = current
+	if _quiet:
+		return
 	if _active or not _unit.drinks_blood or not _unit.is_alive():
 		return
 	if before >= _unit.fury_threshold and current < _unit.fury_threshold:
