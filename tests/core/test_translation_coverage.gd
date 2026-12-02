@@ -23,8 +23,10 @@ const NOT_TEXT: Array[String] = ["ENTRY_PREFIX", "ENEMY_PREFIX", "OPENING_CUE", 
 	"TEMP_SUFFIX", "PROBE_SUFFIX", "PUBLIC_FEATURE", "SUPPORTED", "BY_NAME", "SPEAKERS"]
 ## The key under which a story card that cannot be read is listed: it has no Spanish, so it fails.
 const BROKEN_CARD: String = "(unreadable card) "
-## Texts that read the same in Spanish: names, "Alma", "No", and the pattern of a Rite and its target.
-const SAME_IN_BOTH: Array[String] = ["Alma", "No", "Malakor", "Zahra", "Elena", "Gonzalo", "Íñigo", "Álvar", "%s — %s"]
+## Texts that read the same in Spanish: names, "Alma", "No" (with its stop or without), the pattern
+## of a Rite and its target, and the Latin counted behind the last door, heard as it is said.
+const SAME_IN_BOTH: Array[String] = ["Alma", "No", "No.", "Malakor", "Zahra", "Elena", "Gonzalo", "Íñigo", "Álvar", "%s — %s",
+	"...quinque, sex, septem, octo..."]
 ## Exported properties of scenes and resources whose text reaches `tr()` in code.
 const TEXT_PROPERTIES: Array[String] = ["display_name", "locked_text", "later_text", "tiring_notice", "cleared_notice",
 	"then_display_name", "rest_notice", "closing_hint"]

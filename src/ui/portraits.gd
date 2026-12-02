@@ -36,6 +36,8 @@ const SPEAKERS: Dictionary[String, String] = {
 	"The man-at-arms": "man_at_arms",
 	"The sergeant": "sergeant_wounded",
 	"The captain": "captain",
+	# Heard behind the last door, not seen: no portrait.
+	"A voice": "",
 }
 
 ## The portrait of whoever wears `dress`; null without a dress or a portrait for it.

@@ -24,8 +24,8 @@ const FIRST_AND_LAST: Dictionary = {
 		"Si dejas que se agote, la Furia elige por ti. Y ahora, ojo con las chispas."],
 	"malakor_order": ["Bajo esta ciudad hay criptas más antiguas que sus iglesias.", "La escalera está abierta. Ve."],
 	"malakor_after": ["La escalera está abierta. Baja.", "La escalera está abierta. Baja."],
-	"malakor_vault": ["Así que la primera sala está en silencio. El cerrojo que hay debajo ha sobrevivido a reyes. Aguardará hasta que yo lo diga.",
-		"Así que la primera sala está en silencio. El cerrojo que hay debajo ha sobrevivido a reyes. Aguardará hasta que yo lo diga."],
+	"malakor_vault": ["Así que la primera sala está en silencio. Los candados están más abajo, pasado el viejo aljibe. Ve y rómpelos.",
+		"Así que la primera sala está en silencio. Los candados están más abajo, pasado el viejo aljibe. Ve y rómpelos."],
 }
 const CAPTIVE_CHOICES: Array[String] = ["Beber un poco", "Desangrarlo", "Dejarlo en paz"]
 const LETTER_CHOICES: Array[String] = ["Entregársela", "Decir que ardió en el barrio"]

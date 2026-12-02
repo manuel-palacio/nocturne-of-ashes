@@ -48,6 +48,18 @@ msgctxt "dialogue"
 msgid "The man-at-arms"
 msgstr "El hombre de armas"
 
+msgctxt "dialogue"
+msgid "The sergeant"
+msgstr "El sargento"
+
+msgctxt "dialogue"
+msgid "The captain"
+msgstr "El capitán"
+
+msgctxt "dialogue"
+msgid "A voice"
+msgstr "Una voz"
+
 # waking
 #. Malakor
 msgctxt "bck0morkntt2n_bd3fca"
@@ -82,8 +94,18 @@ msgstr "Íñigo te contará el resto. Yo no digo las cosas dos veces."
 # malakor
 #. Malakor
 msgctxt "bck0morkntt2n_15bf17"
-msgid "The first hall is quiet, then. The lock beneath it has outlasted kings. It will keep until I say."
-msgstr "Así que la primera sala está en silencio. El cerrojo que hay debajo ha sobrevivido a reyes. Aguardará hasta que yo lo diga."
+msgid "The first hall is quiet, then. The locks are further down, past the old cistern. Go and break them."
+msgstr "Así que la primera sala está en silencio. Los candados están más abajo, pasado el viejo aljibe. Ve y rómpelos."
+
+#. Malakor
+msgctxt "haven_9a0102"
+msgid "The wheels have turned below. I felt the old house shift under the city. Go back down."
+msgstr "Las ruedas han girado ahí abajo. He sentido moverse la vieja casa bajo la ciudad. Vuelve a bajar."
+
+#. Malakor
+msgctxt "haven_9a0101"
+msgid "The cistern is yours, then. The hall of the locks lies beyond it. Do not come up to me with half a thing done."
+msgstr "Así que el aljibe es tuyo. La sala de los candados queda más allá. No subas a verme con las cosas a medias."
 
 #. Malakor
 msgctxt "bck0morkntt2n_097122"
@@ -613,3 +635,317 @@ msgstr "Se ha ido, y la arqueta con ella. Has resistido a mis Forjados en Sangre
 msgctxt "quarter_6b7b01"
 msgid "Lie still, friar. Dying is the easy part."
 msgstr "Quieto, fraile. Morir es lo fácil."
+
+# cave: stair
+#. Gonzalo
+msgctxt "cave_0a0101"
+msgid "I came down this stair once, long ago. As far as the water, and no further."
+msgstr "Bajé por esta escalera una vez, hace mucho. Hasta el agua, y ni un paso más."
+
+#. Zahra
+msgctxt "cave_0a0102"
+msgid "Someone has come further since. These steps are trodden with boots. Whose?"
+msgstr "Alguien ha bajado más desde entonces. Estos peldaños están llenos de pisadas de botas. ¿De quién?"
+
+#. Gonzalo
+msgctxt "cave_0a0103"
+msgid "The men from over the mountains. They have heard there is a treasure down here."
+msgstr "De los ultramontanos. Han oído que aquí abajo hay un tesoro."
+
+# cave: candle
+#. Zahra
+msgctxt "cave_1a0101"
+msgid "A candle, burned down to its dish. The wax is still soft."
+msgstr "Una vela, consumida hasta la palmatoria. La cera aún está blanda."
+
+#. Álvar
+msgctxt "cave_1a0102"
+msgid "Then someone came this way today, with a light, and stopped here to read."
+msgstr "Entonces alguien ha pasado hoy por aquí, con luz, y se ha parado a leer."
+
+#. Zahra
+msgctxt "cave_1a0103"
+msgid "Three hands on one wall. The middle line is Arabic, and old."
+msgstr "Tres manos en un mismo muro. La línea de en medio es árabe, y antigua."
+
+#. Zahra
+msgctxt "cave_1a0104"
+msgid "\"When the Goths had broken their own locks, we hung ours on the house of Hercules, and set it a guard that does not sleep.\""
+msgstr "«Cuando los godos hubieron roto sus propios candados, colgamos el nuestro en la casa de Hércules, y le pusimos una guardia que no duerme.»"
+
+#. Álvar
+msgctxt "cave_1a0105"
+msgid "The top line is Latin. \"Every king of the Goths hung a lock on this house. Roderic broke them all, and lost the kingdom.\""
+msgstr "La de arriba es latín. «Cada rey de los godos colgó un candado en esta casa. Rodrigo los rompió todos, y perdió el reino.»"
+
+#. Álvar
+msgctxt "cave_1a0106"
+msgid "\"Alfonso of Castile, who took the city back, hung his lock after the Moors' lock.\""
+msgstr "«Alfonso de Castilla, que recobró la ciudad, colgó su candado después del de los moros.»"
+
+#. Gonzalo
+msgctxt "cave_1a0107"
+msgid "And the bottom line?"
+msgstr "¿Y la de abajo?"
+
+#. Álvar
+msgctxt "cave_1a0108"
+msgid "Hebrew. I cannot read it."
+msgstr "Hebreo. No sé leerlo."
+
+#. Zahra
+msgctxt "cave_1a0109"
+msgid "Nor can I."
+msgstr "Yo tampoco."
+
+#. Álvar
+msgctxt "cave_1a0110"
+msgid "Elena could."
+msgstr "Elena sí sabría."
+
+# cave: sergeant
+#. The sergeant
+msgctxt "cave_2a0101"
+msgid "So it was you out there. I heard the crossbows stop."
+msgstr "Así que erais vosotros, ahí fuera. He oído callar las ballestas."
+
+#. The sergeant
+msgctxt "cave_2a0102"
+msgid "My men went on to the door at the end. They left me the candle, and said they would come back for me."
+msgstr "Mis hombres han seguido hasta la puerta del fondo. Me han dejado la vela, y han dicho que volverían a buscarme."
+
+#. Zahra
+msgctxt "cave_2a0103"
+msgid "The leg is crushed below the knee. Fallen stone, not a blade. Did you set it yourself?"
+msgstr "Tienes la pierna aplastada bajo la rodilla. Ha sido una piedra, no una hoja. ¿Te la has entablillado tú?"
+
+#. The sergeant
+msgctxt "cave_2a0104"
+msgid "Badly. Twenty years I have carried a spear for bishops and counts, and I came down here after a treasure in a story."
+msgstr "Mal. Veinte años llevo cargando una lanza para obispos y condes, y he bajado aquí detrás de un tesoro de cuento."
+
+#. Álvar
+msgctxt "cave_2a0105"
+msgid "Were you in the Jewish quarter, the night it burned?"
+msgstr "¿Estuviste en la judería, la noche en que ardió?"
+
+#. The sergeant
+msgctxt "cave_2a0106"
+msgid "Half the army was. I took nothing I could not carry."
+msgstr "Medio ejército estuvo. No me llevé nada que no pudiera cargar."
+
+#. Zahra
+msgctxt "cave_2b0101"
+msgid "Another crusader who cannot stand, friar. You know how the last one ended."
+msgstr "Otro cruzado que no se tiene en pie, fraile. Ya sabes cómo acabó el último."
+
+#. Zahra
+msgctxt "cave_2b0102"
+msgid "Another crusader who cannot stand, friar. The last one you left breathing."
+msgstr "Otro cruzado que no se tiene en pie, fraile. Al último lo dejaste respirando."
+
+#. Zahra
+msgctxt "cave_2b0103"
+msgid "Another crusader who cannot stand, friar. From the last one you drank a little, and let him be."
+msgstr "Otro cruzado que no se tiene en pie, fraile. Del último bebiste un poco, y lo dejaste estar."
+
+#. Zahra
+msgctxt "cave_2c0101"
+msgid "Is he the first you have stood over like this? Before the Fragua, the night you died?"
+msgstr "¿Es el primero al que tienes así a tus pies? ¿Antes de la Fragua, la noche en que moriste?"
+
+#. Álvar
+msgctxt "cave_2c0102"
+msgid "A boy, with a sword. I cut him down."
+msgstr "Un muchacho, con una espada. Acabé con él."
+
+#. Álvar
+msgctxt "cave_2c0103"
+msgid "A boy, with a sword. I sent him to carry water at the gate."
+msgstr "Un muchacho, con una espada. Lo mandé a llevar agua a la puerta."
+
+#. Álvar
+msgctxt "cave_2c0104"
+msgid "A boy, with a sword. I let him run."
+msgstr "Un muchacho, con una espada. Lo dejé huir."
+
+#. The sergeant
+msgctxt "cave_2a0107"
+msgid "Well, friar? I cannot run, and I am too tired to beg."
+msgstr "¿Y bien, fraile? No puedo correr, y estoy demasiado cansado para suplicar."
+
+#. choice
+msgctxt "cave_2d0101"
+msgid "Drink, and leave him living"
+msgstr "Beber, y dejarlo con vida"
+
+#. The sergeant
+msgctxt "cave_2d0102"
+msgid "That is all? Then go on. If you meet my men, tell them I am still here."
+msgstr "¿Eso es todo? Pues sigue. Si te cruzas con mis hombres, diles que sigo aquí."
+
+#. Zahra
+msgctxt "cave_2d0103"
+msgid "Enough to walk on, and he keeps his life. A physician's measure."
+msgstr "Lo justo para seguir andando, y él conserva la vida. Una medida de físico."
+
+#. choice
+msgctxt "cave_2e0101"
+msgid "Drain him"
+msgstr "Desangrarlo"
+
+#. Zahra
+msgctxt "cave_2e0102"
+msgid "Full, then, and his men will come back to a cold candle. Was that the hunger, friar, or the dark?"
+msgstr "Saciado, pues, y sus hombres volverán a una vela fría. ¿Ha sido el hambre, fraile, o la oscuridad?"
+
+#. choice
+msgctxt "cave_2f0101"
+msgid "Leave him"
+msgstr "Dejarlo"
+
+#. The sergeant
+msgctxt "cave_2f0102"
+msgid "Leaving me to God? He has been slow to come down here."
+msgstr "¿Me dejas en manos de Dios? Ya está tardando en bajar hasta aquí."
+
+#. Zahra
+msgctxt "cave_2f0103"
+msgid "You are thirsty, and you walked past a full cup. I will remember that."
+msgstr "Tienes sed, y has pasado de largo junto a una copa llena. Me acordaré."
+
+# cave: captain
+#. The captain
+msgctxt "cave_3a0101"
+msgid "Far enough, friar. We found this door, and what is behind it is ours. Go back up."
+msgstr "Hasta aquí, fraile. Esta puerta la hemos encontrado nosotros, y lo que haya detrás es nuestro. Vuélvete arriba."
+
+# cave: his_men
+#. Zahra
+msgctxt "cave_4a0101"
+msgid "These were the sergeant's men. The ones who were going back for him."
+msgstr "Estos eran los hombres del sargento. Los que iban a volver a buscarlo."
+
+#. Zahra
+msgctxt "cave_4a0102"
+msgid "He will sit by his candle and wait for them. Should we have told him?"
+msgstr "Seguirá junto a su vela, esperándolos. ¿Tendríamos que habérselo dicho?"
+
+#. Álvar
+msgctxt "cave_4a0103"
+msgid "He would not have believed us."
+msgstr "No nos habría creído."
+
+#. Zahra
+msgctxt "cave_4a0104"
+msgid "So nobody is left waiting for anybody. Does that make it lighter, friar?"
+msgstr "Así que ya no queda nadie esperando a nadie. ¿Te pesa menos así, fraile?"
+
+#. Álvar
+msgctxt "cave_4a0105"
+msgid "No."
+msgstr "No."
+
+#. Zahra
+msgctxt "cave_4a0106"
+msgid "You left him to wait for them, and you walk on thirsty. Was it worth it?"
+msgstr "Lo dejaste esperándolos, y tú sigues adelante con sed. ¿Ha valido la pena?"
+
+#. Álvar
+msgctxt "cave_4a0107"
+msgid "I do not know yet."
+msgstr "Todavía no lo sé."
+
+# cave: order
+#. Zahra
+msgctxt "cave_5a0101"
+msgid "Twice it has bitten. Wait. What did the wall say?"
+msgstr "Ya ha mordido dos veces. Espera. ¿Qué decía el muro?"
+
+#. Zahra
+msgctxt "cave_5a0102"
+msgid "The Goths hung the first lock. Then the Moors hung theirs. Alfonso of Castile hung his last."
+msgstr "Los godos colgaron el primer candado. Luego los moros colgaron el suyo. Alfonso de Castilla colgó el suyo el último."
+
+#. Zahra
+msgctxt "cave_5a0103"
+msgid "The cross, the star, the castle: the kings in the order they held the city."
+msgstr "La cruz, la estrella, el castillo: los reyes en el orden en que tuvieron la ciudad."
+
+# cave: opened
+#. Gonzalo
+msgctxt "cave_6a0101"
+msgid "Two bars drawn. The third is plain iron. A hand can draw that one."
+msgstr "Dos barras corridas. La tercera es hierro sin más. Esa la corre una mano."
+
+#. Zahra
+msgctxt "cave_6a0102"
+msgid "Álvar. The statues. \"A guard that does not sleep.\""
+msgstr "Álvar. Las estatuas. «Una guardia que no duerme.»"
+
+#. Gonzalo
+msgctxt "cave_6a0103"
+msgid "Stone. A blade skids off stone. Iron in the sinew, Álvar."
+msgstr "Piedra. En la piedra la hoja resbala. Hierro en el tendón, Álvar."
+
+# cave: gonzalo
+#. Gonzalo
+msgctxt "cave_7a0101"
+msgid "Álvar. Before we came down, Malakor spoke to me alone."
+msgstr "Álvar. Antes de bajar, Malakor habló conmigo a solas."
+
+#. Gonzalo
+msgctxt "cave_7a0102"
+msgid "Nobody reaches what these locks hold but his own. I am to see to that, whoever is down here."
+msgstr "Nadie llega a lo que guardan estos candados salvo los suyos. Eso me toca a mí, sea quien sea el que esté aquí abajo."
+
+#. Álvar
+msgctxt "cave_7a0103"
+msgid "Whoever?"
+msgstr "¿Sea quien sea?"
+
+#. Gonzalo
+msgctxt "cave_7a0104"
+msgid "Whoever."
+msgstr "Sea quien sea."
+
+#. choice
+msgctxt "cave_7b0101"
+msgid "Then you will have to choose too."
+msgstr "Entonces tú también tendrás que elegir."
+
+#. Gonzalo
+msgctxt "cave_7b0102"
+msgid "Then I will choose. When it comes to it."
+msgstr "Entonces elegiré. Cuando llegue el momento."
+
+#. choice
+msgctxt "cave_7c0101"
+msgid "Do as you were told."
+msgstr "Haz lo que te han mandado."
+
+#. Gonzalo
+msgctxt "cave_7c0102"
+msgid "I will. So will you."
+msgstr "Lo haré. Y tú también."
+
+#. Gonzalo
+msgctxt "cave_7d0101"
+msgid "You told him the letter burned. I was at the forge. I heard you, and I said nothing."
+msgstr "Le dijiste que la carta ardió. Yo estaba en la fragua. Te oí, y no dije nada."
+
+#. Gonzalo
+msgctxt "cave_7d0102"
+msgid "You handed him the letter without a word. I saw that too."
+msgstr "Le entregaste la carta sin decir palabra. También eso lo vi."
+
+# cave: door
+#. A voice
+msgctxt "cave_8a0101"
+msgid "...quinque, sex, septem, octo..."
+msgstr "...quinque, sex, septem, octo..."
+
+#. Elena
+msgctxt "cave_8a0102"
+msgid "Álvar?"
+msgstr "¿Álvar?"
