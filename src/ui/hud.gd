@@ -66,6 +66,9 @@ var _notice_args: Array = []
 var _notice_left: float = 0.0
 ## The label the notice on show is drawn in: the notices' or the hints' band.
 var _notice_place: Label
+## The seconds the notice on show was given, and whether it is being held back by an open conversation.
+var _notice_seconds: float = 0.0
+var _notice_held: bool = false
 ## Seconds the cleared line has been on show.
 var _cleared_for: float = 0.0
 ## When the fall prompt showed, in milliseconds of `Time.get_ticks_msec()`: timed by the clock, as the
@@ -119,6 +122,8 @@ func _process(delta: float) -> void:
 	if _cleared_label.visible:
 		_hold_or_fade_cleared(delta)
 	if _notice.is_empty():
+		return
+	if _hold_notice():
 		return
 	_notice_left -= delta
 	if _notice_left <= 0.0:
@@ -355,6 +360,7 @@ func show_hint(text: String, args: Array = [], seconds: float = -1.0) -> void:
 
 func hide_notice() -> void:
 	_notice = ""
+	_notice_held = false
 	_notice_label.visible = false
 	_hint_label.visible = false
 
@@ -366,9 +372,28 @@ func _show_in(place: Label, text: String, args: Array, seconds: float) -> void:
 	_notice = text
 	_notice_args = args.duplicate()
 	_notice_left = seconds if seconds > 0.0 else notice_time
+	_notice_seconds = _notice_left
 	_notice_place = place
 	place.text = _notice_text()
 	place.visible = true
+	_hold_notice()
+
+
+## A notice in the notices' band (a wheel's bite, a door's word) waits, unseen and not counting down,
+## while a conversation is open, as the cleared line does, and is shown afresh for its whole time once
+## it ends. Whether it is held now.
+func _hold_notice() -> bool:
+	if _notice_place != _notice_label:
+		return false
+	if _dialogue != null and _dialogue.is_running():
+		_notice_label.visible = false
+		_notice_held = true
+		return true
+	if _notice_held:
+		_notice_held = false
+		_notice_left = _notice_seconds
+		_notice_label.visible = true
+	return false
 
 
 ## The notice on show, as the source text it was given; empty when none.

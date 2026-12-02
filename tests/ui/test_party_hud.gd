@@ -107,6 +107,37 @@ func test_the_cleared_notice_waits_for_a_conversation_to_end() -> void:
 	assert_eq(label.text, "The vault is quiet")
 
 
+## A game notice (a wheel's bite, a door's word) is held while a conversation is open, whether it came
+## before the conversation opened or during it, not counting down meanwhile, and shown for its whole
+## time once it ends.
+func test_a_notice_waits_for_a_conversation_to_end() -> void:
+	var label := hud.find_child("NoticeLabel") as Label
+	hud.show_notice("The lock bites. Every wheel turns back.")
+	await wait_physics_frames(2)
+	assert_true(label.visible, "shown")
+	main.talk(preload("res://tests/fixtures/test_talk.dialogue"), "start")
+	await wait_physics_frames(3)
+	assert_true(main.is_talking())
+	assert_false(label.visible, "not over the conversation")
+	await wait_seconds(hud.notice_time + 0.5)
+	assert_false(label.visible, "still held")
+	assert_eq(hud.notice(), "The lock bites. Every wheel turns back.", "not gone while held")
+	main.dialogue.stop()
+	await wait_physics_frames(3)
+	assert_true(label.visible, "shown once it is over")
+	await wait_seconds(hud.notice_time * 0.5)
+	assert_true(label.visible, "for its whole time")
+	hud.show_notice("Not while the fight goes on")
+	main.talk(preload("res://tests/fixtures/test_talk.dialogue"), "start")
+	await wait_physics_frames(3)
+	hud.show_notice("The lock bites. Every wheel turns back.")
+	await wait_physics_frames(1)
+	assert_false(label.visible, "one given during it waits too")
+	main.dialogue.stop()
+	await wait_physics_frames(3)
+	assert_true(label.visible)
+
+
 func test_the_fallen_prompt_shows_and_restart_clears_the_labels() -> void:
 	main.player.take_hit(Arena.LETHAL)
 	await wait_physics_frames(2)
