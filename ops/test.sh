@@ -3,38 +3,132 @@
 # so this also fails on script errors and on any tests/**/test_*.gd missing from the run. It also
 # fails when GUT reports orphan nodes, after any test, after any script or at the end of the run.
 # The locale is forced to English, the source language, so tests read the English texts.
-# With arguments, they replace the suite selection, e.g. ops/test.sh -gtest=res://tests/units/test_stats.gd
+# With arguments, they replace the suite selection, e.g. ops/test.sh -gtest=res://tests/units/test_stats.gd,
+# and the run is one Godot process.
+#
+# The whole suite (no arguments) runs as `TEST_SHARDS` Godot processes side by side (3 by default),
+# then the files in `ALONE` one after another with nothing beside them: most of the suite's time is
+# waiting on the game's clock, not computing, so the shards hardly slow each other; but the balance
+# file's scripted fights, sped up twelvefold, play out differently with another process beside them
+# (a run here and there, within their bars), so it runs alone and measures as its tables were
+# measured. The other files are dealt to the shards longest first, by the seconds each took alone
+# (`WEIGHTS`, about; any other file counts as 5), each to the shard with the least so far. Each
+# process's output is printed whole once it is done, then the checks above run on each.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-log="$(mktemp)"
-trap 'rm -f "$log"' EXIT
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
 
-select=(-gdir=res://tests -ginclude_subdirs)
-[ $# -gt 0 ] && select=("$@")
-godot --headless --path . --language en -s addons/gut/gut_cmdln.gd "${select[@]}" -gexit 2>&1 | tee "$log"
-status=${PIPESTATUS[0]}
+gut() {
+  godot --headless --path . --language en --log-file "$work/godot-$1.log" -s addons/gut/gut_cmdln.gd "${@:2}" -gexit
+}
+
+# Checks one shard's output; prints what is wrong, returns non-zero when anything is.
+check() {
+  local log="$1" status="$2" fail=0
+  if [ "$status" -ne 0 ]; then
+    echo "ops/test.sh: godot exited $status" >&2; fail=1
+  fi
+  if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load script' "$log"; then
+    echo "ops/test.sh: script errors in the output" >&2; fail=1
+  fi
+  if grep -qE '^Failing Tests +[1-9]' "$log"; then
+    echo "ops/test.sh: failing tests" >&2; fail=1
+  fi
+  if grep -qE '[0-9]+ [Oo]rphans|Orphans +[1-9]' "$log"; then
+    echo "ops/test.sh: orphan nodes reported" >&2; fail=1
+  fi
+  if ! grep -qE '^Passing Tests +[1-9]' "$log"; then
+    echo "ops/test.sh: no passing tests reported" >&2; fail=1
+  fi
+  return $fail
+}
+
+if [ $# -gt 0 ]; then
+  gut 0 "$@" 2>&1 | tee "$work/0.log"
+  check "$work/0.log" "${PIPESTATUS[0]}"
+  exit $?
+fi
+
+# Files run alone, after the shards.
+ALONE="tests/story/test_fight_balance.gd"
+# Seconds each slow file took alone on a quiet machine (the rest take under 10).
+WEIGHTS="
+tests/story/test_quarter.gd 190
+tests/story/test_cave.gd 160
+tests/story/test_scene_calls.gd 75
+tests/story/test_playability.gd 65
+tests/dialogue/test_conversations_es.gd 37
+tests/rooms/test_remembered_fights.gd 32
+tests/ui/test_fight_marks.gd 28
+tests/story/test_way_down.gd 25
+tests/visual/test_unit_visual.gd 22
+tests/story/test_mortal.gd 20
+tests/visual/test_cave_cast.gd 20
+tests/story/test_hints.gd 19
+tests/visual/test_loose_ends.gd 19
+tests/dialogue/test_conversations.gd 18
+"
+shards="${TEST_SHARDS:-3}"
+[ "$shards" -ge 1 ] 2>/dev/null || shards=1
+expected=$(find tests -name 'test_*.gd' | wc -l | tr -d ' ')
+
+# Each file with its weight, heaviest first; then each dealt to the lightest shard.
+export WEIGHTS
+find tests -name 'test_*.gd' | sort | awk -v n="$shards" -v alone="$ALONE" '
+  BEGIN { split(ENVIRON["WEIGHTS"], lines, "\n"); for (i in lines) if (split(lines[i], f, " ") == 2) w[f[1]] = f[2] }
+  index(" " alone " ", " " $0 " ") > 0 { next }
+  { files[++count] = $0; weight[$0] = ($0 in w) ? w[$0] : 5 }
+  END {
+    # Heaviest first (a simple selection sort: a hundred files).
+    for (i = 1; i <= count; i++) for (j = i + 1; j <= count; j++)
+      if (weight[files[j]] > weight[files[i]]) { t = files[i]; files[i] = files[j]; files[j] = t }
+    for (s = 0; s < n; s++) load[s] = 0
+    for (i = 1; i <= count; i++) {
+      best = 0
+      for (s = 1; s < n; s++) if (load[s] < load[best]) best = s
+      list[best] = list[best] (list[best] == "" ? "" : ",") "res://" files[i]
+      load[best] += weight[files[i]]
+    }
+    for (s = 0; s < n; s++) if (list[s] != "") print list[s]
+  }' > "$work/shards"
+
+pids=()
+k=0
+while IFS= read -r selection; do
+  gut "$k" "-gtest=$selection" > "$work/$k.log" 2>&1 &
+  pids+=("$!")
+  k=$((k + 1))
+done < "$work/shards"
 
 fail=0
-if [ "$status" -ne 0 ]; then
-  echo "ops/test.sh: godot exited $status" >&2; fail=1
-fi
-if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load script' "$log"; then
-  echo "ops/test.sh: script errors in the output" >&2; fail=1
-fi
-if grep -qE '^Failing Tests +[1-9]' "$log"; then
-  echo "ops/test.sh: failing tests" >&2; fail=1
-fi
-if grep -qE '[0-9]+ [Oo]rphans|Orphans +[1-9]' "$log"; then
-  echo "ops/test.sh: orphan nodes reported" >&2; fail=1
-fi
-if ! grep -qE '^Passing Tests +[1-9]' "$log"; then
-  echo "ops/test.sh: no passing tests reported" >&2; fail=1
-fi
-if [ $# -eq 0 ]; then
-  expected=$(find tests -name 'test_*.gd' | wc -l | tr -d ' ')
-  ran=$(sed -nE 's/^Scripts +([0-9]+).*/\1/p' "$log" | tail -1)
-  if [ "${ran:-0}" != "$expected" ]; then
-    echo "ops/test.sh: ran ${ran:-0} of $expected test scripts" >&2; fail=1
-  fi
+ran=0
+report() {
+  local k="$1" status="$2" title="$3"
+  echo "======== ops/test.sh: $title ========"
+  cat "$work/$k.log"
+  check "$work/$k.log" "$status" || fail=1
+  local shard_ran
+  shard_ran=$(sed -nE 's/^Scripts +([0-9]+).*/\1/p' "$work/$k.log" | tail -1)
+  ran=$((ran + ${shard_ran:-0}))
+}
+for k in "${!pids[@]}"; do
+  wait "${pids[$k]}"
+  report "$k" $? "shard $((k + 1)) of ${#pids[@]}"
+done
+k=${#pids[@]}
+for file in $ALONE; do
+  gut "$k" "-gtest=res://$file" > "$work/$k.log" 2>&1
+  report "$k" $? "$file, alone"
+  k=$((k + 1))
+done
+
+echo "======== ops/test.sh: the whole suite ========"
+for what in Scripts Tests 'Passing Tests' 'Failing Tests' 'Pending'; do
+  total=$(cat "$work"/[0-9]*.log | sed -nE "s/^$what +([0-9]+).*/\1/p" | awk '{s += $1} END {print s + 0}')
+  printf '%-18s %s\n' "$what" "$total"
+done
+if [ "$ran" != "$expected" ]; then
+  echo "ops/test.sh: ran $ran of $expected test scripts" >&2; fail=1
 fi
 exit $fail
