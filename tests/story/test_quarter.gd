@@ -385,7 +385,7 @@ func test_the_streets_notices_speak_of_looters() -> void:
 
 
 static func main_room_texts(room_id: StringName) -> Array[String]:
-	var room := (Main.ROOMS[room_id] as PackedScene).instantiate() as Room
+	var room := Main.room_scene(room_id).instantiate() as Room
 	var texts: Array[String] = [room.tiring_notice, room.cleared_notice]
 	room.free()
 	return texts

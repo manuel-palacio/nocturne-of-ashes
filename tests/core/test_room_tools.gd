@@ -7,5 +7,5 @@ extends GutTest
 func test_the_light_bake_takes_every_room() -> void:
 	var tool: String = FileAccess.get_file_as_string("res://tools/bake_light/bake_light.gd")
 	for room_id: StringName in Main.ROOMS:
-		var path: String = (Main.ROOMS[room_id] as PackedScene).resource_path
+		var path: String = Main.room_scene(room_id).resource_path
 		assert_true(tool.contains("\"%s\"" % path), "%s is in the bake tool's rooms" % path)

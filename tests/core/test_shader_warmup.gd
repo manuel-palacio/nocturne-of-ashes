@@ -114,7 +114,8 @@ func test_a_new_game_keeps_warming_the_other_rooms_while_the_world_is_held() -> 
 	await wait_until(func() -> bool: return not warmup.is_warming(), 5.0)
 	assert_false(warmup.is_warming(), "the rest are warmed while the card is up")
 	assert_true(main.hud.is_story_card_open(), "before it is dismissed")
-	assert_eq(drawn, [&"gate_way", &"haven", &"vault"] as Array[StringName], "all but the street the game draws")
+	assert_eq(drawn, [&"gate_way", &"haven", &"vault", &"flooded_gallery", &"hall_of_locks"] as Array[StringName],
+			"all but the street the game draws")
 	assert_eq(drawn_free, [] as Array[StringName], "nothing drawn while the player has control")
 	assert_null(warmup.view())
 
@@ -146,7 +147,7 @@ func test_a_warm_up_rooms_doors_and_people_are_not_the_games() -> void:
 
 ## Behind the title the street a new game begins in is warmed first, so a New game pressed early finds
 ## it ready soonest; then the way to the gate, the Fragua and the vault.
-func test_the_title_warms_the_street_first_then_the_other_three() -> void:
+func test_the_title_warms_the_street_first_then_the_others_the_rooms_below_last() -> void:
 	main = GAME.instantiate()
 	main.store = SaveStore.new()
 	main.store.path = "user://test_warmup_%d.json" % randi()
@@ -161,8 +162,40 @@ func test_the_title_warms_the_street_first_then_the_other_three() -> void:
 			var id: StringName = (view.get_child(0) as Room).room_id
 			if order.is_empty() or order.back() != id:
 				order.append(id))
+	await wait_until(func() -> bool: return not warmup.is_warming(), 8.0)
+	assert_eq(order, [&"quarter_street", &"gate_way", &"haven", &"vault", &"flooded_gallery", &"hall_of_locks"] as Array[StringName])
+
+
+## The rooms below the first hall are given by path and loaded only when the warm-up reaches them (or
+## the party enters one): nothing of them is loaded while the title first answers.
+func test_the_rooms_below_load_only_when_the_warm_up_reaches_them() -> void:
+	for room_id: StringName in [&"flooded_gallery", &"hall_of_locks"]:
+		assert_true(Main.ROOMS[room_id] is String, "%s by path" % room_id)
+	for room_id: StringName in [&"quarter_street", &"gate_way", &"haven", &"vault"]:
+		assert_true(Main.ROOMS[room_id] is PackedScene, "%s with the game" % room_id)
+	main = GAME.instantiate()
+	main.store = SaveStore.new()
+	main.store.path = "user://test_warmup_%d.json" % randi()
+	main.store.clear()
+	main.opening_enabled = false
+	add_child_autofree(main)
+	var warmup := main.find_child("ShaderWarmup") as ShaderWarmup
+	await wait_process_frames(2)
+	for path: String in [Main.ROOMS[&"flooded_gallery"], Main.ROOMS[&"hall_of_locks"]]:
+		assert_false(ResourceLoader.has_cached(path), "%s not loaded while the title answers" % path)
+		assert_true(warmup._waiting.has(path), "waiting, as a path")
+
+
+## The warm-up loads the kinds a room puts on its floor as it draws the room, so the first spawn
+## loads nothing.
+func test_the_warm_up_loads_a_rooms_kinds_before_their_first_spawn() -> void:
+	Encounter._loaded_kinds.erase(&"crossbowman")
+	assert_false(Encounter.is_kind_loaded(&"crossbowman"))
+	var warmup: ShaderWarmup = add_child_autofree(ShaderWarmup.new())
+	warmup.start([CaveBench.scene(func(bench: Room) -> void:
+			bench.spawn_kinds = {&"EnemySpawnArcher1": &"crossbowman"})])
 	await wait_until(func() -> bool: return not warmup.is_warming(), 5.0)
-	assert_eq(order, [&"quarter_street", &"gate_way", &"haven", &"vault"] as Array[StringName])
+	assert_true(Encounter.is_kind_loaded(&"crossbowman"), "loaded by the warm-up")
 
 
 func test_the_title_says_the_rooms_are_being_prepared_until_they_are_and_its_buttons_work() -> void:

@@ -57,7 +57,7 @@ func test_from_below_the_stair_up_leads_back_to_the_haven() -> void:
 func test_the_card_is_a_property_of_one_room_the_last_built() -> void:
 	var resting: Array[StringName] = []
 	for room_id: StringName in Main.ROOMS:
-		var room: Room = (Main.ROOMS[room_id] as PackedScene).instantiate()
+		var room: Room = Main.room_scene(room_id).instantiate()
 		if room.story_rests:
 			resting.append(room_id)
 		room.free()

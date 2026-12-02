@@ -44,7 +44,8 @@ const STEPS_PER_ROOM: int = 1 + Step.DONE
 ## after `start()`, which clears it.
 var only_while: Callable = Callable()
 
-var _waiting: Array[PackedScene] = []
+## The rooms still to be drawn: scenes, or scenes' paths, loaded only when their turn comes.
+var _waiting: Array = []
 var _title_frames: int = 0
 var _warming: bool = false
 ## Steps drawn so far, of `_total`.
@@ -64,8 +65,9 @@ func _ready() -> void:
 	set_process(_warming)
 
 
-## Draws each of `rooms` in turn, after `TITLE_FRAMES` frames, in place of any warmup still going.
-func start(rooms: Array[PackedScene]) -> void:
+## Draws each of `rooms` (a `PackedScene`, or a scene's path, loaded only when its turn comes) in
+## turn, after `TITLE_FRAMES` frames, in place of any warmup still going.
+func start(rooms: Array) -> void:
 	stop()
 	_waiting = rooms.duplicate()
 	_title_frames = TITLE_FRAMES
@@ -101,11 +103,20 @@ func go_on_behind(allowed: Callable) -> void:
 	_title_frames = TITLE_FRAMES
 
 
-## Takes `room` out of the rooms still to be drawn, as the game is drawing it itself now.
-func drop(room: PackedScene) -> void:
-	if _waiting.has(room):
-		_waiting.erase(room)
-		_total -= STEPS_PER_ROOM
+## Takes `room` (a scene or its path) out of the rooms still to be drawn, as the game is drawing it
+## itself now.
+func drop(room: Variant) -> void:
+	var path: String = _path_of(room)
+	for waiting: Variant in _waiting:
+		if _path_of(waiting) == path:
+			_waiting.erase(waiting)
+			_total -= STEPS_PER_ROOM
+			return
+
+
+## The path of `room`, a scene or a path.
+static func _path_of(room: Variant) -> String:
+	return room if room is String else (room as PackedScene).resource_path
 
 
 func _process(_delta: float) -> void:
@@ -133,7 +144,8 @@ func _process(_delta: float) -> void:
 	_view = _make_view()
 	add_child(_view)
 	# In the tree first, so that the room's people have dressed by the time they are sorted.
-	_fill(_view, _waiting.pop_front())
+	var next: Variant = _waiting.pop_front()
+	_fill(_view, load(next) as PackedScene if next is String else next as PackedScene)
 	_step = Step.KIT
 	_count_step()
 
@@ -194,6 +206,9 @@ func _fill(view: SubViewport, room: PackedScene) -> void:
 	for node: Node in instance.find_children("*", "Interactable", true, false):
 		node.remove_from_group(&"interactables")
 		node.process_mode = Node.PROCESS_MODE_DISABLED
+	# The kinds of enemy it puts on its floor are loaded now too, not on its first spawn.
+	if instance is Room:
+		Encounter.load_kinds(instance as Room)
 	_kit.clear()
 	_pieces.clear()
 	_people.clear()

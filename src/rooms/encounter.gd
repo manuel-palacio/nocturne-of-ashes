@@ -151,12 +151,31 @@ func _make_enemy(room: Room, marker_name: StringName) -> Unit:
 	return enemy
 
 
-## The scene of the enemy kind `kind` (`KINDS`), loaded if need be; null for an unknown kind.
+## The kinds given by path loaded so far (`load_kinds()`, `kind_scene()`), kept so no spawn loads one.
+static var _loaded_kinds: Dictionary = {}  # StringName -> PackedScene
+
+
+## The scene of the enemy kind `kind` (`KINDS`), loaded if need be (and kept); null for an unknown kind.
 static func kind_scene(kind: StringName) -> PackedScene:
 	var found: Variant = KINDS.get(kind)
 	if found is String:
-		return load(found) as PackedScene
+		if not _loaded_kinds.has(kind):
+			_loaded_kinds[kind] = load(found) as PackedScene
+		return _loaded_kinds[kind]
 	return found as PackedScene
+
+
+## Loads the kinds `room` puts on its floor (`Room.spawn_kinds`) that are given by path, ahead of
+## their first spawn: the warm-up does it as it draws the room (`ShaderWarmup`).
+static func load_kinds(room: Room) -> void:
+	for kind: Variant in room.spawn_kinds.values():
+		if KINDS.get(StringName(kind)) is String:
+			kind_scene(StringName(kind))
+
+
+## Whether the kind `kind`, given by path, has been loaded.
+static func is_kind_loaded(kind: StringName) -> bool:
+	return not KINDS.get(kind) is String or _loaded_kinds.has(kind)
 
 
 ## The state flag recording that a conversation woke the staged enemy at `marker_name` of `room_id`

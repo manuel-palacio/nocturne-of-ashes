@@ -241,7 +241,7 @@ func test_a_door_is_inert_while_the_title_shows() -> void:
 	await wait_physics_frames(3)
 	assert_true(main.is_title_open())
 	# There is no room on the title, so a room's doors are handed to the travel by hand.
-	var vault: Room = add_child_autoqfree(Main.ROOMS[&"vault"].instantiate())
+	var vault: Room = add_child_autoqfree(Main.room_scene(&"vault").instantiate())
 	(main.get_node("Travel") as Travel).begin_room(vault, main.state)
 	var door: Door = vault.find_child("WestDoor")
 	var alvar: Unit = autofree(Party.SCENES[&"alvar"].instantiate())

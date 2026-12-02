@@ -40,14 +40,15 @@ signal checkpoint_saved
 ## straight over to the next.
 signal chapter_begun(chapter: StringName)
 
-## Every room, by its `Room.room_id`.
+## Every room, by its `Room.room_id`: a scene loaded with the game, or, for the rooms below the first
+## hall, a scene's path, loaded when the warm-up reaches it or the party first enters it (`room_scene()`).
 const ROOMS: Dictionary = {
 	&"vault": preload("res://scenes/rooms/vault_room.tscn"),
 	&"haven": preload("res://scenes/rooms/forge_haven.tscn"),
 	&"quarter_street": preload("res://scenes/rooms/quarter_street.tscn"),
 	&"gate_way": preload("res://scenes/rooms/gate_way.tscn"),
-	&"flooded_gallery": preload("res://scenes/rooms/flooded_gallery.tscn"),
-	&"hall_of_locks": preload("res://scenes/rooms/hall_of_locks.tscn"),
+	&"flooded_gallery": "res://scenes/rooms/flooded_gallery.tscn",
+	&"hall_of_locks": "res://scenes/rooms/hall_of_locks.tscn",
 }
 
 ## The first hall, whose guard closing ranks has a line of its own (`REGROUPED_NOTICE`).
@@ -657,10 +658,20 @@ func _open_title() -> void:
 	_title.show_preparing(true)
 	_warmup.ended.connect(_title.show_preparing.bind(false), CONNECT_ONE_SHOT)
 	_warmup.stepped.connect(_title.show_preparing_step)
-	var warmed: Array[PackedScene] = []
+	var warmed: Array = []
 	for room_id: StringName in Chapters.warmed_rooms():
 		warmed.append(ROOMS[room_id])
 	_warmup.start(warmed)
+
+
+## The scene of the room `room_id` of `ROOMS`, loaded if it is given by path.
+static func room_scene(room_id: StringName) -> PackedScene:
+	return _scene_of(ROOMS[room_id])
+
+
+## `room`, a scene or a scene's path, as a scene.
+static func _scene_of(room: Variant) -> PackedScene:
+	return load(room) as PackedScene if room is String else room as PackedScene
 
 
 ## The script of the chapter the party is in; null for a chapter without one, or before any state.
@@ -689,7 +700,7 @@ func _load_room(room_id: StringName) -> void:
 		# Out of the tree at once, so its navigation region leaves the map before the new one joins.
 		remove_child(room)
 		room.queue_free()
-	room = (rooms[room_id] as PackedScene).instantiate()
+	room = _scene_of(rooms[room_id]).instantiate()
 	add_child(room)
 	move_child(room, 0)
 	# Owned like the rest of the scene, so `find_child` reaches its markers.

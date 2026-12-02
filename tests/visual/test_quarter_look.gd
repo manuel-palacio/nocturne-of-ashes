@@ -130,8 +130,8 @@ func _stand_point(node: Node3D) -> Vector3:
 func test_both_streets_are_registered_and_a_new_game_opens_in_the_first() -> void:
 	for room_id: StringName in STREETS:
 		assert_true(Main.ROOMS.has(room_id), "%s can be entered" % room_id)
-		assert_eq((Main.ROOMS[room_id] as PackedScene).resource_path, STREETS[room_id]["scene"])
-		var room: Room = (Main.ROOMS[room_id] as PackedScene).instantiate()
+		assert_eq(Main.room_scene(room_id).resource_path, STREETS[room_id]["scene"])
+		var room: Room = Main.room_scene(room_id).instantiate()
 		assert_eq(room.room_id, room_id)
 		room.free()
 	assert_eq(Chapters.beginning(Chapters.first()).room, &"quarter_street", "a new game opens in the quarter's street")
@@ -540,7 +540,7 @@ func test_the_streets_enemy_markers_are_named_for_who_stands_there() -> void:
 			"EnemySpawnLooter5", "EnemySpawnForged1", "EnemySpawnForged2", "EnemySpawnMalakor", "EnemySpawnBoy"],
 	}
 	for room_id: StringName in expected:
-		var room: Room = (Main.ROOMS[room_id] as PackedScene).instantiate()
+		var room: Room = Main.room_scene(room_id).instantiate()
 		var names: Array = room.enemy_markers().map(func(marker: Marker3D) -> String: return String(marker.name))
 		assert_eq(names, expected[room_id], String(room_id))
 		room.free()
