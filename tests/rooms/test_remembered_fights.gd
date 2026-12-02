@@ -7,6 +7,9 @@ extends GutTest
 ## The room says it is quiet, and the party arriving in it is healed. The vault and the streets keep
 ## their own rule (their whole guard, until the room is cleared).
 
+## A warden's health as tuned (`scenes/units/warden.tscn`).
+const WARDEN_HEALTH: int = 120
+
 var main: Main
 
 
@@ -169,10 +172,10 @@ func test_a_fall_in_the_wardens_fight_restarts_it_from_its_checkpoint() -> void:
 	assert_eq(awake.size(), 4, "only the wardens come back, awake: the doorway stays won")
 	for warden: Unit in awake:
 		assert_true(warden in _wardens(), "%s is a warden" % warden.name)
-		assert_eq(warden.stats.max_health, 220, "the first fall does not tire them")
+		assert_eq(warden.stats.max_health, WARDEN_HEALTH, "the first fall does not tire them")
 	await _fall()
 	for warden: Unit in _awake():
-		assert_lt(warden.stats.max_health, 220, "after a second fall the guard is tired")
+		assert_lt(warden.stats.max_health, WARDEN_HEALTH, "after a second fall the guard is tired")
 	assert_eq(_awake().size(), 4)
 
 
