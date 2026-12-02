@@ -488,9 +488,14 @@ func test_a_plain_clicker_wins_the_way_to_the_gate_the_second_fight_closer() -> 
 # clicker with half (it uses no Rite either): what it shows is that a party with none is not walled in.
 
 ## Each Cave row's bar: the share of runs it must clear at least.
-const CAVE_BARS: Dictionary = {"C1a": 0.9, "C2a": 0.8, "C3a": 0.9, "C3b": 0.5, "C1t": 0.8, "C2t": 0.9, "C3t": 0.9}
+const CAVE_BARS: Dictionary = {"C1a": 0.9, "C2a": 0.8, "C3a": 0.7, "C3b": 0.4, "C3d": 0.3, "C1t": 0.8, "C2t": 0.9, "C3t": 0.9}
 ## Each clicker's row clears at least this share fewer than its fight's careful player's.
 const CAVE_FEWER: Dictionary = {"C1b": 0.3, "C2b": 0.8, "C3c": 0.3}
+## Álvar's Blood as the wardens wake, by the sergeant's answer (the scripted descents: about 60 for the
+## party that drank, about 20 for the one that left him), and the companions'.
+const DRANK_AT_C3: int = 60
+const LEFT_AT_C3: int = 20
+const COMPANIONS_AT_C3: int = 20
 
 
 static func _cave_c1() -> GameState:
@@ -509,7 +514,8 @@ static func _cave_c2() -> GameState:
 	return state
 
 
-## The wardens woken, the doorway won, every member's Blood at `blood`.
+## The wardens woken, the doorway won, Álvar's Blood at `blood` and the companions' at `COMPANIONS_AT_C3`
+## (as the scripted descents leave them).
 static func _cave_c3(blood: int) -> GameState:
 	var state: GameState = Descent.below(&"hall_of_locks", [&"captain_spoke", &"zahra_spoke_of_his_men",
 			&"hall_of_locks_cleared", CaveDescent.WARDENS_WOKEN])
@@ -521,7 +527,15 @@ static func _cave_c3(blood: int) -> GameState:
 	for marker: StringName in CaveDescent.WARDENS:
 		state.set_flag(Encounter.woken_flag(CaveDescent.HALL_OF_LOCKS, marker))
 	for member: StringName in GameState.MEMBERS:
-		state.set_vitals(member, -1, blood)
+		state.set_vitals(member, -1, blood if member == GameState.LEADER else COMPANIONS_AT_C3)
+	return state
+
+
+## Every member's Blood at 0: a party with none at all.
+static func _cave_c3_dry() -> GameState:
+	var state: GameState = _cave_c3(0)
+	for member: StringName in GameState.MEMBERS:
+		state.set_vitals(member, -1, 0)
 	return state
 
 
@@ -619,10 +633,21 @@ func _c2a() -> Array[Dictionary]:
 			func() -> Array: return [CavePlayers.holder(), Callable()], _clears_at_least("C2a"))
 
 
+## The wardens fought as a careful person does: Iron Sinew while Álvar can pay for it, else kept moving,
+## blows seen coming stepped back from.
+static func _careful_with_the_wardens() -> Array:
+	var seen := CavePlayers.Seen.new()
+	return [CavePlayers.careful_in_the_hall(seen), CavePlayers.mover_watch(seen)]
+
+
+static func _kept_moving() -> Array:
+	var seen := CavePlayers.Seen.new()
+	return [CavePlayers.mover(seen), CavePlayers.mover_watch(seen)]
+
+
 func _c3a() -> Array[Dictionary]:
-	return await _cave_row("C3a wardens, half Blood, Iron Sinew", func() -> GameState: return _cave_c3(50),
-			VaultFight.Kind.PLAYER, func() -> Array: return [Callable(), CavePlayers.mover_watch()], _clears_at_least("C3a"),
-			false, true)
+	return await _cave_row("C3a wardens, drank, Iron Sinew", func() -> GameState: return _cave_c3(DRANK_AT_C3),
+			VaultFight.Kind.PLAYER, _careful_with_the_wardens, _clears_at_least("C3a"), false, true)
 
 
 func test_c1_the_archers_answered_are_won() -> void:
@@ -650,30 +675,35 @@ func test_c2_a_plain_clicker_who_lets_them_into_the_open_wins_clearly_less() -> 
 	assert_eq(misses.call(runs), [] as Array[String])
 
 
-func test_c3_half_the_blood_and_iron_sinew_win_against_the_wardens() -> void:
+func test_c3_the_blood_of_the_drink_and_iron_sinew_win_against_the_wardens() -> void:
 	var runs: Array[Dictionary] = await _c3a()
 	assert_eq(_clears_at_least("C3a").call(runs), [] as Array[String])
 
 
-func test_c3_with_no_blood_keeping_moving_still_wins() -> void:
-	var runs: Array[Dictionary] = await _cave_row("C3b wardens, no Blood, kept moving", func() -> GameState: return _cave_c3(0),
-			VaultFight.Kind.PLAYER, func() -> Array: return [CavePlayers.mover(), CavePlayers.mover_watch()], _clears_at_least("C3b"),
-			false, true)
+func test_c3_with_the_blood_of_leaving_him_the_careful_still_win() -> void:
+	var runs: Array[Dictionary] = await _cave_row("C3b wardens, left him, careful", func() -> GameState: return _cave_c3(LEFT_AT_C3),
+			VaultFight.Kind.PLAYER, _careful_with_the_wardens, _clears_at_least("C3b"), false, true)
 	assert_eq(_clears_at_least("C3b").call(runs), [] as Array[String])
 
 
 func test_c3_a_plain_clicker_wins_against_the_wardens_clearly_less() -> void:
 	var careful: Array[Dictionary] = await _c3a()
 	var misses: Callable = _clears_fewer("C3c", careful)
-	var runs: Array[Dictionary] = await _cave_row("C3c wardens, clicker", func() -> GameState: return _cave_c3(50),
+	var runs: Array[Dictionary] = await _cave_row("C3c wardens, drank, clicker", func() -> GameState: return _cave_c3(DRANK_AT_C3),
 			VaultFight.Kind.SPAM, _no_rules, misses, false, true)
 	assert_eq(misses.call(runs), [] as Array[String])
+
+
+func test_c3_with_no_blood_at_all_keeping_moving_still_wins() -> void:
+	var runs: Array[Dictionary] = await _cave_row("C3d wardens, no Blood, kept moving", _cave_c3_dry,
+			VaultFight.Kind.PLAYER, _kept_moving, _clears_at_least("C3d"), false, true)
+	assert_eq(_clears_at_least("C3d").call(runs), [] as Array[String])
 
 
 func test_below_after_enough_falls_a_plain_clicker_wins_each_fight() -> void:
 	var rows: Array = [["C1t", "C1t archers, clicker, guard at the floor", _cave_c1],
 		["C2t", "C2t doorway, clicker, guard at the floor", _cave_c2],
-		["C3t", "C3t wardens, clicker, guard at the floor", func() -> GameState: return _cave_c3(50)]]
+		["C3t", "C3t wardens, clicker, guard at the floor", func() -> GameState: return _cave_c3(DRANK_AT_C3)]]
 	for row: Array in rows:
 		var runs: Array[Dictionary] = await _cave_row(row[1], row[2], VaultFight.Kind.SPAM, _no_rules,
 				_clears_at_least(row[0]), true)

@@ -20,9 +20,11 @@ extends RefCounted
 ##   on the captain while he is upon one of the party.
 ## - `careful_in_the_hall()`: the holder at the doorway; against the wardens the kind's own rules
 ##   (Iron Sinew) while Álvar can pay, else the mover.
-## - `mover()` (the wardens): steps back `STEP_BACK` from a warden whose blow has been wound up at him
-##   for `REACTION` (a blow seen coming), and strikes the nearest warden whose blow is spent, or who
-##   stands further than `READY_NEAR` off; never a Rite.
+## - `mover()` (the wardens), with `mover_watch()` sharing what they have seen (`Seen`): steps back
+##   `STEP_BACK` from a warden seen winding up a blow at him, `REACTION` after he saw it begin; strikes
+##   the nearest warden whose blow he saw come down a moment ago (sooner than its rhythm, as watched,
+##   brings the next: `Seen.spent()`), or one standing further than `READY_NEAR` off; never a Rite. He
+##   knows only what is seen: a figure winding up, a blow coming down, the time between two.
 
 const GALLERY_MEN: Array[StringName] = [&"EnemySpawnMan1", &"EnemySpawnMan2", &"EnemySpawnMan3"]
 ## Behind the first fallen arch on the walk, out of both crossbows' line.
@@ -36,10 +38,15 @@ const BEHIND: Vector3 = Vector3(0, 0.3, 11.0)
 const DRAWN_OUT: float = 2.5
 const HOLD_REACH: float = 3.0
 ## Seconds a person takes to see a blow coming and move.
-const REACTION: float = 0.3
+const REACTION: float = 0.5
 const STEP_BACK: float = 2.5
-## A warden whose blow is ready this near Álvar, flat, is not walked up to.
+## A warden this near Álvar, flat, whose blow is not seen spent, is not walked up to.
 const READY_NEAR: float = 2.5
+## Before he has watched a warden's rhythm (two of its blows begun), a blow seen come down leaves it
+## spent this long, in seconds: the moment right after a heavy blow.
+const SPENT_AT_FIRST: float = 1.0
+## He strikes only while this much of the watched rhythm is left before the next blow is due, in seconds.
+const SPENT_MARGIN: float = 1.0
 ## What Iron Sinew costs (`resources/gifts/iron_sinew.tres`).
 const SINEW_COST: int = 20
 
@@ -147,11 +154,45 @@ static func holder() -> Callable:
 		return true
 
 
+## What the person fighting the wardens has seen of them: when each began its last blow, when that
+## blow came down, the shortest time between two blows begun by one warden (their rhythm), and the
+## blows coming at him and when he saw each begin.
+class Seen:
+	extends RefCounted
+	var began: Dictionary = {}  # Unit -> clock its last blow was seen begun
+	var came_down: Dictionary = {}  # Unit -> clock that blow was seen come down
+	var rhythm: float = INF
+	var coming: Dictionary = {}  # Unit -> clock its blow at him was first seen; -1 once stepped back from
+
+	## Watches each warden at `clock`: a figure winding up is a blow begun; one no longer winding, a blow
+	## come down.
+	func look(wardens: Array[Unit], clock: float) -> void:
+		for warden: Unit in wardens:
+			var winding: bool = (warden.get_node("Melee") as MeleeAttack).is_winding()
+			var was_winding: bool = began.has(warden) and (not came_down.has(warden) or float(came_down[warden]) < float(began[warden]))
+			if winding and not was_winding:
+				if began.has(warden):
+					rhythm = minf(rhythm, clock - float(began[warden]))
+				began[warden] = clock
+			elif not winding and was_winding:
+				came_down[warden] = clock
+
+	## Whether `warden`'s blow is spent at `clock`, as far as can be seen: it came down a moment ago, and
+	## its rhythm, as watched, leaves time for a blow before the next.
+	func spent(warden: Unit, clock: float) -> bool:
+		if not came_down.has(warden) or float(came_down[warden]) < float(began[warden]):
+			return false
+		if rhythm == INF:
+			return clock - float(came_down[warden]) <= SPENT_AT_FIRST
+		return clock - float(began[warden]) <= rhythm - SPENT_MARGIN
+
+
 ## The hall as a careful person plays it: the doorway held (`holder()`); then, against the wardens, Iron
-## Sinew and the kind's own rules while Álvar can pay for it, else kept moving (`mover()`).
-static func careful_in_the_hall() -> Callable:
+## Sinew and the kind's own rules while Álvar can pay for it, else kept moving (`mover()`, with what
+## `seen` holds, as `mover_watch()` fills it).
+static func careful_in_the_hall(seen: Seen) -> Callable:
 	var hold: Callable = holder()
-	var move: Callable = mover()
+	var move: Callable = mover(seen)
 	return func(fight: VaultFight) -> bool:
 		if hold.call(fight) or not _living(fight, CaveDescent.DOORWAY_FIGHT).is_empty():
 			return true
@@ -169,37 +210,39 @@ static func _upon(fight: VaultFight, member: Unit) -> bool:
 	return false
 
 
-## The wardens kept moving against: what is reacted to (`VaultFight.watch`), the step back from a blow
-## seen coming.
-static func mover_watch() -> Callable:
-	var seen: Dictionary = {}  # Unit -> clock when its swing was first seen
+## The wardens kept moving against: what is reacted to (`VaultFight.watch`), into `seen`: the blows
+## watched, and the step back from one coming at him, `REACTION` after he saw it begin.
+static func mover_watch(seen: Seen) -> Callable:
 	return func(fight: VaultFight) -> void:
 		var alvar: Unit = fight.main.player
-		for warden: Unit in _living(fight, CaveDescent.WARDENS):
+		var wardens: Array[Unit] = _living(fight, CaveDescent.WARDENS)
+		seen.look(wardens, fight.clock())
+		for warden: Unit in wardens:
 			var melee := warden.get_node("Melee") as MeleeAttack
 			if not melee.is_winding() or warden.attack_target() != alvar:
-				seen.erase(warden)
+				seen.coming.erase(warden)
 				continue
-			if not seen.has(warden):
-				seen[warden] = fight.clock()
-			elif fight.clock() - float(seen[warden]) >= REACTION and seen[warden] >= 0.0:
+			if not seen.coming.has(warden):
+				seen.coming[warden] = fight.clock()
+			elif fight.clock() - float(seen.coming[warden]) >= REACTION and seen.coming[warden] >= 0.0:
 				var away: Vector3 = alvar.global_position - warden.global_position
 				away.y = 0.0
 				away = away.normalized() if away.length() > 0.01 else Vector3.BACK
 				fight.click_ground(alvar.global_position + away * STEP_BACK)
-				seen[warden] = -1.0
+				seen.coming[warden] = -1.0
 
 
-## The wardens kept moving against: his moment to act, a blow at the nearest warden whose own is
-## spent, else nothing (he keeps away).
-static func mover() -> Callable:
+## The wardens kept moving against: his moment to act, a blow at the nearest warden not winding up and
+## either seen spent or not near him, else nothing (he keeps away).
+static func mover(seen: Seen) -> Callable:
 	return func(fight: VaultFight) -> bool:
 		var alvar: Unit = fight.main.player
 		var best: Unit = null
 		for warden: Unit in _living(fight, CaveDescent.WARDENS):
 			var melee := warden.get_node("Melee") as MeleeAttack
-			# A blow coming, or one ready to come at him from close by: not now.
-			if melee.is_winding() or (melee.ready_to_swing() and Arena.flat(warden.global_position, alvar.global_position) <= READY_NEAR):
+			var near: bool = Arena.flat(warden.global_position, alvar.global_position) <= READY_NEAR
+			# A blow coming, or one that may come at him from close by: not now.
+			if melee.is_winding() or (near and not seen.spent(warden, fight.clock())):
 				continue
 			if best == null or Arena.flat(warden.global_position, alvar.global_position) < Arena.flat(best.global_position, alvar.global_position):
 				best = warden

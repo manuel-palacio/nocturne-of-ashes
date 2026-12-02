@@ -83,8 +83,9 @@ static func below(room_id: StringName, flags: Array[StringName] = []) -> GameSta
 ## for, else kept moving (`CavePlayers.careful_in_the_hall()`), their blows stepped back from
 ## (`CavePlayers.mover_watch()`).
 func careful() -> Descent:
-	first_for = {CaveDescent.FLOODED_GALLERY: CavePlayers.answerer(), CaveDescent.HALL_OF_LOCKS: CavePlayers.careful_in_the_hall()}
-	watch_for = {CaveDescent.HALL_OF_LOCKS: CavePlayers.mover_watch()}
+	var seen := CavePlayers.Seen.new()
+	first_for = {CaveDescent.FLOODED_GALLERY: CavePlayers.answerer(), CaveDescent.HALL_OF_LOCKS: CavePlayers.careful_in_the_hall(seen)}
+	watch_for = {CaveDescent.HALL_OF_LOCKS: CavePlayers.mover_watch(seen)}
 	return self
 
 
