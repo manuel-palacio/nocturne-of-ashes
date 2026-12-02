@@ -242,3 +242,16 @@ func test_nothing_wide_standing_in_the_water_has_a_walkable_top() -> void:
 			lowest = minf(lowest, mesh.get_vertices()[vertex_index].y)
 		assert_lt(lowest, 0.75, "polygon %d lies about the water's height, not on the block" % index)
 	block.free()
+
+
+## A water moved off where the room's floor was carved for it fails the check.
+func test_a_water_off_its_carving_fails_the_check() -> void:
+	await _bench()
+	assert_eq(WaterCheck.problems(room, [CaveBench.PIER_AT] as Array[Vector3]), PackedStringArray(), "as built, it joins")
+	var water := room.get_node("Water") as Water
+	water.position.x += 1.0
+	var map: RID = room.get_world_3d().navigation_map
+	var before: int = NavigationServer3D.map_get_iteration_id(map)
+	await wait_until(func() -> bool: return NavigationServer3D.map_get_iteration_id(map) > before, 2.0)
+	await wait_physics_frames(2)
+	assert_gt(WaterCheck.problems(room).size(), 0, "moved off its carving, it does not")

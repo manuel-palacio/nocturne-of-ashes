@@ -267,7 +267,7 @@ func test_the_water_lies_where_the_map_says_and_joins_the_floor() -> void:
 		var face := surface as MeshInstance3D
 		assert_lt(face.global_position.y, -0.1, "%s lies below the walk" % face.get_parent().name)
 		assert_eq(face.get_active_material(0).resource_path, "res://resources/materials/water.tres")
-	WaterCheck.check(self, room, IN_THE_WATER)
+	WaterCheck.check(self, room, IN_THE_WATER, [Vector3(1, 0, 0)] as Array[Vector3])
 	assert_true(Water.is_wet(Vector3(0, 0, -1.2)), "wet in the middle of the water")
 	assert_false(Water.is_wet(Vector3(0, 0, 4)), "dry on the walk")
 	assert_false(Water.is_wet(Vector3(0, 0, -3)), "dry on the ledge")
