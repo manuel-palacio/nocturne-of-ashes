@@ -1,7 +1,7 @@
 # tests/visual/test_kit.gd
 extends GutTest
 ## The stone kit made by `tools/blender/kit.py`: every piece loads, stays under the triangle cap, fills
-## the footprint it is made for, blocks movement only where it should, and is drawn only with the six
+## the footprint it is made for, blocks movement only where it should, and is drawn only with the seven
 ## shared materials.
 
 const KIT_DIR: String = "res://assets/kit/"
@@ -45,18 +45,45 @@ const BOUNDS: Dictionary = {
 	"river_wall": [Vector3(-1, 0, -0.75), Vector3(1, 6.8, 0.9)],
 	"gate_arch": [Vector3(-2, 0, -0.78), Vector3(2, 6.8, 0.78)],
 	"gate_leaf": [Vector3(0, 0, -0.07), Vector3(1.3, 3.0, 0.07)],
+	"cistern_pier": [Vector3(-0.5, -0.6, -0.5), Vector3(0.5, 4.0, 0.5)],
+	"cistern_arch": [Vector3(-2, 2.45, -0.38), Vector3(2, 4.4, 0.38)],
+	"collapsed_arch": [Vector3(-1.09, -0.6, -2), Vector3(1.07, 2.2, 1.91)],
+	"water_surface": [Vector3(-2, 0, -2), Vector3(2, 0, 2)],
+	"water_steps": [Vector3(-1, -0.55, -0.5), Vector3(1, 0, 0.5)],
+	"ledge": [Vector3(-1, -0.6, -0.3), Vector3(1, 0.005, 0)],
+	"lock_plinth": [Vector3(-0.45, 0, -0.45), Vector3(0.45, 1.0, 0.45)],
+	"wheel_goth": [Vector3(-0.45, 0, -0.45), Vector3(0.46, 0.42, 0.45)],
+	"wheel_moor": [Vector3(-0.48, 0, -0.48), Vector3(0.48, 0.36, 0.48)],
+	"wheel_castile": [Vector3(-0.45, 0, -0.45), Vector3(0.46, 0.38, 0.45)],
+	"wheel_glow": [Vector3(-0.42, 0.01, -0.42), Vector3(0.42, 0.01, 0.42)],
+	"last_door": [Vector3(-3, 0, -0.45), Vector3(3, 4.6, 0.53)],
+	"door_bar": [Vector3(-1.7, -0.07, -0.07), Vector3(1.7, 0.07, 0.07)],
+	"hung_locks": [Vector3(-1.45, 0.31, 0), Vector3(1.48, 3.37, 0.14)],
+	"niche": [Vector3(-1, 0, -0.75), Vector3(1, 4, 0.28)],
+	"inscribed_wall": [Vector3(-1, 0, -0.25), Vector3(1, 4, 0.26)],
+	"candle": [Vector3(-0.08, 0, -0.08), Vector3(0.08, 0.12, 0.08)],
+	"hall_floor": [Vector3(-7, -0.1, -7), Vector3(7, 0, 7)],
+	"doorway_block": [Vector3(-1, 0, -1.52), Vector3(1, 3, 1.52)],
 }
 ## Pieces that block nothing: the vault and the eaves are overhead, the sconce, the seal and a burning
 ## window's glow lie flat on a wall, the embers lie in the forge's pan, and a door's own body
-## (`scenes/rooms/door.tscn`) does the door's blocking.
-const OPEN: Array[String] = ["vault_barrel", "door_leaf", "sconce", "lock_seal", "embers", "eave", "window_glow"]
+## (`scenes/rooms/door.tscn`) does the door's blocking. In the Cave: the arch between cistern piers is
+## overhead, the water's face and the ledge's edge are drawn over what blocks (the bed, the floor), a
+## wheel and its glow are a `Wheel`'s (its own shape is clicked), and the bars, the hung locks and the
+## candle lie on what holds them.
+const OPEN: Array[String] = ["vault_barrel", "door_leaf", "sconce", "lock_seal", "embers", "eave", "window_glow",
+	"cistern_arch", "water_surface", "ledge", "wheel_goth", "wheel_moor", "wheel_castile", "wheel_glow", "door_bar",
+	"hung_locks", "candle"]
 ## Blocking pieces a click passes through, to whatever lies beyond: the wall nearest the camera is
 ## not drawn, a grille is seen through, and a click on the stairwell means the floor. The others stop a
 ## click where they stand.
 ## The house fronts, the School's door, the river wall, its gate and the gate's open leaves are walls
 ## too, cut like them.
+## In the Cave the walls are the niche's, the inscription's, the last door's and the deep doorway's
+## blocks, cut like walls; a click on a lock's plinth reaches its wheel.
 const CLICK_THROUGH: Array[String] = ["wall", "wall_brick", "wall_corner", "door_frame", "bars", "stair_down",
-	"house_front", "house_front_b", "school_door", "river_wall", "gate_arch", "gate_leaf"]
+	"house_front", "house_front_b", "school_door", "river_wall", "gate_arch", "gate_leaf", "lock_plinth", "last_door",
+	"niche", "inscribed_wall", "doorway_block"]
 ## The click ray tests only this layer (`Picker`).
 const WORLD_LAYER: int = 0b001
 const WALLS_LAYER: int = 0b100
@@ -66,7 +93,7 @@ const UNIT_RADIUS: float = 0.35
 const UNIT_HEIGHT: float = 1.8
 ## Where the pieces stand in the physics tests, one per spot, far enough apart not to touch.
 const SPACING: float = 12.0
-const MATERIALS: Array[String] = ["stone", "brick", "plaster", "wood", "iron", "ember"]
+const MATERIALS: Array[String] = ["stone", "brick", "plaster", "wood", "iron", "ember", "water"]
 const MAX_TEXTURE: int = 1024
 
 
@@ -255,6 +282,33 @@ func test_a_unit_walks_through_the_openings_and_not_through_walls_piers_bars_or_
 	assert_true(_walk_blocked(pieces["gate_arch"], Vector3(-1.7, 0, 2), Vector3(-1.7, 0, -2)), "not through the gate's wall")
 	for prop: String in ["well", "cart"]:
 		assert_true(_walk_blocked(pieces[prop], Vector3(-3, 0, 0), Vector3(3, 0, 0)), "not through the %s" % prop)
+
+
+## The Cave's pieces that stand in a unit's way: the cistern's piers, the collapsed arch (cover), the
+## last door, the niche's wall and the deep doorway's blocks; a unit walks down the steps into the water.
+func test_the_caves_pieces_stop_a_unit_where_they_stand() -> void:
+	var pieces: Dictionary = {}
+	var slot: int = 0
+	for piece_name: String in ["cistern_pier", "collapsed_arch", "last_door", "niche", "doorway_block", "water_steps"]:
+		pieces[piece_name] = _placed(piece_name, slot)
+		slot += 1
+	await wait_physics_frames(1)
+	assert_true(_walk_blocked(pieces["cistern_pier"], Vector3(-2, 0, 0), Vector3(2, 0, 0)), "not through a pier")
+	for z: float in [-1.5, 0.0, 1.5]:
+		assert_true(_walk_blocked(pieces["collapsed_arch"], Vector3(-3, 0, z), Vector3(3, 0, z)), "not through the fallen arch at z = %.1f" % z)
+	for x: float in [-2.5, 0.0, 2.5]:
+		assert_true(_walk_blocked(pieces["last_door"], Vector3(x, 0, 2), Vector3(x, 0, -2)), "not through the last door at x = %.1f" % x)
+	assert_true(_walk_blocked(pieces["niche"], Vector3(0, 0, 2), Vector3(0, 0, -2)), "not through the niche's back")
+	assert_false(_unit_blocked(pieces["niche"], Vector3(0, 0, -0.05)), "a figure stands in the niche")
+	assert_true(_walk_blocked(pieces["doorway_block"], Vector3(-3, 0, 0), Vector3(3, 0, 0)), "not through the doorway's block")
+	var down: Dictionary = _ray_down(pieces["water_steps"], Vector3(0, 0, 0), WORLD_LAYER)
+	assert_false(down.is_empty(), "the steps' ramp is underfoot")
+	if not down.is_empty():
+		assert_almost_eq((down["position"] as Vector3).y, (pieces["water_steps"] as Node3D).position.y + BED_HALF, 0.05, "halfway down")
+
+
+## Halfway down the water's steps, in metres below the floor.
+const BED_HALF: float = -0.275
 
 
 func test_pieces_draw_only_with_the_shared_materials_and_textures() -> void:

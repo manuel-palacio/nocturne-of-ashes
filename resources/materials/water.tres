@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" uid="uid://d4hbrlfkwokxq" path="res://assets/textures/iron_color.jpg" id="1_color"]
+[ext_resource type="Texture2D" uid="uid://inm2u8fnwbsl" path="res://assets/textures/plaster_normal.jpg" id="2_normal"]
+
+[resource]
+resource_name = "water"
+albedo_color = Color(0.05, 0.07, 0.09, 1)
+albedo_texture = ExtResource("1_color")
+metallic = 0.6
+roughness = 0.12
+normal_enabled = true
+normal_texture = ExtResource("2_normal")
+emission_enabled = true
+emission_operator = 1
+texture_filter = 5

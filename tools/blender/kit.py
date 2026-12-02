@@ -41,6 +41,23 @@ for the camera to see from above; the vault is drawn only from below, so the cam
 | river_wall | 2 x 1.5, 6.8 | the city wall over the river: a sloping foot, merlons on its far side | walls |
 | gate_arch | 4 x 1.5, 6.8 | the river wall pierced by a 2.6 m horseshoe arch; its passage is shut at the far end | walls |
 | gate_leaf | 1.3 x 0.12, 3 | a gate leaf of thick planks and iron bands; its origin is its hinge, its edge at x = 0 | walls |
+| cistern_pier | 1 x 1, from 0.6 below the floor to 4 | a Roman cistern's pier: a footing standing in the water, brick shaft, stone impost | world |
+| cistern_arch | 4 x 0.7, from 2.45 to 4.4 | the arch between two cistern piers 4 m apart, in radial brick, spandrels in stone | nothing |
+| collapsed_arch | 2.4 x 4, from 0.6 below the floor to 2.2 | a pier broken off, its arch fallen across the floor, rubble round it | world |
+| water_surface | 4 x 4, at its origin | standing water: one flat face, dark and glossy (the water material) | nothing |
+| water_steps | 2 x 1, from 0.55 below the floor | three steps down into the water from the floor's edge at +z, a pale kerb stone at the top | world (a ramp) |
+| ledge | 2 x 0.3, from 0.6 below the floor | the edge of dry ground over water: a stone face, a pale coping on the floor at its top | nothing |
+| lock_plinth | 0.9 x 0.9, 1 | the plinth a lock wheel turns on: a stepped base, a drum, a round seat | walls |
+| wheel_goth, wheel_moor, wheel_castile | 1 x 1, from 0 to 0.4 | a lock wheel lying flat, its grip upright at +x: round with a cross; an eight-pointed star; round and crenellated with a castle | nothing |
+| wheel_glow | 0.84 x 0.84, at 0.01 | a ring of glowing coals under a wheel, shown once it is turned | nothing |
+| last_door | 6 x 0.9, 4.6 | the last door: a great frame of dressed stone, two shut leaves of iron-banded bronze, staples for three bars | walls |
+| door_bar | 3.4 x 0.14, from -0.07 to 0.07 | one iron bar across the last door, set in its staples | nothing |
+| hung_locks | 3 x 0.2, from 0.4 to 3.4 | the locks of the kings, hung on the last door: many, of every size and age | nothing |
+| niche | 2 x 1, 4 | a wall bay with a round-headed niche 1.3 wide, 2.6 high and 0.7 deep, for a figure standing in it | walls |
+| inscribed_wall | 2 x 0.5, 4 | a wall bay with a little niche at hand height and, above it, three bands of carved marks in three scripts | walls |
+| candle | 0.16 x 0.16, 0.12 | a candle burned to a stub on an iron dish, its wax run down | nothing |
+| hall_floor | 15.2 x 15.2, 0.1 below the floor | the round hall's floor: an octagon 14 m across its sides, in rings of flagstones round a roundel | world |
+| doorway_block | 2 x 3, 3 | dressed masonry beside a deep doorway, its top seen from above | walls |
 
 The arch bays carry their own jambs (half a pier each side, with the pillar's plinth and impost), so a
 row of bays is an arcade whose neighbouring jambs make the piers; the impost is at 2 m, as on the
@@ -52,8 +69,9 @@ The street pieces stand on the same grid: a house front is two wall lengths, an 
 any 4 m front or wall, and the river wall and its gate stand 1.5 m thick with their face at
 z = 0.75. A house that burns is a house_front_b with a window_glow in its open window.
 
-Materials: each face uses one of six shared materials, by name: stone, brick, plaster, wood, iron, and
-ember (the glowing coals, which light themselves).
+Materials: each face uses one of seven shared materials, by name: stone, brick, plaster, wood, iron,
+ember (the glowing coals, which light themselves), and water (dark and glossy, with the same shader
+as the rest: only its colour, metal and roughness differ).
 The pieces carry no textures; `tools/kit_import.gd` (the pieces' import script) swaps each named
 material for `resources/materials/<name>.tres`, whose textures are in `assets/textures/`. Texture
 coordinates are set here, at world scale: flat faces are box-mapped (`SCALE` gives the metres per
@@ -87,7 +105,7 @@ MAX_TRIANGLES = 2000
 
 # The shared materials, and the metres per texture repeat along u and v.
 SCALE = {"stone": (2.0, 2.0), "brick": (2.0, 1.0), "plaster": (2.0, 2.0), "wood": (1.0, 1.0), "iron": (1.0, 1.0),
-         "ember": (0.5, 0.5)}
+         "ember": (0.5, 0.5), "water": (3.0, 3.0)}
 MATERIALS = list(SCALE)
 # The physics layers a collider can be on (see Collision above).
 LAYERS = ("world", "walls")
@@ -1138,11 +1156,534 @@ def gate_leaf() -> Piece:
     return p
 
 
+# ---- the Cave of Hercules -----------------------------------------------------------------------
+
+BED = -0.55  # the cistern's floor under its water
+PIER_HALF = 0.4  # half a cistern pier's shaft
+CISTERN_IMPOST = 2.45
+
+
+def prism(p: Piece, outline, y0: float, y1: float, material: str, top=True, bottom=False) -> None:
+    """An upright prism over the flat (x, z) `outline` (counter-clockwise seen from above), from `y0` to
+    `y1`: its sides, its top unless `top` is false, its bottom if `bottom`."""
+    n = len(outline)
+    for i in range(n):
+        (ax, az), (bx, bz) = outline[i], outline[(i + 1) % n]
+        out = (bz - az, 0.0, -(bx - ax))
+        mid = ((ax + bx) / 2, (az + bz) / 2)
+        centre = (sum(x for x, _ in outline) / n, sum(z for _, z in outline) / n)
+        if dot(out, (mid[0] - centre[0], 0.0, mid[1] - centre[1])) < 0:
+            out = mul(out, -1)
+        p.face([(ax, y0, az), (bx, y0, bz), (bx, y1, bz), (ax, y1, az)], out, material)
+    if top:
+        p.face([(x, y1, z) for x, z in outline], (0, 1, 0), material)
+    if bottom:
+        p.face([(x, y0, z) for x, z in outline], (0, -1, 0), material)
+
+
+def cistern_pier() -> Piece:
+    """A pier of the cistern, standing in its water: a stone footing from the bed up past the water to
+    the floor's level, a brick shaft, a stone impost the arches spring from, and a stone cap."""
+    p = Piece("cistern_pier")
+    h = PIER_HALF
+    p.box((-0.5, -0.6, -0.5), (0.5, 0.0, 0.5), "stone", skip=("-y",), scale=(1.0, 1.0))
+    p.box((-h, 0.0, -h), (h, CISTERN_IMPOST - 0.25, h), "brick", skip=("-y", "+y"))
+    p.box((-0.48, CISTERN_IMPOST - 0.25, -0.48), (0.48, CISTERN_IMPOST, 0.48), "stone", skip=())
+    p.box((-h, CISTERN_IMPOST, -h), (h, 3.8, h), "brick", skip=("-y", "+y"))
+    p.box((-0.5, 3.8, -0.5), (0.5, 4.0, 0.5), "stone", skip=("-y",))
+    p.collider((-0.5, -0.6, -0.5), (0.5, 4.0, 0.5))
+    return p
+
+
+def cistern_arch() -> Piece:
+    """The arch between two cistern piers 4 m apart (their middles at x = -2 and 2): a half circle
+    springing from their imposts, its ring of brick standing proud of stone spandrels, up to a flat top.
+    It is overhead: it blocks nothing."""
+    p = Piece("cistern_arch")
+    half, r, ring, top, t = 2.0, 2.0 - PIER_HALF, 0.3, 4.4, 0.35
+    steps = 16
+    angles = [math.pi * k / steps for k in range(steps + 1)]
+
+    def at(radius, a):
+        return (radius * math.cos(a), CISTERN_IMPOST + radius * math.sin(a))
+
+    outer = [at(r + ring, a) for a in reversed(angles)]  # left to right over the top
+    for side in (1, -1):
+        z = side * t
+        outline = [(-half, CISTERN_IMPOST), (-r - ring, CISTERN_IMPOST)] + outer[1:-1] + [(r + ring, CISTERN_IMPOST),
+                                                                                     (half, CISTERN_IMPOST), (half, top), (-half, top)]
+        p.face([(x, y, z) for x, y in outline], (0, 0, side), "stone")
+        su, sv = SCALE["brick"]
+        for a, b in zip(angles, angles[1:]):
+            quad = [(r, a), (r + ring, a), (r + ring, b), (r, b)]
+            p.face([(rho * math.cos(ph), CISTERN_IMPOST + rho * math.sin(ph), side * (t + PROUD)) for rho, ph in quad],
+                   (0, 0, side), "brick", uvs=[((rho - r) / su, (r + ring / 2) * ph / sv) for rho, ph in quad])
+        for a, b in zip(angles, angles[1:]):  # the ring's outer edge, where it stands proud
+            mid = (a + b) / 2
+            xa, ya = at(r + ring, a)
+            xb, yb = at(r + ring, b)
+            z0, z1 = sorted((side * t, side * (t + PROUD)))
+            p.face([(xa, ya, z0), (xb, yb, z0), (xb, yb, z1), (xa, ya, z1)], (math.cos(mid), math.sin(mid), 0), "brick")
+    su, sv = SCALE["brick"]
+    for a, b in zip(angles, angles[1:]):  # the soffit
+        mid = (a + b) / 2
+        (xa, ya), (xb, yb) = at(r, a), at(r, b)
+        p.face([(xa, ya, -t - PROUD), (xa, ya, t + PROUD), (xb, yb, t + PROUD), (xb, yb, -t - PROUD)],
+               (-math.cos(mid), -math.sin(mid), 0), "brick",
+               uvs=[(-t / su, r * a / sv), (t / su, r * a / sv), (t / su, r * b / sv), (-t / su, r * b / sv)])
+    p.face([(-half, top, -t), (half, top, -t), (half, top, t), (-half, top, t)], (0, 1, 0), "stone")
+    return p
+
+
+def collapsed_arch() -> Piece:
+    """Where a pier of the cistern gave way: its stump standing in the water at -z, the arch it carried
+    fallen across the floor toward +z in broken lengths of brick ring, and rubble heaped about it. Its
+    body is one tall box over the stump and the heap, so it blocks both units and bolts: cover."""
+    p = Piece("collapsed_arch")
+    # The stump: footing in the water, the shaft broken off at two heights.
+    p.box((-0.5, -0.6, -2.0), (0.5, 0.0, -1.0), "stone", skip=("-y",), scale=(1.0, 1.0))
+    p.box((-0.4, 0.0, -1.9), (0.4, 1.5, -1.1), "brick", skip=("-y",))
+    p.box((-0.4, 1.5, -1.9), (0.05, 2.2, -1.1), "brick", skip=("-y",))
+    # The fallen ring, in three lengths, lying tilted from the stump toward +z.
+    lengths = [((0.15, 0.95, -1.0), (0.55, 0.55, 0.1)), ((0.5, 0.45, 0.15), (0.2, 0.3, 1.0)), ((0.1, 0.3, 1.05), (-0.45, 0.2, 1.75))]
+    for start, end in lengths:
+        p.beam(start, end, 0.3, 0.6, "brick", up=(0.3, 1, 0))
+    # Rubble: blocks of stone and brick at fixed angles, the same on every run.
+    for k in range(9):
+        x = -0.85 + 0.21 * k
+        z = -0.7 + 0.29 * ((k * 5) % 9)
+        size = 0.18 + 0.06 * ((k * 7) % 4)
+        lift = 0.08 * ((k * 3) % 4)
+        material = ("stone", "brick")[k % 2]
+        p.beam((x - size, lift, z), (x + size, lift + 0.12, z + 0.1 * ((k % 3) - 1)), size * 1.4, size, material,
+               up=(0.2 * ((k % 3) - 1), 1, 0.2))
+    p.collider((-1.0, -0.6, -2.0), (1.0, 2.2, 1.8))
+    return p
+
+
+def water_surface() -> Piece:
+    """Four metres square of standing water, seen from above only."""
+    p = Piece("water_surface")
+    p.face([(-2, 0, -2), (2, 0, -2), (2, 0, 2), (-2, 0, 2)], (0, 1, 0), "water")
+    return p
+
+
+def water_steps() -> Piece:
+    """Steps from dry ground down into the water, 2 m of them: the floor's edge at z = 0.5, three steps
+    falling toward -z to the bed (`BED`) at z = -0.5. The top step is a pale kerb stone, the water's
+    edge as seen from above. Its body is a ramp, so a unit walks down it as the navmesh does."""
+    p = Piece("water_steps")
+    risers = 3
+    run, drop = 1.0 / risers, -BED / risers
+    for i in range(risers):
+        z0, z1 = 0.5 - i * run, 0.5 - (i + 1) * run
+        y = -(i + 1) * drop
+        material = "plaster" if i == 0 else "stone"
+        p.face([(-1, -i * drop, z0), (1, -i * drop, z0), (1, y, z0), (-1, y, z0)], (0, 0, 1), material)  # riser
+        p.face([(-1, y, z0), (1, y, z0), (1, y, z1), (-1, y, z1)], (0, 1, 0), material, turn=True)  # tread
+    p.colliders.append(("world", [(x, y, z) for x in (-1.0, 1.0) for y, z in ((0.0, 0.5), (BED, -0.5), (BED - 0.1, 0.5), (BED - 0.1, -0.5))]))
+    return p
+
+
+def ledge() -> Piece:
+    """The edge of dry ground over the water, 2 m of it: a stone face from the floor down past the
+    water to the bed, looking toward +z (the water), and a pale coping on the floor along its top."""
+    p = Piece("ledge")
+    p.face([(-1, -0.6, 0), (1, -0.6, 0), (1, 0, 0), (-1, 0, 0)], (0, 0, 1), "stone")
+    p.face([(-1, 0.005, -0.3), (1, 0.005, -0.3), (1, 0.005, 0), (-1, 0.005, 0)], (0, 1, 0), "plaster", turn=True)
+    return p
+
+
+def lock_plinth() -> Piece:
+    """The plinth a lock wheel lies on: a stepped square base, an octagonal drum, a round seat for the
+    wheel at 1 m."""
+    p = Piece("lock_plinth")
+    p.box((-0.45, 0, -0.45), (0.45, 0.15, 0.45), "stone", skip=("-y",))
+    p.box((-0.36, 0.15, -0.36), (0.36, 0.3, 0.36), "stone", skip=("-y",))
+    p.lathe([(0.3, 0.27), (0.85, 0.24)], 8, "stone", turn=22.5)
+    p.lathe([(0.85, 0.34), (0.95, 0.36)], 12, "stone")
+    annulus(p, 0.85, 0.2, 0.34, 12, "stone")
+    p.lathe([(0.95, 0.36), (1.0, 0.36)], 12, "stone", top=True)
+    p.collider((-0.4, 0, -0.4), (0.4, 1.0, 0.4), "walls")
+    return p
+
+
+def annulus(p: Piece, y: float, inner: float, outer: float, sides: int, material: str) -> None:
+    """A flat ring at height `y` from `inner` to `outer` radius, looking up."""
+    for i in range(sides):
+        a, b = 2 * math.pi * i / sides, 2 * math.pi * (i + 1) / sides
+        p.face([(inner * math.cos(a), y, inner * math.sin(a)), (outer * math.cos(a), y, outer * math.sin(a)),
+                (outer * math.cos(b), y, outer * math.sin(b)), (inner * math.cos(b), y, inner * math.sin(b))], (0, 1, 0), material)
+
+
+def flat_ring(p: Piece, points, width: float, height: float, material: str, y: float = 0.0) -> None:
+    """A band `width` wide and `height` high along the closed flat (x, z) loop `points`, lying at `y`."""
+    for a, b in zip(points, points[1:] + points[:1]):
+        p.beam((a[0], y + height / 2, a[1]), (b[0], y + height / 2, b[1]), width, height, material, caps=False)
+
+
+def grip(p: Piece, radius: float) -> None:
+    """The wheel's grip: an iron peg standing up from its rim at +x, a wooden handle on it."""
+    p.beam((radius, 0.0, 0.0), (radius, 0.22, 0.0), 0.05, 0.05, "iron")
+    p.lathe([(0.2, 0.04), (0.36, 0.04)], 6, "wood", centre=(radius, 0.0), top=True)
+
+
+def wheel_goth() -> Piece:
+    """The Goth's wheel: a round iron rim, four spokes in a cross, and standing at its middle a pale
+    cross with flared arms."""
+    p = Piece("wheel_goth")
+    r = 0.42
+    rim = [(r * math.cos(2 * math.pi * i / 16), r * math.sin(2 * math.pi * i / 16)) for i in range(16)]
+    flat_ring(p, rim, 0.07, 0.06, "iron")
+    for i in range(4):
+        a = math.pi / 4 + i * math.pi / 2
+        p.beam((0, 0.03, 0), (r * math.cos(a), 0.03, r * math.sin(a)), 0.05, 0.05, "iron", caps=False)
+    p.lathe([(0.0, 0.08), (0.08, 0.08)], 8, "iron", top=True)
+    # The cross, upright: a shaft and an arm, each flared at its ends by a wider block.
+    d = 0.03
+    p.box((-0.035, 0.08, -d), (0.035, 0.36, d), "plaster", skip=("-y",))
+    p.box((-0.1, 0.24, -d), (0.1, 0.31, d), "plaster", skip=())
+    p.box((-0.065, 0.36, -d), (0.065, 0.42, d), "plaster", skip=())
+    for sign in (-1, 1):
+        x0, x1 = sorted((sign * 0.1, sign * 0.16))
+        p.box((x0, 0.21, -d), (x1, 0.34, d), "plaster", skip=())
+    grip(p, r)
+    return p
+
+
+def star(points: int, outer: float, inner: float, turn: float = 0.0):
+    """The flat (x, z) outline of a star of `points` points, from `outer` to `inner` radius."""
+    found = []
+    for i in range(points * 2):
+        a = turn + math.pi * i / points
+        radius = outer if i % 2 == 0 else inner
+        found.append((radius * math.cos(a), radius * math.sin(a)))
+    return found
+
+
+def wheel_moor() -> Piece:
+    """The Moor's wheel: its rim an eight-pointed star in iron, and on its middle a pale eight-pointed
+    star standing proud, joined to the rim by eight spokes."""
+    p = Piece("wheel_moor")
+    outline = star(8, 0.46, 0.36)
+    flat_ring(p, outline, 0.06, 0.06, "iron")
+    for i in range(8):
+        a = math.pi * i / 4
+        p.beam((0.15 * math.cos(a), 0.03, 0.15 * math.sin(a)), (0.44 * math.cos(a), 0.03, 0.44 * math.sin(a)), 0.04, 0.04,
+               "iron", caps=False)
+    plate = star(8, 0.2, 0.15, math.pi / 8)
+    prism(p, list(reversed(plate)), 0.0, 0.12, "plaster")
+    prism(p, list(reversed([(0.07 * math.cos(math.pi * i / 4), 0.07 * math.sin(math.pi * i / 4)) for i in range(8)])), 0.12, 0.17, "iron")
+    grip(p, 0.4)
+    return p
+
+
+def wheel_castile() -> Piece:
+    """The Castilian's wheel: a round iron rim crenellated like a wall, six spokes, and standing at its
+    middle a pale castle of three towers."""
+    p = Piece("wheel_castile")
+    r = 0.42
+    rim = [(r * math.cos(2 * math.pi * i / 24), r * math.sin(2 * math.pi * i / 24)) for i in range(24)]
+    flat_ring(p, rim, 0.07, 0.06, "iron")
+    for i in range(12):  # the merlons, on every other segment
+        a = 2 * math.pi * (2 * i + 0.5) / 24
+        x, z = r * math.cos(a), r * math.sin(a)
+        p.box((x - 0.035, 0.06, z - 0.035), (x + 0.035, 0.12, z + 0.035), "iron", skip=("-y",))
+    for i in range(6):
+        a = math.pi / 6 + i * math.pi / 3
+        p.beam((0, 0.03, 0), (r * math.cos(a), 0.03, r * math.sin(a)), 0.05, 0.05, "iron", caps=False)
+    # The castle: a wall between two towers, a taller tower in the middle, each with merlons.
+    p.box((-0.16, 0.0, -0.05), (0.16, 0.16, 0.05), "plaster", skip=("-y",))
+    for x, h in ((-0.15, 0.26), (0.0, 0.34), (0.15, 0.26)):
+        p.box((x - 0.05, 0.0, -0.06), (x + 0.05, h, 0.06), "plaster", skip=("-y",))
+        for dx in (-0.033, 0.033):
+            p.box((x + dx - 0.016, h, -0.06), (x + dx + 0.016, h + 0.04, 0.06), "plaster", skip=("-y",))
+    grip(p, r)
+    return p
+
+
+def wheel_glow() -> Piece:
+    """Coals glowing in the seat under a wheel: a flat ring, shown once the wheel is turned."""
+    p = Piece("wheel_glow")
+    annulus(p, 0.01, 0.2, 0.42, 16, "ember")
+    return p
+
+
+LAST_DOOR_BARS = (1.0, 1.8, 2.6)  # the heights of the last door's three bars
+LAST_DOOR_FACE = 0.45  # how far the door's leaves stand in front of the wall's line, toward +z
+
+
+def last_door() -> Piece:
+    """The last door, 6 m of wall: dressed stone jambs a metre wide and a lintel over a doorway 3 m wide
+    and 3.6 m high, filled by two shut leaves of bronze, iron-banded and studded, standing in a deep
+    reveal; on the leaves, iron staples for three bars (`LAST_DOOR_BARS`). Nothing opens: a `Door`
+    with no leaf of its own stands in front of it."""
+    p = Piece("last_door")
+    z = LAST_DOOR_FACE
+    hw, h, top = 1.5, 3.6, 4.6
+    big = (3.0, 1.5)
+    p.face([(-3, 0, z), (-hw, 0, z), (-hw, h, z), (hw, h, z), (hw, 0, z), (3, 0, z), (3, top, z), (-3, top, z)], (0, 0, 1), "stone", scale=big)
+    p.face([(-3, top, -0.45), (3, top, -0.45), (3, top, z), (-3, top, z)], (0, 1, 0), "stone", scale=big)
+    for sign in (-1, 1):
+        x = sign * 3.0
+        p.face([(x, 0, -0.45), (x, 0, z), (x, top, z), (x, top, -0.45)], (sign, 0, 0), "stone", scale=big)
+    # The lintel and jamb stones standing out of the face.
+    p.box((-hw - 0.5, h, z), (hw + 0.5, h + 0.6, z + 0.08), "stone", skip=("-z", "-y"))
+    for sign in (-1, 1):
+        jamb_stones(p, sign * hw, sign, h, z, 0.08)
+    # The reveal and the leaves, set 0.35 back.
+    back = z - 0.35
+    recess(p, -hw, hw, 0, h, z, 0.35, "stone", None)
+    for x0, x1 in ((-hw, -0.01), (0.01, hw)):
+        p.face([(x0, 0, back), (x1, 0, back), (x1, h, back), (x0, h, back)], (0, 0, 1), "iron", scale=(1.5, 1.5))
+        for y in (0.35, 1.4, 2.2, 3.2):
+            p.box((x0 + 0.04, y - 0.05, back), (x1 - 0.04, y + 0.05, back + 0.02), "iron", skip=("-z",))
+            for k in range(4):
+                stud(p, x0 + 0.17 + k * (x1 - x0 - 0.34) / 3, y, back + 0.02, size=0.025, height=0.02)
+    for y in LAST_DOOR_BARS:  # staples for the bars, at the leaves' edges and their meeting
+        for x in (-1.25, 0.0, 1.25):
+            p.box((x - 0.06, y - 0.12, back), (x + 0.06, y - 0.08, back + 0.2), "iron", skip=("-z",))
+            p.box((x - 0.06, y + 0.08, back), (x + 0.06, y + 0.12, back + 0.2), "iron", skip=("-z",))
+            p.box((x - 0.06, y - 0.12, back + 0.16), (x + 0.06, y + 0.12, back + 0.2), "iron", skip=("-z",))
+    p.collider((-3, 0, -0.45), (3, top, z), "walls")
+    return p
+
+
+def door_bar() -> Piece:
+    """An iron bar across the last door, its middle at the origin: placed in the door's staples, drawn
+    back by sliding it along x."""
+    p = Piece("door_bar")
+    p.box((-1.7, -0.07, -0.07), (1.7, 0.07, 0.07), "iron", turn=True)
+    for x in (-1.6, 1.6):  # its ends, thicker
+        p.box((x - 0.06, -0.07, -0.07), (x + 0.06, 0.07, 0.07), "iron", skip=())
+    return p
+
+
+def padlock(p: Piece, x: float, y: float, z: float, size: float, kind: int, lean: float) -> None:
+    """One padlock hanging from a ring at (`x`, `y`) on a face at `z`: `kind` 1 a square body, 2 a long
+    box lock; `size` its body's width; `lean` how far it swings aside."""
+    p.beam((x, y, z + 0.01), (x + lean * 0.3, y - size * 0.6, z + 0.03), 0.025, 0.025, "iron")  # shackle
+    cx, cy = x + lean * 0.3, y - size * 0.6 - size * 0.5
+    if kind == 1:
+        front = z + size * 0.4
+        p.box((cx - size * 0.5, cy - size * 0.5, z), (cx + size * 0.5, cy + size * 0.5, front), "iron", skip=("-z",))
+    else:
+        front = z + size * 0.3
+        p.box((cx - size * 0.3, cy - size * 0.9, z), (cx + size * 0.3, cy + size * 0.5, front), "iron", skip=("-z",))
+    # A bright keyhole plate, worn by hands.
+    p.face([(cx - size * 0.08, cy - size * 0.1, front + 0.003), (cx + size * 0.08, cy - size * 0.1, front + 0.003),
+            (cx + size * 0.08, cy + size * 0.1, front + 0.003), (cx - size * 0.08, cy + size * 0.1, front + 0.003)], (0, 0, 1), "plaster")
+
+
+def hung_locks() -> Piece:
+    """The locks of every king who held Toledo, hung on the last door across its leaves (origin at the
+    leaves' foot, in the middle, on their face): twenty-four of them, large and small, square, long and
+    long, some swung aside, on a chain at each of four heights."""
+    p = Piece("hung_locks")
+    k = 0
+    for row, y in enumerate((3.35, 2.45, 1.6, 0.75)):
+        p.box((-1.45, y - 0.02, 0.0), (1.45, y + 0.02, 0.03), "iron", skip=("-z",))  # the chain
+        for i in range(6):
+            x = -1.25 + 0.5 * i + 0.08 * ((row % 2) * 2 - 1)
+            size = 0.12 + 0.05 * ((k * 7) % 4)
+            kind = 1 + (k * 5 + row) % 2
+            lean = 0.1 * (((k * 3) % 5) - 2)
+            padlock(p, x, y, 0.03, size, kind, lean)
+            k += 1
+    return p
+
+
+def niche() -> Piece:
+    """A wall bay, a metre thick, with a niche in it for a figure: round-headed, 1.3 m wide, 2.6 m high
+    to its crown, 0.7 m deep, a step of stone along its foot. The face is at z = 0.25, as a wall's."""
+    p = Piece("niche")
+    z, back, hw = WALL_HALF, WALL_HALF - 0.7, 0.65
+    spring = 2.6 - hw
+    steps = 10
+    arc = [(hw * math.cos(math.pi * k / steps), spring + hw * math.sin(math.pi * k / steps)) for k in range(steps + 1)]
+    outline = [(-1, 0), (-hw, 0), (-hw, spring)] + list(reversed(arc))[1:-1] + [(hw, spring), (hw, 0), (1, 0), (1, HEIGHT), (-1, HEIGHT)]
+    p.face([(x, y, z) for x, y in outline], (0, 0, 1), "stone")
+    p.face([(-1, HEIGHT, -0.75), (1, HEIGHT, -0.75), (1, HEIGHT, z), (-1, HEIGHT, z)], (0, 1, 0), "stone")
+    for sign in (-1, 1):
+        x = sign * 1.0
+        p.face([(x, 0, -0.75), (x, 0, z), (x, HEIGHT, z), (x, HEIGHT, -0.75)], (sign, 0, 0), "stone")
+        x = sign * hw
+        p.face([(x, 0, back), (x, 0, z), (x, spring, z), (x, spring, back)], (-sign, 0, 0), "plaster")
+    p.face([(-hw, 0, back), (hw, 0, back), (hw, spring, back), (-hw, spring, back)], (0, 0, 1), "plaster")
+    for (xa, ya), (xb, yb) in zip(arc, arc[1:]):  # the half dome's soffit, in strips
+        p.face([(xa, ya, back), (xa, ya, z), (xb, yb, z), (xb, yb, back)], (-(xa + xb) / 2, -((ya + yb) / 2 - spring), 0), "plaster")
+        p.face([(0, spring, back), (xa, ya, back), (xb, yb, back)], (0, 0, 1), "plaster")
+    # The voussoirs round the niche's head, standing out a little.
+    for (xa, ya), (xb, yb) in zip(arc, arc[1:]):
+        ua, ub = unit((xa, ya - spring, 0)), unit((xb, yb - spring, 0))
+        p.face([(xa, ya, z + 0.03), (xb, yb, z + 0.03), (xb + ub[0] * 0.2, yb + ub[1] * 0.2, z + 0.03),
+                (xa + ua[0] * 0.2, ya + ua[1] * 0.2, z + 0.03)], (0, 0, 1), "stone")
+    p.box((-hw, 0, back), (hw, 0.08, z), "stone", skip=("-y", "-z"))
+    p.collider((-1, 0, -0.75), (-hw, HEIGHT, z), "walls")
+    p.collider((hw, 0, -0.75), (1, HEIGHT, z), "walls")
+    p.collider((-hw, spring, -0.75), (hw, HEIGHT, z), "walls")
+    p.collider((-hw, 0, -0.75), (hw, spring, back), "walls")
+    return p
+
+
+INSCRIPTION_BANDS = (2.0, 2.4, 2.8)  # the bottoms of the three bands, 0.28 m high each
+
+
+def carve(p: Piece, x0: float, y0: float, x1: float, y1: float, z: float, width: float = 0.022) -> None:
+    """One carved stroke from (`x0`, `y0`) to (`x1`, `y1`) on the face at `z`: dark, a hair proud."""
+    along = unit((x1 - x0, y1 - y0, 0.0))
+    side = (-along[1] * width / 2, along[0] * width / 2)
+    p.face([(x0 + side[0], y0 + side[1], z), (x0 - side[0], y0 - side[1], z), (x1 - side[0], y1 - side[1], z),
+            (x1 + side[0], y1 + side[1], z)], (0, 0, 1), "iron")
+
+
+def inscribed_wall() -> Piece:
+    """A wall bay with, at hand height left of the middle, a little round-headed niche for a candle, and
+    above, across the bay, three bands of carved marks on smoothed panels: square capitals (the Latin),
+    a flowing line with upright strokes and dots over and under it (the Arabic), and square letters
+    hanging from a top line (the Hebrew). They suggest the three scripts; they spell nothing."""
+    p = wall("inscribed_wall", "stone")
+    z = WALL_HALF
+    p.faces.pop(0)  # the wall's face, drawn again below round the niche
+    # The candle's niche: 0.5 wide, 0.6 high, 0.2 deep, its sill at 1.0.
+    nx, sill, nw, nh, depth = -0.35, 1.0, 0.25, 0.6, 0.2
+    spring = sill + nh - nw
+    arc = [(nx + nw * math.cos(math.pi * k / 8), spring + nw * math.sin(math.pi * k / 8)) for k in range(9)]
+    # The face, less the niche: left of it, right of it, below and above it.
+    p.face([(-1, 0, z), (nx - nw, 0, z), (nx - nw, HEIGHT, z), (-1, HEIGHT, z)], (0, 0, 1), "stone")
+    p.face([(nx + nw, 0, z), (1, 0, z), (1, HEIGHT, z), (nx + nw, HEIGHT, z)], (0, 0, 1), "stone")
+    p.face([(nx - nw, 0, z), (nx + nw, 0, z), (nx + nw, sill, z), (nx - nw, sill, z)], (0, 0, 1), "stone")
+    p.face([(nx - nw, HEIGHT, z), (nx - nw, spring, z)] + [(x, y, z) for x, y in reversed(arc)][1:-1] + [(nx + nw, spring, z), (nx + nw, HEIGHT, z)],
+           (0, 0, 1), "stone")
+    back = z - depth
+    recess(p, nx - nw, nx + nw, sill, spring, z, depth, "plaster", "plaster")
+    for (xa, ya), (xb, yb) in zip(arc, arc[1:]):
+        p.face([(xa, ya, back), (xa, ya, z), (xb, yb, z), (xb, yb, back)], (nx - (xa + xb) / 2, spring - (ya + yb) / 2, 0), "plaster")
+        p.face([(nx, spring, back), (xa, ya, back), (xb, yb, back)], (0, 0, 1), "plaster")
+    # The panels and their marks.
+    face = z + 0.004
+    mark = z + 0.008
+    x0, x1 = -0.92, 0.92
+    for y in INSCRIPTION_BANDS:
+        p.face([(x0, y, face), (x1, y, face), (x1, y + 0.28, face), (x0, y + 0.28, face)], (0, 0, 1), "plaster")
+    lo, hi = INSCRIPTION_BANDS[0] + 0.05, INSCRIPTION_BANDS[0] + 0.23
+    x = x0 + 0.05
+    k = 0
+    while x < x1 - 0.1:  # the capitals: a letter of two or three strokes, a gap between words
+        shape = (k * 7) % 5
+        w = 0.1
+        mid = (lo + hi) / 2
+        strokes = [
+            [(x, lo, x, hi), (x, hi, x + w, hi), (x, mid, x + w * 0.8, mid)],
+            [(x, lo, x + w / 2, hi), (x + w / 2, hi, x + w, lo)],
+            [(x, lo, x, hi), (x + w, lo, x + w, hi), (x, hi, x + w, lo)],
+            [(x + w / 2, lo, x + w / 2, hi), (x, hi, x + w, hi)],
+            [(x, hi, x, lo), (x, lo, x + w, lo)],
+        ][shape]
+        for xa, ya, xb, yb in strokes:
+            carve(p, xa, ya, xb, yb, mark)
+        x += w + 0.05 + (0.08 if k % 4 == 3 else 0.0)
+        k += 1
+    y = INSCRIPTION_BANDS[1] + 0.09
+    carve(p, x1 - 0.05, y, x0 + 0.05, y, mark)  # the flowing line, read from the right
+    x, k = x1 - 0.08, 0
+    while x > x0 + 0.08:
+        tall = (k * 5) % 4
+        if tall == 0:
+            carve(p, x, y, x, y + 0.17, mark)
+        elif tall == 1:
+            carve(p, x, y, x + 0.03, y + 0.07, mark)
+            carve(p, x + 0.03, y + 0.07, x + 0.06, y, mark)
+        elif tall == 2:
+            carve(p, x, y + 0.13, x + 0.025, y + 0.13, mark, 0.025)  # a dot over
+        else:
+            carve(p, x, y - 0.05, x + 0.025, y - 0.05, mark, 0.025)  # a dot under
+        x -= 0.07 + 0.03 * ((k * 3) % 2)
+        k += 1
+    top = INSCRIPTION_BANDS[2] + 0.22
+    x, k = x1 - 0.06, 0
+    while x > x0 + 0.12:  # the square letters, hanging from a top line, read from the right
+        w = 0.09
+        shape = (k * 3) % 4
+        carve(p, x - w, top, x, top, mark, 0.026)
+        if shape in (0, 1):
+            carve(p, x, top, x, top - 0.16, mark)
+        if shape in (0, 2):
+            carve(p, x - w, top - 0.16, x, top - 0.16, mark)
+        if shape == 3:
+            carve(p, x - w, top, x - w, top - 0.16, mark)
+        if shape == 1:
+            carve(p, x - w * 0.6, top, x - w * 0.6, top - 0.1, mark)
+        x -= w + 0.045
+        k += 1
+    return p
+
+
+def candle() -> Piece:
+    """A candle burned down to a stub on an iron dish, its wax run down and pooled."""
+    p = Piece("candle")
+    p.lathe([(0.0, 0.08), (0.015, 0.08)], 10, "iron", top=True)
+    p.lathe([(0.015, 0.06), (0.025, 0.055)], 10, "plaster", top=True)
+    p.lathe([(0.025, 0.03), (0.1, 0.026)], 8, "plaster", top=True)
+    p.beam((0.0, 0.1, 0.0), (0.0, 0.12, 0.0), 0.006, 0.006, "iron")
+    return p
+
+
+HALL_APOTHEM = 7.0  # the round hall's walls' faces stand this far from its middle
+
+
+def hall_floor() -> Piece:
+    """The round hall's floor: an octagon whose sides lie `HALL_APOTHEM` from the middle, in rings of
+    stone round a roundel of pale stone with a ring of brick about it."""
+    p = Piece("hall_floor")
+    corner = HALL_APOTHEM / math.cos(math.pi / 8)
+    rings = [(0.0, "plaster"), (1.2, "brick"), (1.6, "stone"), (4.0, "stone"), (corner, None)]
+    angles = [math.pi / 8 + math.pi * i / 4 for i in range(8)]
+    for (r0, material), (r1, _) in zip(rings, rings[1:]):
+        for a, b in zip(angles, angles[1:] + angles[:1]):
+            if r0 == 0.0:
+                p.face([(0, 0, 0), (r1 * math.cos(a), 0, r1 * math.sin(a)), (r1 * math.cos(b), 0, r1 * math.sin(b))], (0, 1, 0), material)
+            else:
+                p.face([(r0 * math.cos(a), 0, r0 * math.sin(a)), (r1 * math.cos(a), 0, r1 * math.sin(a)),
+                        (r1 * math.cos(b), 0, r1 * math.sin(b)), (r0 * math.cos(b), 0, r0 * math.sin(b))], (0, 1, 0), material)
+    outline = [(corner * math.cos(a), corner * math.sin(a)) for a in angles]
+    p.colliders.append(("world", [(x, y, z) for x, z in outline for y in (-0.1, 0.0)]))
+    for (ax, az), (bx, bz) in zip(outline, outline[1:] + outline[:1]):
+        p.face([(ax, -0.1, az), (bx, -0.1, bz), (bx, 0, bz), (ax, 0, az)], ((ax + bx) / 2, 0, (az + bz) / 2), "stone")
+    return p
+
+
+def doorway_block() -> Piece:
+    """Dressed masonry, 2 m wide and 3 m through, 3 m high: the side of a deep doorway, seen from above
+    by its top. Big coursed stone, its edges in long and short quoins."""
+    p = Piece("doorway_block")
+    big = (3.0, 1.5)
+    p.box((-1, 0, -1.5), (1, 3.0, 1.5), "stone", skip=("-y",), scale=big)
+    for sign in (-1, 1):
+        for zs in (-1.5, 1.5):
+            y = 0.0
+            k = 0
+            while y < 2.95:
+                hgt = min(0.5, 3.0 - y)
+                w = 0.35 if k % 2 == 0 else 0.22
+                x0, x1 = sorted((sign * 1.0, sign * (1.0 - w)))
+                za, zb = (zs, zs + 0.02) if zs > 0 else (zs - 0.02, zs)
+                p.box((x0, y, za), (x1, y + hgt - 0.012, zb), "stone", skip=("-y", "-z" if zs > 0 else "+z"))
+                y += hgt
+                k += 1
+    p.collider((-1, 0, -1.5), (1, 3.0, 1.5), "walls")
+    return p
+
+
+CAVE_PIECES = [cistern_pier, cistern_arch, collapsed_arch, water_surface, water_steps, ledge, lock_plinth, wheel_goth, wheel_moor,
+               wheel_castile, wheel_glow, last_door, door_bar, hung_locks, niche, inscribed_wall, candle, hall_floor, doorway_block]
+
+
 PIECES = [floor_slab, lambda: wall("wall", "stone"), lambda: wall("wall_brick", "brick"), wall_corner, pillar, arch_horseshoe,
           arch_round, arch_segmental, vault_barrel, door_frame, door_leaf, stair_down, forge, embers, anvil, rack, barrel, bench, bars,
           sconce, lock_seal, house_front, house_front_b, window_glow, street_floor, lambda: street_floor("street_floor_b"),
           lambda: street_floor("street_floor_c"), street_drain, eave, well, cart, school_door, river_wall,
-          gate_arch, gate_leaf]
+          gate_arch, gate_leaf] + CAVE_PIECES
 
 
 # ---- writing them --------------------------------------------------------------------------------
