@@ -8,6 +8,8 @@ extends GutTest
 
 const TALK: Resource = preload("res://tests/fixtures/test_place_lines.dialogue")
 
+const STAIR_SHUT: String = "Not with the hall's guard at your back."
+
 var main: Main
 
 
@@ -184,3 +186,29 @@ func test_the_fraguas_script_owns_the_rooms_below() -> void:
 	assert_true(script.owns(&"flooded_gallery") and script.owns(&"hall_of_locks"))
 	assert_false(script.owns(&"haven") or script.owns(&"vault"), "the haven and the vault play by themselves")
 	script.free()
+
+
+## The first hall's stair up to the Fragua opens only once its fight is won: until then the party
+## leaves by the west door, the retreat, as always, and the stair says why it is shut.
+func test_the_first_halls_stair_up_waits_for_the_hall_to_be_cleared() -> void:
+	var state: GameState = PageBoot.haven_finished()
+	state.room = &"vault"
+	state.entry = &"start"
+	main = Story.boot(self, state)
+	await wait_physics_frames(3)
+	assert_false(main.is_cleared(), "the hall's fight is on")
+	var stair: Door = _door("StairUp")
+	assert_true(stair.is_locked(main.state), "shut while the hall's guard stands")
+	assert_eq(stair.locked_text, STAIR_SHUT)
+	stair.use(main.player)
+	await wait_physics_frames(4)
+	assert_eq(main.room.room_id, &"vault", "the party stays")
+	assert_eq(main.hud._notice, STAIR_SHUT, "and is told why")
+	assert_false(_door("WestDoor").is_locked(main.state), "the west door is the way out")
+	TranslationServer.set_locale("es")
+	assert_eq(tr(STAIR_SHUT), "No con la guardia de la sala a tu espalda.")
+	TranslationServer.set_locale("en")
+	# The HUD rebuilt for each language frees its old panels at the end of the frame.
+	await wait_process_frames(2)
+	main.state.set_flag(&"vault_cleared")
+	assert_false(stair.is_locked(main.state), "open once the hall is won")

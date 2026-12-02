@@ -249,6 +249,9 @@ msgstr "Más allá de la puerta están el río y la oscuridad."
 msgid "The last lock does not yield. Not yet."
 msgstr "El último cerrojo no cede. Aún no."
 
+msgid "Not with the hall's guard at your back."
+msgstr "No con la guardia de la sala a tu espalda."
+
 msgid "The last lock does not yield. This is where the story rests, for now."
 msgstr "El último cerrojo no cede. Aquí se detiene la historia, por ahora."
 
