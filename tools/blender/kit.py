@@ -53,7 +53,7 @@ for the camera to see from above; the vault is drawn only from below, so the cam
 | last_door | 6 x 0.9, 4.6 | the last door: a great frame of dressed stone, two shut leaves of iron-banded oak, staples for three bars | walls |
 | door_bar | 3.4 x 0.14, from -0.07 to 0.07 | one iron bar across the last door, set in its staples | nothing |
 | hung_locks | 3 x 0.2, from 0.4 to 3.4 | the locks of the kings, hung on the last door: many, of every size and age | nothing |
-| niche | 2 x 1, 4 | a wall bay with a round-headed niche 1.3 wide, 2.6 high and 0.7 deep, for a figure standing in it | walls |
+| niche | 2 x 1, 4 | a wall bay with a round-headed niche 1.3 wide, 2.6 high and 0.7 deep, for a figure standing in it | walls (its floor too) |
 | inscribed_wall | 2 x 0.5, 4 | a wall bay with a little niche at hand height and, above it, three bands of carved marks in three scripts | walls |
 | candle | 0.16 x 0.16, 0.12 | a candle burned to a stub on an iron dish, its wax run down | nothing |
 | hall_floor | 15.2 x 15.2, 0.1 below the floor | the round hall's floor: an octagon 14 m across its sides, in rings of flagstones round a roundel | world |
@@ -1505,7 +1505,7 @@ def hung_locks() -> Piece:
 
 def niche() -> Piece:
     """A wall bay, a metre thick, with a niche in it for a figure: round-headed, 1.3 m wide, 2.6 m high
-    to its crown, 0.7 m deep, a step of stone along its foot. The face is at z = 0.25, as a wall's."""
+    to its crown, 0.7 m deep, floored for a figure to stand in. The face is at z = 0.25, as a wall's."""
     p = Piece("niche")
     z, back, hw = WALL_HALF, WALL_HALF - 0.7, 0.65
     spring = 2.6 - hw
@@ -1528,7 +1528,8 @@ def niche() -> Piece:
         ua, ub = unit((xa, ya - spring, 0)), unit((xb, yb - spring, 0))
         p.face([(xa, ya, z + 0.03), (xb, yb, z + 0.03), (xb + ub[0] * 0.2, yb + ub[1] * 0.2, z + 0.03),
                 (xa + ua[0] * 0.2, ya + ua[1] * 0.2, z + 0.03)], (0, 0, 1), "stone")
-    p.box((-hw, 0, back), (hw, 0.08, z), "stone", skip=("-y", "-z"))
+    p.face([(-hw, 0.002, back), (hw, 0.002, back), (hw, 0.002, z), (-hw, 0.002, z)], (0, 1, 0), "stone")  # its floor
+    p.collider((-hw, -0.1, back), (hw, 0.0, z), "walls")  # what a figure in it stands on
     p.collider((-1, 0, -0.75), (-hw, HEIGHT, z), "walls")
     p.collider((hw, 0, -0.75), (1, HEIGHT, z), "walls")
     p.collider((-hw, spring, -0.75), (hw, HEIGHT, z), "walls")
