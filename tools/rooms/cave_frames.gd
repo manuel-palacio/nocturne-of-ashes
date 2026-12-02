@@ -9,9 +9,18 @@ extends SceneTree
 ## `Entry_start`…) puts Álvar there, his companions a step behind, turns the camera `<turns>` quarter
 ## turns from the default (0 to 3; all four when left out) and saves `build/shots/cave-<room>-<mark>-<turn>.png`.
 ## `turned=<n>` shows the first `n` wheels of the lock turned (in its order); `open` shows the lock open.
+## `pose=<marker>:<clip>` holds the enemy that stood at `<marker>` in `<clip>` (`UnitVisual.posed`),
+## as a scene would (`cast` for an archer's aim). `wake` fells the hall's guard, wakes its wardens and
+## lets everyone move for `WAKE_FRAMES` before stilling them again. `lineup` stands one of each kind
+## of enemy (`LINEUP`, in order) in a row two metres beyond the party (north), for telling them apart
+## at the game's camera.
 ## It draws, so it needs a window (not `--headless`).
 
 const OUT: String = "res://build/shots/"
+## How long the woken wardens move before the frame, and the kinds `lineup` stands in a row.
+const WAKE_FRAMES: int = 150
+const LINEUP: Array[StringName] = [&"crusader", &"sergeant", &"captain", &"crossbowman", &"warden",
+		&"sergeant_wounded", &"blood_forged", &"boy"]
 
 var _main: Main
 
@@ -55,12 +64,22 @@ func _run() -> void:
 	for frame: int in 40:
 		await process_frame
 	_main.hud.hide_closing()
-	for unit: Node in get_nodes_in_group(&"units"):
-		var brain: Node = unit.get_node_or_null("Brain")
-		if brain != null:
-			brain.set(&"enabled", false)
+	var encounter := _main.find_child("Encounter", true, false) as Encounter
+	if args.has("wake"):
+		for enemy: Unit in _main.enemies:
+			if enemy.is_alive() and not encounter.is_staged(enemy):
+				enemy.take_hit(99999)
+		encounter.wake(CaveDescent.WARDENS)
+		for frame: int in WAKE_FRAMES:
+			await process_frame
+	_still()
+	for arg: String in args:
+		if arg.begins_with("pose="):
+			var unit: Unit = encounter.enemy_named(StringName(arg.trim_prefix("pose=").get_slice(":", 0)))
+			if unit != null:
+				(unit.get_node(^"Visual") as UnitVisual).posed = StringName(arg.get_slice(":", 1))
 	for arg: String in args.slice(1):
-		if arg.begins_with("turned=") or arg == "open" or arg == "wet":
+		if arg.begins_with("turned=") or arg.begins_with("pose=") or arg in ["open", "wet", "wake", "lineup"]:
 			continue
 		var mark: String = arg.get_slice("@", 0)
 		var turns: Array = [0, 1, 2, 3]
@@ -70,9 +89,32 @@ func _run() -> void:
 		if node == null:
 			push_error("cave_frames: no %s in %s" % [mark, room_id])
 			continue
+		if args.has("lineup"):
+			_line_up(node.global_position)
 		await _frames(room_id, mark, node.global_position, turns)
 	_main.store.clear()
 	quit(0)
+
+
+func _still() -> void:
+	for unit: Node in get_nodes_in_group(&"units"):
+		var brain: Node = unit.get_node_or_null("Brain")
+		if brain != null:
+			brain.set(&"enabled", false)
+		if unit is Unit:
+			(unit as Unit).velocity = Vector3.ZERO
+
+
+## One of each kind of `LINEUP`, still, in a row two metres north of `at`, facing the camera.
+func _line_up(at: Vector3) -> void:
+	for i: int in LINEUP.size():
+		var unit: Unit = Encounter.kind_scene(LINEUP[i]).instantiate()
+		var brain: Node = unit.get_node_or_null("Brain")
+		if brain != null:
+			brain.set(&"enabled", false)
+		_main.room.add_child(unit)
+		unit.global_position = at + Vector3((i - (LINEUP.size() - 1) / 2.0) * 1.3, 0.0, -2.0)
+		unit.rotation.y = PI
 
 
 func _frames(room_id: StringName, mark: String, at: Vector3, turns: Array) -> void:
