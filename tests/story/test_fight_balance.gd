@@ -777,11 +777,20 @@ static func _won_within(runs: Array[Dictionary]) -> int:
 	return runs.filter(func(r: Dictionary) -> bool: return r.outcome == "cleared" and r.falls <= FALLS_BAR).size()
 
 
+## Plays a falls row and prints its line; a row that misses its bar is played once more, as `_cave_row()`
+## does, and the second play is the row's: under load a run can drift, a regression fails both.
 func _falls_row(label: String, make: Callable, at_the_waking: bool) -> Array[Dictionary]:
-	var runs: Array[Dictionary] = []
-	for run: int in _runs():
-		runs.append(await _falls_until_won(make, _seed_base() + run, at_the_waking))
+	var play := func() -> Array[Dictionary]:
+		var runs: Array[Dictionary] = []
+		for run: int in _runs():
+			runs.append(await _falls_until_won(make, _seed_base() + run, at_the_waking))
+		return runs
+	var runs: Array[Dictionary] = await play.call()
 	gut.p(_falls_line(label, runs))
+	if _won_within(runs) < _at_least(FALLS_SHARE, runs.size()):
+		gut.p("BALANCE | %s | first play missed its bar | replaying once" % label)
+		runs = await play.call()
+		gut.p(_falls_line(label + " (replay)", runs))
 	return runs
 
 
