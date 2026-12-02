@@ -18,6 +18,8 @@ const AIM_HEIGHT: float = 1.3
 ## The layers that stop a bolt and hide a target: the world's walls and floors (layer 1), and the
 ## interact layer (4), where of all things only a shut door (`Door.blocks_sight()`) does.
 const SIGHT_MASK: int = 0b1001
+## How many interactables in a row a line is seen past (`obstacle()`); the next thing hides the rest.
+const SEEN_PAST: int = 8
 
 @export var damage: int = 22
 ## How far it shoots, flat, in metres.
@@ -72,7 +74,7 @@ func has_line(target: Unit) -> bool:
 ## on the interact layer (an open door, a person to talk to, a wheel) is seen past.
 static func obstacle(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(from, to, SIGHT_MASK)
-	for attempt: int in 8:
+	for attempt: int in SEEN_PAST:
 		var hit: Dictionary = space.intersect_ray(query)
 		if hit.is_empty():
 			return hit
@@ -82,7 +84,8 @@ static func obstacle(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector
 		var past: Array[RID] = query.exclude
 		past.append(hit.rid)
 		query.exclude = past
-	return {}
+	# Past as many as it looks through, whatever stands next hides the rest.
+	return space.intersect_ray(query)
 
 
 ## Whether it is shooting at someone: its brain is dealing with a living foe it can do something

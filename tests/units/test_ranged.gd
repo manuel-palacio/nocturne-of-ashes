@@ -386,3 +386,21 @@ func test_an_archer_with_no_line_and_no_place_is_not_a_fight() -> void:
 	await wait_seconds(encounter.calm_time + 1.0)
 	assert_true(zahra.is_alive(), "she rises after the calm time")
 	Story.finish(game)
+
+
+## Past more interactables in a row than it looks through, a line still ends at the wall beyond them.
+func test_a_wall_beyond_many_interactables_still_hides() -> void:
+	var from := Vector3(-12, 1.3, 8)
+	for i: int in RangedAttack.SEEN_PAST + 1:
+		var thing := Interactable.new()
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(0.2, 2.0, 1.0)
+		shape.shape = box
+		thing.add_child(shape)
+		room.add_child(thing)
+		thing.global_position = from + Vector3(1.0 + i * 0.5, 0, 0)
+	_ledge(Vector3(-4, 0, 8))
+	await wait_physics_frames(2)
+	var space: PhysicsDirectSpaceState3D = room.get_world_3d().direct_space_state
+	assert_false(RangedAttack.obstacle(space, from, from + Vector3(12, 0, 0)).is_empty(), "the wall hides what is beyond")
