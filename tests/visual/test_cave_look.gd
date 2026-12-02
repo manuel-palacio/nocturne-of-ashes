@@ -556,3 +556,23 @@ func test_the_wounded_sergeant_is_seen_from_his_mark() -> void:
 	assert_true(view.has_point(seen), "on screen at %s" % seen)
 	assert_lt(seen.y, view.size.y - 80.0 * view.size.y / 720.0, "above the hint band")
 	get_tree().root.size = window_size
+
+
+## A turned wheel's glow is on screen, nothing in the way, from `Mark_Door` and `Mark_Wheels` at the
+## default turn.
+func test_a_turned_wheels_glow_is_seen_from_the_door_and_the_wheels() -> void:
+	var state: GameState = PageBoot.haven_finished()
+	state.set_flag(WheelLock.turned_flag(&"hall_of_locks_wheels", &"goth"))
+	await _story_in(&"hall_of_locks", state)
+	var lock := main.room.get_node("Wheels") as WheelLock
+	var glow: Node3D = lock.wheel(&"goth").shown_turned
+	assert_true(glow.is_visible_in_tree(), "the Goth's wheel shows turned")
+	var view := Rect2(Vector2.ZERO, main.get_viewport().get_visible_rect().size)
+	for mark: String in ["Mark_Door", "Mark_Wheels"]:
+		main.player.global_position = (main.room.get_node(mark) as Node3D).global_position
+		main.rig.snap_to_target()
+		await wait_physics_frames(2)
+		var camera: Camera3D = main.rig.camera()
+		assert_true(view.has_point(camera.unproject_position(glow.global_position)), "from %s the glow is on screen" % mark)
+		var query := PhysicsRayQueryParameters3D.create(camera.global_position, glow.global_position + Vector3.UP * 0.05, 0b101)
+		assert_true(main.get_world_3d().direct_space_state.intersect_ray(query).is_empty(), "from %s nothing stands before it" % mark)
