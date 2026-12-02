@@ -27,3 +27,32 @@ func test_frames_without_steering_neither_stall_nor_end_the_walk() -> void:
 	await wait_for_signal(alvar.arrived, 4.0)
 	assert_lt(Arena.flat(alvar.global_position, Vector3(0, 0, 6)), 0.5)
 	assert_false(mover.is_walking())
+
+func _wall_across(z: float) -> void:
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(6.0, 2.0, 0.3)
+	shape.shape = box
+	wall.add_child(shape)
+	arena.room.add_child(wall)
+	wall.global_position = Vector3(0, 1.0, z)
+
+
+## A walk held up with nobody about is a fault: it ends with a warning. One held up while others press
+## round the walker (men coming down a narrow walk at him) is a fight: it ends quietly.
+func test_a_walk_held_up_warns_only_when_nobody_presses_on_the_walker() -> void:
+	_wall_across(1.0)
+	await wait_physics_frames(2)
+	watch_signals(mover)
+	alvar.order_move(Vector3(0, 0, 6))
+	await wait_seconds(1.6)
+	assert_signal_emitted(mover, "stalled")
+	assert_push_warning_count(1, "held up by a wall the navmesh does not know: a fault")
+	var crusader: Unit = arena.spawn(Arena.CRUSADER, alvar.global_position + Vector3(0.5, 0, 0))
+	await wait_physics_frames(2)
+	alvar.order_move(Vector3(0, 0, 6))
+	await wait_seconds(1.6)
+	assert_false(mover.is_walking(), "the walk ended")
+	assert_push_warning_count(1, "with a man pressing on him, no new warning")
+	crusader.free()

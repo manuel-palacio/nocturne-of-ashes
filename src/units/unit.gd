@@ -399,6 +399,11 @@ func is_stunned() -> bool:
 	return _effects.stuns()
 
 
+## Whether another living unit stands close enough to press on it (`Separation.pressed()`).
+func is_pressed() -> bool:
+	return _separation.pressed()
+
+
 func speed_multiplier() -> float:
 	return _effects.speed_multiplier()
 

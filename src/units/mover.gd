@@ -7,7 +7,8 @@ extends Node
 signal arrived
 signal stalled
 
-## A walk that has moved the unit less than this in `_STALL_TIME` is dropped with a warning.
+## A walk that has moved the unit less than this in `_STALL_TIME` is dropped, with a warning unless other
+## units press round it (`Unit.is_pressed()`).
 const _STALL_DISTANCE: float = 0.1
 const _STALL_TIME: float = 1.0
 ## A walk still waiting to be planned after this many seconds is dropped with a warning: its map
@@ -150,6 +151,9 @@ func _check_progress(delta: float) -> void:
 		return
 	_stall_timer += delta
 	if _stall_timer >= _STALL_TIME:
-		push_warning("Unit %s made no progress on its move order for %.1f s; stopping." % [_unit.name, _STALL_TIME])
+		# Held up with others pressing round it (men coming down a narrow walk at it) is a fight, not a
+		# fault: the walk ends quietly. Held up with nobody about, something is wrong: say so.
+		if not _unit.is_pressed():
+			push_warning("Unit %s made no progress on its move order for %.1f s; stopping." % [_unit.name, _STALL_TIME])
 		halt()
 		stalled.emit()

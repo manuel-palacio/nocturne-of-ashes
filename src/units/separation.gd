@@ -45,6 +45,17 @@ func _exit_tree() -> void:
 
 
 ## The flat velocity, Y zero, that moves the unit apart from its neighbours this frame.
+## Whether another living unit stands within `radius` of this one (or resting against it), pressing on it.
+func pressed() -> bool:
+	var here: Vector3 = _unit.global_position
+	for other: Unit in _all:
+		if other == _unit or not other.is_alive() or not other.is_inside_tree():
+			continue
+		if Vector2(here.x - other.global_position.x, here.z - other.global_position.z).length() <= radius + DEAD_BAND:
+			return true
+	return false
+
+
 func push() -> Vector3:
 	if not _unit.is_alive() or _unit.is_stunned() or _unit.is_feeding():
 		return Vector3.ZERO
