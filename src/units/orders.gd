@@ -105,12 +105,16 @@ func attack(target: Unit, issuer: Unit.Issuer) -> void:
 
 
 ## Whether the unit, free to take the player's orders, can feed on `target`: it drinks blood, and
-## `target` is a living hostile at or below the unit's `feed_threshold` of its maximum health, not
-## already held by another feed and not kept alive by a `Unit.health_floor`.
+## `target` is a living hostile at or below the unit's `feed_threshold` of its maximum health that
+## gives Blood (`Unit.gives_blood`), not already held by another feed and not kept alive by a
+## `Unit.health_floor`.
 func can_feed_on(target: Unit) -> bool:
 	if not _unit.drinks_blood or not accepts(Unit.Issuer.PLAYER) or not is_instance_valid(target):
 		return false
 	if not target.is_alive() or not _unit.is_hostile_to(target) or Feeder.is_held(target):
+		return false
+	# What has no blood is no meal (`Unit.gives_blood`).
+	if not target.gives_blood:
 		return false
 	# A unit kept alive by a floor (a fight that cannot be won) is no meal.
 	if target.health_floor > 0:

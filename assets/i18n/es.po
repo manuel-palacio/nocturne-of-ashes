@@ -88,6 +88,9 @@ msgstr "Dispara"
 msgid "Crossbowman"
 msgstr "Ballestero"
 
+msgid "Warden"
+msgstr "Guardián"
+
 msgid "The stair"
 msgstr "La escalera"
 

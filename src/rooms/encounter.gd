@@ -34,6 +34,7 @@ const KINDS: Dictionary = {
 	&"boy": preload("res://scenes/units/boy.tscn"),
 	&"looter": preload("res://scenes/units/looter.tscn"),
 	&"crossbowman": "res://scenes/units/crossbowman.tscn",
+	&"warden": "res://scenes/units/warden.tscn",
 }
 ## Seconds after the first blow of a room's fight before all its enemies are alerted.
 const ALERT_TIME: float = 10.0
@@ -141,6 +142,8 @@ func _make_enemy(room: Room, marker_name: StringName) -> Unit:
 		else:
 			push_error("Room %s puts an unknown kind %s at %s; a crusader stands there" % [room.room_id, kind, marker_name])
 	var enemy: Unit = scene.instantiate()
+	if room.enemy_feed_value >= 0 and enemy.gives_blood:
+		enemy.feed_value = room.enemy_feed_value
 	var dress := room.spawn_dresses.get(marker_name) as Dress
 	var visual := enemy.get_node_or_null(^"Visual") as UnitVisual
 	if dress != null and visual != null:

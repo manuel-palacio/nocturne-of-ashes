@@ -103,7 +103,8 @@ func _complete() -> void:
 	# The heal follows the Blood taken back, from half a feed's heal for a sated drinker (his Blood
 	# full, or nearly) to the whole of it for a parched one.
 	var blood_before: int = _unit.stats.blood
-	_unit.stats.gain_blood(_unit.feed_gain)
+	# The target's own value when it has one (`Unit.feed_value`), else the drinker's.
+	_unit.stats.gain_blood(target.feed_value if target.feed_value >= 0 else _unit.feed_gain)
 	var restored: int = _unit.stats.blood - blood_before
 	var share: float = float(restored) / _unit.feed_gain if _unit.feed_gain > 0 else 0.0
 	_unit.stats.heal(roundi(_unit.feed_heal * maxf(share, MIN_HEAL_SHARE)))

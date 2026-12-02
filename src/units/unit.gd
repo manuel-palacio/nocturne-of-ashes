@@ -39,6 +39,11 @@ signal mortal_changed
 ## restores less (the Blood nearly full) gives the same share of it, never less than half
 ## (`Feeder.MIN_HEAL_SHARE`).
 @export var feed_heal: int = 65
+## Whether a blood-drinker can feed on this unit at all: false for what has no blood (the locks'
+## wardens), which is then never a meal and never marked as one.
+@export var gives_blood: bool = true
+## The Blood a feed on this unit gives the drinker; −1 for the drinker's own `feed_gain`.
+@export var feed_value: int = -1
 ## Spending Blood from at or above this to below it starts the Fury.
 @export var fury_threshold: int = 10
 @export var fury_time: float = 5.0

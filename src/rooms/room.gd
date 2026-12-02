@@ -54,6 +54,10 @@ const BESIDE_NPC: float = 2.0
 ## health and Blood the party entered it with (`Main.checkpoint()`), so a fall comes back to the room as
 ## it was entered, not to a hurt Álvar against whole enemies. Set by the streets' generator.
 @export var fall_restarts_whole: bool = false
+## The Blood a feed on any enemy of this room gives, whatever its kind's own (`Unit.feed_value`), for
+## a place where the Blood runs short; −1 leaves each kind its own. An enemy that gives none
+## (`Unit.gives_blood` false) still gives none.
+@export var enemy_feed_value: int = -1
 ## What the HUD says once the room's fight is over; empty for the game's own ("The vault is quiet",
 ## `Hud.VAULT_QUIET`). English source text, translated when shown.
 @export var cleared_notice: String = ""
