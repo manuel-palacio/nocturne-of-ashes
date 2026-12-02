@@ -23,6 +23,30 @@ script, not the scene, then, in this order:
    rebake, and the streets' tests fail on that warning.
 4. Run `tests/visual/test_quarter_look.gd`, and look at the street from the game's camera.
 
+## The Cave of Hercules
+
+`build_cave.gd` builds `flooded_gallery.tscn` and `hall_of_locks.tscn`, the two rooms below the first
+hall, with the streets' building blocks (it extends `build_streets.gd`). The steps are the streets':
+
+    godot --headless --path . -s tools/rooms/build_cave.gd -- gallery   # or hall, or both
+
+then import, rebake the light (`ops/bake-light.sh`) and run `tests/visual/test_cave_look.gd`, which
+also runs the generator into a directory of its own (`out=<dir>`) and checks it writes both scenes as
+committed, byte for byte.
+
+The gallery's water is a `Water` (`src/rooms/water.gd`): an unturned box whose edges lie on the 0.2 m
+cells (`Water.bake()` refuses any other). The script bakes the water's own region from the room's
+geometry clipped to the box, and the room's navmesh with every water's box carved out, so the two
+join along the box's edges where steps go down into it. Neither navmesh keeps ground standing more
+than 0.75 m up: the bakes look only a metre or two high and would leave the tops of the fallen arches
+and the doorway's blocks walkable. The kit's tall pieces wider than a unit have their bodies cut in two
+at 0.9 m for the same reason (`stacked()` in `tools/blender/kit.py`).
+
+To look at the rooms from the game's camera, `cave_frames.gd` writes frames into `build/shots/`
+(it draws, so it needs a window):
+
+    godot --path . -s tools/rooms/cave_frames.gd -- hall_of_locks Mark_Door Mark_Wheels@0 turned=1
+
 ## The cellars
 
 `cellars/` keeps the scripts the vault and the haven were built with, for reference only: the rooms
