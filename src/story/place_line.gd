@@ -9,10 +9,15 @@ extends RefCounted
 ## (a flat direction), when he stands on the far side of the line through the mark across `past`: a
 ## line across the way that cannot be gone round, for a line that must not be missed whatever route
 ## is taken. The world is quiet when no enemy awake stands within `quiet_radius` of him and no enemy is
-## attacking anyone (`Encounter.fight_is_on()`), and nothing holds the screen. A line is due once every
-## flag of `needs_flags` is set and every enemy of `needs_down` (by its marker's name) has fallen, and
-## until it is said; among a room's lines in their declared order, the first due one is the only one
-## that may be said: the ones after it wait for it.
+## attacking or shooting at anyone (`Encounter.fight_is_on()`), and nothing holds the screen. A line is
+## due once every flag of `needs_flags` is set and every enemy of `needs_down` (by its marker's name)
+## has fallen, and until it is said.
+##
+## Order: a due line declared with `past` holds every line declared after it in its room, and the
+## script's later moments (`ChapterScript.say_by_place()` answers true), until it is said. A radius line
+## never holds anything. If the leader has already come to a radius line's mark in this visit to the
+## room before the line falls due, it is said at the next quiet moment wherever he is; otherwise it
+## waits for him to come to its mark.
 
 ## The room it is said in, by `Room.room_id`.
 var room: StringName

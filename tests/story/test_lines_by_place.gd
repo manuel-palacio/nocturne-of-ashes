@@ -76,14 +76,59 @@ func test_a_line_is_said_at_its_mark_once() -> void:
 	assert_false(main.is_talking(), "once")
 
 
-func test_a_rooms_lines_come_in_their_order() -> void:
-	await _boot(_two_lines)
-	await _stand(_mark("Mark_Line2"))
-	assert_false(main.is_talking(), "the second waits for the first")
+## Lines declared with `past` hold the ones after them: their order is kept.
+func test_lines_across_the_way_come_in_their_order() -> void:
+	await _boot(func(script: Lines) -> void:
+		var first: PlaceLine = _line("Mark_Line1", "first", &"said_first")
+		first.past = Vector3.RIGHT
+		var second: PlaceLine = _line("Mark_Line2", "second", &"said_second")
+		second.past = Vector3.RIGHT
+		script.place_lines = [first, second])
+	# Past both marks at once: the first is said first, then the second.
+	var heard: Array[String] = []
+	main.dialogue.line_shown.connect(func(_speaker: String, text: String, _choices: Array[String]) -> void:
+		heard.append(text))
+	await _stand(Vector3(-4, 0, 0))
+	assert_true(main.is_talking())
+	for round: int in 2:
+		await _talk_through()
+		await wait_until(func() -> bool: return main.is_talking() or main.state.has_flag(&"said_second"), 3.0)
+	assert_eq(heard, ["Here is the first place.", "And here the second."] as Array[String])
+
+
+## A radius line never holds the ones after it.
+func test_a_radius_line_not_reached_holds_nothing() -> void:
+	await _boot(func(script: Lines) -> void:
+		var beyond: PlaceLine = _line("Mark_Line2", "beyond", &"said_beyond")
+		beyond.past = Vector3.RIGHT
+		script.place_lines = [_line("Mark_Line1", "first", &"said_first"), beyond])
+	await _stand(Vector3(-4, 0, -8))
+	assert_true(main.is_talking(), "the line across the way, the radius line before it unreached")
+	assert_eq(main.dialogue.line_text(), "Past the line now.")
+
+
+## A radius line that falls due after the leader has passed its mark is said at the next quiet moment,
+## wherever he is.
+func test_a_radius_line_due_after_its_mark_was_passed_is_said_wherever_he_is() -> void:
+	await _boot(func(script: Lines) -> void:
+		var line: PlaceLine = _line("Mark_Line1", "first", &"said_first")
+		line.needs_flags = [&"some_deed"]
+		script.place_lines = [line])
 	await _stand(_mark("Mark_Line1"))
-	await _talk_through()
-	await _stand(_mark("Mark_Line2"))
-	assert_true(main.is_talking(), "then it comes")
+	assert_false(main.is_talking(), "not due yet")
+	await _stand(Vector3(-13, 0, -9))
+	main.state.set_flag(&"some_deed")
+	await wait_physics_frames(4)
+	assert_true(main.is_talking(), "said where he is")
+
+
+func test_a_radius_line_never_reached_waits_for_its_mark() -> void:
+	await _boot(func(script: Lines) -> void:
+		script.place_lines = [_line("Mark_Line1", "first", &"said_first")])
+	await _stand(Vector3(-13, 0, -9))
+	assert_false(main.is_talking())
+	await _stand(_mark("Mark_Line1"))
+	assert_true(main.is_talking())
 
 
 func test_never_during_a_fight() -> void:

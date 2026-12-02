@@ -25,6 +25,9 @@ var chapter: StringName
 var rooms: Array[StringName] = []
 ## Its lines said by place, in the order they come in each room (`say_by_place()`).
 var place_lines: Array[PlaceLine] = []
+## The radius lines whose marks the leader has come to in the room he is in, and that room.
+var _reached: Dictionary = {}  # PlaceLine -> true
+var _reached_in: StringName = &""
 
 var _party: Party
 var _encounter: Encounter
@@ -71,16 +74,29 @@ func tick(_state_now: GameState, _room_now: Room, _delta: float) -> void:
 	pass
 
 
-## Says the first of `place_lines` due in `room` with `state` (its needs met, not yet said), once the
-## leader has come to its mark, the world is quiet and nothing holds the screen. Returns whether a line
-## of the room is due, said now or not: the caller's moments after it wait, as the lines after it do.
+## Says the lines of `place_lines` due in `room` with `state` (needs met, not yet said), as `PlaceLine`
+## describes: a line across the way (`past`) once the leader is beyond it, a radius line once he has
+## come to its mark (now, or before it fell due, in this visit to the room), each with the world quiet
+## and nothing holding the screen. The first due line across the way holds the lines after it, and the
+## caller's moments: the return is whether one is due, said now or not, or whether a line was said now.
+## A radius line holds nothing.
 func say_by_place(state: GameState, room: Room) -> bool:
+	if _reached_in != room.room_id:
+		_reached.clear()
+		_reached_in = room.room_id
+	for line: PlaceLine in place_lines:
+		if line.room == room.room_id and line.past == Vector3.ZERO and _at_mark(line, room):
+			_reached[line] = true
 	for line: PlaceLine in place_lines:
 		if line.room != room.room_id or not _is_due(line, state):
 			continue
-		if _at_mark(line, room) and _is_quiet(line) and _has_near(line) and _free.call():
+		var there: bool = _at_mark(line, room) if line.past != Vector3.ZERO else _reached.has(line)
+		var sayable: bool = there and _is_quiet(line) and _has_near(line) and _free.call()
+		if sayable:
 			_talk.call(line.dialogue, line.cue)
-		return true
+			return true
+		if line.past != Vector3.ZERO:
+			return true
 	return false
 
 
