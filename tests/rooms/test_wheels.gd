@@ -238,3 +238,16 @@ func test_the_bite_never_starts_the_fury() -> void:
 	main.player.stats.gain_blood(30)
 	main.player.stats.spend_blood(30)
 	assert_true(main.player.is_in_fury(), "an ordinary spend across the line still does")
+
+
+## A lock with no id of its own takes its room's, however deep it is set in the room.
+func test_a_lock_nested_deep_in_its_room_takes_the_rooms_id() -> void:
+	var room := Room.new()
+	room.room_id = &"hall"
+	var holder := Node3D.new()
+	var lock := WheelLock.new()
+	lock.name = &"Wheels"
+	holder.add_child(lock)
+	room.add_child(holder)
+	assert_eq(lock.id(), &"hall_wheels")
+	room.free()

@@ -55,11 +55,16 @@ func is_bound() -> bool:
 	return _state != null
 
 
-## Its `lock_id`, or the room's id and its own name in snake case.
+## Its `lock_id`, or the id of the room it stands in (the nearest `Room` above it, however deep) and
+## its own name in snake case.
 func id() -> StringName:
 	if not lock_id.is_empty():
 		return lock_id
-	var room := get_parent() as Room
+	var room: Room = null
+	var above: Node = get_parent()
+	while above != null and room == null:
+		room = above as Room
+		above = above.get_parent()
 	var room_id: String = String(room.room_id) if room != null else "room"
 	return StringName("%s_%s" % [room_id, String(name).to_snake_case()])
 
