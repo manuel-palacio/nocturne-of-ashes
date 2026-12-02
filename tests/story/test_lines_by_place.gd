@@ -14,8 +14,12 @@ var lines: Lines
 
 ## A script of the Fragua's that says its lines by place in the test room, and does nothing else.
 class Lines extends ChapterScript:
+	## While true it is busy with other moments and does not say lines.
+	var busy: bool = false
+
 	func tick(state_now: GameState, room_now: Room, _delta: float) -> void:
-		say_by_place(state_now, room_now)
+		if not busy:
+			say_by_place(state_now, room_now)
 
 
 func after_each() -> void:
@@ -262,3 +266,34 @@ func test_a_line_is_said_while_an_archer_holds_with_no_line() -> void:
 	assert_false((main.find_child("Encounter") as Encounter).fight_is_on(), "he can shoot nobody")
 	await _stand(mark)
 	assert_true(main.is_talking(), "the line is said")
+
+
+## A radius mark passed while the script is busy with something else still counts as reached: the
+## line is said once it is free, wherever the leader is.
+func test_a_radius_mark_passed_while_the_script_is_busy_counts() -> void:
+	await _boot(func(script: Lines) -> void:
+		script.place_lines = [_line("Mark_Line1", "first", &"said_first")])
+	lines.busy = true
+	await _stand(_mark("Mark_Line1"))
+	await _stand(Vector3(-13, 0, -9))
+	assert_false(main.is_talking(), "busy")
+	lines.busy = false
+	await wait_physics_frames(4)
+	assert_true(main.is_talking(), "said where he is, the mark reached while busy")
+
+
+## What was reached is forgotten when the room is entered again.
+func test_a_radius_mark_reached_is_forgotten_on_entering_the_room_again() -> void:
+	await _boot(func(script: Lines) -> void:
+		var line: PlaceLine = _line("Mark_Line1", "first", &"said_first")
+		line.needs_flags = [&"some_deed"]
+		script.place_lines = [line])
+	await _stand(_mark("Mark_Line1"))
+	main.enter_room(CaveBench.ROOM_ID)
+	await wait_physics_frames(3)
+	await _stand(Vector3(-13, 0, -9))
+	main.state.set_flag(&"some_deed")
+	await wait_physics_frames(4)
+	assert_false(main.is_talking(), "the mark is to be reached again in this visit")
+	await _stand(_mark("Mark_Line1"))
+	assert_true(main.is_talking())

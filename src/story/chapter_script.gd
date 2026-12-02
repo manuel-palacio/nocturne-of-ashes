@@ -25,9 +25,10 @@ var chapter: StringName
 var rooms: Array[StringName] = []
 ## Its lines said by place, in the order they come in each room (`say_by_place()`).
 var place_lines: Array[PlaceLine] = []
-## The radius lines whose marks the leader has come to in the room he is in, and that room.
+## The radius lines whose marks the leader has come to in this visit to the room he is in, noted every
+## tick whatever the script is doing (`_note_reached()`), and that room (its node's instance id).
 var _reached: Dictionary = {}  # PlaceLine -> true
-var _reached_in: StringName = &""
+var _reached_in: int = 0
 
 var _party: Party
 var _encounter: Encounter
@@ -57,9 +58,11 @@ func owns(room_id: StringName) -> bool:
 	return rooms.is_empty() or rooms.has(room_id)
 
 
-## The room `room` has just been entered in this chapter with `state`, its enemies in place.
+## The room `room` has just been entered in this chapter with `state`, its enemies in place. What was
+## reached in an earlier visit is forgotten; a script that overrides this calls `super()`.
 func begin_room(_room_entered: Room, _state_now: GameState) -> void:
-	pass
+	_reached.clear()
+	_reached_in = 0
 
 
 ## Whether the chapter's opening is still to come in the room the party is in: nothing may be taught
@@ -81,12 +84,7 @@ func tick(_state_now: GameState, _room_now: Room, _delta: float) -> void:
 ## caller's moments: the return is whether one is due, said now or not, or whether a line was said now.
 ## A radius line holds nothing.
 func say_by_place(state: GameState, room: Room) -> bool:
-	if _reached_in != room.room_id:
-		_reached.clear()
-		_reached_in = room.room_id
-	for line: PlaceLine in place_lines:
-		if line.room == room.room_id and line.past == Vector3.ZERO and _at_mark(line, room):
-			_reached[line] = true
+	_note_reached(room)
 	for line: PlaceLine in place_lines:
 		if line.room != room.room_id or not _is_due(line, state):
 			continue
@@ -98,6 +96,17 @@ func say_by_place(state: GameState, room: Room) -> bool:
 		if line.past != Vector3.ZERO:
 			return true
 	return false
+
+
+## Notes the radius lines of `room` whose marks the leader stands at now; a room entered anew (another
+## node) starts with none.
+func _note_reached(room: Room) -> void:
+	if _reached_in != room.get_instance_id():
+		_reached.clear()
+		_reached_in = room.get_instance_id()
+	for line: PlaceLine in place_lines:
+		if line.room == room.room_id and line.past == Vector3.ZERO and _at_mark(line, room):
+			_reached[line] = true
 
 
 ## Whether `line` is due with `state`: not said, every flag it needs set, every enemy it needs fallen.
@@ -163,4 +172,6 @@ func _physics_process(delta: float) -> void:
 		return
 	var room: Room = _room.call()
 	if owns(room.room_id):
+		# A mark passed while the script is busy (a staged walk, a scripted fight) is reached all the same.
+		_note_reached(room)
 		tick(state, room, delta)

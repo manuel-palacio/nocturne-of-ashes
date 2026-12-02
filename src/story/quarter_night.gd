@@ -95,6 +95,7 @@ func _init() -> void:
 ## the ambushers are set down in the gate's shadow, where nobody sees them. A conversation played
 ## again on entering (`GameState.replay`) is the ambush's, begun.
 func begin_room(room: Room, state: GameState) -> void:
+	super(room, state)
 	_waited_for_the_beyond = 0.0
 	_gate_begun = not state.replay.is_empty() and StringName(state.replay.get("room", "")) == GATE_WAY
 	if room.room_id != GATE_WAY:

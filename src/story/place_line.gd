@@ -16,8 +16,9 @@ extends RefCounted
 ## Order: a due line declared with `past` holds every line declared after it in its room, and the
 ## script's later moments (`ChapterScript.say_by_place()` answers true), until it is said. A radius line
 ## never holds anything. If the leader has already come to a radius line's mark in this visit to the
-## room before the line falls due, it is said at the next quiet moment wherever he is; otherwise it
-## waits for him to come to its mark.
+## room before the line falls due (whatever the script was doing then), it is said at the next quiet
+## moment wherever he is; otherwise it waits for him to come to its mark. That memory lasts the visit,
+## not a reload: a line that must be said whatever happens uses `past`.
 
 ## The room it is said in, by `Room.room_id`.
 var room: StringName
