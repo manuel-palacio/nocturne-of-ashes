@@ -2,10 +2,11 @@ class_name Encounter
 extends Node
 ## The fight in a room: spawns the room's crusaders, a sergeant at each of its sergeant markers, unless
 ## the room was cleared before; tells whether a fight is on; signals the room cleared once, when its last
-## enemy falls, and records that in the game state (a room that remembers who fell, `Room.remembers_fallen`,
-## clears whenever no enemy is awake, keeps each fallen enemy's marker in the state, `fallen_flag()`, and
-## spawns none there again; a cleared flag there keeps only the staged out of the fight's markers); raises the party's fallen at once then, and otherwise
-## after `calm_time` without a fight; and marks the enemies the selected member can feed on. A room is
+## enemy falls, and records that in the game state (a room that remembers who fell,
+## `Room.remembers_fallen`, clears whenever no enemy is awake, keeps each fallen enemy's marker in the
+## state, `fallen_flag()`, and spawns none there again; a cleared flag there keeps only the staged out of
+## the fight's markers); raises the party's fallen at once then, and otherwise after `calm_time` without
+## a fight; and marks the enemies the selected member can feed on. A room is
 ## one fight: when its first enemy falls, or `ALERT_TIME` seconds after the first blow lands on anyone,
 ## whichever comes first, every living enemy is alerted (`CombatBrain.alerted`) and comes for the party
 ## from wherever it stands. Nothing advances while Álvar is down or while `paused`.
