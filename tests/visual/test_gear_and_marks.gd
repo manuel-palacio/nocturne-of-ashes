@@ -32,7 +32,7 @@ const WORN: Dictionary = {
 	"man_at_arms": ["livery_chest.glb", "livery_abdomen.glb", "robe_sleeve_l.glb", "robe_sleeve_r.glb",
 			"skirt_short.glb"],
 	"crossbowman": ["jack_chest.glb", "jack_abdomen.glb", "tunic_sleeve_l.glb", "tunic_sleeve_r.glb", "skirt_short.glb",
-			"kettle_hat.glb", "crossbow.glb"],
+			"kettle_hat.glb", "crossbow.glb", "crossbow_slung.glb"],
 	"sergeant_wounded": ["surcoat_chest.glb", "surcoat_abdomen.glb", "mail_sleeve_l.glb", "mail_sleeve_r.glb",
 			"skirt_short.glb", "splint.glb"],
 	"captain": ["captain_chest.glb", "surcoat_abdomen.glb", "mail_sleeve_l.glb", "mail_sleeve_r.glb",

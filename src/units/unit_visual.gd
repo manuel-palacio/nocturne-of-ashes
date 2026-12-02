@@ -34,7 +34,8 @@ extends Node3D
 ## on its own though its unit does not.
 ##
 ## The dress's head and gear hang from the model's bones, each piece under its own `BoneAttachment3D`,
-## the head first. The head and the garments are drawn with the body's own material, as their faces
+## the head first; a piece shown only in some clips (`GearPiece.shown_in`, `hidden_in`) is shown and
+## hidden as the clip changes. The head and the garments are drawn with the body's own material, as their faces
 ## point at the palette's own squares. Other cloth is coloured from the dress's palette; cloth with
 ## shape keys is stretched round the legs by a `ClothFit`; everything else shares one material that
 ## shows the gear palette. Every one of these materials is the body's with another texture or offset,
@@ -152,8 +153,9 @@ var _skeleton: Skeleton3D
 var _material: StandardMaterial3D
 ## The body's material and the cloth's, which the Fury tints together.
 var _materials: Array[StandardMaterial3D] = []
-## The pieces' attachments, under the skeleton.
+## The pieces' attachments, under the skeleton, and the pieces hung there (the head first).
 var _gear: Array[BoneAttachment3D] = []
+var _pieces: Array[GearPiece] = []
 var _fits: Array[ClothFit] = []
 ## Tells whether the figure is on screen, for the cloth fit.
 var _on_screen: VisibleOnScreenNotifier3D
@@ -306,6 +308,7 @@ func _hang_gear() -> void:
 		_skeleton.remove_child(attachment)
 		attachment.queue_free()
 	_gear.clear()
+	_pieces.clear()
 	_fits.clear()
 	_cloth_settled = false
 	_materials.resize(1)
@@ -337,6 +340,8 @@ func _hang(piece: GearPiece, head: bool) -> void:
 	attachment.bone_name = piece.bone
 	_skeleton.add_child(attachment)
 	_gear.append(attachment)
+	_pieces.append(piece)
+	attachment.visible = piece.shows_in(_clip)
 	var worn: Node3D = piece.scene.instantiate()
 	attachment.add_child(worn)
 	worn.transform = _hang_at_rest(bone)
@@ -515,6 +520,7 @@ func _show(clip_name: StringName, rising: bool, restart: bool = false) -> void:
 			_player.play(clip_name, blend)
 		if again:
 			_player.seek(0.0, true)
+		_show_gear_for(clip_name)
 		# Posed at once: a unit spawned or revived while held does not process, and would show its rest pose.
 		_player.advance(0.0)
 	_player.speed_scale = 1.0
@@ -522,6 +528,14 @@ func _show(clip_name: StringName, rising: bool, restart: bool = false) -> void:
 		_player.speed_scale = 0.0
 	elif STRIDE_SPEED.has(clip_name):
 		_player.speed_scale = _flat_speed() / (STRIDE_SPEED[clip_name] * _model.scale.x)
+
+
+## Shows each piece that shows in `clip_name` and hides those that do not (`GearPiece.shows_in()`).
+func _show_gear_for(clip_name: StringName) -> void:
+	for i: int in _gear.size():
+		var piece: GearPiece = _pieces[i]
+		if not piece.shown_in.is_empty() or not piece.hidden_in.is_empty():
+			_gear[i].visible = piece.shows_in(clip_name)
 
 
 func _flat_speed() -> float:

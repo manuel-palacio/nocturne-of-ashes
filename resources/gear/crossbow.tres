@@ -7,3 +7,4 @@
 script = ExtResource("1_piece")
 scene = ExtResource("2_scene")
 bone = &"DEF-forearm.L"
+shown_in = Array[StringName]([&"cast", &"feed"])

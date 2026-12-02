@@ -408,3 +408,34 @@ func test_the_captains_rank_shows_from_the_front_and_in_his_portrait() -> void:
 			if pixel.s > 0.3 and pixel.v > 0.15 and absf(fposmod(pixel.h - violet.h + 0.5, 1.0) - 0.5) * 360.0 < 20.0:
 				seen += 1
 	assert_gt(seen, PORTRAIT_VIOLET, "violet pixels in his portrait: %d" % seen)
+
+
+## At rest the crossbowman carries his crossbow slung across his shoulders, wider than his hat's brim,
+## so it shows from above; he takes it in hand to aim and to span it (`cast`, `feed`), and slings it
+## again after.
+func test_the_crossbow_is_slung_at_rest_and_in_hand_to_shoot() -> void:
+	var crossbowman: Unit = add_child_autofree(Encounter.kind_scene(&"crossbowman").instantiate())
+	await wait_physics_frames(2)
+	var visual: UnitVisual = _visual(crossbowman)
+	var held := visual.model().find_child("crossbow", true, false) as Node3D
+	var slung := visual.model().find_child("crossbow_slung", true, false) as Node3D
+	assert_not_null(held)
+	assert_not_null(slung)
+	if held == null or slung == null:
+		return
+	assert_true(slung.visible and not held.visible, "slung at rest")
+	var mesh := slung.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var box: AABB = mesh.global_transform * mesh.get_aabb()
+	var hat := visual.model().find_child("kettle_hat", true, false) as Node3D
+	var brim: AABB = (hat.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).get_aabb()
+	assert_gt(box.size.x, brim.size.x * hat.global_transform.basis.get_scale().x + 0.1, "wider than the brim")
+	assert_gt(box.end.y, 1.3, "across the shoulders")
+	(crossbowman.get_node(^"Ranged") as RangedAttack).shot.emit(null, null)
+	await wait_process_frames(2)
+	assert_true(held.visible and not slung.visible, "in hand to aim")
+	await wait_seconds(UnitVisual.ONE_SHOT_TIME)
+	assert_eq(visual.clip(), &"feed")
+	assert_true(held.visible and not slung.visible, "in hand to span")
+	await wait_seconds(UnitVisual.SPAN_TIME)
+	assert_eq(visual.clip(), &"idle")
+	assert_true(slung.visible and not held.visible, "slung again")

@@ -18,3 +18,12 @@ extends Resource
 @export var clearance: float = 0.03
 ## For cloth that stretches: its tables, written by the tool beside the piece as `<piece>_cloth.tres`.
 @export var shape: ClothShape
+## Clips in which it shows: none for every clip. A crossbow in hand shows only to aim and span.
+@export var shown_in: Array[StringName] = []
+## Clips in which it is hidden: the same crossbow slung across the shoulders, while it is in hand.
+@export var hidden_in: Array[StringName] = []
+
+
+## Whether the piece shows while its wearer plays `clip`.
+func shows_in(clip: StringName) -> bool:
+	return (shown_in.is_empty() or shown_in.has(clip)) and not hidden_in.has(clip)

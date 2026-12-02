@@ -17,7 +17,8 @@ characters scale the whole model, gear and all.
 | sword, hammer, staff | DEF-hand.R | own (steel, wood, leather) |
 | shield, shield_large | DEF-hand.L | own |
 | helmet, mail_coif, kettle_hat | DEF-head | own |
-| crossbow | DEF-forearm.L | own |
+| crossbow | DEF-forearm.L | own (shown only to aim and span) |
+| crossbow_slung | DEF-spine.002 | own (hidden while in hand) |
 | warden_bar | DEF-forearm.R | own (bronze) |
 | warden_helm | DEF-head | own (bronze) |
 | warden_cuff_l, _r | DEF-forearm.L, .R | own (bronze) |
@@ -76,6 +77,7 @@ MAX_TRIANGLES = 600
 BONES = {
     "DEF-hips": (0.0, 0.917, 0.05),
     "DEF-spine.001": (0.0, 1.0505, 0.0156),
+    "DEF-spine.002": (0.0, 1.1736, 0.0004),
     "DEF-spine.003": (0.0, 1.315, 0.005),
     "DEF-head": (0.0, 1.569, -0.005),
     "DEF-hand.R": (0.739, 1.441, 0.065),
@@ -414,6 +416,31 @@ def crossbow() -> Piece:
     return p
 
 
+# The crossbow slung across the back: its bow lying level across the shoulders behind the neck, wider
+# than them and than the kettle hat's brim, so it shows from above; its stock down the back. (height,
+# depth behind the middle) of the bow, the stock's foot, and the half-span.
+SLUNG_BOW, SLUNG_FOOT, SLUNG_HALF = (1.54, 0.25), (1.0, 0.2), 0.38
+
+
+def crossbow_slung() -> Piece:
+    """The crossbow carried slung, as the crossbowman walks and stands: the same parts as in the hand."""
+    # Hung from the spine below the chest's bone, which the chest garment alone hangs from.
+    p = Piece("crossbow_slung", "DEF-spine.002", False)
+    top = (0.0, SLUNG_BOW[0], SLUNG_BOW[1])
+    foot = (0.04, SLUNG_FOOT[0], SLUNG_FOOT[1])
+    down = unit(sub(foot, top))
+    across = (1.0, 0.0, 0.0)
+    back = unit(cross(across, down))
+    p.box(mul(add(top, foot), 0.5), (0.05, 0.045, 0.6), WOOD, (across, back, down))  # the stock
+    points = [add(top, (SLUNG_HALF * k / 2, 0.0, 0.07 * (abs(k) / 2) ** 2)) for k in (-2, -1, 0, 1, 2)]
+    for a, b in zip(points, points[1:]):
+        p.tube(a, b, 0.024, 5, STEEL)  # thick and pale enough to show from above at night
+    nut = add(top, mul(down, 0.2))
+    for tip in (points[0], points[-1]):
+        p.tube(tip, nut, 0.006, 3, LINEN)
+    return p
+
+
 # Where the warden's mace runs from the fist at rest: near the forearm's line, turned so that in `idle`
 # it hangs plumb from the fist (the forearm in idle takes rest +x to (0.24, -0.94, -0.26), +y to
 # (0.97, 0.23, 0.04), +z to (0.02, -0.26, 0.97)).
@@ -469,7 +496,7 @@ def splint() -> Piece:
 
 PIECES = [sword, hammer, staff, lambda: shield("shield", 0.85, 0.5), lambda: shield("shield_large", 1.05, 0.58),
           helmet, mail_coif, veil, skirt_long, skirt_short, apron, mantle, lambda: wrap("toca", TOCA_RINGS),
-          lambda: wrap("hood", HOOD_RINGS), casket, kettle_hat, crossbow, warden_bar, warden_helm,
+          lambda: wrap("hood", HOOD_RINGS), casket, kettle_hat, crossbow, crossbow_slung, warden_bar, warden_helm,
           lambda: warden_cuff(-1), lambda: warden_cuff(1), splint]
 
 
