@@ -87,8 +87,10 @@ var _cleared_text: String = VAULT_QUIET
 var _cleared_held: bool = false
 ## The conversations' runner, whose open conversation holds the cleared line back.
 var _dialogue: DialogueRunner
-## The room's encounter, whose enemies awake take the cleared line away.
+## The room's encounter, whose enemies woken after the cleared line showed take it away, and how many
+## were awake when it showed.
 var _encounter: Encounter
+var _awake_at_cleared: int = 0
 @onready var _conscience_label: Label = %ConscienceLabel
 @onready var _notice_label: Label = %NoticeLabel
 @onready var _hint_label: Label = %HintLabel
@@ -295,6 +297,12 @@ func show_cleared(text: String = VAULT_QUIET) -> void:
 	_cleared_for = 0.0
 	_cleared_label.modulate.a = 1.0
 	_cleared_label.visible = true
+	_awake_at_cleared = _awake()
+
+
+## Enemies awake in the room now.
+func _awake() -> int:
+	return _encounter.enemies_awake() if is_instance_valid(_encounter) else 0
 
 
 func hide_cleared() -> void:
@@ -452,7 +460,7 @@ func _on_fallen_label_input(event: InputEvent) -> void:
 ## The cleared line waits, unseen, while a conversation is open, and is shown afresh once it ends.
 func _hold_or_fade_cleared(delta: float) -> void:
 	# A fight on again (the hall's wardens woken just after its doorway was won): the room is not quiet.
-	if is_instance_valid(_encounter) and _encounter.enemies_awake() > 0:
+	if _awake() > _awake_at_cleared:
 		hide_cleared()
 		return
 	if _dialogue != null and _dialogue.is_running():
