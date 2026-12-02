@@ -131,6 +131,7 @@ do set_flag("zahra_spoke_of_his_men")
 ~ order
 do shift_view(0, 3)
 do close_view(26)
+do walk("zahra", "alvar")
 do face("zahra", "alvar")
 do face("alvar", "zahra")
 Zahra: Twice it has bitten. Wait. What did the wall say? [ID:cave_5a0101]

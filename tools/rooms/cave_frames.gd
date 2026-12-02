@@ -13,7 +13,8 @@ extends SceneTree
 ## as a scene would (`cast` for an archer's aim). `wake` fells the hall's guard, wakes its wardens and
 ## lets everyone move for `WAKE_FRAMES` before stilling them again. `lineup` stands one of each kind
 ## of enemy (`LINEUP`, in order) in a row two metres beyond the party (north), for telling them apart
-## at the game's camera. `fell=<n>` (after `wake`) fells the first `n` wardens before the frames.
+## at the game's camera. `fell=<n>` (after `wake`) fells the first `n` wardens before the frames;
+## `hover=<node>` puts the pointer over that node of the room (a wheel: `Wheel_Goth`) for its label.
 ## It draws, so it needs a window (not `--headless`).
 
 const OUT: String = "res://build/shots/"
@@ -23,6 +24,8 @@ const LINEUP: Array[StringName] = [&"crusader", &"sergeant", &"captain", &"cross
 		&"sergeant_wounded", &"blood_forged", &"boy"]
 
 var _main: Main
+## The node the pointer is put over before each frame (`hover=<node>`), or empty.
+var _hover: String = ""
 
 
 func _initialize() -> void:
@@ -44,10 +47,18 @@ func _run() -> void:
 	state.entry = &"start"
 	var turned: int = 0
 	for arg: String in args:
+		if arg.begins_with("hover="):
+			_hover = arg.trim_prefix("hover=")
 		if arg.begins_with("turned="):
 			turned = int(arg.trim_prefix("turned="))
 		elif arg == "open":
 			turned = 3
+	if Array(args).any(func(arg: String) -> bool: return arg.begins_with("hover=")):
+		# The hall's doorway won and its words said, so nothing holds the pointer's frame.
+		for flag: StringName in [CaveDescent.CAPTAIN_SPOKE, CaveDescent.HIS_MEN, &"hall_of_locks_cleared"]:
+			state.set_flag(flag)
+		for marker: StringName in CaveDescent.DOORWAY_FIGHT:
+			state.set_flag(Encounter.fallen_flag(CaveDescent.HALL_OF_LOCKS, marker))
 	if args.has("wake"):
 		# The hall's earlier words said, so none holds the frames.
 		for flag: StringName in [CaveDescent.CAPTAIN_SPOKE, CaveDescent.HIS_MEN, CaveDescent.WARDENS_WOKEN]:
@@ -90,7 +101,7 @@ func _run() -> void:
 			if unit != null:
 				(unit.get_node(^"Visual") as UnitVisual).posed = StringName(arg.get_slice(":", 1))
 	for arg: String in args.slice(1):
-		if arg.begins_with("turned=") or arg.begins_with("pose=") or arg.begins_with("fell=") or arg in ["open", "wet", "wake", "lineup"]:
+		if arg.begins_with("turned=") or arg.begins_with("pose=") or arg.begins_with("fell=") or arg.begins_with("hover=") or arg in ["open", "wet", "wake", "lineup"]:
 			continue
 		var mark: String = arg.get_slice("@", 0)
 		var turns: Array = [0, 1, 2, 3]
@@ -141,6 +152,18 @@ func _frames(room_id: StringName, mark: String, at: Vector3, turns: Array) -> vo
 		_main.rig.snap_to_target()
 		for frame: int in 20:
 			await process_frame
+		if not _hover.is_empty():
+			# The pointer over that node, so the frame shows its label.
+			var thing := _main.room.find_child(_hover, true, false) as Node3D
+			if thing != null:
+				var point: Vector2 = _main.rig.camera().unproject_position(thing.global_position + Vector3(0, 0.4, 0))
+				root.warp_mouse(point)
+				var motion := InputEventMouseMotion.new()
+				motion.position = point
+				motion.global_position = point
+				Input.parse_input_event(motion)
+				for frame: int in 20:
+					await process_frame
 		await RenderingServer.frame_post_draw
 		var image: Image = root.get_texture().get_image()
 		image.convert(Image.FORMAT_RGB8)

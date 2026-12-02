@@ -18,20 +18,25 @@ const GONZALO_KEPT = 'You told him the letter burned. It is at your belt still; 
 // line that opens it is shown, or as the moment comes: by the line in English, and in Spanish.
 const FRAME_LINES = {
   'I came down this stair once, long ago. As far as the water, and no further.': '01-stair',
+  'You crossed yourself when the bolts stopped. Does it still help?': '03b-faith',
   'A candle, burned down to its dish. The wax is still soft.': '04-candle',
   'Three hands on one wall. The middle line is Arabic, and old.': '05-wall',
   'Elena could.': '06-elena-could',
   'So it was you out there. I heard the crossbows stop.': '07-sergeant',
   [SERGEANT]: '08-sergeant-choice',
   'Enough to walk on, and he keeps his life. A physician\'s measure. Does it feel like mercy?': '09-sergeant-fed',
+  'Leaving me to God? He has been slow to come down here.': '09-sergeant-left',
+  'How long have you served him, Gonzalo?': '09b-served',
   'Far enough, friar. We found this door, and what is behind it is ours. Go back up.': '10-captain',
   'These were the sergeant\'s men. The ones who were going back for him.': '12-his-men',
   'Twice it has bitten. Wait. What did the wall say?': '14-order',
   'Two bars drawn. The third is plain iron. A hand can draw that one.': '15-opened',
+  'Nothing bled.': '16c-bled',
   'Álvar. Before we came down, Malakor spoke to me alone.': '17-gonzalo',
   [GONZALO]: '18-gonzalo-choice',
   [GONZALO_KEPT]: '18-gonzalo-choice',
   '...quinque, sex, septem, octo...': '19-voice',
+  'Who is there?': '19b-who',
   '...Álvar?': '20-elena',
   'Bajé por esta escalera una vez, hace mucho. Hasta el agua y ni un paso más.': '01-stair',
   'Tres manos en un mismo muro. La línea de en medio está en árabe, y es antigua.': '05-wall',
@@ -39,6 +44,16 @@ const FRAME_LINES = {
   'Hasta aquí, fraile. Esta puerta la hemos encontrado nosotros, y lo que haya detrás es nuestro. Vuelve por donde has venido.': '10-captain',
   'Ya ha mordido dos veces. Espera. ¿Qué decía el muro?': '14-order',
   'Le diste la carta de ella sin decir palabra. Él no olvidará que lo hiciste.': '18-gonzalo-choice',
+  'Te has santiguado cuando han parado los virotes. ¿Todavía te sirve?': '03b-faith',
+  'Una vela, consumida hasta la palmatoria. La cera aún está blanda.': '04-candle',
+  'Así que erais vosotros, ahí fuera. He oído callar las ballestas.': '07-sergeant',
+  'Ya estás saciado, y sus hombres volverán a un candil apagado. ¿Ha sido el hambre, fraile, o la oscuridad?': '09-sergeant-drained',
+  '¿Cuánto tiempo llevas sirviéndole, Gonzalo?': '09b-served',
+  'Estos eran los hombres del sargento. Los que iban a volver a buscarlo.': '12-his-men',
+  'Dos barras descorridas. La tercera es hierro sin más. Esa la descorre cualquier mano.': '15-opened',
+  'No ha sangrado nada.': '16c-bled',
+  'Álvar. Antes de bajar, Malakor habló conmigo a solas.': '17-gonzalo',
+  '¿Quién anda ahí?': '19b-who',
   '¿...Álvar?': '20-elena',
 };
 
@@ -60,6 +75,9 @@ function framer(page, prefix = '') {
     if (s.room === 'flooded_gallery' && s.bolts > 0) await take('03-bolt');
     if (s.room === 'hall_of_locks' && s.foes.length > 0 && !s.flags.includes('hall_of_locks_wardens_woken')) await take('11-doorway');
     if (lock && lock.turned.length > 0 && !lock.open) await take('13-wheel');
+    // The pointer over a wheel names it (EN "wheel", ES "rueda").
+    if (lock && !lock.open && /wheel|rueda/i.test(s.hover || '')) await take('13b-pointer');
+    if (s.room === 'hall_of_locks' && (s.foe_details || []).some((f) => f.winding)) await take('16b-windup');
     if (s.room === 'hall_of_locks' && s.foes.length > 0 && s.flags.includes('hall_of_locks_wardens_woken')) await take('16-wardens');
     if (s.closing) await take('21-card');
   };
@@ -106,16 +124,17 @@ test('the descent at a clicking pace, the sergeant left, two wrong orders at the
   expect(errors).toEqual([]);
 });
 
-test('the descent in Spanish, at a clicking pace', async ({ page }) => {
+test('the descent in Spanish, at a clicking pace, the sergeant drained', async ({ page }) => {
   test.skip(test.info().project.name !== 'chromium', 'once, in Chromium');
   test.setTimeout(1500000);
   const errors = await open(page, 'probe=1&fresh=1&at=flooded_gallery&lang=es');
   const frames = framer(page, 'es-');
-  const seen = await playTheDescent(page, 'clicking', {}, [['moor'], ['castile']], frames);
+  const seen = await playTheDescent(page, 'clicking', { '¿Y bien, fraile? No puedo correr y estoy demasiado cansado para suplicar.': 1 },
+    [['moor'], ['castile']], frames);
   await frames(await state(page));
   const s = await state(page);
   expect(s.closing).toBe(true);
-  expect(s.flags).toEqual(expect.arrayContaining(['sergeant_fed', 'gonzalo_told_to_choose', 'last_door_heard']));
+  expect(s.flags).toEqual(expect.arrayContaining(['sergeant_drained', 'gonzalo_told_to_choose', 'last_door_heard']));
   expect(seen.lines).toContain('Elena sí sabría.');
   expect(seen.lines).toContain('¿...Álvar?');
   expect(errors).toEqual([]);

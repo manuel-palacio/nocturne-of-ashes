@@ -201,6 +201,8 @@ func _foe_details(view: Vector2) -> Array[Dictionary]:
 			"stunned": enemy.is_stunned(),
 			# Has just loosed a bolt: the fight's marks say "Shooting" under him.
 			"shooting": _has_just_shot(enemy),
+			# Winding up a heavy blow (a warden's), seen coming.
+			"winding": enemy.has_node(^"Melee") and (enemy.get_node(^"Melee") as MeleeAttack).is_winding(),
 		})
 	return details
 
