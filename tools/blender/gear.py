@@ -431,10 +431,11 @@ def crossbow_slung() -> Piece:
     down = unit(sub(foot, top))
     across = (1.0, 0.0, 0.0)
     back = unit(cross(across, down))
-    p.box(mul(add(top, foot), 0.5), (0.05, 0.045, 0.6), WOOD, (across, back, down))  # the stock
-    points = [add(top, (SLUNG_HALF * k / 2, 0.0, 0.07 * (abs(k) / 2) ** 2)) for k in (-2, -1, 0, 1, 2)]
+    p.box(mul(add(top, foot), 0.5), (0.08, 0.06, 0.6), WOOD, (across, back, down))  # the stock, broad
+    # Its tips swept well back, so it reads as a bow and not as the hat's round brim.
+    points = [add(top, (SLUNG_HALF * k / 2, 0.0, 0.14 * (abs(k) / 2) ** 2)) for k in (-2, -1, 0, 1, 2)]
     for a, b in zip(points, points[1:]):
-        p.tube(a, b, 0.024, 5, STEEL)  # thick and pale enough to show from above at night
+        p.tube(a, b, 0.036, 5, STEEL)  # thick and pale enough to show from above at night, a limb not a brim
     nut = add(top, mul(down, 0.2))
     for tip in (points[0], points[-1]):
         p.tube(tip, nut, 0.006, 3, LINEN)
