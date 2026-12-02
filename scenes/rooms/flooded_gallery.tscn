@@ -16,17 +16,18 @@
 [ext_resource type="PackedScene" path="res://assets/kit/screen_wall.glb" id="e14"]
 [ext_resource type="PackedScene" path="res://assets/kit/candle.glb" id="e15"]
 [ext_resource type="PackedScene" path="res://assets/kit/fallen_block.glb" id="e16"]
-[ext_resource type="Script" path="res://src/rooms/water_drift.gd" id="e17"]
-[ext_resource type="Material" path="res://resources/materials/water.tres" id="e18"]
-[ext_resource type="Script" path="res://src/rooms/water.gd" id="e19"]
-[ext_resource type="PackedScene" path="res://assets/kit/water_surface.glb" id="e20"]
-[ext_resource type="PackedScene" path="res://assets/kit/stepping_stone.glb" id="e21"]
-[ext_resource type="PackedScene" path="res://assets/kit/flotsam.glb" id="e22"]
-[ext_resource type="PackedScene" path="res://assets/kit/water_ring.glb" id="e23"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/door.tscn" id="e24"]
-[ext_resource type="Script" path="res://src/rooms/door.gd" id="e25"]
-[ext_resource type="Environment" path="res://resources/environment/cellar.tres" id="e26"]
-[ext_resource type="LightmapGIData" path="res://scenes/rooms/flooded_gallery.lmbake" id="e27"]
+[ext_resource type="PackedScene" path="res://assets/kit/lamp.glb" id="e17"]
+[ext_resource type="Script" path="res://src/rooms/water_drift.gd" id="e18"]
+[ext_resource type="Material" path="res://resources/materials/water.tres" id="e19"]
+[ext_resource type="Script" path="res://src/rooms/water.gd" id="e20"]
+[ext_resource type="PackedScene" path="res://assets/kit/water_surface.glb" id="e21"]
+[ext_resource type="PackedScene" path="res://assets/kit/stepping_stone.glb" id="e22"]
+[ext_resource type="PackedScene" path="res://assets/kit/flotsam.glb" id="e23"]
+[ext_resource type="PackedScene" path="res://assets/kit/water_ring.glb" id="e24"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/door.tscn" id="e25"]
+[ext_resource type="Script" path="res://src/rooms/door.gd" id="e26"]
+[ext_resource type="Environment" path="res://resources/environment/cellar.tres" id="e27"]
+[ext_resource type="LightmapGIData" path="res://scenes/rooms/flooded_gallery.lmbake" id="e28"]
 
 [sub_resource type="NavigationMesh" id="s1"]
 vertices = PackedVector3Array(8, 0.5, -2.2000008, 8, 0.5, -3.3999977, -11.4, 0.5, -3.3999977, -11.4, 0.5, -2.2000008, 8.400002, 0.5, 1.6000023, 8, 0.5, 1.6000023, 8, 0.5, 2, 10.400002, 0.5, 5.6000023, 8.400002, 0.5, -2, 15.600002, 0.5, -3.3999977, 5.6000023, 0.5, 3.6000023, 4.200001, 0.5, 3.7999992, 4.200001, 0.5, 5.6000023, 5.6000023, 0.5, 2, 10.600002, 0.5, 9.600002, 13.600002, 0.5, 9.600002, 13.600002, 0.5, 5.799999, 15.600002, 0.5, 5.6000023, -4.3999977, 1.25, 2, -4.3999977, 1.25, 2.7999992, -3.3999977, 1.25, 2.7999992, -3.3999977, 1.25, 2, -2.3999977, 0.5, 3.6000023, -3.7999992, 0.5, 3.7999992, -3.7999992, 0.5, 5.6000023, 2.6000023, 0.5, 3.6000023, 2.6000023, 0.5, 2, -2.3999977, 0.5, 2, 3.6000023, 1.25, 2, 3.6000023, 1.25, 2.7999992, 4.6000023, 1.25, 2.7999992, 4.6000023, 1.25, 2, -5.200001, 0.5, 3.7999992, -15.4, 0.5, 2.7999992, -15.6, 0.5, 3.6000023, -15.4, 0.5, 5.6000023, -5.3999977, 0.5, 2.6000023)
@@ -827,8 +828,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.65, 1, -4.1)
 [node name="SergeantsSeat" type="Node3D" parent="NavigationRegion3D/Props" unique_id=249123356 instance=ExtResource("e16")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10.5, 0, 7.4)
 
-[node name="SergeantsCandle" type="Node3D" parent="NavigationRegion3D/Props" unique_id=985099254 instance=ExtResource("e15")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.4, 0, 7.95)
+[node name="SergeantsLamp" type="Node3D" parent="NavigationRegion3D/Props" unique_id=248867833 instance=ExtResource("e17")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 11.4, 0, 7.95)
 
 [node name="Lights" type="Node3D" parent="." unique_id=1395752814]
 
@@ -1045,6 +1046,7 @@ libraries/ = SubResource("s20")
 autoplay = &"flicker"
 
 [node name="Flame" type="MeshInstance3D" parent="Lights/SergeantsLight" unique_id=16108856]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.13500023, -0.26999998, 0)
 cast_shadow = 0
 mesh = SubResource("s21")
 
@@ -1073,69 +1075,69 @@ omni_range = 9.0
 omni_attenuation = 0.8
 
 [node name="WaterDrift" type="Node" parent="Lights" unique_id=1144755804]
-script = ExtResource("e17")
-material = ExtResource("e18")
+script = ExtResource("e18")
+material = ExtResource("e19")
 
 [node name="Water" type="Node3D" parent="." unique_id=1287028006]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0)
-script = ExtResource("e19")
+script = ExtResource("e20")
 size = Vector3(20, 0.6, 4)
 navigation_mesh = SubResource("s22")
 
-[node name="Surface1" type="Node3D" parent="Water" unique_id=380756786 instance=ExtResource("e20")]
+[node name="Surface1" type="Node3D" parent="Water" unique_id=380756786 instance=ExtResource("e21")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, -0.3, 0)
 
-[node name="Surface2" type="Node3D" parent="Water" unique_id=380756787 instance=ExtResource("e20")]
+[node name="Surface2" type="Node3D" parent="Water" unique_id=380756787 instance=ExtResource("e21")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, -0.3, 0)
 
-[node name="Surface3" type="Node3D" parent="Water" unique_id=380756788 instance=ExtResource("e20")]
+[node name="Surface3" type="Node3D" parent="Water" unique_id=380756788 instance=ExtResource("e21")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 0)
 
-[node name="Surface4" type="Node3D" parent="Water" unique_id=380756789 instance=ExtResource("e20")]
+[node name="Surface4" type="Node3D" parent="Water" unique_id=380756789 instance=ExtResource("e21")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, -0.3, 0)
 
-[node name="Surface5" type="Node3D" parent="Water" unique_id=380756790 instance=ExtResource("e20")]
+[node name="Surface5" type="Node3D" parent="Water" unique_id=380756790 instance=ExtResource("e21")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, -0.3, 0)
 
 [node name="InTheWater" type="Node3D" parent="." unique_id=451034878]
 
-[node name="SteppingStone1" type="Node3D" parent="InTheWater" unique_id=1230127924 instance=ExtResource("e21")]
+[node name="SteppingStone1" type="Node3D" parent="InTheWater" unique_id=1230127924 instance=ExtResource("e22")]
 transform = Transform3D(0.79863554, 0, 0.601815, 0, 1, 0, -0.601815, 0, 0.79863554, 0.7, -0.3, 0.75)
 
-[node name="SteppingStone2" type="Node3D" parent="InTheWater" unique_id=1230127925 instance=ExtResource("e21")]
+[node name="SteppingStone2" type="Node3D" parent="InTheWater" unique_id=1230127925 instance=ExtResource("e22")]
 transform = Transform3D(0.2756374, 0, 0.9612617, 0, 1, 0, -0.9612617, 0, 0.2756374, 0.7, -0.3, 0.25)
 
-[node name="SteppingStone3" type="Node3D" parent="InTheWater" unique_id=1230127926 instance=ExtResource("e21")]
+[node name="SteppingStone3" type="Node3D" parent="InTheWater" unique_id=1230127926 instance=ExtResource("e22")]
 transform = Transform3D(-0.35836795, 0, 0.93358046, 0, 1, 0, -0.93358046, 0, -0.35836795, 0.7, -0.3, -0.25)
 
-[node name="SteppingStone4" type="Node3D" parent="InTheWater" unique_id=1230127927 instance=ExtResource("e21")]
+[node name="SteppingStone4" type="Node3D" parent="InTheWater" unique_id=1230127927 instance=ExtResource("e22")]
 transform = Transform3D(-0.84804803, 0, 0.5299193, 0, 1, 0, -0.5299193, 0, -0.84804803, 0.7, -0.3, -0.75)
 
-[node name="Flotsam1" type="Node3D" parent="InTheWater" unique_id=1486463031 instance=ExtResource("e22")]
+[node name="Flotsam1" type="Node3D" parent="InTheWater" unique_id=1486463031 instance=ExtResource("e23")]
 transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, -7.6, -0.3, -1)
 
-[node name="Flotsam2" type="Node3D" parent="InTheWater" unique_id=1486463032 instance=ExtResource("e22")]
+[node name="Flotsam2" type="Node3D" parent="InTheWater" unique_id=1486463032 instance=ExtResource("e23")]
 transform = Transform3D(-0.64278764, 0, -0.76604444, 0, 1, 0, 0.76604444, 0, -0.64278764, -0.9, -0.3, -0.7)
 
-[node name="Ring1" type="Node3D" parent="InTheWater" unique_id=115573617 instance=ExtResource("e23")]
+[node name="Ring1" type="Node3D" parent="InTheWater" unique_id=115573617 instance=ExtResource("e24")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, -0.3, 0)
 
-[node name="Ring2" type="Node3D" parent="InTheWater" unique_id=115573618 instance=ExtResource("e23")]
+[node name="Ring2" type="Node3D" parent="InTheWater" unique_id=115573618 instance=ExtResource("e24")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, -0.3, 0)
 
-[node name="Ring3" type="Node3D" parent="InTheWater" unique_id=115573619 instance=ExtResource("e23")]
+[node name="Ring3" type="Node3D" parent="InTheWater" unique_id=115573619 instance=ExtResource("e24")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, -0.3, 0)
 
-[node name="Ring4" type="Node3D" parent="InTheWater" unique_id=115573620 instance=ExtResource("e23")]
+[node name="Ring4" type="Node3D" parent="InTheWater" unique_id=115573620 instance=ExtResource("e24")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, -0.3, 0)
 
-[node name="Ring5" type="Node3D" parent="InTheWater" unique_id=115573621 instance=ExtResource("e23")]
+[node name="Ring5" type="Node3D" parent="InTheWater" unique_id=115573621 instance=ExtResource("e24")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, -0.3, 0)
 
-[node name="Ring6" type="Node3D" parent="InTheWater" unique_id=115573622 instance=ExtResource("e23")]
+[node name="Ring6" type="Node3D" parent="InTheWater" unique_id=115573622 instance=ExtResource("e24")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, -0.3, 0)
 
-[node name="Ring7" type="Node3D" parent="InTheWater" unique_id=115573623 instance=ExtResource("e23")]
+[node name="Ring7" type="Node3D" parent="InTheWater" unique_id=115573623 instance=ExtResource("e24")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, -0.3, 0)
 
 [node name="Entry_start" type="Marker3D" parent="." unique_id=705029922]
@@ -1204,6 +1206,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.9, 0.3, -2.9)
 [node name="Mark_Sergeant" type="Marker3D" parent="." unique_id=482113158]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 0.3, 7.4)
 
+[node name="Mark_SergeantZahra" type="Marker3D" parent="." unique_id=1805253948]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.6, 0.3, 6.4)
+
+[node name="Mark_SergeantGonzalo" type="Marker3D" parent="." unique_id=613741280]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 0.3, 6.5)
+
 [node name="Mark_Talk1" type="Marker3D" parent="." unique_id=1080075338]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.3, 4)
 
@@ -1213,11 +1221,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0.3, 4)
 [node name="Mark_Talk3" type="Marker3D" parent="." unique_id=1080075340]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 0.3, -1)
 
-[node name="StairUp" type="StaticBody3D" parent="." unique_id=1264441003 node_paths=PackedStringArray("drawn_with") instance=ExtResource("e24")]
+[node name="StairUp" type="StaticBody3D" parent="." unique_id=1264441003 node_paths=PackedStringArray("drawn_with") instance=ExtResource("e25")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -16.1, 0, 4)
 collision_layer = 8
 collision_mask = 0
-script = ExtResource("e25")
+script = ExtResource("e26")
 display_name = "The stair up"
 to_room = &"haven"
 to_entry = &"from_vault"
@@ -1228,11 +1236,11 @@ then_to_entry = &"from_below"
 then_display_name = "The stair up"
 leader_only = true
 
-[node name="OnDoor" type="StaticBody3D" parent="." unique_id=1517838260 node_paths=PackedStringArray("drawn_with") instance=ExtResource("e24")]
+[node name="OnDoor" type="StaticBody3D" parent="." unique_id=1517838260 node_paths=PackedStringArray("drawn_with") instance=ExtResource("e25")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 16.1, 0, -1)
 collision_layer = 8
 collision_mask = 0
-script = ExtResource("e25")
+script = ExtResource("e26")
 display_name = "On, into the dark"
 to_room = &"hall_of_locks"
 to_entry = &"from_gallery"
@@ -1244,10 +1252,10 @@ drawn_with = NodePath("../NavigationRegion3D/Walls/East/OnFrame")
 leader_only = true
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=779767488]
-environment = ExtResource("e26")
+environment = ExtResource("e27")
 
 [node name="LightmapGI" type="LightmapGI" parent="." unique_id=87524745]
 environment_mode = 3
 environment_custom_color = Color(0.2, 0.23, 0.33, 1)
 environment_custom_energy = 0.8
-light_data = ExtResource("e27")
+light_data = ExtResource("e28")

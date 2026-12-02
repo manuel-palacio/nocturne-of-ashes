@@ -62,6 +62,7 @@ const BOUNDS: Dictionary = {
 	"niche": [Vector3(-1, 0, -0.75), Vector3(1, 4, 0.28)],
 	"inscribed_wall": [Vector3(-1, 0, -0.25), Vector3(1, 4, 0.26)],
 	"candle": [Vector3(-0.08, 0, -0.08), Vector3(0.08, 0.12, 0.08)],
+	"lamp": [Vector3(-0.1, 0, -0.075), Vector3(0.14, 0.075, 0.075)],
 	"hall_floor": [Vector3(-7, -0.1, -7), Vector3(7, 0, 7)],
 	"stepping_stone": [Vector3(-0.25, -0.12, -0.25), Vector3(0.25, 0.115, 0.25)],
 	"flotsam": [Vector3(-0.9, -0.025, -0.75), Vector3(0.78, 0.05, 0.78)],
@@ -74,11 +75,11 @@ const BOUNDS: Dictionary = {
 ## window's glow lie flat on a wall, the embers lie in the forge's pan, and a door's own body
 ## (`scenes/rooms/door.tscn`) does the door's blocking. In the Cave: the arch between cistern piers is
 ## overhead, the water's face and the ledge's edge are drawn over what blocks (the bed, the floor), a
-## wheel and its glow are a `Wheel`'s (its own shape is clicked), and the bars, the hung locks and the
-## candle lie on what holds them.
+## wheel and its glow are a `Wheel`'s (its own shape is clicked), and the bars, the hung locks, the
+## candle and the lamp lie on what holds them.
 const OPEN: Array[String] = ["vault_barrel", "door_leaf", "sconce", "lock_seal", "embers", "eave", "window_glow",
 	"cistern_arch", "water_surface", "ledge", "wheel_goth", "wheel_moor", "wheel_castile", "wheel_glow", "door_bar",
-	"hung_locks", "candle", "fallen_block", "stepping_stone", "flotsam", "water_ring"]
+	"hung_locks", "candle", "lamp", "fallen_block", "stepping_stone", "flotsam", "water_ring"]
 ## Blocking pieces a click passes through, to whatever lies beyond: the wall nearest the camera is
 ## not drawn, a grille is seen through, and a click on the stairwell means the floor. The others stop a
 ## click where they stand.

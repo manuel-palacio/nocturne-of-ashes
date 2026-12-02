@@ -56,6 +56,7 @@ for the camera to see from above; the vault is drawn only from below, so the cam
 | niche | 2 x 1, 4 | a wall bay with a round-headed niche 1.3 wide, 2.6 high and 0.7 deep, for a figure standing in it | walls (its floor too) |
 | inscribed_wall | 2 x 0.5, 4 | a wall bay with a little niche at hand height and, above it, three bands of carved marks in three scripts | walls |
 | candle | 0.16 x 0.16, 0.12 | a candle burned to a stub on an iron dish, its wax run down | nothing |
+| lamp | 0.24 x 0.13, 0.08 | a clay oil lamp, its spout to +x, a handle behind | nothing |
 | hall_floor | 15.2 x 15.2, 0.1 below the floor | the round hall's floor: an octagon 14 m across its sides, in rings of flagstones round a roundel | world |
 | doorway_block | 2 x 3, 3 | dressed masonry beside a deep doorway, its top seen from above | walls |
 
@@ -1670,6 +1671,19 @@ def candle() -> Piece:
     return p
 
 
+def lamp() -> Piece:
+    """A clay oil lamp, the kind a soldier carries: a round, shut body with a filling hole, a spout to
+    the front (+x) blackened where the wick burns, and a loop of a handle behind."""
+    p = Piece("lamp")
+    p.lathe([(0.0, 0.05), (0.025, 0.075), (0.05, 0.07), (0.062, 0.05)], 10, "brick", top=True)
+    p.lathe([(0.062, 0.012), (0.066, 0.006)], 10, "iron", centre=(0.0, 0.0), top=True)
+    p.beam((0.04, 0.045, 0.0), (0.13, 0.05, 0.0), 0.04, 0.032, "brick")
+    p.beam((0.12, 0.05, 0.0), (0.135, 0.068, 0.0), 0.012, 0.012, "iron")
+    p.beam((-0.055, 0.04, 0.0), (-0.09, 0.06, 0.0), 0.016, 0.018, "brick")
+    p.beam((-0.09, 0.06, 0.0), (-0.06, 0.075, 0.0), 0.016, 0.018, "brick")
+    return p
+
+
 HALL_APOTHEM = 7.0  # the round hall's walls' faces stand this far from its middle
 
 
@@ -1773,7 +1787,7 @@ def screen_wall() -> Piece:
 
 
 CAVE_PIECES = [cistern_pier, cistern_arch, collapsed_arch, water_surface, water_steps, ledge, lock_plinth, wheel_goth, wheel_moor,
-               wheel_castile, wheel_glow, last_door, door_bar, hung_locks, niche, inscribed_wall, candle, hall_floor, doorway_block,
+               wheel_castile, wheel_glow, last_door, door_bar, hung_locks, niche, inscribed_wall, candle, lamp, hall_floor, doorway_block,
                fallen_block, stepping_stone, flotsam, water_ring, screen_wall]
 
 

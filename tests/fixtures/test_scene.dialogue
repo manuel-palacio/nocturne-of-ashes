@@ -229,6 +229,11 @@ do disarm("EnemySpawnAmbush2")
 Smith: Unarmed.
 => END
 
+~ sheathe
+do sheathe("alvar")
+Smith: At ease.
+=> END
+
 ~ swing
 Smith: Shut it.
 do swing("Mark_B", -90, 0.5)
@@ -319,4 +324,9 @@ Smith: Nobody.
 ~ shift_view
 do shift_view(0, 3)
 Smith: Over there.
+=> END
+
+~ close_view
+do close_view(20)
+Smith: Closer.
 => END

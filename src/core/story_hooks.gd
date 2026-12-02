@@ -9,7 +9,7 @@ extends RefCounted
 ## The staging calls take time, and the conversation waits for each before its next line, its box
 ## hidden meanwhile: `walk`, `linger`, `fade_out`, `fade_in`, `card`, `bring`, `swing`, `slide`,
 ## `run_off`, `walk_out`, `step_away`; `leave` sends a figure away without waiting for it, and `pose`, `release`,
-## `face`, `fall`, `disarm`, `shift_view` and `end_scene` act at once. While one runs the hooks
+## `face`, `fall`, `disarm`, `sheathe`, `shift_view`, `close_view` and `end_scene` act at once. While one runs the hooks
 ## are busy (`is_busy()`), and the runner's watchdog waits with them. If the conversation is stopped
 ## or goes wrong meanwhile, the call returns at once and nothing it began is left (`SceneRunner`).
 ## `fight`, `scripted_fight` and `end_chapter` take effect when the conversation has ended. Never use
@@ -299,6 +299,20 @@ func disarm(figure: String) -> void:
 	if not _stages():
 		return
 	_scene.disarm(figure)
+
+
+## Brings the camera nearer, to `metres` from its focus, while the scene lasts: `do close_view(28)`.
+func close_view(metres: float) -> void:
+	if not _stages():
+		return
+	_scene.close_view(metres)
+
+
+## `figure` puts its weapon away while the scene lasts: `do sheathe("alvar")`.
+func sheathe(figure: String) -> void:
+	if not _stages():
+		return
+	_scene.sheathe(figure)
 
 
 ## Turns the room's node `mark` to `degrees` about the vertical over `seconds`, and waits:

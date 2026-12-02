@@ -34,12 +34,17 @@ do set_flag("cave_wall_read")
 => END
 
 ~ sergeant
+do shift_view(0, 5)
+do close_view(24)
 do walk("alvar", "Mark_Sergeant")
 do face("alvar", "EnemySpawnSergeantWounded")
+do sheathe("alvar")
+do walk("gonzalo", "Mark_SergeantGonzalo")
+do face("gonzalo", "EnemySpawnSergeantWounded")
 do pose("EnemySpawnSergeantWounded", "sit_talk")
-do shift_view(0, 3)
 The sergeant: So it was you out there. I heard the crossbows stop. [ID:cave_2a0101]
 The sergeant: My men went on to the door at the end. They left me the lamp, and said they would come back for me. [ID:cave_2a0102]
+do walk("zahra", "Mark_SergeantZahra")
 do face("zahra", "EnemySpawnSergeantWounded")
 Zahra: The leg is crushed below the knee. Fallen stone, not a blade. Did you set it yourself? [ID:cave_2a0103]
 The sergeant: Badly. Twenty years I have carried a spear for bishops and counts, and I came down here after a treasure in a story. [ID:cave_2a0104]

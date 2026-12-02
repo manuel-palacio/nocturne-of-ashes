@@ -203,8 +203,10 @@ func _bake_and_report() -> void:
 ## in front of the block's middle, so seated (`sit`) his hips, 0.34 m behind the marker, come over it.
 const SERGEANT_SEAT := Vector3(10.5, 0, 7.4)
 const SERGEANT_SEAT_OUT := 0.38
-## The candle stub on the floor by his right hand, in front of him.
-const SERGEANT_CANDLE := Vector3(11.4, 0, 7.95)
+## The lamp his men left him, on the floor by his right hand, in front of him, its spout toward him
+## (the piece's spout is along its +x, turned to -x), and where its wick burns.
+const SERGEANT_LAMP := Vector3(11.4, 0, 7.95)
+const LAMP_WICK := Vector3(-0.135, 0.08, 0.0)
 
 
 ## Saves the room to `scene_path`, or into the `out=` directory under the same file name.
@@ -365,7 +367,7 @@ func _gallery() -> void:
 	var props := _group(region, "Props")
 	_piece(props, "candle", "Candle", Vector3(12.65, 1.0, -4.1))
 	_piece(props, "fallen_block", "SergeantsSeat", SERGEANT_SEAT, 90.0)
-	_piece(props, "candle", "SergeantsCandle", SERGEANT_CANDLE)
+	_piece(props, "lamp", "SergeantsLamp", SERGEANT_LAMP, 180.0)
 
 	# Light: the crusaders' torches, the candle, and a dim cold fill, baked.
 	_torch(west, "TorchStair", Vector3(-16.0, 0, 2.6), 90.0, 1.3)
@@ -379,9 +381,11 @@ func _gallery() -> void:
 	_torch(north, "TorchWater", Vector3(-6.0, 0, -4.0), 0.0, 1.15)
 	_torch(east, "TorchEnd", Vector3(16.0, 0, -3.0), -90.0, 1.1)
 	_candle_light("Candle", Vector3(12.65, 1.17, -4.08))
-	# A candle stub on the floor by the wounded sergeant, its warm light baked (the room's real-time
-	# lights are spent), so he is seen in his dark bay.
-	var stub_light := _candle_light("SergeantsLight", SERGEANT_CANDLE + Vector3(0, 0.35, 0))
+	# The lamp on the floor by the wounded sergeant, its warm light baked (the room's real-time lights
+	# are spent), so he is seen in his dark bay: the light stands above it for a wider pool, its flame
+	# at the wick.
+	var stub_light := _candle_light("SergeantsLight", SERGEANT_LAMP + Vector3(0, 0.35, 0))
+	(stub_light.get_node(^"Flame") as Node3D).position = SERGEANT_LAMP + LAMP_WICK - stub_light.position
 	stub_light.light_bake_mode = Light3D.BAKE_STATIC
 	stub_light.light_energy = 1.6
 	stub_light.omni_range = 3.2
@@ -416,6 +420,10 @@ func _gallery() -> void:
 	# Where Zahra stands to read the wall beside Álvar, east of him under the inscription's bands.
 	_marker(room, "Mark_CandleZahra", Vector3(13.9, 0, -2.9))
 	_marker(room, "Mark_Sergeant", Vector3(12.5, 0, 7.4))
+	# Where Zahra stands by the sergeant's hurt leg, on its north side toward the bay's mouth, and where
+	# Gonzalo waits in the mouth: both in view above the dialogue box with Álvar and the sergeant.
+	_marker(room, "Mark_SergeantZahra", Vector3(11.6, 0, 6.4))
+	_marker(room, "Mark_SergeantGonzalo", Vector3(13.5, 0, 6.5))
 	_marker(room, "Mark_Talk1", Vector3(-9.0, 0, 4.0))
 	_marker(room, "Mark_Talk2", Vector3(6.5, 0, 4.0))
 	_marker(room, "Mark_Talk3", Vector3(10.5, 0, -1.0))

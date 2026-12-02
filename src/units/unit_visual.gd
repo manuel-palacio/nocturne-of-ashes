@@ -147,6 +147,8 @@ var at_ease: bool = false:
 
 var _unit: Unit
 var _model: Node3D
+## The weapons put away by `sheathe()`, to be drawn again.
+var _sheathed: Array[BoneAttachment3D] = []
 var _player: AnimationPlayer
 var _mesh: MeshInstance3D
 var _skeleton: Skeleton3D
@@ -238,6 +240,21 @@ func drop_weapon() -> void:
 	for attachment: BoneAttachment3D in _gear:
 		if StringName(attachment.name) in WEAPONS:
 			attachment.visible = false
+
+
+## Puts the figure's drawn weapons away (`away`), as one sheathes a sword to stand at ease, or draws
+## again those it put away; a weapon thrown down (`drop_weapon()`) stays down.
+func sheathe(away: bool) -> void:
+	if away:
+		for attachment: BoneAttachment3D in _gear:
+			if StringName(attachment.name) in WEAPONS and attachment.visible:
+				attachment.visible = false
+				_sheathed.append(attachment)
+		return
+	for attachment: BoneAttachment3D in _sheathed:
+		if is_instance_valid(attachment):
+			attachment.visible = true
+	_sheathed.clear()
 
 
 ## Whether the figure draws a weapon of `WEAPONS`.

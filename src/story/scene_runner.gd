@@ -86,6 +86,10 @@ var _generation: int = 0
 var _resets: int = 0
 ## The figures being walked, each with whether its brain was on.
 var _walking: Dictionary = {}  # Unit -> bool
+## The camera's distance before a scene brought it closer (`close_view()`), or -1.
+var _distance_before: float = -1.0
+## The figures whose weapons the scene put away (`sheathe()`).
+var _sheathed: Dictionary = {}  # UnitVisual -> true
 ## What the conversation running asked for at its end: the fight (its enemies' names, and for a
 ## scripted one its seconds, its dialogue resource and the cue to go on at), and the chapter's end.
 var _fight: Array[StringName] = []
@@ -566,6 +570,19 @@ func shift_view(x: float, z: float) -> void:
 		rig.snap_to_target()
 
 
+## Brings the camera to `metres` from its focus (within its zoom range), as a scene comes in closer on
+## two people talking; the distance it had is given back when the scene is over (`_release_all()`) and
+## on a reload or a new game (`reset()`).
+func close_view(metres: float) -> void:
+	if rig == null:
+		push_error("A conversation asked to bring the view closer, and there is no camera")
+		return
+	if _distance_before < 0.0:
+		_distance_before = rig.distance
+	rig.distance = clampf(metres, rig.min_distance, rig.max_distance)
+	rig.snap_to_target()
+
+
 ## Turns the figure `figure_name` to face the figure `toward_name`, where it stands.
 func face(figure_name: String, toward_name: String) -> void:
 	var unit: Unit = figure(figure_name)
@@ -596,6 +613,18 @@ func disarm(figure_name: String) -> void:
 		push_error("A conversation asked to disarm %s: there is no such figure" % figure_name)
 		return
 	visual.drop_weapon()
+
+
+## The figure `figure_name` puts its weapon away for the scene (`UnitVisual.sheathe()`), as Álvar stands
+## at ease by a wounded man; drawn again when the scene is over (`_release_all()`) and on a reset.
+func sheathe(figure_name: String) -> void:
+	var unit: Unit = figure(figure_name)
+	var visual: UnitVisual = unit.get_node_or_null(^"Visual") as UnitVisual if unit != null else null
+	if visual == null:
+		push_error("A conversation asked to sheathe %s: there is no such figure" % figure_name)
+		return
+	visual.sheathe(true)
+	_sheathed[visual] = true
 
 
 ## Turns the room's node `mark_name` about the vertical to `degrees` (its `rotation_degrees.y`) over
@@ -949,6 +978,9 @@ func _release(unit: Unit) -> void:
 func _release_all() -> void:
 	if rig != null:
 		rig.focus_shift = Vector3.ZERO
+		if _distance_before >= 0.0:
+			rig.distance = _distance_before
+	_distance_before = -1.0
 	for unit: Variant in _walking.keys():
 		_release(unit)
 	_walking.clear()
@@ -956,6 +988,10 @@ func _release_all() -> void:
 		if is_instance_valid(visual):
 			(visual as UnitVisual).posed = &""
 	_posed.clear()
+	for visual: Variant in _sheathed.keys():
+		if is_instance_valid(visual):
+			(visual as UnitVisual).sheathe(false)
+	_sheathed.clear()
 
 
 ## Fades the screen to `alpha` over `seconds`; a later fade, the lifting after a conversation's end

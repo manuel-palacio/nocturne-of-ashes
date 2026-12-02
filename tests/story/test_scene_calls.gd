@@ -574,6 +574,22 @@ func test_disarm_stops_drawing_a_figures_weapon() -> void:
 	assert_false(visual.shows_weapon())
 
 
+## Sheathed for the scene: the figure's weapon is not drawn while the conversation lasts, and drawn again
+## once it is over.
+func test_sheathe_puts_a_weapon_away_for_the_scene_only() -> void:
+	await _boot()
+	var visual: UnitVisual = main.player.get_node("Visual")
+	assert_true(visual.shows_weapon())
+	await _talk("sheathe")
+	await wait_physics_frames(3)
+	assert_eq(main.dialogue.line_text(), "At ease.")
+	assert_false(visual.shows_weapon(), "put away while the scene lasts")
+	await _advance()
+	await wait_until(func() -> bool: return not main.is_talking(), 3.0)
+	await wait_physics_frames(3)
+	assert_true(visual.shows_weapon(), "drawn again once it is over")
+
+
 func test_swing_turns_a_node_and_the_line_waits_for_it() -> void:
 	await _boot()
 	await _talk("swing")
@@ -725,6 +741,28 @@ func test_shift_view_moves_the_focus_until_the_scene_is_over() -> void:
 	await wait_physics_frames(3)
 	assert_false(main.is_talking())
 	assert_eq(main.rig.focus_shift, Vector3.ZERO, "put back")
+
+
+## A nearer view lasts while the scene does: the camera comes in to the distance asked, and goes back to
+## the distance it had when the conversation ends, and on a reload.
+func test_close_view_brings_the_camera_nearer_until_the_scene_is_over() -> void:
+	for how: String in ["end", "reload"]:
+		await _boot()
+		var before: float = main.rig.distance
+		assert_ne(before, 20.0)
+		await _talk("close_view")
+		await wait_physics_frames(2)
+		assert_eq(main.rig.distance, 20.0, how)
+		if how == "end":
+			await _advance()
+		else:
+			main.reload_checkpoint()
+		await wait_physics_frames(3)
+		assert_false(main.is_talking())
+		assert_eq(main.rig.distance, before, "put back at the %s" % how)
+		Story.finish(main)
+		main.queue_free()
+		await wait_physics_frames(2)
 
 
 ## A reload or a new game in the middle of a shifted scene leaves the view unshifted.
