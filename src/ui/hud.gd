@@ -8,7 +8,8 @@ extends CanvasLayer
 ## (`controls_toggled`), and the dialogue box reads no keys meanwhile. Its `ClosingCard`, opened by
 ## `show_closing()` where the story rests, is held for the same way (`closing_toggled`), and so is its
 ## `StoryCard` (`show_story_card()`, `story_card_toggled`), over the dialogue box, which reads no keys
-## while it is open. The cleared line waits while a conversation is open, and fades out
+## while it is open. The cleared line waits while a conversation is open, goes once a fight is on again,
+## and fades out
 ## `cleared_time` seconds after it shows. Every control draws with `resources/ui/theme.tres`.
 ##
 ## Texts: every control whose text is set here or in a panel or button has automatic translation off
@@ -86,6 +87,8 @@ var _cleared_text: String = VAULT_QUIET
 var _cleared_held: bool = false
 ## The conversations' runner, whose open conversation holds the cleared line back.
 var _dialogue: DialogueRunner
+## The room's encounter, whose enemies awake take the cleared line away.
+var _encounter: Encounter
 @onready var _conscience_label: Label = %ConscienceLabel
 @onready var _notice_label: Label = %NoticeLabel
 @onready var _hint_label: Label = %HintLabel
@@ -166,6 +169,7 @@ func bind_state(state: GameState) -> void:
 ## `input` where the HUD takes clicks (`clickable_at()`), so that the mouse there is not over the world.
 func bind_fight(input: PlayerInput, party: Party, encounter: Encounter, covered: Callable) -> void:
 	input.over_hud = func(point: Vector2) -> bool: return clickable_at(point) != null
+	_encounter = encounter
 	_fight_marks.setup(input, party, encounter, covered, taken_rects, clickable_at)
 
 
@@ -447,6 +451,10 @@ func _on_fallen_label_input(event: InputEvent) -> void:
 
 ## The cleared line waits, unseen, while a conversation is open, and is shown afresh once it ends.
 func _hold_or_fade_cleared(delta: float) -> void:
+	# A fight on again (the hall's wardens woken just after its doorway was won): the room is not quiet.
+	if is_instance_valid(_encounter) and _encounter.enemies_awake() > 0:
+		hide_cleared()
+		return
 	if _dialogue != null and _dialogue.is_running():
 		_cleared_label.modulate.a = 0.0
 		_cleared_held = true

@@ -138,6 +138,24 @@ func test_a_notice_waits_for_a_conversation_to_end() -> void:
 	assert_true(label.visible)
 
 
+## A room's quiet line goes when a fight is on again (the hall's wardens woken just after its doorway
+## was won), and is not shown again over the fight once a conversation held it.
+func test_the_cleared_notice_goes_when_a_fight_is_on() -> void:
+	var label := hud.find_child("ClearedLabel") as Label
+	for enemy: Unit in main.enemies:
+		enemy.take_hit(Arena.LETHAL)
+	await wait_physics_frames(3)
+	assert_true(label.visible, "shown as the room falls quiet")
+	main.talk(preload("res://tests/fixtures/test_talk.dialogue"), "start")
+	await wait_physics_frames(3)
+	main.enemies[0].revive()
+	main.dialogue.stop()
+	await wait_physics_frames(5)
+	assert_false(main.is_talking())
+	assert_gt(main.find_child("Encounter").enemies_awake(), 0, "a fight is on")
+	assert_false(label.visible and label.modulate.a > 0.0, "not over the fight")
+
+
 func test_the_fallen_prompt_shows_and_restart_clears_the_labels() -> void:
 	main.player.take_hit(Arena.LETHAL)
 	await wait_physics_frames(2)
