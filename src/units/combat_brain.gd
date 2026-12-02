@@ -3,7 +3,11 @@ extends Node
 ## Fights and follows for its `Unit`, enemy or companion. Each think, a brain that `uses_gifts` first
 ## feeds or uses one Gift, unless the unit is carrying out the player's order or its own feed; if it
 ## did, the think ends. Then the first rule that applies wins: obey a taunt; leave an order the brain
-## did not give alone; keep up its own feed; switch to a much nearer hostile; engage the nearest
+## did not give alone; keep up its own feed; unless a foe that does not shoot is upon the unit in
+## melee, go for the nearest reachable hostile shooter (a `RangedAttack`) that has shot at the unit's
+## side within `ANSWER_WINDOW`, or, under fire (a bolt landed on it within `UNDER_FIRE`) with none to
+## reach, take cover: out of every shooter's range or sight, out of the water (`_take_cover()`);
+## switch to a much nearer hostile; engage the nearest
 ## hostile within `aggro_radius`, or at any distance once `alerted`; walk after `leader`. Every order the brain gives carries
 ## `Unit.Issuer.BRAIN`, which is how it tells its own orders from the player's; a follow walk is its
 ## own order, so taunts, switching and engaging interrupt it. Between thinks, a hit from a living hostile on an idle
@@ -14,6 +18,17 @@ extends Node
 
 ## A follow walk is re-aimed once the leader has moved this far from where the walk was aimed.
 const _FOLLOW_RETARGET: float = 1.0
+## A hostile that shoots (a `RangedAttack` named `Ranged`) and has loosed a bolt at one of this unit's
+## side within this many seconds is "shooting at us": the brain goes for him (see `_think()`).
+const ANSWER_WINDOW: float = 8.0
+## A shooter counts as reachable when a path from the unit ends this near him, flat, in metres.
+const REACH_SLACK: float = 1.5
+## Seconds after a bolt lands on the unit during which it is under fire.
+const UNDER_FIRE: float = 4.0
+## Where a unit under fire that cannot reach the shooter looks for cover: rings this far round itself,
+## a point every `COVER_STEP` radians.
+const COVER_RINGS: Array[float] = [2.0, 4.0, 6.0, 9.0]
+const COVER_STEP: float = PI / 6.0
 
 @export var aggro_radius: float = 8.0
 @export var think_interval: float = 0.25
@@ -68,6 +83,10 @@ var _leader_was_at: Vector3
 var _leader_still_for: float = INF
 ## A hostile that hit the unit while the world was paused, answered once the brain runs again.
 var _hit_while_paused: Unit
+## Seconds the unit is still under fire (a bolt landed on it lately); 0 when it is not.
+var _under_fire_for: float = 0.0
+## Where the brain last sent the unit for cover; INF when it is not taking cover.
+var _cover_at: Vector3 = Vector3.INF
 
 @onready var _unit: Unit = get_parent()
 
@@ -85,6 +104,7 @@ func _physics_process(delta: float) -> void:
 		_leader_still_for = 0.0
 	else:
 		_leader_still_for += delta
+	_under_fire_for = maxf(_under_fire_for - delta, 0.0)
 	_since_thought += delta
 	if _since_thought < think_interval:
 		return
@@ -94,7 +114,8 @@ func _physics_process(delta: float) -> void:
 
 
 ## A living hostile that hits the unit while it is idle or on the brain's follow walk is attacked at
-## once, at any distance. A player's order and an attack under way are left alone. A hit taken while
+## once, at any distance; a bolt from a shooter it cannot reach sends it to cover instead. A player's
+## order and an attack under way are left alone. A hit taken while
 ## the brain is not processing (the world is paused) is answered on its first frame back.
 func _on_unit_hit(_amount: int, source: Unit) -> void:
 	if not can_process():
@@ -103,6 +124,15 @@ func _on_unit_hit(_amount: int, source: Unit) -> void:
 	if not enabled or not _unit.can_act() or not is_instance_valid(source) or not source.is_alive():
 		return
 	if not _unit.is_hostile_to(source) or _is_taken(source):
+		return
+	if _is_shooter(source) and not _upon(source):
+		# A bolt: answered by going for the shooter if he can be reached, else by taking cover.
+		_under_fire_for = UNDER_FIRE
+		if _unit.current_order() == Unit.Order.NONE or _is_following() or _is_taking_cover():
+			if _reachable(source):
+				_attack(source)
+			else:
+				_take_cover()
 		return
 	if _unit.current_order() == Unit.Order.NONE or _is_following():
 		_attack(source)
@@ -133,6 +163,18 @@ func _think() -> void:
 		return
 	if players_order or feeding_own:
 		return
+	# Archers shooting at the party are gone for, unless a foe in melee is upon the unit: then it
+	# fights him first, by the rules below.
+	if not _held_in_melee():
+		var shooter: Unit = _shooter_to_answer()
+		if shooter != null:
+			_cover_at = Vector3.INF
+			if _unit.attack_target() != shooter:
+				_attack(shooter)
+			return
+		if _under_fire_for > 0.0 and not attacking_own:
+			_take_cover()
+			return
 	if attacking_own:
 		_reconsider()
 		return
@@ -163,12 +205,129 @@ func _follow() -> void:
 	var away: Vector3 = _unit.global_position - leader.global_position
 	away.y = 0.0
 	_leader_was_at = leader.global_position
+	_cover_at = Vector3.INF
 	_unit.order_move(leader.global_position + away.normalized() * follow_distance, Unit.Issuer.BRAIN)
 
 
-## Whether the unit is on a follow walk: the only walk the brain orders.
+## Whether the unit is on a walk of the brain's: following, or taking cover.
 func _is_following() -> bool:
 	return _unit.current_order() == Unit.Order.MOVE and _unit.order_issuer() == Unit.Issuer.BRAIN
+
+
+## Whether the unit is on its walk to cover.
+func _is_taking_cover() -> bool:
+	return _is_following() and _cover_at != Vector3.INF
+
+
+## Whether `other` shoots: it carries a `RangedAttack` named `Ranged`.
+static func _is_shooter(other: Unit) -> bool:
+	return other.get_node_or_null(^"Ranged") is RangedAttack
+
+
+## Whether `other` stands within its own melee reach of the unit, as a shooter that has been reached.
+func _upon(other: Unit) -> bool:
+	var melee := other.get_node_or_null(^"Melee") as MeleeAttack
+	return melee != null and _flat_to(other) <= melee.attack_range + 0.5
+
+
+## The nearest living hostile, not taken as a meal, that shoots and has loosed a bolt at one of the
+## unit's side within `ANSWER_WINDOW` seconds, and that a path reaches; null for none.
+func _shooter_to_answer() -> Unit:
+	var best: Unit = null
+	var best_distance: float = INF
+	for other: Unit in _open_hostiles():
+		var weapon := other.get_node_or_null(^"Ranged") as RangedAttack
+		if weapon == null or weapon.since_shot() > ANSWER_WINDOW:
+			continue
+		var aimed_at: Unit = weapon.last_target
+		if not is_instance_valid(aimed_at) or _unit.is_hostile_to(aimed_at):
+			continue
+		var distance: float = _flat_to(other)
+		if distance < best_distance and _reachable(other):
+			best_distance = distance
+			best = other
+	return best
+
+
+## Whether a living open hostile that does not shoot stands upon the unit, attacking it.
+func _held_in_melee() -> bool:
+	for other: Unit in _open_hostiles():
+		if other.attack_target() == _unit and not _is_shooter(other) and _upon(other):
+			return true
+	return false
+
+
+## Whether a path from the unit reaches `other`: it ends within `REACH_SLACK` of his feet (not on a
+## height the floor does not reach).
+func _reachable(other: Unit) -> bool:
+	var map: RID = _unit.get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(map) == 0:
+		return false
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(map, _unit.global_position, other.global_position, true)
+	return not path.is_empty() and path[path.size() - 1].distance_to(other.global_position) <= REACH_SLACK
+
+
+## Under fire with no shooter to go for: walks to the nearest place round it (`COVER_RINGS`) on the
+## navmesh, out of the water, that no shooter at its side can hit (out of his range or his sight),
+## else to the one farthest from the nearest of them; stays where it stands if that is such a place.
+func _take_cover() -> void:
+	var shooters: Array[Unit] = []
+	for other: Unit in _open_hostiles():
+		if _is_shooter(other):
+			shooters.append(other)
+	var here: Vector3 = _unit.global_position
+	if shooters.is_empty() or _covered(here, shooters):
+		if _is_taking_cover():
+			_unit.stop()
+		_cover_at = Vector3.INF
+		return
+	var map: RID = _unit.get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(map) == 0:
+		return
+	var best: Vector3 = Vector3.INF
+	var best_score: float = -INF
+	for ring: float in COVER_RINGS:
+		for step: int in roundi(TAU / COVER_STEP):
+			var angle: float = step * COVER_STEP
+			var point: Vector3 = NavigationServer3D.map_get_closest_point(map, here + Vector3(cos(angle), 0.0, sin(angle)) * ring)
+			var score: float = -_flat(point, here)
+			if _covered(point, shooters):
+				score += 100.0
+			else:
+				score += _nearest_of(point, shooters) * 2.0
+			if Water.is_wet(point):
+				score -= 50.0
+			if score > best_score:
+				best_score = score
+				best = point
+	if best == Vector3.INF or (_is_taking_cover() and _flat(best, _cover_at) <= 1.0):
+		return
+	_cover_at = best
+	_unit.order_move(best, Unit.Issuer.BRAIN)
+
+
+## Whether no shooter of `shooters` can hit someone standing at `point`: out of his range, or a wall
+## between them.
+func _covered(point: Vector3, shooters: Array[Unit]) -> bool:
+	var space: PhysicsDirectSpaceState3D = _unit.get_world_3d().direct_space_state
+	for shooter: Unit in shooters:
+		var weapon := shooter.get_node(^"Ranged") as RangedAttack
+		if _flat(point, shooter.global_position) > weapon.attack_range:
+			continue
+		var lift := Vector3.UP * RangedAttack.AIM_HEIGHT
+		var query := PhysicsRayQueryParameters3D.create(shooter.global_position + lift, point + lift,
+				RangedAttack.SIGHT_MASK)
+		if space.intersect_ray(query).is_empty():
+			return false
+	return true
+
+
+## The flat distance from `point` to the nearest of `others`.
+static func _nearest_of(point: Vector3, others: Array[Unit]) -> float:
+	var nearest: float = INF
+	for other: Unit in others:
+		nearest = minf(nearest, _flat(point, other.global_position))
+	return nearest
 
 
 func _attack(target: Unit) -> void:
