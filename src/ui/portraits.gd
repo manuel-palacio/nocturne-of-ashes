@@ -9,6 +9,7 @@ extends RefCounted
 const BY_NAME: Dictionary[String, Texture2D] = {
 	"alvar": preload("res://assets/portraits/alvar.png"),
 	"boy": preload("res://assets/portraits/boy.png"),
+	"captain": preload("res://assets/portraits/captain.png"),
 	"captive": preload("res://assets/portraits/captive.png"),
 	"crusader": preload("res://assets/portraits/crusader.png"),
 	"elena": preload("res://assets/portraits/elena.png"),
@@ -16,6 +17,7 @@ const BY_NAME: Dictionary[String, Texture2D] = {
 	"malakor": preload("res://assets/portraits/malakor.png"),
 	"man_at_arms": preload("res://assets/portraits/man_at_arms.png"),
 	"sergeant": preload("res://assets/portraits/sergeant.png"),
+	"sergeant_wounded": preload("res://assets/portraits/sergeant_wounded.png"),
 	"smith": preload("res://assets/portraits/smith.png"),
 	"zahra": preload("res://assets/portraits/zahra.png"),
 }
@@ -32,6 +34,8 @@ const SPEAKERS: Dictionary[String, String] = {
 	"Elena": "elena",
 	"The boy": "boy",
 	"The man-at-arms": "man_at_arms",
+	"The sergeant": "sergeant_wounded",
+	"The captain": "captain",
 }
 
 ## The portrait of whoever wears `dress`; null without a dress or a portrait for it.

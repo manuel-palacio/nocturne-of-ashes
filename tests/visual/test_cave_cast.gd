@@ -261,3 +261,12 @@ func test_the_bolt_is_a_pale_shaft_with_a_dark_head_and_fletching() -> void:
 	assert_gt(tail_wide, Bolt.THICKNESS, "fletching wider than the shaft at the tail")
 	assert_gt(pale, vertices.size() / 2, "mostly pale, seen in the dark")
 	assert_lt(mesh.get_faces().size() / 3, 200, "a tiny piece")
+
+
+func test_the_sergeant_and_the_captain_speak_with_their_own_portraits() -> void:
+	var speakers: Dictionary = {"The sergeant": "sergeant_wounded", "The captain": "captain"}
+	for speaker: String in speakers:
+		var dress: Dress = load(DRESSES + speakers[speaker] + ".tres")
+		assert_not_null(Portraits.of_speaker(speaker), speaker)
+		assert_eq(Portraits.of_speaker(speaker), Portraits.of_dress(dress), speaker)
+	assert_ne(Portraits.of_speaker("The sergeant"), Portraits.BY_NAME["sergeant"], "his own face, bare-headed")

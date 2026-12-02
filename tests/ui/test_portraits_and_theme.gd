@@ -7,7 +7,7 @@ const HAVEN := preload("res://scenes/rooms/forge_haven.tscn")
 const BOX := preload("res://scenes/ui/dialogue_box.tscn")
 const THEME := preload("res://resources/ui/theme.tres")
 const PALETTES: Array[String] = ["alvar", "captive", "crusader", "gonzalo", "malakor", "sergeant", "smith", "zahra",
-		"elena", "boy", "man_at_arms"]
+		"elena", "boy", "man_at_arms", "captain", "sergeant_wounded"]
 ## How a palette's square may look under the portraits' lights: from this much dimmer to this much
 ## brighter, and this far off its colour once brought to its brightness.
 const PORTRAIT_DIMMEST: float = 0.35
