@@ -7,10 +7,11 @@ extends GutTest
 
 const DRESSES: String = "res://resources/dress/"
 ## Each kind of the Cave: its scene's dress, its name, and the numbers it keeps (health, speed, the
-## blow's damage and its pause), as the placeholders had them.
+## blow's damage and its pause), as the placeholders had them; the warden's as the descent's balance
+## set them (`tests/story/test_fight_balance.gd`, rows C3).
 const KINDS: Dictionary = {
 	&"crossbowman": ["crossbowman", "Crossbowman", 60, 2.6, 2, 2.0],
-	&"warden": ["warden", "Warden", 220, 1.6, 14, 2.4],
+	&"warden": ["warden", "Warden", 120, 1.6, 16, 3.4],
 	&"captain": ["captain", "Captain", 1200, 2.0, 16, 3.0],
 	&"sergeant_wounded": ["sergeant_wounded", "Sergeant", 1200, 2.0, 16, 3.0],
 }

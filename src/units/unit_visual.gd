@@ -440,7 +440,11 @@ func _follow(unit: Unit) -> void:
 	unit.revived.connect(_show_marks.unbind(1))
 	var melee := unit.get_node_or_null(^"Melee") as MeleeAttack
 	if melee != null:
-		melee.hit.connect(_start_one_shot.bind(&"attack").unbind(2))
+		# A wound-up blow is seen from its start; a quick one as it lands.
+		melee.swung.connect(_start_one_shot.bind(&"attack").unbind(1))
+		melee.hit.connect(func(_target: Unit, _amount: int) -> void:
+			if melee.windup <= 0.0:
+				_start_one_shot(&"attack"))
 	var gifts := unit.get_node_or_null(^"Gifts") as GiftUser
 	if gifts != null:
 		gifts.gift_used.connect(_start_one_shot.bind(&"cast").unbind(2))
