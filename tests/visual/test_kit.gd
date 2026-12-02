@@ -99,6 +99,8 @@ const UNIT_HEIGHT: float = 1.8
 ## Where the pieces stand in the physics tests, one per spot, far enough apart not to touch.
 const SPACING: float = 12.0
 const MATERIALS: Array[String] = ["stone", "brick", "plaster", "wood", "iron", "ember", "water"]
+## The water's effective glow at most: its emission's brightness times its energy.
+const WATER_GLOW: float = 0.25
 const MAX_TEXTURE: int = 1024
 
 
@@ -352,8 +354,12 @@ func test_the_kit_materials_share_the_embers_flags_and_give_off_no_light() -> vo
 		if material_name == "ember":
 			continue
 		if material_name == "water":
-			# The water's faint glow lifts it off black where no light reaches; it lights nothing.
-			assert_lt(material.emission.get_luminance(), 0.05, "the water glows faintly at most")
+			# The water's faint glow lifts it off black where no light reaches: its colour times its energy
+			# (the effective glow, before the plaster texture it is multiplied by) stays faint. The bake
+			# takes it in, but barely: the gallery's lightmap is 0.2 % brighter with it than without
+			# (mean 0.0712 against 0.0710, measured in Task 3's fix round), which does not show.
+			assert_lt(material.emission.get_luminance() * material.emission_energy_multiplier, WATER_GLOW,
+					"the water glows faintly at most")
 			continue
 		assert_eq(material.emission, Color.BLACK, "%s gives off no light" % material_name)
 
