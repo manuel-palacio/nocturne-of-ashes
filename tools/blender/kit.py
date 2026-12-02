@@ -1579,9 +1579,10 @@ def carve(p: Piece, x0: float, y0: float, x1: float, y1: float, z: float, width:
 
 def inscribed_wall() -> Piece:
     """A wall bay with, at hand height left of the middle, a little round-headed niche for a candle, and
-    above, across the bay, three bands of carved marks on smoothed panels: square capitals (the Latin),
-    a flowing line with upright strokes and dots over and under it (the Arabic), and square letters
-    hanging from a top line (the Hebrew). They suggest the three scripts; they spell nothing."""
+    above, across the bay, three bands of carved marks on smoothed panels, from the top down: square
+    capitals (the Latin), a flowing line with upright strokes and dots over and under it (the Arabic),
+    and square letters hanging from a top line (the Hebrew), as the wall's conversation reads them. They
+    suggest the three scripts; they spell nothing."""
     p = wall("inscribed_wall", "stone")
     z = WALL_HALF
     p.faces.pop(0)  # the wall's face, drawn again below round the niche
@@ -1606,7 +1607,7 @@ def inscribed_wall() -> Piece:
     x0, x1 = -0.92, 0.92
     for y in INSCRIPTION_BANDS:
         p.face([(x0, y, face), (x1, y, face), (x1, y + 0.28, face), (x0, y + 0.28, face)], (0, 0, 1), "plaster")
-    lo, hi = INSCRIPTION_BANDS[0] + 0.05, INSCRIPTION_BANDS[0] + 0.23
+    lo, hi = INSCRIPTION_BANDS[2] + 0.05, INSCRIPTION_BANDS[2] + 0.23
     x = x0 + 0.05
     k = 0
     while x < x1 - 0.1:  # the capitals: a letter of two or three strokes, a gap between words
@@ -1640,7 +1641,7 @@ def inscribed_wall() -> Piece:
             carve(p, x, y - 0.05, x + 0.025, y - 0.05, mark, 0.025)  # a dot under
         x -= 0.07 + 0.03 * ((k * 3) % 2)
         k += 1
-    top = INSCRIPTION_BANDS[2] + 0.22
+    top = INSCRIPTION_BANDS[0] + 0.22
     x, k = x1 - 0.06, 0
     while x > x0 + 0.12:  # the square letters, hanging from a top line, read from the right
         w = 0.09
