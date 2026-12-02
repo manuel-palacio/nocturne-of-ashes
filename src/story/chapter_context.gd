@@ -16,3 +16,5 @@ var talk: Callable
 var free: Callable
 ## Takes a checkpoint, as `Main.checkpoint()`.
 var checkpoint: Callable
+## Makes a change (called with a `GameState`) in the state and in the last checkpoint, as `Main.keep()`.
+var keep: Callable

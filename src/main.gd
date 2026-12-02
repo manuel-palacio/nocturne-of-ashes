@@ -220,6 +220,7 @@ func _ready() -> void:
 	context.talk = talk
 	context.free = func() -> bool: return boot == Boot.STORY and not _paused and not _is_screen_taken() and _conversation.can_talk()
 	context.checkpoint = checkpoint
+	context.keep = keep
 	for chapter: StringName in Chapters.ORDER:
 		var script: ChapterScript = Chapters.script_for(chapter)
 		if script == null:

@@ -38,6 +38,7 @@ var _room: Callable
 var _talk: Callable
 var _free: Callable
 var _checkpoint: Callable
+var _keep: Callable
 
 
 ## Called once by `Main`, before any room.
@@ -51,6 +52,7 @@ func setup(for_chapter: StringName, context: ChapterContext) -> void:
 	_talk = context.talk
 	_free = context.free
 	_checkpoint = context.checkpoint
+	_keep = context.keep
 
 
 ## Whether the room `room_id` is one this script owns (`rooms`).

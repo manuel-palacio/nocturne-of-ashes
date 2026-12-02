@@ -124,3 +124,92 @@ func test_the_vault_still_brings_its_whole_guard_back_until_it_is_cleared() -> v
 	await wait_physics_frames(5)
 	assert_eq(main.enemies.size(), count, "the vault's whole guard")
 	assert_eq(main.enemies_alive(), count)
+
+
+## Álvar falls for real (killed, the fallen prompt answered), as a player falls.
+func _fall() -> void:
+	main.player.health_floor = 0
+	main.player.take_hit(99999)
+	await wait_physics_frames(3)
+	assert_false(main.player.is_alive(), "Álvar is down")
+	main.hud.fallen_pressed.emit()
+	await wait_physics_frames(6)
+
+
+func _opened_lock() -> void:
+	var lock := main.room.get_node("Wheels") as WheelLock
+	for wheel_id: StringName in CaveWay.ORDER:
+		lock.turn(lock.wheel(wheel_id), main.player)
+	await wait_physics_frames(3)
+
+
+func _wardens() -> Array[Unit]:
+	var found: Array[Unit] = []
+	for marker: StringName in CaveDescent.WARDENS:
+		var warden: Unit = _encounter().enemy_named(marker)
+		if warden != null:
+			found.append(warden)
+	return found
+
+
+## A fall in the wardens' fight restarts that fight from the checkpoint the doorway's won fight left:
+## the party with the health it had then (not healed as on arriving in a quiet room), the wardens
+## awake again, tired by the guard's rule after a second fall, the doorway's fight still won.
+func test_a_fall_in_the_wardens_fight_restarts_it_from_its_checkpoint() -> void:
+	await _boot_in(&"hall_of_locks")
+	main.player.take_hit(40)
+	await CaveWay.fell_the_awake(self, main)
+	await wait_process_frames(3)
+	assert_true(main.is_cleared(), "the doorway is won")
+	var health: int = main.player.stats.health
+	assert_lt(health, main.player.stats.max_health, "Álvar is hurt at the checkpoint")
+	await _opened_lock()
+	assert_eq(_awake().size(), 4, "the wardens are woken")
+	await _fall()
+	assert_eq(main.room.room_id, &"hall_of_locks")
+	assert_eq(main.player.stats.health, health, "the checkpoint's health, not healed")
+	var awake: Array[Unit] = _awake()
+	assert_eq(awake.size(), 4, "only the wardens come back, awake: the doorway stays won")
+	for warden: Unit in awake:
+		assert_true(warden in _wardens(), "%s is a warden" % warden.name)
+		assert_eq(warden.stats.max_health, 220, "the first fall does not tire them")
+	await _fall()
+	for warden: Unit in _awake():
+		assert_lt(warden.stats.max_health, 220, "after a second fall the guard is tired")
+	assert_eq(_awake().size(), 4)
+
+
+## A fall in the gallery's fight restarts it as the party entered: the health it came in with, the
+## guard back, the sergeant still sitting staged.
+func test_a_fall_in_the_gallerys_fight_restarts_it_from_its_checkpoint() -> void:
+	await _boot_in(&"flooded_gallery")
+	var health: int = main.player.stats.health
+	var guard: int = _awake().size()
+	assert_gt(guard, 0)
+	main.player.take_hit(25)
+	await _fall()
+	assert_eq(main.room.room_id, &"flooded_gallery")
+	assert_eq(main.player.stats.health, health, "the health it came in with")
+	assert_eq(_awake().size(), guard, "the guard is back")
+	assert_true(_encounter().is_staged(_encounter().enemy_named(&"EnemySpawnSergeantWounded")), "he still sits")
+
+
+## Leaving the hall in the middle of the wardens' fight and coming back, the wardens are still awake and
+## the doorway's fight still won; nobody is healed on arriving, as the hall is not quiet.
+func test_leaving_mid_wardens_fight_and_coming_back_finds_them_awake() -> void:
+	await _boot_in(&"hall_of_locks")
+	await CaveWay.fell_the_awake(self, main)
+	await wait_process_frames(3)
+	await _opened_lock()
+	main.player.health_floor = 0
+	main.player.take_hit(30)
+	var health: int = main.player.stats.health
+	await _go("BackDoor", &"flooded_gallery")
+	await _go("OnDoor", &"hall_of_locks")
+	var awake: Array[Unit] = _awake()
+	assert_eq(awake.size(), 4, "the wardens, awake")
+	for warden: Unit in awake:
+		assert_true(warden in _wardens())
+		assert_false((warden.get_node(^"Visual") as UnitVisual).frozen, "not statues")
+	assert_false(main.is_cleared())
+	assert_eq(main.player.stats.health, health, "not healed on arriving")

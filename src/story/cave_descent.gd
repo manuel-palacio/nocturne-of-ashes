@@ -35,9 +35,16 @@ func begin_room(room: Room, state: GameState) -> void:
 		lock.opened.connect(_wake_wardens)
 
 
-## The wardens standing as statues in their niches come for the party.
+## The wardens standing as statues in their niches come for the party, and that they are woken is kept
+## in the state and the last checkpoint (`Encounter.woken_flag()`, `Main.keep()`): a fall, a reload or a
+## return to the hall finds them awake from the room's start, so the party does not arrive in a quiet
+## room (healed) before their fight, and a fall restarts it from that checkpoint.
 func _wake_wardens() -> void:
 	_encounter.wake(WARDENS)
+	if _keep.is_valid():
+		_keep.call(func(kept: GameState) -> void:
+			for marker: StringName in WARDENS:
+				kept.set_flag(Encounter.woken_flag(HALL_OF_LOCKS, marker)))
 
 
 func tick(state: GameState, room: Room, _delta: float) -> void:
