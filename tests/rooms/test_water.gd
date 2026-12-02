@@ -197,3 +197,26 @@ func test_a_scripted_walk_into_slow_water_arrives() -> void:
 	await wait_physics_frames(2)
 	VaultFight.slow_down()
 	assert_lt(Arena.flat(main.player.global_position, Vector3(1, 0, -3)), SceneRunner.ARRIVED + 0.1, "he got there")
+
+
+## `Water.bake()` takes a box unturned, or turned by right angles, whose edges lie on the 0.2 m cells;
+## any other it refuses with an error, baking nothing.
+func test_a_turned_or_off_grid_water_refuses_to_bake() -> void:
+	await _bench()
+	for case: Array in [[deg_to_rad(30.0), Vector3(0, 0, 0)], [0.0, Vector3(0.1, 0, 0)]]:
+		var water := Water.new()
+		water.size = Vector3(4, 0.6, 4)
+		room.add_child(water)
+		water.rotation.y = case[0]
+		water.position = case[1]
+		assert_null(water.bake(room), "refused: turned %.2f, at %s" % [case[0], case[1]])
+		assert_null(water.navigation_mesh)
+		water.free()
+	assert_push_error_count(2, "each refusal is an error")
+	var square := Water.new()
+	square.size = Vector3(4, 0.6, 4)
+	room.add_child(square)
+	square.rotation.y = PI * 0.5
+	square.position = Vector3(-8, 0, -6)
+	assert_not_null(square.bake(room), "a right angle on the cells bakes")
+	square.free()

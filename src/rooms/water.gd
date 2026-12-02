@@ -7,7 +7,8 @@ extends Node3D
 ## whose `NavigationRegion3D.travel_cost` is 1 / `speed_factor`, so a path through it is weighed by the
 ## time it takes. The region's mesh is `navigation_mesh`, which a room's generator bakes from the room's
 ## own geometry clipped to the box (`bake()`: piers and pillars standing in the water are left out, with
-## the agents' margin round them); unset, it is the box's flat rectangle at its origin's height. The
+## the agents' margin round them; a box turned otherwise than by right angles, or with an edge off the
+## cells, is refused with an error); unset, it is the box's flat rectangle at its origin's height. The
 ## room's own navmesh must leave the box out, its edges meeting the box's: the generator bakes the floor
 ## with the box as a carving obstruction (`carve()`), so the two regions join along them. Tests check
 ## the join with `tests/support/water_check.gd`. Baking needs the box unturned, or turned by a right
@@ -110,8 +111,13 @@ static func path_wades(unit: Unit, to: Vector3) -> bool:
 ## Bakes `navigation_mesh` from the static colliders of `source` (the room, in the tree) on the layers
 ## of `collision_mask`, clipped to the box grown by `AGENT_RADIUS` across, so that after the margin the
 ## agents keep from anything standing in the water the walkable edge lies on the box's own edges where
-## the floor runs on beyond them. Puts it in the region too, if made. Returns it.
+## the floor runs on beyond them. Puts it in the region too, if made. Returns it; null, with an error
+## and nothing baked, for a box it cannot bake true (`bake_problem()`).
 func bake(source: Node, collision_mask: int = 1) -> NavigationMesh:
+	var problem: String = bake_problem()
+	if not problem.is_empty():
+		push_error("Water %s cannot be baked: %s" % [get_path() if is_inside_tree() else NodePath(name), problem])
+		return null
 	var mesh := NavigationMesh.new()
 	mesh.cell_size = CELL_SIZE
 	mesh.agent_radius = AGENT_RADIUS
@@ -133,6 +139,24 @@ func bake(source: Node, collision_mask: int = 1) -> NavigationMesh:
 	if _region != null:
 		_region.navigation_mesh = mesh
 	return mesh
+
+
+## Why the box cannot be baked true, or empty: it must be turned about Y by a right angle or not at
+## all, and each of its edges lie on the 0.2 m cells (`CELL_SIZE`), as the room's own bake lays them.
+func bake_problem() -> String:
+	var euler: Vector3 = global_basis.get_euler()
+	if absf(euler.x) > 0.001 or absf(euler.z) > 0.001:
+		return "tilted; only a turn about Y is baked"
+	var turned: float = euler.y / (PI * 0.5)
+	if absf(turned - roundf(turned)) > 0.001:
+		return "turned by %.1f degrees, not a right angle" % rad_to_deg(euler.y)
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, 1)]:
+		var at: Vector3 = global_transform * Vector3(corner.x * size.x * 0.5, 0.0, corner.y * size.z * 0.5)
+		for value: float in [at.x, at.z]:
+			var cells: float = value / CELL_SIZE
+			if absf(cells - roundf(cells)) > 0.001:
+				return "an edge at %.3f m is off the %.1f m cells" % [value, CELL_SIZE]
+	return ""
 
 
 ## Adds the box to `data`, the source of the room's own bake, as an obstruction carved out with no
