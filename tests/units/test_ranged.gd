@@ -203,6 +203,37 @@ func _boot_with_archers() -> Main:
 	return game
 
 
+## Two archers seeing Álvar take aim before the first bolt (`RangedAttack.aim_time`), the second a
+## second after the first (`RangedAttack.volley_stagger`); their bolts of 50 come every 4 s, and the
+## first volley leaves him standing from full.
+func test_two_archers_take_aim_one_after_the_other_and_their_volley_does_not_kill() -> void:
+	var game: Main = await _boot_with_archers()
+	for member: Unit in game.party:
+		member.health_floor = 0
+	game.party[1].global_position = Vector3(-12, 0, 9)
+	game.party[2].global_position = Vector3(-12, 0, 7)
+	var shots: Array[float] = []
+	var clock: Array[float] = [0.0]
+	for enemy: Unit in game.enemies:
+		var weapon: RangedAttack = _ranged(enemy)
+		assert_eq(weapon.damage, 50, "a bolt of 50")
+		assert_almost_eq(weapon.cooldown, 4.0, 0.001, "every 4 s")
+		weapon.shot.connect(func(_b: Bolt, _t: Unit) -> void: shots.append(clock[0]))
+	var taken: Array[int] = []
+	game.player.was_hit.connect(func(amount: int, _source: Unit) -> void: taken.append(amount))
+	game.player.global_position = Vector3(2, 0, 0)
+	var start: int = Engine.get_physics_frames()
+	while Engine.get_physics_frames() - start < 4 * VaultFight.BASE_TICKS:
+		await wait_physics_frames(1)
+		clock[0] = float(Engine.get_physics_frames() - start) / VaultFight.BASE_TICKS
+	assert_eq(shots.size(), 2, "one bolt each: %s" % [shots])
+	assert_gte(shots[0], 1.3, "the first after taking aim")
+	assert_gte(shots[1] - shots[0], 0.9, "the second a second later")
+	assert_true(game.player.is_alive(), "the volley leaves him standing")
+	assert_eq(taken, [50, 50] as Array[int], "both bolts landed on him")
+	Story.finish(game)
+
+
 ## A shooting archer is in the fight: a fallen companion stays down while one shoots at the party.
 func test_a_fallen_companion_stays_down_while_an_archer_shoots() -> void:
 	var game: Main = await _boot_with_archers()

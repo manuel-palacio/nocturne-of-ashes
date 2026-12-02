@@ -34,6 +34,11 @@ const SEEN_PAST: int = 8
 @export var keep_distance: float = 9.0
 ## A foe this near, flat, has reached it: it fights in melee, badly, and gives ground.
 @export var reached_distance: float = 2.5
+## Seconds its brain takes aim from first seeing a foe it can shoot before the first bolt (`take_aim()`).
+@export var aim_time: float = 0.0
+## Seconds after an ally still taking aim that it looses its own first bolt, so a pair's first bolts do
+## not land as one.
+@export var volley_stagger: float = 0.0
 
 ## The unit the last bolt was loosed at; null before the first.
 var last_target: Unit
@@ -47,13 +52,34 @@ var aim_open: bool = false
 
 var _cooldown_left: float = 0.0
 var _since_shot: float = INF
+## Whether it has begun taking aim (`take_aim()`), and the seconds of aiming left.
+var _aiming: bool = false
+var _aim_left: float = 0.0
 
 @onready var _unit: Unit = get_parent()
 
 
 func _physics_process(delta: float) -> void:
 	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
+	_aim_left = maxf(_aim_left - delta, 0.0)
 	_since_shot += delta
+
+
+## Called by its brain each time it would shoot: the first call begins its aim, `aim_time`, or, while
+## an ally of its faction is still taking aim, until `volley_stagger` after that ally's. Whether the aim
+## is taken, so it may shoot. A stunned unit's aim goes on.
+func take_aim() -> bool:
+	if not _aiming:
+		_aiming = true
+		_aim_left = aim_time
+		for node: Node in _unit.get_tree().get_nodes_in_group(&"units"):
+			var ally: Unit = node as Unit
+			if ally == null or ally == _unit or not ally.is_alive() or ally.faction != _unit.faction:
+				continue
+			var weapon := ally.get_node_or_null(^"Ranged") as RangedAttack
+			if weapon != null and weapon._aiming and weapon._aim_left > 0.0:
+				_aim_left = maxf(_aim_left, weapon._aim_left + volley_stagger)
+	return _aim_left <= 0.0
 
 
 ## True when `target` is within `attack_range`, flat.

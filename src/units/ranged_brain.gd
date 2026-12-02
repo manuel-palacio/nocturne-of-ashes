@@ -12,7 +12,8 @@ extends CombatBrain
 ##   foe from which it sees him (`_place_with_a_line()`), or, with none, holds where it is; it gives
 ##   ground only with a line to him or once reached;
 ## - out of range, it walks towards the foe;
-## - otherwise it stands, faces him and shoots when the weapon is ready.
+## - otherwise it stands, faces him and shoots when the weapon is ready, its aim taken first
+##   (`RangedAttack.take_aim()`: a moment from first seeing him, a pair one after the other).
 ## A blow does not send it chasing (`_on_unit_hit()`); it does nothing while stunned (the Baleful Eye),
 ## as no brain does. Without a `Ranged` node it thinks as a `CombatBrain`.
 
@@ -111,7 +112,8 @@ func _think() -> void:
 		_unit.stop()
 		_walking_to = Vector3.INF
 	_unit.face(foe.global_position)
-	weapon.try_shoot(foe)
+	if weapon.take_aim():
+		weapon.try_shoot(foe)
 
 
 ## Backs away from `foe` towards `keep_distance`: to the reachable place, straight back or turned
