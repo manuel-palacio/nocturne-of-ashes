@@ -9,6 +9,7 @@ do set_flag("cave_stair_spoken")
 
 ~ faith
 do shift_view(0, 3)
+do walk("zahra", "alvar")
 do face("zahra", "alvar")
 do face("alvar", "zahra")
 Zahra: You crossed yourself when the bolts stopped. Does it still help? [ID:cave_1b0101]

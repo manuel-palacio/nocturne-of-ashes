@@ -424,9 +424,9 @@ func _gallery() -> void:
 	# Where Zahra stands to read the wall beside Álvar, east of him under the inscription's bands.
 	_marker(room, "Mark_CandleZahra", Vector3(13.9, 0, -2.9))
 	_marker(room, "Mark_Sergeant", Vector3(12.5, 0, 7.4))
-	# Where Zahra stands by the sergeant's hurt leg, on its north side toward the bay's mouth, and where
+	# Where Zahra stands by the sergeant's hurt leg, on its south side, south-west of Álvar, and where
 	# Gonzalo waits in the mouth: both in view above the dialogue box with Álvar and the sergeant.
-	_marker(room, "Mark_SergeantZahra", Vector3(11.6, 0, 6.4))
+	_marker(room, "Mark_SergeantZahra", Vector3(11.8, 0, 8.0))
 	_marker(room, "Mark_SergeantGonzalo", Vector3(13.5, 0, 6.5))
 	_marker(room, "Mark_Talk1", Vector3(-9.0, 0, 4.0))
 	_marker(room, "Mark_Talk2", Vector3(6.5, 0, 4.0))
