@@ -27,8 +27,8 @@
 [ext_resource type="LightmapGIData" path="res://scenes/rooms/hall_of_locks.lmbake" id="e25"]
 
 [sub_resource type="NavigationMesh" id="s1"]
-vertices = PackedVector3Array(3.4000015, 0.5, -5.5999985, 3.4000015, 0.5, -6, 2, 0.5, -6.3999977, -2, 0.5, -6.3999977, -3.3999977, 0.5, -6, -5.5999985, 0.5, -3.3999977, -6, 0.5, -3.3999977, -6.3999977, 0.5, -2, -6.3999977, 0.5, 2, 0.6000023, 0.5, 10.400002, -0.3999977, 0.5, 10.400002, -2.3999977, 0.5, 10.600002, -2.3999977, 0.5, 12.600002, 2.6000023, 0.5, 12.600002, 2.6000023, 0.5, 10.600002, 6.200001, 0.5, -2, 6, 0.5, -3.3999977, 6.200001, 0.5, 2, 3.2000008, 0.5, 6, 6, 0.5, 3.2000008, -3.2000008, 0.5, 6, -0.3999977, 0.5, 6.799999, 0.6000023, 0.5, 6.799999, -6, 0.5, 3.2000008, 6.6000023, 0.5, 1.7999992, 6.6000023, 0.5, -1.7999992, -2.3999977, 1.25, 7.799999, -2.3999977, 1.25, 9.600002, -1.3999977, 1.25, 9.600002, -1.3999977, 1.25, 7.6000023, 1.6000023, 1.25, 9.600002, 2.6000023, 1.25, 9.600002, 2.6000023, 1.25, 8, 1.6000023, 1.25, 7.6000023)
-polygons = [PackedInt32Array(1, 0, 2), PackedInt32Array(2, 0, 3), PackedInt32Array(3, 0, 4), PackedInt32Array(4, 0, 5), PackedInt32Array(6, 5, 7), PackedInt32Array(7, 5, 8), PackedInt32Array(9, 14, 10), PackedInt32Array(10, 14, 13), PackedInt32Array(10, 13, 11), PackedInt32Array(11, 13, 12), PackedInt32Array(16, 15, 0), PackedInt32Array(0, 15, 17), PackedInt32Array(17, 19, 18), PackedInt32Array(8, 5, 20), PackedInt32Array(20, 5, 18), PackedInt32Array(18, 5, 17), PackedInt32Array(17, 5, 0), PackedInt32Array(22, 9, 21), PackedInt32Array(21, 9, 10), PackedInt32Array(20, 23, 8), PackedInt32Array(22, 21, 18), PackedInt32Array(18, 21, 20), PackedInt32Array(24, 17, 25), PackedInt32Array(25, 17, 15)]
+vertices = PackedVector3Array(2.6000023, 0.5, -5.5999985, 3.6000023, 0.5, -5.3999977, 3.4000015, 0.5, -6, 2, 0.5, -6.3999977, -3.3999977, 0.5, -6, -3.5999985, 0.5, -5.5999985, -2.5999985, 0.5, -5.5999985, -2, 0.5, -6.3999977, 1, 0.5, -3.5999985, 2, 0.5, -3.5999985, 1.7999992, 0.5, -5, 1, 0.5, -5.200001, -2, 0.5, -3.5999985, -1, 0.5, -3.5999985, -1.2000008, 0.5, -4.799999, -1.7999992, 0.5, -5, -0.3999977, 0.5, -5.5999985, 6.200001, 0.5, -2, 6, 0.5, -3.3999977, 5.6000023, 0.5, -3.3999977, -5.5999985, 0.5, -3.3999977, -6, 0.5, -3.3999977, -6.3999977, 0.5, -2, -0.3999977, 0.5, -3.2000008, -2.5999985, 0.5, -3.2000008, 2.6000023, 0.5, -3.2000008, -3.5999985, 0.5, -3.3999977, -4.200001, 0.5, -5, 4.200001, 0.5, -5, 3.6000023, 0.5, -3.3999977, -6.3999977, 0.5, 2, -6, 0.5, 3.2000008, -3.2000008, 0.5, 6, -0.3999977, 0.5, 10.400002, -2.3999977, 0.5, 10.600002, -2.3999977, 0.5, 12.600002, -0.3999977, 0.5, 12.799999, 3.2000008, 0.5, 6, 6, 0.5, 3.2000008, 6.200001, 0.5, 2, 2.6000023, 0.5, 12.600002, 2.6000023, 0.5, 10.600002, 0.6000023, 0.5, 10.400002, 6.6000023, 0.5, 1.7999992, 6.6000023, 0.5, -1.7999992, -0.3999977, 0.5, 6.799999, 0.6000023, 0.5, 6.799999, -2.3999977, 1.25, 7.799999, -2.3999977, 1.25, 9.600002, -1.3999977, 1.25, 9.600002, -1.3999977, 1.25, 7.6000023, 1.6000023, 1.25, 9.600002, 2.6000023, 1.25, 9.600002, 2.6000023, 1.25, 8, 1.6000023, 1.25, 7.6000023)
+polygons = [PackedInt32Array(1, 0, 2), PackedInt32Array(2, 0, 3), PackedInt32Array(5, 4, 6), PackedInt32Array(6, 4, 7), PackedInt32Array(9, 8, 10), PackedInt32Array(10, 8, 11), PackedInt32Array(14, 13, 15), PackedInt32Array(15, 13, 12), PackedInt32Array(0, 10, 3), PackedInt32Array(3, 10, 11), PackedInt32Array(3, 11, 16), PackedInt32Array(3, 16, 7), PackedInt32Array(15, 6, 14), PackedInt32Array(14, 6, 7), PackedInt32Array(14, 7, 16), PackedInt32Array(19, 18, 17), PackedInt32Array(22, 21, 20), PackedInt32Array(12, 13, 24), PackedInt32Array(24, 13, 23), PackedInt32Array(9, 25, 8), PackedInt32Array(8, 25, 23), PackedInt32Array(20, 27, 26), PackedInt32Array(29, 28, 19), PackedInt32Array(32, 31, 30), PackedInt32Array(29, 19, 25), PackedInt32Array(25, 19, 17), PackedInt32Array(35, 34, 36), PackedInt32Array(36, 34, 33), PackedInt32Array(39, 38, 37), PackedInt32Array(33, 42, 36), PackedInt32Array(36, 42, 41), PackedInt32Array(36, 41, 40), PackedInt32Array(24, 23, 22), PackedInt32Array(22, 23, 30), PackedInt32Array(43, 39, 44), PackedInt32Array(44, 39, 17), PackedInt32Array(17, 39, 25), PackedInt32Array(46, 45, 37), PackedInt32Array(37, 45, 32), PackedInt32Array(26, 24, 20), PackedInt32Array(20, 24, 22), PackedInt32Array(46, 42, 45), PackedInt32Array(45, 42, 33), PackedInt32Array(25, 39, 23), PackedInt32Array(23, 39, 37), PackedInt32Array(23, 37, 32), PackedInt32Array(23, 32, 30)]
 geometry_parsed_geometry_type = 1
 geometry_collision_mask = 5
 cell_size = 0.2
@@ -549,7 +549,7 @@ script = ExtResource("e17")
 order = Array[StringName]([&"goth", &"moor", &"castile"])
 
 [node name="Wheel_Castile" type="StaticBody3D" parent="Wheels" unique_id=298948278 node_paths=PackedStringArray("turns", "shown_turned")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0, -4.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9, 0, -4.4)
 collision_layer = 8
 collision_mask = 0
 script = ExtResource("e18")
@@ -601,7 +601,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 visible = false
 
 [node name="Wheel_Moor" type="StaticBody3D" parent="Wheels" unique_id=1601987182 node_paths=PackedStringArray("turns", "shown_turned")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0, -4.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, 0, -4.4)
 collision_layer = 8
 collision_mask = 0
 script = ExtResource("e18")

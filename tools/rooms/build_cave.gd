@@ -30,6 +30,8 @@ const DRIFT_SCRIPT := "res://src/rooms/water_drift.gd"
 const WALL_HALF := 0.25
 ## The round hall: its walls' faces this far from its middle, and how far a corner is.
 const APOTHEM := 7.0
+## How far a wheel's plinth reaches from its middle, flat, in metres (its stepped base).
+const PLINTH_RADIUS := 0.75
 ## The Blood a feed on anyone below the first hall gives (`Room.enemy_feed_value`).
 const CAVE_FEED := 10
 
@@ -175,6 +177,17 @@ func _bake_and_report() -> void:
 	NavigationServer3D.parse_source_geometry_data(nav, data, region)
 	for water: Node in waters:
 		water.call(&"carve", data)
+	# The wheels stand outside the region the bake reads: their plinths are left out of the floor one
+	# walks, with the units' radius round them, so nobody paths into a plinth and sticks there.
+	var lock := room.get_node_or_null("Wheels") as Node3D
+	if lock != null:
+		for wheel: Node in lock.get_children():
+			var at: Vector3 = lock.position + (wheel as Node3D).position
+			var ring := PackedVector3Array()
+			for k: int in 8:
+				var angle: float = TAU * k / 8.0
+				ring.append(at + Vector3(cos(angle), 0, sin(angle)) * PLINTH_RADIUS)
+			data.add_projected_obstruction(ring, -0.5, 2.5, false)
 	NavigationServer3D.bake_from_source_geometry_data(nav, data)
 	# Nothing standing high is walkable: not the tops the bake leaves on the fallen arches and the deep
 	# doorway's blocks, cut off where it stops looking (`filter_baking_aabb`).
@@ -531,8 +544,9 @@ func _hall() -> void:
 	lock.name = "Wheels"
 	lock.set("order", [&"goth", &"moor", &"castile"] as Array[StringName])
 	_own(lock, room)
-	for spec: Array in [["Wheel_Castile", &"castile", "wheel_castile", -2.2, "Castile's wheel"],
-			["Wheel_Goth", &"goth", "wheel_goth", 0.0, "the Goths' wheel"], ["Wheel_Moor", &"moor", "wheel_moor", 2.2, "the Moors' wheel"]]:
+	# 2.9 m apart: a unit passes between two plinths by the navmesh, never squeezed against one.
+	for spec: Array in [["Wheel_Castile", &"castile", "wheel_castile", -2.9, "Castile's wheel"],
+			["Wheel_Goth", &"goth", "wheel_goth", 0.0, "the Goths' wheel"], ["Wheel_Moor", &"moor", "wheel_moor", 2.9, "the Moors' wheel"]]:
 		_wheel(lock, spec[0], spec[1], spec[2], Vector3(spec[3], 0, -4.4), spec[4])
 
 	# Light: the cold shaft from far above, falling on the wheels and the floor before the door, a torch
