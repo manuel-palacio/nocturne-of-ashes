@@ -48,7 +48,7 @@ const ROOMS: Dictionary = {
 		"enemies": ["EnemySpawnCaptain", "EnemySpawnMan1", "EnemySpawnMan2", "EnemySpawnMan3", "EnemySpawnMan4",
 			"EnemySpawnWarden1", "EnemySpawnWarden2", "EnemySpawnWarden3", "EnemySpawnWarden4"],
 		"staged": [&"EnemySpawnWarden1", &"EnemySpawnWarden2", &"EnemySpawnWarden3", &"EnemySpawnWarden4"],
-		"kinds": {&"EnemySpawnCaptain": &"sergeant", &"EnemySpawnMan1": &"crusader", &"EnemySpawnMan2": &"crusader",
+		"kinds": {&"EnemySpawnCaptain": &"captain", &"EnemySpawnMan1": &"crusader", &"EnemySpawnMan2": &"crusader",
 			&"EnemySpawnMan3": &"crusader", &"EnemySpawnMan4": &"crusader", &"EnemySpawnWarden1": &"warden",
 			&"EnemySpawnWarden2": &"warden", &"EnemySpawnWarden3": &"warden", &"EnemySpawnWarden4": &"warden"},
 	},

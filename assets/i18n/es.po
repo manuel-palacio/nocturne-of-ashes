@@ -150,6 +150,9 @@ msgstr "Cruzado"
 msgid "Sergeant"
 msgstr "Sargento"
 
+msgid "Captain"
+msgstr "Capitán"
+
 msgid "Blood-Forged"
 msgstr "Forjado en Sangre"
 

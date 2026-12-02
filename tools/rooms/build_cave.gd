@@ -397,7 +397,7 @@ func _hall() -> void:
 	room.set("rest_notice", "The last door is shut, and its last lock not yet built. The story rests here, for now.")
 	room.set("closing_hint", "Enter or click to stay at the door")
 	room.set("staged_spawns", [&"EnemySpawnWarden1", &"EnemySpawnWarden2", &"EnemySpawnWarden3", &"EnemySpawnWarden4"] as Array[StringName])
-	room.set("spawn_kinds", {&"EnemySpawnCaptain": &"sergeant", &"EnemySpawnMan1": &"crusader", &"EnemySpawnMan2": &"crusader",
+	room.set("spawn_kinds", {&"EnemySpawnCaptain": &"captain", &"EnemySpawnMan1": &"crusader", &"EnemySpawnMan2": &"crusader",
 			&"EnemySpawnMan3": &"crusader", &"EnemySpawnMan4": &"crusader", &"EnemySpawnWarden1": &"warden",
 			&"EnemySpawnWarden2": &"warden", &"EnemySpawnWarden3": &"warden", &"EnemySpawnWarden4": &"warden"})
 	var floor_node := _group(region, "Floor")

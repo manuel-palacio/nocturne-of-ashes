@@ -18,6 +18,7 @@ const HEAD_BOUNDS: Dictionary = {
 	"blood_forged": [Vector3(-0.087, -0.038, -0.139), Vector3(0.087, 0.268, 0.113)],
 	"blood_forged_shorn": [Vector3(-0.080, -0.038, -0.141), Vector3(0.080, 0.272, 0.110)],
 	"boy": [Vector3(-0.106, -0.038, -0.128), Vector3(0.106, 0.296, 0.127)],
+	"captain": [Vector3(-0.099, -0.038, -0.147), Vector3(0.099, 0.266, 0.111)],
 	"captive": [Vector3(-0.105, -0.039, -0.140), Vector3(0.105, 0.272, 0.130)],
 	"crossbowman": [Vector3(-0.093, -0.038, -0.139), Vector3(0.093, 0.268, 0.113)],
 	"crusader": [Vector3(-0.094, -0.038, -0.138), Vector3(0.094, 0.266, 0.111)],
@@ -75,7 +76,7 @@ func _attachments(figure: UnitVisual) -> Array[Node]:
 
 func test_every_dress_wears_a_head_on_the_head_bone() -> void:
 	var dresses: Dictionary = _dresses()
-	assert_eq(dresses.size(), 15)
+	assert_eq(dresses.size(), 16)
 	for dress_name: String in dresses:
 		var dress: Dress = dresses[dress_name]
 		assert_not_null(dress.head, dress_name)
@@ -218,7 +219,7 @@ const SEAMS: Dictionary = {
 const ALL_SEAMS: Array[String] = ["chest over abdomen", "chest over left sleeve", "chest over right sleeve",
 		"left sleeve over elbow", "right sleeve over elbow"]
 const SKIRTED: Array[String] = ["alvar", "zahra", "malakor", "crusader", "sergeant", "elena", "blood_forged",
-		"blood_forged_shorn", "boy", "man_at_arms", "crossbowman", "warden"]
+		"blood_forged_shorn", "boy", "man_at_arms", "crossbowman", "captain", "warden"]
 const UNSKIRTED: Array[String] = ["captive", "gonzalo", "smith"]
 ## Outer vertices this far either side of a rim vertex along the axis make the section it must be in.
 const SLAB: float = 0.09

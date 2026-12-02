@@ -11,9 +11,10 @@ const DRESSES: String = "res://resources/dress/"
 const KINDS: Dictionary = {
 	&"crossbowman": ["crossbowman", "Crossbowman", 60, 2.6, 2, 2.0],
 	&"warden": ["warden", "Warden", 220, 1.6, 14, 2.4],
+	&"captain": ["captain", "Captain", 1200, 2.0, 16, 3.0],
 }
 ## The square of each dress's palette that colours most of it from above: the jack, the cloak.
-const SEEN_FROM_ABOVE: Dictionary = {"crossbowman": Dress.Region.TUNIC}
+const SEEN_FROM_ABOVE: Dictionary = {"crossbowman": Dress.Region.TUNIC, "captain": Dress.Region.TRIM}
 ## Hues at least this far apart, in degrees, tell two figures' colours apart; colours this little
 ## saturated (or this dark) have no hue to speak of.
 const HUE_APART: float = 25.0
@@ -64,6 +65,7 @@ func test_the_rooms_put_the_captain_and_the_wounded_sergeant_by_their_kinds() ->
 	var gallery: Room = autofree(Main.room_scene(&"flooded_gallery").instantiate())
 	assert_eq(gallery.spawn_kinds[&"EnemySpawnArcher1"], &"crossbowman")
 	var hall: Room = autofree(Main.room_scene(&"hall_of_locks").instantiate())
+	assert_eq(hall.spawn_kinds[&"EnemySpawnCaptain"], &"captain")
 	assert_eq(hall.spawn_kinds[&"EnemySpawnWarden1"], &"warden")
 
 

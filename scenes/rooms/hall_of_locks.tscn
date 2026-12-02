@@ -139,7 +139,7 @@ radius = 0.55
 script = ExtResource("e1")
 room_id = &"hall_of_locks"
 spawn_kinds = {
-&"EnemySpawnCaptain": &"sergeant",
+&"EnemySpawnCaptain": &"captain",
 &"EnemySpawnMan1": &"crusader",
 &"EnemySpawnMan2": &"crusader",
 &"EnemySpawnMan3": &"crusader",

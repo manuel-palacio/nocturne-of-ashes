@@ -162,6 +162,10 @@ HEADS = {
     "crossbowman": Head(width=0.077, jaw=0.064, cheek=0.006, chin=0.104, chin_y=1.574, brow=0.007,
                         nose=(0.025, 0.014, 1.654), brows=(0.0075, 0.001), hair="short", hair_thick=0.005,
                         hairline=(1.775, 1.70, 1.6), beard="stubble", stubble=(0.014, 96)),
+    # The captain: square and weathered, a short dark full beard, cropped for helmet and coif.
+    "captain": Head(width=0.082, jaw=0.074, cheek=0.005, chin=0.108, square=2.9, brow=0.009,
+                    nose=(0.026, 0.017, 1.654), brows=(0.009, -0.003), hair="cropped", hair_thick=0.003,
+                    hairline=(1.772, 1.705, 1.6), beard="full", moustache=True),
     # The wardens: a helm-like head of bronze with no face, its planes squared, the crown a darker
     # cap; a hard brow line across where the eyes would be (`blank`).
     "warden": Head(width=0.08, jaw=0.07, cheek=0.0, chin=0.106, face=0.112, back=0.108, brow=0.012, square=3.4,

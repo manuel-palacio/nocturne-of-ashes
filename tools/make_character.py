@@ -119,6 +119,10 @@ PALETTES = {
     # hose, a leather belt and quiver (the trim square); the bolts' pale fletching is the eye white's.
     "crossbowman": ["#cc9a78", "#5a3a22", "#4f75a8", "#4a6e9e", "#46699a", "#6a5e4c", "#3a2a1e", "#5a3a1e",
                     "#e2d8c6", "#3a2a1c", "#3a2818", "#a4645a", "#5a3a22", "#a87a5a", "#a27454", "#8a6a52"],
+    # The captain: the sergeant's bronze surcoat and steel, and a violet cloak of rank (the trim square,
+    # which also belts him); a dark beard.
+    "captain": ["#d0a07e", "#2e2218", "#9a7230", "#6c7378", "#8e6a2c", "#8c9296", "#2e2620", "#6a3488",
+                "#ddd2c0", "#2e2014", "#2a1e14", "#9a5e50", "#2e2620", "#a67858", "#9e7254", "#7a6050"],
     # The wardens: no flesh. Grey stone of the hall, darker than any cloth of the party (the tunic and
     # skirt squares, the skirt's front and back panels darker still) and bronze: the face, hands and
     # neck (skin), the forearms (sleeves), the helm's crown (hair, darker), the bands (trim, brighter),
