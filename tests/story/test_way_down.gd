@@ -32,6 +32,8 @@ func test_the_west_door_is_the_retreat_until_the_hall_is_cleared() -> void:
 	TranslationServer.set_locale("es")
 	assert_eq(FightMarks._use_text(_door("WestDoor")), "La escalera de bajada — usar")
 	TranslationServer.set_locale("en")
+	# The HUD rebuilt for each language frees its old panels at the end of the frame.
+	await wait_process_frames(2)
 
 
 func test_from_below_the_stair_up_leads_back_to_the_haven() -> void:

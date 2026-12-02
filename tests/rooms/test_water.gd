@@ -158,3 +158,5 @@ func test_the_wade_label_is_translated() -> void:
 	await _point(Vector3(0, 0, -4))
 	assert_eq(main.hud.fight_marks().hover_text(), "Vadear")
 	TranslationServer.set_locale("en")
+	# The HUD rebuilt for each language frees its old panels at the end of the frame.
+	await wait_process_frames(2)

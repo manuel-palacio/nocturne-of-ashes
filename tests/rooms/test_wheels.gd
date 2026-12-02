@@ -204,3 +204,17 @@ func test_a_turned_wheel_and_an_open_lock_cannot_be_used() -> void:
 	await _turn(&"castile")
 	for wheel_id: StringName in ORDER:
 		assert_false(_wheel(wheel_id).can_be_used_by(main.player))
+
+
+func test_leaving_the_room_and_coming_back_keeps_the_wheels() -> void:
+	await _boot()
+	await _turn(&"goth")
+	await _turn(&"castile")
+	await _turn(&"goth")
+	main.enter_room(&"haven", &"from_vault")
+	await wait_physics_frames(3)
+	main.enter_room(CaveBench.ROOM_ID)
+	await wait_physics_frames(3)
+	assert_eq(_lock().turned_ids(), [&"goth"] as Array[StringName])
+	assert_true(_wheel(&"goth").is_turned())
+	assert_eq(_lock().wrong_tries(), 1)
