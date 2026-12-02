@@ -120,6 +120,8 @@ const FEED_TEXT: String = "%s — feed"
 const SELECT_TEXT: String = "%s — select"
 const TALK_TEXT: String = "%s — talk"
 const USE_TEXT: String = "%s — use"
+## The label on a wheel of a lock (`Wheel`).
+const TURN_TEXT: String = "Turn the wheel"
 ## A walk that would wade (`ClickIntent.wades`), with a ring where it ends.
 const WADE_TEXT: String = "Wade"
 ## The label's place from the pointer, its font size, padding and back.
@@ -817,6 +819,8 @@ func _view_size() -> Vector2:
 static func _use_text(thing: Interactable) -> String:
 	if thing is Npc:
 		return TranslationServer.translate(TALK_TEXT) % DialogueRunner.speaker_name((thing as Npc).label)
+	if thing is Wheel:
+		return TranslationServer.translate(TURN_TEXT)
 	var name: String = (thing as Door).display_name if thing is Door else thing.label
 	if name.is_empty():
 		return ""

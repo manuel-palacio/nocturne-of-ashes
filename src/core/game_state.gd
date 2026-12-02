@@ -5,9 +5,10 @@ extends RefCounted
 ## room and the entry. Whether Álvar is still mortal (`mortal`, before the Turning), and who walks with
 ## the party without being in it (`following()`). Plain data; it knows nothing of units, rooms or the
 ## scene tree. `to_dict()` and `from_dict()` turn it into JSON-safe data and back; the chapter, the
-## mortal mode and the followers are optional there, so saves made before them still load (in the
+## mortal mode, the followers and the counts are optional there, so saves made before them still load (in the
 ## Fragua, not mortal, nobody following). So is `replay`, the conversation to play again on entering
-## a room: one that staged a scripted fight whose sequel has not run yet.
+## a room: one that staged a scripted fight whose sequel has not run yet. So are the counts (`count()`),
+## whole numbers by name, such as a lock's wrong tries.
 
 signal conscience_changed(value: int)
 signal flag_changed(key: StringName)
@@ -80,6 +81,7 @@ var _joined: Dictionary = {}  # StringName -> true
 var _gifts: Dictionary = {}  # StringName member -> {StringName gift: true}
 var _vitals: Dictionary = {}  # StringName member -> Vector2i
 var _followers: Dictionary = {}  # StringName follower -> true
+var _counts: Dictionary = {}  # StringName -> int
 
 
 ## The Fragua's beginning, as a new game began before the prologue was written: Álvar alone at the
@@ -185,6 +187,20 @@ func following() -> Array[StringName]:
 	return result
 
 
+## The count kept under `key` (a lock's wrong tries, `WheelLock`); 0 when none is kept.
+func count(key: StringName) -> int:
+	return _counts.get(key, 0)
+
+
+## Keeps `value`, never under 0 nor over `VITALS_MAX`, under `key`; 0 forgets it.
+func set_count(key: StringName, value: int) -> void:
+	var kept: int = clampi(value, 0, VITALS_MAX)
+	if kept == 0:
+		_counts.erase(key)
+	else:
+		_counts[key] = kept
+
+
 func learn(member: StringName, gift: StringName) -> void:
 	if not _is_gift_of(member, gift) or knows(member, gift):
 		return
@@ -239,6 +255,11 @@ func to_dict() -> Dictionary:
 	var followers: Array[String] = []
 	for follower: StringName in following():
 		followers.append(String(follower))
+	var counts: Dictionary = {}
+	var keys: Array = _counts.keys()
+	keys.sort()
+	for key: StringName in keys:
+		counts[String(key)] = _counts[key]
 	return {
 		"version": VERSION,
 		"conscience": conscience,
@@ -250,6 +271,7 @@ func to_dict() -> Dictionary:
 		"joined": members,
 		"following": followers,
 		"replay": replay.duplicate(),
+		"counts": counts,
 		"gifts": gifts,
 		"vitals": vitals_data,
 	}
@@ -263,7 +285,8 @@ func to_dict() -> Dictionary:
 ## ignored. `room` is not checked against the rooms that exist: the caller must, and fall back to a
 ## new game's room when it does not. The optional fields: a missing `chapter` is the Fragua, as is an
 ## unknown one; a missing `mortal` is false; a missing `following` is nobody, and unknown followers
-## are dropped; any of them of the wrong type makes the data unusable. A flag renamed since
+## are dropped; a missing `counts` is none, and one not a table of whole numbers by name makes the
+## data unusable; any of them of the wrong type makes the data unusable. A flag renamed since
 ## (`RENAMED_FLAGS`) is read under its new name.
 static func from_dict(data: Variant) -> GameState:
 	if not data is Dictionary:
@@ -289,6 +312,12 @@ static func from_dict(data: Variant) -> GameState:
 	var mortal_value: Variant = d.get("mortal", false)
 	var following_value: Variant = d.get("following", [])
 	var replay_value: Variant = d.get("replay", {})
+	var counts_value: Variant = d.get("counts", {})
+	if not counts_value is Dictionary:
+		return null
+	for key: Variant in counts_value:
+		if not _is_name(key) or not _is_whole(counts_value[key]):
+			return null
 	if not _is_name(chapter_value) or not mortal_value is bool or not _is_name_list(following_value):
 		return null
 	if not _is_replay(replay_value):
@@ -303,6 +332,8 @@ static func from_dict(data: Variant) -> GameState:
 	for key: String in ["room", "dialogue", "cue"]:
 		if not (replay_value as Dictionary).is_empty():
 			state.replay[key] = String(replay_value[key])
+	for key: Variant in counts_value:
+		state.set_count(StringName(key), _clamped_int(counts_value[key], 0, VITALS_MAX))
 	for follower: Variant in following_value:
 		if FOLLOWERS.has(StringName(follower)):
 			state._followers[StringName(follower)] = true

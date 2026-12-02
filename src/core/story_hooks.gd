@@ -78,6 +78,14 @@ func set_flag(key: String) -> void:
 	_state.set_flag(StringName(key))
 
 
+## The count kept under `key` in the state (a lock's wrong tries: `WheelLock.wrong_key()`), 0 for
+## none: `[if count("hall_of_locks_wheels_wrong") >= 2]`.
+func count(key: String) -> int:
+	if _revoked:
+		return 0
+	return _state.count(StringName(key))
+
+
 func join(member: String) -> void:
 	if _revoked:
 		return

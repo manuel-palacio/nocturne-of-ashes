@@ -160,3 +160,31 @@ func test_alvar_is_always_joined() -> void:
 func test_an_empty_room_or_entry_is_unusable() -> void:
 	assert_null(GameState.from_dict(_with("room", "")))
 	assert_null(GameState.from_dict(_with("entry", "")))
+
+
+## Counts kept in the state (a lock's wrong tries): whole numbers from 0, saved as an optional field,
+## so a save made before them loads with none.
+func test_counts_are_kept_and_saved() -> void:
+	assert_eq(state.count(&"hall_wrong"), 0, "none yet")
+	state.set_count(&"hall_wrong", 2)
+	state.set_count(&"other", -3)
+	assert_eq(state.count(&"hall_wrong"), 2)
+	assert_eq(state.count(&"other"), 0, "never under 0")
+	var data: Dictionary = JSON.parse_string(JSON.stringify(state.to_dict()))
+	assert_eq(data["counts"], {"hall_wrong": 2.0})
+	var back: GameState = GameState.from_dict(data)
+	assert_eq(back.count(&"hall_wrong"), 2)
+	assert_eq(back.to_dict()["version"], 1)
+
+
+func test_a_save_without_counts_loads_with_none_and_bad_counts_are_unusable() -> void:
+	var data: Dictionary = state.to_dict()
+	data.erase("counts")
+	assert_not_null(GameState.from_dict(data))
+	assert_eq(GameState.from_dict(data).count(&"x"), 0)
+	data["counts"] = {"x": 1.5}
+	assert_null(GameState.from_dict(data), "a fraction")
+	data["counts"] = ["x"]
+	assert_null(GameState.from_dict(data), "not a table")
+	data["counts"] = {"x": 99999999.0}
+	assert_eq(GameState.from_dict(data).count(&"x"), GameState.VITALS_MAX, "clamped")

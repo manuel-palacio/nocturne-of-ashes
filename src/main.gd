@@ -228,7 +228,7 @@ func _ready() -> void:
 	_conversation.failed.connect(reload_checkpoint, CONNECT_DEFERRED)
 	room_started.connect(func() -> void: _conversation.play_opening(opening_enabled))
 	room_started.connect(func() -> void: _scene.replay_if_due(state, room.room_id))
-	_travel.setup(input, _party, _encounter, hud, enter_room)
+	_travel.setup(input, _party, _encounter, hud, enter_room, keep)
 	# No hint before a chapter's opening (the street's card), which the room's first frame does not yet show.
 	_hints.setup(_party, _encounter, hud, func() -> bool: return _is_screen_taken() or _opening_due(), keep_flag)
 	hud.bind_fight(input, _party, _encounter, _is_screen_taken)
@@ -309,14 +309,21 @@ func checkpoint() -> void:
 
 
 ## Sets `flag` in the state and in the last checkpoint, and saves that checkpoint: a flag set mid-room
-## that neither a fall nor a reload may undo, such as a hint seen. Nothing else in the checkpoint
-## changes, the party's health and Blood included. Without a store or a checkpoint, only the state.
-func keep_flag(flag: StringName) -> void:
-	state.set_flag(flag)
+## that neither a fall nor a reload may undo, such as a hint seen; `on` false clears it. As `keep()`.
+func keep_flag(flag: StringName, on: bool = true) -> void:
+	keep(func(kept: GameState) -> void: kept.set_flag(flag, on))
+
+
+## Makes `change` (called with a `GameState`) in the state and in the last checkpoint, and saves that
+## checkpoint: a change made mid-room that neither a fall nor a reload may undo, such as a wheel of a
+## lock turned (`WheelLock`). Nothing else in the checkpoint changes, the party's health and Blood
+## included. Without a store or a checkpoint, only the state.
+func keep(change: Callable) -> void:
+	change.call(state)
 	if store == null or _last_checkpoint.is_empty():
 		return
 	var kept: GameState = GameState.from_dict(_last_checkpoint)
-	kept.set_flag(flag)
+	change.call(kept)
 	_last_checkpoint = kept.to_dict()
 	_last_write_failed = not store.save(kept)
 	if _last_write_failed:

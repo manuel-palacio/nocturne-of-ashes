@@ -11,6 +11,10 @@ extends Node
 ## Doors are used from a unit's physics step, and changing room removes every unit and the room at once,
 ## so the party goes through at the end of the frame, if it still may then. No door is used while player
 ## input is off (in a conversation, on the title, after Álvar's fall), nor in a room not begun here.
+##
+## It also binds the room's locks of wheels (`WheelLock`) to the state, kept through `keep`
+## (`Main.keep()`), with the doors' rule: no wheel turns in a scripted fight, nor while an enemy awake
+## stands within the lock's `quiet_radius` of the one turning it; a refusal is a notice.
 
 const FIGHT_TEXT: String = "Not while they are upon you"
 ## An enemy this near Álvar, flat, in metres, keeps the party from going through a door.
@@ -26,16 +30,20 @@ var _encounter: Encounter
 var _hud: Hud
 ## Takes the party to a room: called with the room and the entry, as `Main.enter_room()`.
 var _go: Callable
+## Keeps a change to the state at once, as `Main.keep()`.
+var _keep: Callable
 var _state: GameState
 
 
 ## Called once by `Main`, before any room.
-func setup(input: PlayerInput, party: Party, encounter: Encounter, hud: Hud, go: Callable) -> void:
+func setup(input: PlayerInput, party: Party, encounter: Encounter, hud: Hud, go: Callable,
+		keep: Callable = Callable()) -> void:
 	_input = input
 	_party = party
 	_encounter = encounter
 	_hud = hud
 	_go = go
+	_keep = keep
 
 
 ## Takes over the doors of `room`, just entered, with `state`, the state `Main` now holds. Called at
@@ -44,6 +52,10 @@ func begin_room(room: Room, state: GameState) -> void:
 	_state = state
 	for door: Node in room.find_children("*", "Door", true, false):
 		_take(door as Door)
+	var keep: Callable = _keep if _keep.is_valid() else func(change: Callable) -> void: change.call(state)
+	for lock: Node in room.find_children("*", "WheelLock", true, false):
+		(lock as WheelLock).bind(state, keep, _wheel_refusal.bind(lock))
+		(lock as WheelLock).refused.connect(_hud.show_notice)
 
 
 ## Whether doors may be used now: input is on and Álvar is up.
@@ -69,6 +81,15 @@ func _refusal(door: Door) -> String:
 		return FIGHT_TEXT
 	if door.is_locked(_state):
 		return door.locked_text_for(_state)
+	return ""
+
+
+## The notice for `by` turning a wheel of `lock` now, or empty when it may.
+func _wheel_refusal(by: Unit, lock: WheelLock) -> String:
+	if _encounter.is_scripted_fight_on():
+		return NO_WAY_TEXT
+	if _encounter.awake_enemy_within(by.global_position, lock.quiet_radius):
+		return FIGHT_TEXT
 	return ""
 
 

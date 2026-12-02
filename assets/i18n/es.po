@@ -82,6 +82,9 @@ msgstr "%s — usar"
 msgid "Wade"
 msgstr "Vadear"
 
+msgid "Turn the wheel"
+msgstr "Girar la rueda"
+
 msgid "Shooting"
 msgstr "Dispara"
 

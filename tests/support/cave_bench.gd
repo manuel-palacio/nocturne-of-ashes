@@ -98,7 +98,51 @@ static func build() -> Room:
 		_marker(room, marker_name, MARKERS[marker_name])
 	for mark_name: StringName in MARKS:
 		_marker(room, mark_name, MARKS[mark_name])
+	var lock := WheelLock.new()
+	lock.name = &"Wheels"
+	for entry_data: Array in WHEELS:
+		lock.order.append(entry_data[1])
+	_own(lock, room)
+	for entry_data: Array in WHEELS:
+		_wheel(lock, entry_data[0], entry_data[1], entry_data[2])
 	return room
+
+
+## A wheel on a post: a cylinder to click, and an iron rim on it that turns.
+static func _wheel(lock: WheelLock, node_name: StringName, wheel_id: StringName, at: Vector3) -> Wheel:
+	var wheel := Wheel.new()
+	wheel.name = node_name
+	wheel.wheel_id = wheel_id
+	wheel.position = at
+	_own(wheel, lock)
+	var shape := CollisionShape3D.new()
+	shape.name = &"Shape"
+	var cylinder := CylinderShape3D.new()
+	cylinder.radius = 0.5
+	cylinder.height = 1.4
+	shape.shape = cylinder
+	shape.position = Vector3(0.0, 0.7, 0.0)
+	_own(shape, wheel)
+	var post := MeshInstance3D.new()
+	post.name = &"Post"
+	var post_mesh := BoxMesh.new()
+	post_mesh.size = Vector3(0.3, 1.0, 0.3)
+	post.mesh = post_mesh
+	post.material_override = STONE
+	post.position = Vector3(0.0, 0.5, 0.0)
+	_own(post, wheel)
+	var rim := MeshInstance3D.new()
+	rim.name = &"Rim"
+	var rim_mesh := BoxMesh.new()
+	# A cross of iron, seen from above as a bar: turned, it lies the other way.
+	rim_mesh.size = Vector3(1.0, 0.12, 0.12)
+	rim.mesh = rim_mesh
+	rim.material_override = IRON
+	rim.position = Vector3(0.0, 1.1, 0.0)
+	rim.rotation.x = PI * 0.5
+	_own(rim, wheel)
+	wheel.turns = rim
+	return wheel
 
 
 ## The dry floor's navmesh: the floor without the water strip, in convex pieces that meet the water's

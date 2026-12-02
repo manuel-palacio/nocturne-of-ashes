@@ -316,6 +316,16 @@ func enemy_within(point: Vector3, radius: float) -> bool:
 	return false
 
 
+## Whether a living enemy that is awake (not waiting for the story) stands within `radius` of `point`,
+## flat on XZ.
+func awake_enemy_within(point: Vector3, radius: float) -> bool:
+	for enemy: Unit in enemies:
+		var gap: Vector3 = enemy.global_position - point
+		if enemy.is_alive() and not is_staged(enemy) and Vector2(gap.x, gap.z).length() <= radius:
+			return true
+	return false
+
+
 func enemies_alive() -> int:
 	var alive: int = 0
 	for enemy: Unit in enemies:
