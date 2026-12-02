@@ -1,0 +1,59 @@
+# tests/core/test_vault_end_saves.gd
+extends GutTest
+## Saves the published build wrote at the end of the Fragua as it stood before the descent
+## (`tests/fixtures/saves/vault_end/`, made by playing that build from New game through the night,
+## the haven and the vault): in the vault with its fight begun, at the closing card (the vault cleared,
+## the card not yet closed), and after it. Each loads and continues where it was.
+
+const SAVES: String = "res://tests/fixtures/saves/vault_end/"
+
+var main: Main
+
+
+func after_each() -> void:
+	Story.finish(main)
+
+
+## The state the store reads from the saved file `name`, as a player's browser would hold it.
+func _load(name: String) -> GameState:
+	var store := SaveStore.new()
+	store.path = "user://test_vault_end_save_%d.json" % randi()
+	var file := FileAccess.open(store.path, FileAccess.WRITE)
+	file.store_string(FileAccess.get_file_as_string(SAVES + name))
+	file.close()
+	var state: GameState = store.load_state()
+	store.clear()
+	return state
+
+
+func _continue(name: String) -> void:
+	var state: GameState = _load(name)
+	assert_not_null(state, name)
+	main = Story.boot(self, state)
+	await wait_physics_frames(5)
+
+
+func test_mid_vault_continues_at_the_vaults_door_with_its_guard_standing() -> void:
+	await _continue("mid_vault.json")
+	assert_eq(main.room.room_id, &"vault")
+	assert_eq(main.state.entry, &"from_haven")
+	assert_eq(main.state.chapter, Chapters.FRAGUA)
+	assert_eq(main.party.size(), 3)
+	assert_false(main.is_cleared())
+	assert_eq(main.enemies_alive(), main.enemies.size())
+	assert_false(main.is_closing_open())
+
+
+func test_at_the_closing_card_the_vault_is_quiet() -> void:
+	await _continue("at_the_closing_card.json")
+	assert_eq(main.room.room_id, &"vault")
+	assert_true(main.is_cleared())
+	assert_eq(main.state.chapter, Chapters.FRAGUA)
+	assert_false(main.state.has_flag(Main.REST_SHOWN_FLAG), "the card was not yet closed")
+
+
+func test_after_the_closing_card_the_vault_is_quiet() -> void:
+	await _continue("after_the_closing_card.json")
+	assert_eq(main.room.room_id, &"vault")
+	assert_true(main.is_cleared())
+	assert_true(main.state.has_flag(Main.REST_SHOWN_FLAG))
