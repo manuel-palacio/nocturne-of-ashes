@@ -95,3 +95,21 @@ func test_alvar_falling_ends_the_round_and_restart_rebuilds_the_party() -> void:
 		assert_eq(member.stats.health, member.stats.max_health)
 	assert_eq(main.selected, main.player)
 	assert_eq(main.enemies_alive(), 6)
+
+
+## The party's Blood as a share of what its living members can hold: what a hint about the Blood
+## running short below asks ("under a third").
+func test_the_partys_blood_share_counts_the_living() -> void:
+	var party := main.find_child("Party") as Party
+	for member: Unit in main.party:
+		member.stats.blood = member.stats.max_blood / 2
+	assert_almost_eq(party.blood_share(), 0.5, 0.001)
+	main.party[1].stats.blood = 0
+	main.party[2].stats.blood = 0
+	main.player.stats.blood = 0
+	assert_lt(party.blood_share(), 1.0 / 3.0)
+	main.player.stats.blood = main.player.stats.max_blood
+	main.party[2].take_hit(Arena.LETHAL)
+	await wait_physics_frames(1)
+	assert_almost_eq(party.blood_share(), float(main.player.stats.max_blood) / (main.player.stats.max_blood + main.party[1].stats.max_blood), 0.001,
+			"the fallen are not counted")

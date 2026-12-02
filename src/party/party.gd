@@ -203,6 +203,18 @@ func revive_fallen() -> void:
 
 
 ## Whether the leader is there and alive.
+## The living members' Blood as a share of what they can hold, from 0 to 1; 1 with nobody living. A
+## hint about the Blood running short (under a third) asks it (`Hints`).
+func blood_share() -> float:
+	var blood: int = 0
+	var most: int = 0
+	for member: Unit in members:
+		if is_instance_valid(member) and member.is_alive():
+			blood += member.stats.blood
+			most += member.stats.max_blood
+	return float(blood) / most if most > 0 else 1.0
+
+
 func leader_alive() -> bool:
 	return leader != null and leader.is_alive()
 
