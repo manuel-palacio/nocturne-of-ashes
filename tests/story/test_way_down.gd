@@ -37,15 +37,22 @@ func test_the_west_door_is_the_retreat_until_the_hall_is_cleared() -> void:
 	await wait_process_frames(2)
 
 
-func test_from_below_the_stair_up_leads_back_to_the_haven() -> void:
-	var state: GameState = PageBoot.haven_finished()
-	state.set_flag(&"vault_cleared")
-	state.room = &"flooded_gallery"
+## From below, the stair up leads to the first hall, arriving by its west door; from there the stair
+## up goes on to the Fragua, and the Fragua's stair down comes back to the first hall, still quiet.
+func test_from_below_the_stair_up_leads_to_the_first_hall_and_on_to_the_fragua() -> void:
+	var state: GameState = PageBoot.below(&"flooded_gallery")
 	state.entry = &"from_vault"
 	main = Story.boot(self, state)
 	await wait_physics_frames(3)
-	main.hud.hide_closing()
-	await wait_physics_frames(2)
+	assert_eq(_door("StairUp").destination(main.state), [&"vault", &"from_below"] as Array[StringName])
+	_door("StairUp").use(main.player)
+	await wait_physics_frames(4)
+	assert_eq(main.room.room_id, &"vault")
+	assert_eq(main.state.entry, &"from_below")
+	assert_true(main.is_cleared(), "the first hall is quiet")
+	var west: Vector3 = _door("WestDoor").global_position
+	assert_lt(main.player.global_position.distance_to(west), 3.0, "arriving by its west door")
+	assert_eq(_door("StairUp").destination(main.state), [&"haven", &"from_vault"] as Array[StringName])
 	_door("StairUp").use(main.player)
 	await wait_physics_frames(4)
 	assert_eq(main.room.room_id, &"haven")
@@ -53,6 +60,29 @@ func test_from_below_the_stair_up_leads_back_to_the_haven() -> void:
 	await wait_physics_frames(4)
 	assert_eq(main.room.room_id, &"vault", "and down again")
 	assert_true(main.is_cleared())
+	_door("WestDoor").use(main.player)
+	await wait_physics_frames(4)
+	assert_eq(main.room.room_id, &"flooded_gallery", "and on down")
+
+
+## Nobody arrives in a room mid-fight where they could not be before: below a first hall whose fight is
+## still on (an old save's state), the stair up leads past it to the Fragua.
+func test_below_an_unquiet_first_hall_the_stair_up_leads_to_the_fragua() -> void:
+	var store := SaveStore.new()
+	store.path = "user://test_way_down_mid_%d.json" % randi()
+	var file := FileAccess.open(store.path, FileAccess.WRITE)
+	file.store_string(FileAccess.get_file_as_string("res://tests/fixtures/saves/vault_end/mid_vault.json"))
+	file.close()
+	var state: GameState = store.load_state()
+	store.clear()
+	assert_false(state.has_flag(&"vault_cleared"))
+	state.room = &"flooded_gallery"
+	state.entry = &"from_vault"
+	main = Story.boot(self, state)
+	await wait_physics_frames(3)
+	_door("StairUp").use(main.player)
+	await wait_physics_frames(4)
+	assert_eq(main.room.room_id, &"haven", "not into the first hall's fight")
 
 
 func test_the_card_is_a_property_of_one_room_the_last_built() -> void:

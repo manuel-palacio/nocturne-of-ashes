@@ -1042,6 +1042,10 @@ display_name = "The stair up"
 to_room = &"haven"
 to_entry = &"from_vault"
 drawn_with = NodePath("../NavigationRegion3D/Walls/West/StairFrame")
+then_flag = &"vault_cleared"
+then_to_room = &"vault"
+then_to_entry = &"from_below"
+then_display_name = "The stair up"
 leader_only = true
 
 [node name="OnDoor" type="StaticBody3D" parent="." unique_id=1517838260 node_paths=PackedStringArray("drawn_with") instance=ExtResource("e18")]

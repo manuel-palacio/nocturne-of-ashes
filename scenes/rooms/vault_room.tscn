@@ -537,7 +537,7 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -12.
 [node name="West3" parent="NavigationRegion3D/Walls/West" unique_id=1012908248 instance=ExtResource("3_r2g1e")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -12.25, 0, -3)
 
-[node name="West4" parent="NavigationRegion3D/Walls/West" unique_id=66123420 instance=ExtResource("3_r2g1e")]
+[node name="West4" parent="NavigationRegion3D/Walls/West" unique_id=66123420 instance=ExtResource("4_7pivj")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -12.25, 0, -1)
 
 [node name="West5" parent="NavigationRegion3D/Walls/West" unique_id=197591917 instance=ExtResource("3_r2g1e")]
@@ -860,6 +860,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.5)
 [node name="Companion2" type="Marker3D" parent="Entry_from_haven" unique_id=1588130077]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.5)
 
+[node name="Entry_from_below" type="Marker3D" parent="." unique_id=1730114121]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.6, 0.3, 3)
+
+[node name="Companion1" type="Marker3D" parent="Entry_from_below" unique_id=1730114122]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0, -1.2)
+
+[node name="Companion2" type="Marker3D" parent="Entry_from_below" unique_id=1730114123]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0, 1.2)
+
 [node name="EnemySpawn1" type="Marker3D" parent="." unique_id=446674365]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.3, 0)
 
@@ -889,6 +898,14 @@ then_flag = &"vault_cleared"
 then_to_room = &"flooded_gallery"
 then_to_entry = &"from_vault"
 then_display_name = "The stair down"
+
+[node name="StairUp" parent="." unique_id=1730114124 node_paths=PackedStringArray("drawn_with") instance=ExtResource("2_door")]
+display_name = "The stair up"
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -12.1, 0, -1)
+to_room = &"haven"
+to_entry = &"from_vault"
+leader_only = true
+drawn_with = NodePath("../NavigationRegion3D/Walls/West/West4")
 
 [node name="LastLock" parent="." unique_id=225836557 node_paths=PackedStringArray("drawn_with", "drawn_also") instance=ExtResource("2_door")]
 display_name = "The last lock"

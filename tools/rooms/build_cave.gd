@@ -369,8 +369,14 @@ func _gallery() -> void:
 	_marker(room, "Mark_Talk3", Vector3(10.5, 0, -1.0))
 	var stair := _door("StairUp", Vector3(-16.1, 0, 4.0), stair_frame, "The stair up")
 	stair.rotation.y = deg_to_rad(90.0)
+	# Up to the first hall by its west door, once its fight is won; before that (an old save's state)
+	# past it to the Fragua, so nobody arrives in the first hall's fight.
 	stair.to_room = &"haven"
 	stair.to_entry = &"from_vault"
+	stair.then_flag = &"vault_cleared"
+	stair.then_to_room = &"vault"
+	stair.then_to_entry = &"from_below"
+	stair.then_display_name = "The stair up"
 	var on := _door("OnDoor", Vector3(16.1, 0, -1.0), on_frame, "On, into the dark")
 	on.rotation.y = deg_to_rad(-90.0)
 	on.to_room = &"hall_of_locks"
