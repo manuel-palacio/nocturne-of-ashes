@@ -21,6 +21,7 @@ A head is one rigid piece, faceted and painted flat, closer to a carved saint th
   tonsure, a bald crown with a fringe, matted hair, or a cut cropped close for headwear), and long
   hair hangs as sheets made two-sided in geometry; a beard is raised the same way, and so is a
   bandage, a band of the skull's faces round the head in the eye white's linen;
+- a made thing's face (`blank`, the wardens'): none of the features below, only a brow line;
 - eyes, brows, mouth and lines painted: flat faces laid a few millimetres over the skull whose
   texture coordinates point at their own squares of the character's palette (eye white, iris, brow,
   lips, the shadowed socket).
@@ -95,6 +96,7 @@ class Head:
     lines: bool = False                 # an older face's lines from nose to mouth
     ears: bool = True                   # False under a close head-cloth, which would not cover them
     bandage: tuple = ()                 # a linen band round the head between these heights, in the eye white's square
+    blank: bool = False                 # a made thing's face: no eyes, nose, mouth or ears, only a brow line
 
 
 HEADS = {
@@ -160,6 +162,10 @@ HEADS = {
     "crossbowman": Head(width=0.077, jaw=0.064, cheek=0.006, chin=0.104, chin_y=1.574, brow=0.007,
                         nose=(0.025, 0.014, 1.654), brows=(0.0075, 0.001), hair="short", hair_thick=0.005,
                         hairline=(1.775, 1.70, 1.6), beard="stubble", stubble=(0.014, 96)),
+    # The wardens: a helm-like head of bronze with no face, its planes squared, the crown a darker
+    # cap; a hard brow line across where the eyes would be (`blank`).
+    "warden": Head(width=0.08, jaw=0.07, cheek=0.0, chin=0.106, face=0.112, back=0.108, brow=0.012, square=3.4,
+                   hair="cropped", hair_thick=0.005, hairline=(1.765, 1.70, 1.6), blank=True),
 }
 
 
@@ -432,6 +438,22 @@ def face_features(skull: Skull) -> None:
             ear(skull, side)
 
 
+# A blank face's brow line: a slab across the brow, from temple to temple, this far apart and this thick.
+BROW_LINE = (0.062, 0.009)
+
+
+def brow_line(skull: Skull) -> None:
+    """The one mark on a made thing's face: a hard line across the brow, standing as a slab, in short
+    pieces so it follows the brow round to the temples, dipping a little over the nose's root."""
+    half, thick = BROW_LINE
+    low = skull.h.eye_y + 0.004
+    steps = [-half + 2 * half * k / 6 for k in range(7)]
+    for a, b in zip(steps, steps[1:]):
+        dip_a, dip_b = 0.004 * (1 - abs(a) / half), 0.004 * (1 - abs(b) / half)
+        paint(skull, [(a, low - dip_a), (b, low - dip_b), (b, low + thick - dip_b), (a, low + thick - dip_a)],
+              LIFT_BROW, BROW, walls=True)
+
+
 def nose(skull: Skull) -> None:
     """A wedge from between the brows to its tip, its underside in shadow."""
     h, p = skull.h, skull.piece
@@ -486,7 +508,10 @@ def head(name: str, h: Head) -> Piece:
     p = Piece(f"head_{name}", BONE, False)
     skull = Skull(p, h)
     skull.faces()
-    face_features(skull)
+    if h.blank:
+        brow_line(skull)
+    else:
+        face_features(skull)
     if h.long_hair:
         p.take(long_hair(h))
     return p

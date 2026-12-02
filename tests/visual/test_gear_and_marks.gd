@@ -33,6 +33,8 @@ const WORN: Dictionary = {
 			"skirt_short.glb"],
 	"crossbowman": ["jack_chest.glb", "jack_abdomen.glb", "tunic_sleeve_l.glb", "tunic_sleeve_r.glb", "skirt_short.glb",
 			"kettle_hat.glb", "crossbow.glb"],
+	"warden": ["warden_chest.glb", "warden_abdomen.glb", "warden_sleeve_l.glb", "warden_sleeve_r.glb", "skirt_long.glb",
+			"warden_bar.glb"],
 }
 ## The enemies of the night, each a scene a room's marker can name: its dress, its name, and the
 ## numbers it borrows for now (the Blood-Forged a sergeant's, the boy a crusader's).

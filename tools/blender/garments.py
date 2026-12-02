@@ -27,7 +27,7 @@ palette (`tools/make_character.py`), as a head's do, so a garment is drawn with 
 material: one piece can be two colours (a habit with its scapular, a surcoat with mail at the
 shoulders) and adds no material. `GARMENTS` says what each character wears; each piece stays under
 600 triangles. Garments are shaded smooth, like the body and the cloth: shaded flat, their rings
-show as bands of plates.
+show as bands of plates, which is what the wardens' (`FLAT`) are for.
 
 | character | garment |
 |---|---|
@@ -41,6 +41,7 @@ show as bands of plates.
 | the boy | `crossed_surcoat_chest`: the surcoat's chest cut loose, a cross on it (trim square); `surcoat_abdomen`; `robe` sleeves |
 | the man-at-arms | `robe` sleeves; `livery`: chest and abdomen quilted in rows, parted down the middle in the city's two colours (tunic and sleeves squares), belted |
 | the crossbowman | `tunic` sleeves; `jack`: chest and abdomen quilted in rows all of one colour, belted, a quiver of bolts at the right hip (the trim square, the fletching the eye white's) |
+| the wardens | `warden`: chest, abdomen and sleeves in hard planes of stone (shaded flat), bronze bands at the breast, the collar, the waist and the elbows |
 | Elena | `robe` sleeves; `elena_chest` with a satchel's strap from the left shoulder across the body, front and back; `elena_abdomen` with a belt, the strap's ends and the satchel at the back of the right hip (the boots' square) |
 """
 import math
@@ -477,7 +478,29 @@ def jack() -> list[Piece]:
     return [chest("jack_chest", plain(TUNIC), rings=chest_rings), lower]
 
 
-GARMENTS = [habit, robe, dark, tunic, shirt, surcoat, crossed_surcoat, elena, livery, jack]
+# The warden's torso: the soldier's, broader at the shoulders and chest, squarer.
+WARDEN_CHEST = [(y, w * 1.06, f * 1.05, b * 1.05, cz) if y < 1.54 else (y, w, f, b, cz)
+                for y, w, f, b, cz in CHEST_RINGS]
+# The pieces shaded flat, for the hard planes of a carved and cast figure.
+FLAT = {"warden_chest", "warden_abdomen", "warden_sleeve_l", "warden_sleeve_r"}
+
+
+def warden() -> list[Piece]:
+    """The wardens' body above the drapery: stone in hard planes, bound with bronze: a band across the
+    breast, the collar and shoulders' edge, a broad belt, a band round each upper arm at the elbow."""
+    def banded(y, _degrees):
+        return TRIM if y > 1.53 or 1.36 < y < 1.42 else TUNIC
+
+    pieces = [chest("warden_chest", banded, rings=WARDEN_CHEST),
+              abdomen("warden_abdomen", plain(TUNIC), belt=(TRIM, 1.08, 1.0, 0.03))]
+    for side, suffix in ((-1, "l"), (1, "r")):
+        rings = [(0.0, 0.074, 0.074), (0.15, 0.07, 0.068), (0.26, 0.068, 0.066), (0.3, 0.072, 0.07)]
+        pieces.append(sleeve(f"warden_sleeve_{suffix}", side, TUNIC, rings,
+                             colour_of=lambda band, _d: TRIM if band >= 4 else TUNIC))
+    return pieces
+
+
+GARMENTS = [habit, robe, dark, tunic, shirt, surcoat, crossed_surcoat, elena, livery, jack, warden]
 
 
 def main() -> None:
@@ -489,7 +512,8 @@ def main() -> None:
             if triangles >= MAX_TRIANGLES:
                 sys.exit(f"garments: {piece.name} has {triangles} triangles, at most {MAX_TRIANGLES - 1} allowed")
             export(piece, BONES[piece.bone], OUT / f"{piece.name}.glb",
-                   lambda colour: ((colour + 0.5) / len(REGION_NAMES), 0.5), True, "tools/blender/garments.py")
+                   lambda colour: ((colour + 0.5) / len(REGION_NAMES), 0.5), piece.name not in FLAT,
+                   "tools/blender/garments.py")
             print(f"wrote {piece.name}.glb: {triangles} triangles")
 
 

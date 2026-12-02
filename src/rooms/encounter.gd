@@ -236,6 +236,7 @@ func wake(names: Array[StringName]) -> Array[Unit]:
 		enemy.health_floor = 0
 		enemy.add_to_group(&"units")
 		enemy.collision_layer = UNITS_LAYER
+		_show_staged(enemy, false)
 		var brain := enemy.get_node_or_null(^"Brain") as CombatBrain
 		if brain != null:
 			brain.alerted = true
@@ -262,13 +263,21 @@ func is_scripted_fight_on() -> bool:
 	return _scripted_left >= 0.0
 
 
-## A staged enemy stands as scenery: no brain, no group, no layer.
+## A staged enemy stands as scenery: no brain, no group, no layer; one whose figure stands as a statue
+## (`UnitVisual.stands_as_statue`, the wardens) is frozen still until woken.
 func _stage(enemy: Unit) -> void:
 	enemy.remove_from_group(&"units")
 	enemy.collision_layer = 0
 	var brain := enemy.get_node_or_null(^"Brain") as CombatBrain
 	if brain != null:
 		brain.enabled = false
+	_show_staged(enemy, true)
+
+
+static func _show_staged(enemy: Unit, still: bool) -> void:
+	var visual := enemy.get_node_or_null(^"Visual") as UnitVisual
+	if visual != null and visual.stands_as_statue:
+		visual.frozen = still
 
 
 ## The scripted fight ends: its enemies stand where they are, staged again (out of the fight, still,

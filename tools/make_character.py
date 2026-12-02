@@ -119,6 +119,12 @@ PALETTES = {
     # hose, a leather belt and quiver (the trim square); the bolts' pale fletching is the eye white's.
     "crossbowman": ["#cc9a78", "#5a3a22", "#4f75a8", "#4a6e9e", "#46699a", "#6a5e4c", "#3a2a1e", "#5a3a1e",
                     "#e2d8c6", "#3a2a1c", "#3a2818", "#a4645a", "#5a3a22", "#a87a5a", "#a27454", "#8a6a52"],
+    # The wardens: no flesh. Grey stone of the hall, darker than any cloth of the party (the tunic and
+    # skirt squares, the skirt's front and back panels darker still) and bronze: the face, hands and
+    # neck (skin), the forearms (sleeves), the helm's crown (hair, darker), the bands (trim, brighter),
+    # the feet; the brow line in the darkest bronze.
+    "warden": ["#9a7434", "#6e5226", "#7c7870", "#8c6a30", "#76726a", "#5e5a54", "#5a4424", "#b08a42",
+               "#8a6a30", "#3a2a14", "#3e2c14", "#7a5a28", "#7a5a28", "#5a4420", "#6a5024", "#7a5a29"],
 }
 
 # Game name: (library clip, loops). `stagger` and `feed` are made by PINGPONG below.

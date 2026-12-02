@@ -23,6 +23,9 @@ extends Node3D
 ## walking or striking stands for the talk instead of freezing on the frame it was on, and carries on
 ## from what it is doing once released.
 ##
+## A unit `frozen` (a warden standing staged in its niche, see `stands_as_statue`) holds the first
+## frame of `idle`, not breathing, so it stands as a statue.
+##
 ## Anyone else plays `talk` while `speaking` (`sit_talk` when `resting` is `sit`), else `resting`.
 ## The model's animation runs in the parent's subtree, so it stops whenever the parent stops
 ## processing (the pause freezes figures mid-motion), except while `at_ease`, when the figure processes
@@ -102,6 +105,18 @@ static var _own_colours: StandardMaterial3D
 		dress = value
 		if is_node_ready():
 			_wear()
+
+## Whether this figure stands as a statue while its unit is staged (`Encounter` freezes it then).
+@export var stands_as_statue: bool = false
+
+## Holds the figure still on the first frame of `idle` until released.
+var frozen: bool = false:
+	set(value):
+		if frozen == value:
+			return
+		frozen = value
+		if is_node_ready():
+			_show(&"idle", false, true)
 
 ## Under a unit: the clip a scene holds it in, above every rule while it stands; empty for none.
 var posed: StringName = &"":
@@ -433,6 +448,8 @@ func _choose() -> StringName:
 	if not posed.is_empty() and _unit.is_alive():
 		_one_shot_left = 0.0
 		return posed
+	if frozen and _unit.is_alive():
+		return &"idle"
 	var higher: StringName = &""
 	if not _unit.is_alive() or _is_rising():
 		higher = &"death"
@@ -491,7 +508,9 @@ func _show(clip_name: StringName, rising: bool, restart: bool = false) -> void:
 		# Posed at once: a unit spawned or revived while held does not process, and would show its rest pose.
 		_player.advance(0.0)
 	_player.speed_scale = 1.0
-	if STRIDE_SPEED.has(clip_name):
+	if frozen:
+		_player.speed_scale = 0.0
+	elif STRIDE_SPEED.has(clip_name):
 		_player.speed_scale = _flat_speed() / (STRIDE_SPEED[clip_name] * _model.scale.x)
 
 

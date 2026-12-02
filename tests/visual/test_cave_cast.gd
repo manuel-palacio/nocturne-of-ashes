@@ -10,6 +10,7 @@ const DRESSES: String = "res://resources/dress/"
 ## blow's damage and its pause), as the placeholders had them.
 const KINDS: Dictionary = {
 	&"crossbowman": ["crossbowman", "Crossbowman", 60, 2.6, 2, 2.0],
+	&"warden": ["warden", "Warden", 220, 1.6, 14, 2.4],
 }
 ## The square of each dress's palette that colours most of it from above: the jack, the cloak.
 const SEEN_FROM_ABOVE: Dictionary = {"crossbowman": Dress.Region.TUNIC}
@@ -18,6 +19,9 @@ const SEEN_FROM_ABOVE: Dictionary = {"crossbowman": Dress.Region.TUNIC}
 const HUE_APART: float = 25.0
 const GREYISH: float = 0.25
 const DARK: float = 0.18
+## The warden: his height, and how wide he stands (he fits a niche 1.3 m wide).
+const WARDEN_HEIGHT: float = 2.1
+const NICHE_HALF_WIDTH: float = 0.6
 
 var main: Main
 
@@ -51,7 +55,9 @@ func test_each_kind_of_the_cave_wears_its_dress_with_the_placeholders_numbers() 
 		assert_almost_eq(melee.cooldown, float(spec[5]), 0.001, kind)
 	var crossbowman: Unit = autofree(Encounter.kind_scene(&"crossbowman").instantiate())
 	assert_not_null(crossbowman.get_node_or_null(^"Ranged") as RangedAttack, "he shoots")
-
+	var warden: Unit = autofree(Encounter.kind_scene(&"warden").instantiate())
+	assert_false(warden.gives_blood, "a warden gives no Blood")
+	assert_true(_visual(warden).stands_as_statue)
 
 
 func test_the_rooms_put_the_captain_and_the_wounded_sergeant_by_their_kinds() -> void:
@@ -88,6 +94,36 @@ func _square(dress: Dress, region: Dress.Region) -> Color:
 	return image.get_pixel(region * image.get_width() / Dress.Region.size(), 0)
 
 
+func test_a_warden_stands_taller_than_a_man_and_fits_his_niche() -> void:
+	var dress: Dress = load(DRESSES + "warden.tres")
+	assert_almost_eq(dress.height, WARDEN_HEIGHT, 0.001)
+	var figure := UnitVisual.new()
+	figure.dress = dress
+	add_child_autofree(figure)
+	var box := AABB()
+	var first: bool = true
+	for mesh: MeshInstance3D in figure.model().find_children("*", "MeshInstance3D", true, false):
+		var part: AABB = mesh.global_transform * mesh.get_aabb()
+		box = part if first else box.merge(part)
+		first = false
+	assert_almost_eq(box.end.y, WARDEN_HEIGHT, 0.12, "his top")
+	# In idle, arms down: his hands and the rigid pieces, the bar in his hand among them, within the
+	# niche's width (the body's own bounds are its rest pose's, arms out, so the hands are measured by
+	# their bones).
+	await wait_physics_frames(2)
+	var skeleton := figure.model().find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var reach: float = 0.0
+	for bone: StringName in [&"DEF-hand.L", &"DEF-hand.R"]:
+		reach = maxf(reach, absf((skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(bone))).origin.x))
+	for attachment: Node in figure.model().find_children("*", "BoneAttachment3D", true, false):
+		for mesh: MeshInstance3D in attachment.find_children("*", "MeshInstance3D", true, false):
+			if (mesh.mesh as ArrayMesh).get_blend_shape_count() > 0:
+				continue  # cloth: its bounds hold its stretched shapes too; the skirt hangs within the arms
+			var part: AABB = mesh.global_transform * mesh.get_aabb()
+			reach = maxf(reach, maxf(-part.position.x, part.end.x))
+	assert_lt(reach, NICHE_HALF_WIDTH, "his reach either side")
+
+
 ## When he shoots, the crossbowman raises the crossbow to aim (`cast`, the arm level in front); then,
 ## standing, he stoops to span it again (`feed`), and stands.
 func test_a_crossbowman_aims_when_he_shoots_and_stoops_to_span() -> void:
@@ -115,6 +151,55 @@ func test_a_crossbowman_on_the_move_walks_rather_than_spanning() -> void:
 	crossbowman.velocity = Vector3(1.5, 0, 0)
 	await wait_process_frames(2)
 	assert_eq(visual.clip(), &"walk")
+
+
+## A frozen figure holds one pose, as a statue; released, it moves again.
+func test_a_frozen_figure_holds_still_and_moves_again_once_released() -> void:
+	var warden: Unit = add_child_autofree(Encounter.kind_scene(&"warden").instantiate())
+	await wait_physics_frames(2)
+	var visual: UnitVisual = _visual(warden)
+	visual.frozen = true
+	await wait_process_frames(2)
+	var still: Array[Transform3D] = []
+	for sample: int in 3:
+		still.append(_hand(visual))
+		await wait_seconds(0.4)
+	assert_true(still[0].is_equal_approx(still[1]) and still[1].is_equal_approx(still[2]), "the pose holds")
+	visual.frozen = false
+	var first: Transform3D = _hand(visual)
+	await wait_seconds(0.6)
+	assert_false(first.is_equal_approx(_hand(visual)), "the idle moves again")
+
+
+func _hand(visual: UnitVisual) -> Transform3D:
+	var skeleton := visual.model().find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	return skeleton.get_bone_global_pose(skeleton.find_bone(&"DEF-hand.R"))
+
+
+## In the hall the four wardens stand frozen in their niches; the wheels wake them, and they move.
+func test_the_hall_s_wardens_stand_as_statues_until_the_wheels_wake_them() -> void:
+	var state := PageBoot.haven_finished()
+	state.set_flag(&"vault_cleared")
+	state.room = &"hall_of_locks"
+	state.entry = &"from_gallery"
+	main = Story.boot(self, state)
+	await wait_physics_frames(4)
+	var encounter := main.find_child("Encounter") as Encounter
+	var wardens: Array[Unit] = []
+	for marker: StringName in CaveDescent.WARDENS:
+		var warden: Unit = encounter.enemy_named(marker)
+		wardens.append(warden)
+		assert_true(_visual(warden).frozen, "%s stands as a statue" % marker)
+	for unit: Unit in main.enemies:
+		if not unit in wardens:
+			assert_false(_visual(unit).frozen, "%s is no statue" % unit.name)
+	await CaveWay.fell_the_awake(self, main)
+	var lock := main.room.get_node("Wheels") as WheelLock
+	for wheel_id: StringName in CaveWay.ORDER:
+		lock.turn(lock.wheel(wheel_id), main.player)
+	await wait_physics_frames(2)
+	for warden: Unit in wardens:
+		assert_false(_visual(warden).frozen, "%s is woken" % warden.name)
 
 
 ## The bolt: a pale shaft, a dark head at its front (-z, the way it flies), pale fletching wider than

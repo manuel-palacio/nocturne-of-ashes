@@ -18,6 +18,7 @@ characters scale the whole model, gear and all.
 | shield, shield_large | DEF-hand.L | own |
 | helmet, mail_coif, kettle_hat | DEF-head | own |
 | crossbow | DEF-forearm.L | own |
+| warden_bar | DEF-hand.R | own (bronze) |
 | casket | DEF-hand.L | own (lead) |
 | veil, toca | DEF-head | the wearer's palette (`trim`) |
 | hood | DEF-head | the wearer's palette (`hose`) |
@@ -409,9 +410,26 @@ def crossbow() -> Piece:
     return p
 
 
+# Where the warden's bar points in the right fist at rest: as the hammer hangs, head down and forward.
+BAR_AXIS = HAMMER_AXIS
+
+
+def warden_bar() -> Piece:
+    """The warden's mace: a plain bronze bar gripped as part of the hand, its head four flanges round a
+    band, cast all of a piece with the figure that holds it."""
+    p = Piece("warden_bar", "DEF-hand.R", False)
+    along, across, flat = held(BAR_AXIS)
+    p.tube(fist(mul(along, -0.08)), fist(mul(along, 0.62)), 0.026, 6, BRONZE)
+    p.tube(fist(mul(along, -0.1)), fist(mul(along, -0.07)), 0.036, 6, BRONZE)  # the pommel's knob
+    p.tube(fist(mul(along, 0.5)), fist(mul(along, 0.7)), 0.042, 6, BRONZE)  # the head's band
+    for axis in (across, flat):
+        p.box(fist(mul(along, 0.6)), (0.15, 0.02, 0.16), BRONZE, (axis, cross(along, axis), along))  # flanges
+    return p
+
+
 PIECES = [sword, hammer, staff, lambda: shield("shield", 0.85, 0.5), lambda: shield("shield_large", 1.05, 0.58),
           helmet, mail_coif, veil, skirt_long, skirt_short, apron, mantle, lambda: wrap("toca", TOCA_RINGS),
-          lambda: wrap("hood", HOOD_RINGS), casket, kettle_hat, crossbow]
+          lambda: wrap("hood", HOOD_RINGS), casket, kettle_hat, crossbow, warden_bar]
 
 
 # ---- writing them ------------------------------------------------------------------------------
