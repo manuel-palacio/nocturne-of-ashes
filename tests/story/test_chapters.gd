@@ -187,7 +187,7 @@ class Recorder extends ChapterScript:
 	func begin_room(room_entered: Room, _state_now: GameState) -> void:
 		entered.append(room_entered.room_id)
 
-	func tick(_state_now: GameState, room_now: Room) -> void:
+	func tick(_state_now: GameState, room_now: Room, _delta: float) -> void:
 		ticked.append(room_now.room_id)
 
 	func _playing() -> GameState:

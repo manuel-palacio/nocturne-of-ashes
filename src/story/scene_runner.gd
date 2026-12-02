@@ -503,6 +503,9 @@ func walk_out(figure_name: String, mark_name: String) -> void:
 	if not is_instance_valid(unit):
 		return
 	_world_hold.let_go(unit, false)
+	# A walk cancelled by a reset (a reload, a new game) leaves the figure as the reset left it.
+	if not alive.call():
+		return
 	var visual := unit.get_node_or_null(^"Visual") as Node3D
 	if visual != null:
 		if not out_of_view.call(unit):

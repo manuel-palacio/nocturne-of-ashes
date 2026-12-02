@@ -8,8 +8,8 @@ extends Node
 ## script of the chapter the party is in hears of a room entered (`begin_room()`), is asked whether the
 ## chapter's opening is still to come (`opening_due()`), and is called each physics tick (`tick()`),
 ## from its own `_physics_process`, while there is a state, a room and a leader.
-## Writing one: extend this, list the rooms it owns in `rooms` (none: all), override those three, and start the chapter's moments as conversations
-## (`_talk`) once `_free` answers true.
+## Writing one: extend this, list the rooms it owns in `rooms` (none: all), override those three,
+## and start the chapter's moments as conversations (`_talk`) once `_free` answers true.
 
 ## When false nothing happens by itself (the tests that play one fight alone).
 var enabled: bool = true
@@ -58,8 +58,9 @@ func opening_due() -> bool:
 	return false
 
 
-## Called each physics tick while the party is in this chapter, with its state and room.
-func tick(_state_now: GameState, _room_now: Room) -> void:
+## Called each physics tick while the party is in this chapter, with its state and room, and the
+## tick's `delta` in seconds.
+func tick(_state_now: GameState, _room_now: Room, _delta: float) -> void:
 	pass
 
 
@@ -74,10 +75,10 @@ func _playing() -> GameState:
 	return state
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var state: GameState = _playing()
 	if state == null:
 		return
 	var room: Room = _room.call()
 	if owns(room.room_id):
-		tick(state, room)
+		tick(state, room, delta)

@@ -120,7 +120,7 @@ func opening_due() -> bool:
 			and not state.has_flag(BEGUN))
 
 
-func tick(state: GameState, room: Room) -> void:
+func tick(state: GameState, room: Room, delta: float) -> void:
 	if room.room_id == GATE_WAY:
 		_keep_the_three_unseen()
 	if _encounter.is_scripted_fight_on():
@@ -134,7 +134,7 @@ func tick(state: GameState, room: Room) -> void:
 	if room.room_id == STREET:
 		_street(state, room)
 	elif room.room_id == GATE_WAY:
-		_way(state, room)
+		_way(state, room, delta)
 
 
 func _street(state: GameState, room: Room) -> void:
@@ -152,7 +152,7 @@ func _street(state: GameState, room: Room) -> void:
 		_talk.call(DIALOGUE, "boy")
 
 
-func _way(state: GameState, room: Room) -> void:
+func _way(state: GameState, room: Room, delta: float) -> void:
 	if not state.has_flag(MET_ELENA):
 		_talk.call(DIALOGUE, "meeting")
 		return
@@ -161,7 +161,7 @@ func _way(state: GameState, room: Room) -> void:
 	# dragged up to them, or Álvar walking into them.
 	if _staged(SECOND_FIGHT) and ((first_down and state.has_flag(SPOKE_OF_THE_SOUTH) and _passed(room, "Mark_Talk2"))
 			or _leader_near_any(SECOND_FIGHT, SECOND_SEES)):
-		if _come_in_through_the_gate(room):
+		if _come_in_through_the_gate(room, delta):
 			_encounter.wake(SECOND_FIGHT)
 		return
 	if first_down and not state.has_flag(SPOKE_OF_THE_LETTER):
@@ -201,7 +201,7 @@ func _catch_breath() -> void:
 ## does not reach (`OUTSIDE`, one behind another by `OUTSIDE_SPACING`), shown there, and carried in
 ## straight through the arch to the floor one can walk (`SceneRunner.carry()`), so it comes at Álvar
 ## through the gate and never appears in view; there, its own moving takes over again.
-func _come_in_through_the_gate(room: Room) -> bool:
+func _come_in_through_the_gate(room: Room, delta: float) -> bool:
 	var outside := room.get_node_or_null(NodePath(OUTSIDE)) as Node3D
 	var camera: Camera3D = room.get_viewport().get_camera_3d() if room.get_viewport() != null else null
 	if outside == null or camera == null:
@@ -227,7 +227,7 @@ func _come_in_through_the_gate(room: Room) -> bool:
 	# `COME_IN_PATIENCE`, in case the camera is turned away; after it they come in from the farthest
 	# place looked at, as the only way left.
 	if short and _waited_for_the_beyond < COME_IN_PATIENCE:
-		_waited_for_the_beyond += room.get_physics_process_delta_time()
+		_waited_for_the_beyond += delta
 		return false
 	var map: RID = room.get_world_3d().navigation_map
 	for index: int in coming.size():
