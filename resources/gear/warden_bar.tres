@@ -6,4 +6,4 @@
 [resource]
 script = ExtResource("1_piece")
 scene = ExtResource("2_scene")
-bone = &"DEF-hand.R"
+bone = &"DEF-forearm.R"

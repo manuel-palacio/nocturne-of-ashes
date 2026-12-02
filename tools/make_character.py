@@ -127,11 +127,11 @@ PALETTES = {
     # which also belts him); a dark beard.
     "captain": ["#d0a07e", "#2e2218", "#9a7230", "#6c7378", "#8e6a2c", "#8c9296", "#2e2620", "#6a3488",
                 "#ddd2c0", "#2e2014", "#2a1e14", "#9a5e50", "#2e2620", "#a67858", "#9e7254", "#7a6050"],
-    # The wardens: no flesh. Grey stone of the hall, darker than any cloth of the party (the tunic and
-    # skirt squares, the skirt's front and back panels darker still) and bronze: the face, hands and
-    # neck (skin), the forearms (sleeves), the helm's crown (hair, darker), the bands (trim, brighter),
-    # the feet; the brow line in the darkest bronze.
-    "warden": ["#9a7434", "#6e5226", "#7c7870", "#8c6a30", "#76726a", "#5e5a54", "#5a4424", "#b08a42",
+    # The wardens: no flesh. A warm umber-grey stone, darker than any cloth of the party (the tunic and
+    # skirt squares, the skirt's front and back panels darker still), and bronze: the face, hands and
+    # neck (skin), the forearms (sleeves), the crown under the helm (hair), the bands (trim), the feet;
+    # the brow line in the darkest bronze. Helm, collar, cuffs and mace are the gear palette's bronze.
+    "warden": ["#a47a36", "#6e5226", "#5c4e42", "#8c6a30", "#56483c", "#43382e", "#5a4424", "#b8903e",
                "#8a6a30", "#3a2a14", "#3e2c14", "#7a5a28", "#7a5a28", "#5a4420", "#6a5024", "#7a5a29"],
 }
 

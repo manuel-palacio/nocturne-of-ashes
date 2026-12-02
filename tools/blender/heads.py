@@ -97,6 +97,7 @@ class Head:
     ears: bool = True                   # False under a close head-cloth, which would not cover them
     bandage: tuple = ()                 # a linen band round the head between these heights, in the eye white's square
     blank: bool = False                 # a made thing's face: no eyes, nose, mouth or ears, only a brow line
+    covered_above: float = 0.0          # under a helm worn over it: the skull's faces above this height are left out
 
 
 HEADS = {
@@ -169,7 +170,7 @@ HEADS = {
     # The wardens: a helm-like head of bronze with no face, its planes squared, the crown a darker
     # cap; a hard brow line across where the eyes would be (`blank`).
     "warden": Head(width=0.08, jaw=0.07, cheek=0.0, chin=0.106, face=0.112, back=0.108, brow=0.012, square=3.4,
-                   hair="cropped", hair_thick=0.005, hairline=(1.765, 1.70, 1.6), blank=True),
+                   hair="cropped", hair_thick=0.005, hairline=(1.765, 1.70, 1.6), blank=True, covered_above=1.735),
 }
 
 
@@ -288,6 +289,8 @@ class Skull:
                 middle = mul(add(add(p.verts[quad[0]], p.verts[quad[1]]), add(p.verts[quad[2]], p.verts[quad[3]])), 0.25)
                 degrees = self.middle_angle(i)
                 colour = skull_colour(h, degrees, middle[1], band)
+                if h.covered_above and min(p.verts[v][1] for v in quad) > h.covered_above:
+                    continue  # inside the helm worn over it
                 p.face(quad, self.outward(middle), colour)
                 if colour == HAIR:
                     for v in quad:
@@ -302,7 +305,8 @@ class Skull:
         crown = skull_colour(h, 0.0, h.crown_y, len(self.grid))
         for i in range(count):
             j = (i + 1) % count
-            p.face([top[i], top[j], self.top], (0, 1, 0), crown)
+            if not h.covered_above:
+                p.face([top[i], top[j], self.top], (0, 1, 0), crown)
             p.face([self.grid[0][i], self.grid[0][j], self.bottom], (0, -1, 0), SHADE)
         if crown == HAIR:
             raised[self.top] = h.hair_thick * 0.5

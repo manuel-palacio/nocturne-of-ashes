@@ -18,7 +18,9 @@ characters scale the whole model, gear and all.
 | shield, shield_large | DEF-hand.L | own |
 | helmet, mail_coif, kettle_hat | DEF-head | own |
 | crossbow | DEF-forearm.L | own |
-| warden_bar | DEF-hand.R | own (bronze) |
+| warden_bar | DEF-forearm.R | own (bronze) |
+| warden_helm | DEF-head | own (bronze) |
+| warden_cuff_l, _r | DEF-forearm.L, .R | own (bronze) |
 | splint | DEF-shin.L | own (wood, linen) |
 | casket | DEF-hand.L | own (lead) |
 | veil, toca | DEF-head | the wearer's palette (`trim`) |
@@ -101,7 +103,7 @@ STAFF_AXIS = (-0.8, 0.16, -0.57)
 
 
 # The squares of the gear palette, left to right.
-GEAR_PALETTE = ["#b8c0c6", "#6e757c", "#8e959b", "#8a5e36", "#a8804e", "#5a3c26", "#d8d0bc", "#a07c3c"]
+GEAR_PALETTE = ["#b8c0c6", "#6e757c", "#8e959b", "#8a5e36", "#a8804e", "#5a3c26", "#d8d0bc", "#b48c40"]
 STEEL, DARK_STEEL, MAIL, WOOD, PALE_WOOD, LEATHER, LINEN, BRONZE = range(8)
 CLOTH_UV = (0.5 / len(REGION_NAMES), 0.5)  # the middle of a character palette's first square
 # Cloth whose faces point at the true squares of the wearer's palette, as the garments' do
@@ -412,20 +414,43 @@ def crossbow() -> Piece:
     return p
 
 
-# Where the warden's bar points in the right fist at rest: as the hammer hangs, head down and forward.
-BAR_AXIS = HAMMER_AXIS
+# Where the warden's mace runs from the fist at rest: near the forearm's line, turned so that in `idle`
+# it hangs plumb from the fist (the forearm in idle takes rest +x to (0.24, -0.94, -0.26), +y to
+# (0.97, 0.23, 0.04), +z to (0.02, -0.26, 0.97)).
+MACE_AXIS = (0.932, -0.236, 0.259)
 
 
 def warden_bar() -> Piece:
-    """The warden's mace: a plain bronze bar gripped as part of the hand, its head four flanges round a
-    band, cast all of a piece with the figure that holds it."""
-    p = Piece("warden_bar", "DEF-hand.R", False)
-    along, across, flat = held(BAR_AXIS)
-    p.tube(fist(mul(along, -0.08)), fist(mul(along, 0.62)), 0.026, 6, BRONZE)
-    p.tube(fist(mul(along, -0.1)), fist(mul(along, -0.07)), 0.036, 6, BRONZE)  # the pommel's knob
-    p.tube(fist(mul(along, 0.5)), fist(mul(along, 0.7)), 0.042, 6, BRONZE)  # the head's band
+    """The warden's mace, cast all of a piece with the arm that holds it: hung from the forearm's bone
+    and running on from the fist near the forearm's line, so in idle it hangs plumb from the hand; a plain bronze bar, a knob above the fist, a heavy head of four flanges round a band."""
+    p = Piece("warden_bar", "DEF-forearm.R", False)
+    along, across, flat = held(MACE_AXIS)
+    p.tube(fist(mul(along, -0.05)), fist(mul(along, 0.6)), 0.028, 6, BRONZE)
+    p.tube(fist(mul(along, -0.08)), fist(mul(along, -0.04)), 0.04, 6, BRONZE)  # the knob above the fist
+    p.tube(fist(mul(along, 0.46)), fist(mul(along, 0.7)), 0.05, 6, BRONZE)  # the head's band
     for axis in (across, flat):
-        p.box(fist(mul(along, 0.6)), (0.15, 0.02, 0.16), BRONZE, (axis, cross(along, axis), along))  # flanges
+        p.box(fist(mul(along, 0.58)), (0.21, 0.025, 0.2), BRONZE, (axis, cross(along, axis), along))  # flanges
+    return p
+
+
+def warden_helm() -> Piece:
+    """The warden's helm: a broad bronze cap over the crown down to the brow and the nape, a flared rim,
+    and a crest ridge from the brow to the nape, its shape from above."""
+    p = Piece("warden_helm", "DEF-head", False)
+    p.lathe([(1.885, 0.02, 0.022, 0.004, 0), (1.86, 0.076, 0.094, 0.0, 0), (1.81, 0.104, 0.13, 0.0, 0),
+             (1.75, 0.11, 0.138, 0.0, 0), (1.715, 0.114, 0.142, 0.0, 0)], 12, BRONZE, cap=True)
+    p.lathe([(1.715, 0.114, 0.142, 0.0, 0), (1.705, 0.128, 0.156, 0.0, 0)], 12, BRONZE)  # the rim
+    p.box((0.0, 1.895, 0.0), (0.035, 0.07, 0.27), BRONZE)  # the crest
+    p.box((0.0, 1.86, -0.13), (0.035, 0.09, 0.04), BRONZE)  # its front, down to the brow
+    return p
+
+
+def warden_cuff(side: int) -> Piece:
+    """A broad bronze cuff round the wrist."""
+    bone = "DEF-forearm.R" if side > 0 else "DEF-forearm.L"
+    p = Piece("warden_cuff_" + ("r" if side > 0 else "l"), bone, False)
+    start = BONES[bone]
+    p.tube(add(start, (side * 0.15, 0.0, 0.0)), add(start, (side * 0.25, 0.0, 0.0)), 0.056, 8, BRONZE)
     return p
 
 
@@ -444,7 +469,8 @@ def splint() -> Piece:
 
 PIECES = [sword, hammer, staff, lambda: shield("shield", 0.85, 0.5), lambda: shield("shield_large", 1.05, 0.58),
           helmet, mail_coif, veil, skirt_long, skirt_short, apron, mantle, lambda: wrap("toca", TOCA_RINGS),
-          lambda: wrap("hood", HOOD_RINGS), casket, kettle_hat, crossbow, warden_bar, splint]
+          lambda: wrap("hood", HOOD_RINGS), casket, kettle_hat, crossbow, warden_bar, warden_helm,
+          lambda: warden_cuff(-1), lambda: warden_cuff(1), splint]
 
 
 # ---- writing them ------------------------------------------------------------------------------

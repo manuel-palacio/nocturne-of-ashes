@@ -41,7 +41,7 @@ show as bands of plates, which is what the wardens' (`FLAT`) are for.
 | the boy | `crossed_surcoat_chest`: the surcoat's chest cut loose, a cross on it (trim square); `surcoat_abdomen`; `robe` sleeves |
 | the man-at-arms | `robe` sleeves; `livery`: chest and abdomen quilted in rows, parted down the middle in the city's two colours (tunic and sleeves squares), belted |
 | the crossbowman | `tunic` sleeves; `jack`: chest and abdomen quilted in rows all of one colour, belted, a quiver of bolts at the right hip (the trim square, the fletching the eye white's) |
-| the wardens | `warden`: chest, abdomen and sleeves in hard planes of stone (shaded flat), bronze bands at the breast, the collar, the waist and the elbows |
+| the wardens | `warden`: chest, abdomen and sleeves in hard planes of stone (shaded flat), bronze bands at the breast, the waist and the elbows, a broad bronze collar across the shoulders |
 | Elena | `robe` sleeves; `elena_chest` with a satchel's strap from the left shoulder across the body, front and back; `elena_abdomen` with a belt, the strap's ends and the satchel at the back of the right hip (the boots' square) |
 """
 import math
@@ -485,13 +485,31 @@ WARDEN_CHEST = [(y, w * 1.06, f * 1.05, b * 1.05, cz) if y < 1.54 else (y, w, f,
 FLAT = {"warden_chest", "warden_abdomen", "warden_sleeve_l", "warden_sleeve_r"}
 
 
+def bronze_collar(p: Piece) -> None:
+    """A broad collar lying across the shoulders round the neck, in the trim square's bronze: a sloping
+    ring, its top and underside each faced its own way, and its edge, so it shows from above."""
+    inner, outer, sides, lip = (1.56, 0.1, 0.09, 0.016), (1.47, 0.29, 0.2, 0.02), 16, 0.02
+    rings = {}
+    for name, (y, rx, rz, cz) in (("in_top", inner), ("out_top", outer), ("out_low", (outer[0] - lip,) + outer[1:]),
+                                  ("in_low", (inner[0] - lip,) + inner[1:])):
+        rings[name] = [p.vertex((rx * math.sin(2 * math.pi * i / sides), y,
+                                 cz + rz * math.cos(2 * math.pi * i / sides))) for i in range(sides)]
+    for i in range(sides):
+        j = (i + 1) % sides
+        a = 2 * math.pi * (i + 0.5) / sides
+        out = (math.sin(a), 0.0, math.cos(a))
+        p.face([rings["in_top"][i], rings["in_top"][j], rings["out_top"][j], rings["out_top"][i]], add(out, (0, 2, 0)), TRIM)
+        p.face([rings["in_low"][i], rings["in_low"][j], rings["out_low"][j], rings["out_low"][i]], (0, -1, 0), TRIM)
+        p.face([rings["out_top"][i], rings["out_top"][j], rings["out_low"][j], rings["out_low"][i]], out, TRIM)
+
+
 def warden() -> list[Piece]:
     """The wardens' body above the drapery: stone in hard planes, bound with bronze: a band across the
     breast, the collar and shoulders' edge, a broad belt, a band round each upper arm at the elbow."""
     def banded(y, _degrees):
         return TRIM if y > 1.53 or 1.36 < y < 1.42 else TUNIC
 
-    pieces = [chest("warden_chest", banded, rings=WARDEN_CHEST),
+    pieces = [chest("warden_chest", banded, bronze_collar, rings=WARDEN_CHEST),
               abdomen("warden_abdomen", plain(TUNIC), belt=(TRIM, 1.08, 1.0, 0.03))]
     for side, suffix in ((-1, "l"), (1, "r")):
         rings = [(0.0, 0.074, 0.074), (0.15, 0.07, 0.068), (0.26, 0.068, 0.066), (0.3, 0.072, 0.07)]

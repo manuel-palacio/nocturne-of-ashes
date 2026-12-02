@@ -29,7 +29,7 @@ const HEAD_BOUNDS: Dictionary = {
 	"sergeant": [Vector3(-0.095, -0.038, -0.140), Vector3(0.095, 0.266, 0.111)],
 	"sergeant_wounded": [Vector3(-0.095, -0.038, -0.140), Vector3(0.095, 0.266, 0.111)],
 	"smith": [Vector3(-0.102, -0.038, -0.138), Vector3(0.102, 0.269, 0.115)],
-	"warden": [Vector3(-0.084, -0.038, -0.124), Vector3(0.084, 0.268, 0.113)],
+	"warden": [Vector3(-0.084, -0.038, -0.124), Vector3(0.084, 0.186, 0.113)],
 	"zahra": [Vector3(-0.088, -0.038, -0.129), Vector3(0.088, 0.266, 0.107)],
 }
 const HEAD_PLACE: float = 0.005

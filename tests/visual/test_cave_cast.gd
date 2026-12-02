@@ -25,6 +25,12 @@ const DARK: float = 0.18
 const WARDEN_HEIGHT: float = 2.1
 const NICHE_HALF_WIDTH: float = 0.6
 
+## The wardens' stone against the party's greys and white: at most this share of their brightness;
+## at least this saturation, and a hue in this range of degrees (umber); the mace's grip, in metres.
+const STONE_DARKER: float = 0.8
+const STONE_WARMTH: Vector3 = Vector3(0.12, 12.0, 50.0)
+const MACE_GRIP: float = 0.06
+
 var main: Main
 
 
@@ -341,3 +347,42 @@ func test_the_nights_staged_figures_are_untouched_by_the_statue_and_seat() -> vo
 		assert_gt(staged, 0, "%s has staged figures" % main.room.room_id)
 		Story.finish(main)
 		main = null
+
+
+## The wardens' stone is a warm umber-grey, darker than Gonzalo's grey wool and Álvar's white habit,
+## of a hue far from the crossbowman's blue, and not a neutral grey (the hue test above skips greys).
+func test_the_wardens_stone_is_warm_and_darker_than_the_greys_and_the_white() -> void:
+	var warden: Dress = load(DRESSES + "warden.tres")
+	var gonzalo: Dress = load(DRESSES + "gonzalo.tres")
+	var alvar: Dress = load(DRESSES + "alvar.tres")
+	var crossbowman: Dress = load(DRESSES + "crossbowman.tres")
+	for region: Dress.Region in [Dress.Region.TUNIC, Dress.Region.SKIRT]:
+		var stone: Color = _square(warden, region)
+		var label: String = Dress.Region.keys()[region]
+		assert_lt(stone.get_luminance(), _square(gonzalo, Dress.Region.TUNIC).get_luminance() * STONE_DARKER, "%s darker than Gonzalo's" % label)
+		assert_lt(stone.get_luminance(), _square(alvar, Dress.Region.TUNIC).get_luminance() * STONE_DARKER, "%s darker than Álvar's" % label)
+		assert_gt(stone.s, STONE_WARMTH.x, "%s is no neutral grey" % label)
+		assert_between(stone.h * 360.0, STONE_WARMTH.y, STONE_WARMTH.z, "%s is a warm hue" % label)
+		var blue: float = _square(crossbowman, Dress.Region.TUNIC).h
+		assert_gt(absf(fposmod(stone.h - blue + 0.5, 1.0) - 0.5) * 360.0, 90.0, "%s far from the jack's blue" % label)
+
+
+## A warden wears bronze that shows from above: a crested helm, a collar across the shoulders, cuffs;
+## and his mace is held in his fist in idle, hanging down from it, not away from it.
+func test_a_wardens_bronze_and_mace_are_part_of_him() -> void:
+	var dress: Dress = load(DRESSES + "warden.tres")
+	var files: Array = dress.gear.map(func(piece: GearPiece) -> String: return piece.scene.resource_path.get_file())
+	for piece: String in ["warden_helm.glb", "warden_cuff_l.glb", "warden_cuff_r.glb", "warden_bar.glb"]:
+		assert_has(files, piece)
+	var figure := UnitVisual.new()
+	figure.dress = dress
+	add_child_autofree(figure)
+	await wait_physics_frames(2)
+	var skeleton := figure.model().find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var fist: Vector3 = (skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(&"DEF-hand.R"))).origin
+	var bar := figure.model().find_child("warden_bar", true, false) as Node3D
+	var mesh := bar.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var box: AABB = mesh.global_transform * mesh.get_aabb()
+	assert_true(box.grow(MACE_GRIP).has_point(fist), "the fist on the mace")
+	assert_lt(box.position.y, fist.y - 0.4, "the mace hangs down from the fist")
+	assert_lt(Vector2(box.get_center().x - fist.x, box.get_center().z - fist.z).length(), 0.2, "below the fist, not away from it")
