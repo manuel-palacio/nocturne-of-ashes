@@ -59,8 +59,15 @@ var turned: bool = false
 ## A rule tried each time the player acts, before the kind's own: called with this helper, returns
 ## whether it acted (then the kind's rules wait for the next moment). Unset: the kind's rules alone.
 var first: Callable = Callable()
+## A rule called with this helper at every look (each `STEP`), before the person's moment to act comes:
+## for what a person reacts to as it happens, as a heavy blow seen coming. Returns nothing.
+var watch: Callable = Callable()
 ## The room it plays: the one it was made in.
 var room_id: StringName
+## When true, a foe that no click reaches (hidden behind something from the camera: a wheel's plinth
+## below the first hall) is walked towards instead, as a person walks round to it; off for the vault's
+## rows, which were measured without it.
+var walk_when_hidden: bool = false
 
 var _clock: float = 0.0
 var _next_act: float = 0.0
@@ -98,9 +105,13 @@ static func state_for(start: Start) -> GameState:
 	return state
 
 
-## Moves every unit in the room within `JITTER` of where it stands, by `rng`.
+## Moves every unit in the room within `JITTER` of where it stands, by `rng`; not those standing in
+## niches (`Room.niche_spawns`: the hall's wardens), off the floor one walks, where a step would put
+## them into the wall.
 static func jitter(on: Main, rng: RandomNumberGenerator) -> void:
 	for unit: Unit in on.party + on.enemies:
+		if unit.has_meta(&"marker") and on.room.niche_spawns.has(unit.get_meta(&"marker")):
+			continue
 		var angle: float = rng.randf() * TAU
 		var radius: float = sqrt(rng.randf()) * JITTER
 		unit.global_position += Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
@@ -162,10 +173,21 @@ func play(test: GutTest, limit: float) -> Dictionary:
 	}
 
 
+## One look at the fight `seconds` of game time after the last, for a caller that drives the game
+## itself (`Descent`): acts when the person's next moment has come.
+func look(seconds: float) -> void:
+	_clock += seconds
+	decide()
+
+
 ## Called every `STEP` of game time: acts when the person's next moment has come.
 func decide() -> void:
 	var alvar: Unit = main.player
-	if alvar == null or not alvar.is_alive() or _clock < _next_act:
+	if alvar == null or not alvar.is_alive():
+		return
+	if watch.is_valid():
+		watch.call(self)
+	if _clock < _next_act:
 		return
 	_next_act = _clock + (SPAM_EVERY if kind == Kind.SPAM else ACT_EVERY)
 	if first.is_valid() and first.call(self):
@@ -299,6 +321,21 @@ func _sergeant_to_stare_down(alvar: Unit, gift: Gift) -> Unit:
 	return best
 
 
+## Game time played, in seconds.
+func clock() -> float:
+	return _clock
+
+
+## A click on the ground at `point` (on the floor one can walk), as a person sends the selected member
+## there; whether it reached the screen.
+func click_ground(point: Vector3) -> bool:
+	var camera: Camera3D = _settled_camera()
+	if camera.is_position_behind(point):
+		return false
+	main.input.click_at(camera.unproject_position(point))
+	return true
+
+
 ## Clicks `target` as a person would (`_click_unit()`); for a scripted player's own rules (`first`).
 func click_unit(target: Unit) -> bool:
 	return _click_unit(target)
@@ -339,6 +376,8 @@ func _click_unit(target: Unit) -> bool:
 		if Picker.unit_at(camera, at) == target:
 			main.input.click_at(at)
 			return true
+	if walk_when_hidden:
+		click_ground(target.global_position)
 	return false
 
 
