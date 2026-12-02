@@ -250,7 +250,7 @@ func test_the_ledge_is_reached_by_wading_and_by_the_long_way_round() -> void:
 	if dry.size() > 1:
 		assert_lt(_flat(dry[dry.size() - 1]).distance_to(_flat(ledge)), 0.1, "the ledge is reached dry")
 	assert_false(_wades(dry), "without wading")
-	assert_gt(_length(dry), 25.0, "the long way round by the east end")
+	assert_gt(_length(dry), _length(straight) * 2.0, "the long way round by the east end, more than twice the wade")
 	NavigationServer3D.region_set_enabled(water.region().get_rid(), true)
 
 
@@ -501,4 +501,58 @@ func test_from_the_walk_the_archers_are_seen() -> void:
 				continue
 			var seen: Vector2 = main.rig.camera().unproject_position(archer)
 			assert_true(view.has_point(seen), "from %s, %s is seen (at %s)" % [at, path, seen])
+	get_tree().root.size = window_size
+
+
+## The foot of the stair is not under fire: at the entries' places (Álvar's and both companions'), no
+## enemy of the gallery stands within its aggro, and no archer has a line to them (either way). The
+## stair's screen and the first fallen arch hide the walk's west end: the fight begins once the party
+## comes past that arch, some 11 m from the stair.
+func test_the_stairs_foot_is_out_of_the_fight() -> void:
+	var room: Room = await _room(&"flooded_gallery")
+	var space: PhysicsDirectSpaceState3D = room.get_world_3d().direct_space_state
+	var chest := Vector3.UP * RangedAttack.AIM_HEIGHT
+	var places: Array[Vector3] = []
+	for path: String in ["Entry_start", "Entry_start/Companion1", "Entry_start/Companion2", "Entry_from_vault"]:
+		places.append((room.get_node(path) as Node3D).global_position)
+	for marker: Marker3D in room.enemy_markers():
+		if room.staged_spawns.has(StringName(marker.name)):
+			continue
+		var unit: Unit = Encounter.kind_scene(room.spawn_kinds[StringName(marker.name)]).instantiate()
+		var aggro: float = (unit.get_node("Brain") as CombatBrain).aggro_radius
+		var shoots: bool = unit.get_node_or_null("Ranged") != null
+		unit.free()
+		for at: Vector3 in places:
+			assert_gt(Arena.flat(at, marker.global_position), aggro, "%s is beyond %s's aggro" % [at, marker.name])
+			if not shoots:
+				continue
+			assert_false(RangedAttack.obstacle(space, at + chest, marker.global_position + chest).is_empty(),
+					"%s has no line to %s" % [marker.name, at])
+			assert_false(RangedAttack.obstacle(space, marker.global_position + chest, at + chest).is_empty(),
+					"nor %s to %s" % [at, marker.name])
+	# Past the first pier, on the walk, an archer sees the party and has it in reach.
+	var seen: bool = false
+	for x: float in [-2.5, -1.5, -0.5]:
+		var past := Vector3(x, 0.3, 4.0)
+		for path: String in ["EnemySpawnArcher1", "EnemySpawnArcher2"]:
+			var archer: Vector3 = (room.get_node(path) as Node3D).global_position
+			if Arena.flat(past, archer) <= 14.0 and RangedAttack.obstacle(space, past + chest, archer + chest).is_empty():
+				seen = true
+	assert_true(seen, "past the first fallen arch the archers have the party in sight and reach")
+
+
+## From `Mark_Sergeant`, at the default turn, the wounded sergeant is on screen and clear of the hint band
+## at the bottom (80 px of a 720 px frame).
+func test_the_wounded_sergeant_is_seen_from_his_mark() -> void:
+	var window_size: Vector2i = get_tree().root.size
+	get_tree().root.size = Vector2i(1280, 720)
+	await _story_in(&"flooded_gallery")
+	var view := Rect2(Vector2.ZERO, main.get_viewport().get_visible_rect().size)
+	main.player.global_position = (main.room.get_node("Mark_Sergeant") as Node3D).global_position
+	main.rig.snap_to_target()
+	await wait_physics_frames(1)
+	var sergeant: Vector3 = (main.room.get_node("EnemySpawnSergeantWounded") as Node3D).global_position + Vector3(0, 0.6, 0)
+	var seen: Vector2 = main.rig.camera().unproject_position(sergeant)
+	assert_true(view.has_point(seen), "on screen at %s" % seen)
+	assert_lt(seen.y, view.size.y - 80.0 * view.size.y / 720.0, "above the hint band")
 	get_tree().root.size = window_size

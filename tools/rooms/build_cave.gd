@@ -20,9 +20,12 @@ extends "res://tools/rooms/build_streets.gd"
 const WATER_SCRIPT := "res://src/rooms/water.gd"
 const WHEEL_SCRIPT := "res://src/rooms/wheel.gd"
 const LOCK_SCRIPT := "res://src/rooms/wheel_lock.gd"
-## The water's face lies this far below the floor; the bed is the kit's `BED`.
-const WATER_LEVEL := -0.22
+## The water's face lies this far below the floor (the kit's `WATER_FACE`: two pale steps of each flight
+## show over it); the bed is the kit's `BED`.
+const WATER_LEVEL := -0.30
 const BED := -0.55
+const WATER_MATERIAL := "res://resources/materials/water.tres"
+const DRIFT_SCRIPT := "res://src/rooms/water_drift.gd"
 ## A wall bay's face stands this far in front of its middle.
 const WALL_HALF := 0.25
 ## The round hall: its walls' faces this far from its middle, and how far a corner is.
@@ -235,13 +238,17 @@ func _gallery() -> void:
 	_slabs(floor_node, "Bay", [11.0, 13.0], [7.0, 9.0])
 	_slabs(floor_node, "Bed", ledge_x, [-1.0, 1.0], BED)
 
-	# The water's edges: steps down from the walk all along it, steps up to the ledge in its middle and
-	# the ledge's bare edge either side, the edge of the dry east end.
+	# The water's edges: steps down from the walk all along it but behind the stair's screen (x -12..-8),
+	# where its edge is bare; steps up to the ledge below the archers (x -2..6) and the ledge's bare edge
+	# either side; the edge of the dry east end.
 	var edges := _group(region, "WaterEdges")
 	var n := 1
 	for x: float in ledge_x:
-		_piece(edges, "water_steps", "WalkSteps%d" % n, Vector3(x, 0, 1.5))
-		if x >= -6.0 and x <= 4.0:
+		if x < -8.0:
+			_piece(edges, "ledge", "WalkEdge%d" % n, Vector3(x, 0, 2.0), 180.0)
+		else:
+			_piece(edges, "water_steps", "WalkSteps%d" % n, Vector3(x, 0, 1.5))
+		if x >= -2.0 and x <= 6.0:
 			_piece(edges, "water_steps", "LedgeSteps%d" % n, Vector3(x, 0, -1.5), 180.0)
 		else:
 			_piece(edges, "ledge", "LedgeEdge%d" % n, Vector3(x, 0, -2.0))
@@ -252,6 +259,20 @@ func _gallery() -> void:
 	var water := _water("Water", Rect2(-12, -2, 20, 4))
 	for k: int in 5:
 		_piece(water, "water_surface", "Surface%d" % (k + 1), Vector3(-8.0 + 4.0 * k, WATER_LEVEL, 0.0))
+	# What is in it: pale stones breaking the surface where it is waded, from the walk's steps to the
+	# ledge's below the archers (set dressing: the water is waded over them at the water's pace); planks
+	# and a crusader's shield afloat; a pale ring where it laps each footing standing in it.
+	var in_it := _group(room, "InTheWater")
+	n = 1
+	for at: Vector2 in [Vector2(0.55, 0.95), Vector2(0.85, 0.35), Vector2(0.5, -0.3), Vector2(0.8, -0.95)]:
+		_piece(in_it, "stepping_stone", "SteppingStone%d" % n, Vector3(at.x, WATER_LEVEL, at.y), 37.0 * n)
+		n += 1
+	_piece(in_it, "flotsam", "Flotsam1", Vector3(-7.6, WATER_LEVEL, -1.0), 20.0)
+	_piece(in_it, "flotsam", "Flotsam2", Vector3(-0.9, WATER_LEVEL, -0.7), -130.0)
+	n = 1
+	for x: float in [-10.0, -6.0, -4.0, -2.0, 2.0, 4.0, 6.0]:
+		_piece(in_it, "water_ring", "Ring%d" % n, Vector3(x, WATER_LEVEL, 0))
+		n += 1
 
 	# The cistern: piers in the water, two arches standing between them, two fallen across the walk.
 	var cistern := _group(region, "Cistern")
@@ -277,8 +298,11 @@ func _gallery() -> void:
 		_piece(north, "inscribed_wall" if x == 13.0 else "wall_brick", "Inscription" if x == 13.0 else "North%d" % n,
 				Vector3(x, 0, -4.0 - WALL_HALF))
 		n += 1
-	for x: float in [-15.0, -13.0]:
-		_piece(north, "wall_brick", "Landing%d" % n, Vector3(x, 0, 2.0 - WALL_HALF))
+	# The stair's landing is screened from the water and the ledge, from the west wall to past the first
+	# pier: no bolt reaches the foot of the stair, and the fight begins past the screen.
+	var screen := _group(walls, "Screen", Vector3(0, 0, -1))
+	for x: float in [-15.0, -13.0, -11.0, -9.0]:
+		_piece(screen, "screen_wall", "Screen%d" % n, Vector3(x, 0, 2.0))
 		n += 1
 	n = 1
 	for z: float in [-3.0, -1.0, 1.0]:
@@ -316,16 +340,26 @@ func _gallery() -> void:
 	_piece(props, "fallen_block", "SergeantsSeat", Vector3(12.0, 0, 9.75))
 
 	# Light: the crusaders' torches, the candle, and a dim cold fill, baked.
-	_torch(north, "TorchStair", Vector3(-13.6, 0, 2.0), 0.0, 1.3)
+	_torch(west, "TorchStair", Vector3(-16.0, 0, 2.6), 90.0, 1.3)
 	_torch(north, "TorchLedge", Vector3(0.0, 0, -4.0), 0.0, 1.2)
 	(_lights.get_node("TorchLedge") as OmniLight3D).shadow_enabled = true
-	_torch(south, "TorchWalk", Vector3(-1.0, 0, 6.0), 180.0, 1.4)
+	# On the north face of the pier by the wading line: its sheen falls on the water there, seen from the
+	# walk.
+	_torch(cistern, "TorchWalk", Vector3(2.0, 0, -0.4), 180.0, 1.4)
 	(_lights.get_node("TorchWalk") as OmniLight3D).shadow_enabled = true
+	# Over the open water west of the arcade, its sheen on the water before the ledge.
+	_torch(north, "TorchWater", Vector3(-6.0, 0, -4.0), 0.0, 1.15)
 	_torch(east, "TorchEnd", Vector3(16.0, 0, -3.0), -90.0, 1.1)
 	_candle_light("Candle", Vector3(12.65, 1.17, -4.08))
 	_cold_fill("FillWest", Vector3(-8, 3.6, 0), 0.9, 12.0)
 	_cold_fill("FillEast", Vector3(8, 3.6, 0), 0.9, 12.0)
 	_cold_fill("FillEnd", Vector3(12, 3.0, 4), 0.6, 9.0)
+	# The water's ripples drift; held with the world, as the flames' flicker is.
+	var drift := Node.new()
+	drift.set_script(load(DRIFT_SCRIPT))
+	drift.name = "WaterDrift"
+	drift.set("material", load(WATER_MATERIAL))
+	_own(drift, _lights)
 	for light: Node in _lights.get_children():
 		if light is OmniLight3D and light.light_bake_mode != Light3D.BAKE_STATIC:
 			(light as OmniLight3D).shadow_opacity = 0.6
@@ -334,16 +368,18 @@ func _gallery() -> void:
 	_entry("start", Vector3(-14.2, 0, 4.0), Vector3(-15.2, 0, 3.0), Vector3(-15.2, 0, 5.0), Vector3(-15.4, 0, 4.0))
 	_entry("from_vault", Vector3(-14.2, 0, 4.0), Vector3(-15.2, 0, 3.0), Vector3(-15.2, 0, 5.0), Vector3(-15.4, 0, 4.0))
 	_entry("from_hall", Vector3(14.2, 0, -1.0), Vector3(15.0, 0, -2.0), Vector3(15.0, 0, 0.0), Vector3(15.2, 0, -1.0))
-	_facing_marker("EnemySpawnArcher1", Vector3(-3.0, 0, -3.0), Vector3(0, 0, 1))
-	_facing_marker("EnemySpawnArcher2", Vector3(2.6, 0, -3.2), Vector3(0, 0, 1))
-	_facing_marker("EnemySpawnMan1", Vector3(-1.0, 0, 3.6), Vector3(-1, 0, 0))
-	_facing_marker("EnemySpawnMan2", Vector3(0.4, 0, 4.8), Vector3(-1, 0, 0))
-	_facing_marker("EnemySpawnMan3", Vector3(1.4, 0, 3.4), Vector3(-1, 0, 0))
+	# The archers on the ledge east of the arcade's middle, out of sight of the stair's foot behind its
+	# screen; the men-at-arms on the walk beyond the second fallen arch.
+	_facing_marker("EnemySpawnArcher1", Vector3(3.0, 0, -3.0), Vector3(0, 0, 1))
+	_facing_marker("EnemySpawnArcher2", Vector3(6.4, 0, -3.2), Vector3(0, 0, 1))
+	_facing_marker("EnemySpawnMan1", Vector3(5.6, 0, 4.4), Vector3(-1, 0, 0))
+	_facing_marker("EnemySpawnMan2", Vector3(6.8, 0, 5.2), Vector3(-1, 0, 0))
+	_facing_marker("EnemySpawnMan3", Vector3(7.2, 0, 3.8), Vector3(-1, 0, 0))
 	# The wounded sergeant sits on the fallen block against the bay's back wall, facing out.
 	_facing_marker("EnemySpawnSergeantWounded", Vector3(12.0, 0, SERGEANT_SEAT_Z), Vector3(0, 0, -1))
 	_marker(room, "Mark_Stair", Vector3(-13.6, 0, 4.0))
 	_marker(room, "Mark_Candle", Vector3(12.65, 0, -2.9))
-	_marker(room, "Mark_Sergeant", Vector3(12.0, 0, 6.8))
+	_marker(room, "Mark_Sergeant", Vector3(12.0, 0, 8.4))
 	_marker(room, "Mark_Talk1", Vector3(-9.0, 0, 4.0))
 	_marker(room, "Mark_Talk2", Vector3(6.5, 0, 4.0))
 	_marker(room, "Mark_Talk3", Vector3(10.5, 0, -1.0))
