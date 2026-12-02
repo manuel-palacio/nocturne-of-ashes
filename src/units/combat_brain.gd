@@ -268,15 +268,17 @@ func _reachable(other: Unit) -> bool:
 
 
 ## Under fire with no shooter to go for: walks to the nearest place round it (`COVER_RINGS`) on the
-## navmesh, out of the water, that no shooter at its side can hit (out of his range or his sight),
-## else to the one farthest from the nearest of them; stays where it stands if that is such a place.
+## navmesh that no shooter can hit (out of his range or his sight), dry ground much preferred to water,
+## else to the one farthest from the nearest of them; stays where it stands if that is covered and dry,
+## and, covered in the water, steps out only to dry cover.
 func _take_cover() -> void:
 	var shooters: Array[Unit] = []
 	for other: Unit in _open_hostiles():
 		if _is_shooter(other):
 			shooters.append(other)
 	var here: Vector3 = _unit.global_position
-	if shooters.is_empty() or _covered(here, shooters):
+	var covered_here: bool = not shooters.is_empty() and _covered(here, shooters)
+	if shooters.is_empty() or (covered_here and not Water.is_wet(here)):
 		if _is_taking_cover():
 			_unit.stop()
 		_cover_at = Vector3.INF
@@ -301,6 +303,9 @@ func _take_cover() -> void:
 				best_score = score
 				best = point
 	if best == Vector3.INF or (_is_taking_cover() and _flat(best, _cover_at) <= 1.0):
+		return
+	# Covered in the water, it moves only to dry cover.
+	if covered_here and (Water.is_wet(best) or not _covered(best, shooters)):
 		return
 	_cover_at = best
 	_unit.order_move(best, Unit.Issuer.BRAIN)

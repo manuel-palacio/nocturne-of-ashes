@@ -70,11 +70,11 @@ func test_with_a_foe_upon_her_she_fights_him_first() -> void:
 
 
 ## Fires a bolt at her from `shooter`, standing where no path reaches him.
-func _shoot_at_her(shooter: Unit) -> void:
+func _shoot_at_her(shooter: Unit, offset: Vector3 = Vector3(4, 0, 0)) -> void:
 	var weapon: RangedAttack = _ranged(shooter)
 	weapon.last_target = zahra
 	var bolt := Bolt.new()
-	var from: Vector3 = zahra.global_position + Vector3(4, 1.3, 0)
+	var from: Vector3 = zahra.global_position + offset + Vector3.UP * 1.3
 	bolt.loose(shooter, from, zahra.global_position + Vector3.UP * 1.3, 14.0, 8.0, 5)
 	room.add_child(bolt)
 	bolt.global_position = from
@@ -93,3 +93,32 @@ func test_under_fire_from_one_she_cannot_reach_she_takes_cover_out_of_the_water(
 	await wait_seconds(4.0)
 	assert_gt(Arena.flat(zahra.global_position, started), 1.5, "she does not stand still under fire")
 	assert_false(zahra.is_wading(), "nor in the water")
+
+
+## Behind the pier, the nearest cover is in the water; dry cover lies a little farther, on the bank
+## behind it: she takes the dry one.
+func test_under_fire_she_prefers_dry_cover_to_nearer_cover_in_the_water() -> void:
+	zahra.global_position = Vector3(0.3, 0, -3.5)
+	alvar.global_position = Vector3(-6, 0, 6)
+	var archer: Unit = _spawn(CROSSBOWMAN, Vector3(8, 2.05, -7), false)
+	await wait_physics_frames(5)
+	_shoot_at_her(archer)
+	await wait_seconds(4.0)
+	assert_false(zahra.is_wading(), "out of the water")
+	var brain: CombatBrain = zahra.get_node("Brain")
+	assert_true(brain._covered(zahra.global_position, [archer] as Array[Unit]), "and in cover")
+
+
+## Covered where she stands but in the water, she steps out to dry cover when there is some to reach.
+func test_covered_in_the_water_she_steps_out_to_dry_cover() -> void:
+	zahra.global_position = Vector3(-1.1, 0, -6.1)
+	alvar.global_position = Vector3(-6, 0, 6)
+	var archer: Unit = _spawn(CROSSBOWMAN, Vector3(8, 2.05, -7), false)
+	await wait_physics_frames(5)
+	var brain: CombatBrain = zahra.get_node("Brain")
+	assert_true(brain._covered(zahra.global_position, [archer] as Array[Unit]), "the pier covers her")
+	assert_true(zahra.is_wading())
+	_shoot_at_her(archer, Vector3(-4, 0, 0))
+	await wait_seconds(4.0)
+	assert_false(zahra.is_wading(), "she stepped out")
+	assert_true(brain._covered(zahra.global_position, [archer] as Array[Unit]))
