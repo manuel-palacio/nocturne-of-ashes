@@ -8,6 +8,7 @@ do set_flag("cave_stair_spoken")
 => END
 
 ~ faith
+do shift_view(0, 3)
 do face("zahra", "alvar")
 do face("alvar", "zahra")
 Zahra: You crossed yourself when the bolts stopped. Does it still help? [ID:cave_1b0101]
@@ -92,6 +93,8 @@ do set_flag("sergeant_answered")
 => END
 
 ~ served
+do shift_view(0, 5)
+do close_view(24)
 do face("zahra", "gonzalo")
 do face("gonzalo", "zahra")
 Zahra: How long have you served him, Gonzalo? [ID:cave_2g0101]
@@ -151,6 +154,7 @@ do fight("EnemySpawnWarden1, EnemySpawnWarden2, EnemySpawnWarden3, EnemySpawnWar
 => END
 
 ~ bled
+do shift_view(0, 3)
 do face("alvar", "zahra")
 do face("zahra", "alvar")
 Álvar: Nothing bled. [ID:cave_6b0101]
