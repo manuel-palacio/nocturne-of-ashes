@@ -65,8 +65,9 @@ func _west_door() -> Door:
 	return main.room.get_node("WestDoor") as Door
 
 
-## The way down: from the quiet first hall its west door is the stair down, to the room below, where the
-## story rests now and the closing card shows, once.
+## The way down: from the quiet first hall its west door is the stair down, to the gallery below, and
+## on from there to the hall of the locks, at whose last door the story rests now and the closing card
+## shows, once.
 func _goes_down_to_the_card() -> void:
 	assert_false(main.is_closing_open(), "the first hall rests no more")
 	assert_eq(_west_door().shown_name(), "The stair down")
@@ -75,13 +76,16 @@ func _goes_down_to_the_card() -> void:
 	assert_eq(main.room.room_id, &"flooded_gallery")
 	assert_eq(main.state.entry, &"from_vault")
 	assert_eq(main.party.size(), 3, "the whole party goes down")
-	assert_true(main.is_closing_open(), "the card, where the story rests now")
+	assert_false(main.is_closing_open(), "the story goes on below")
+	await CaveWay.from_the_gallery_to_the_last_door(self, main)
+	assert_eq(main.room.room_id, &"hall_of_locks")
+	assert_true(main.is_closing_open(), "the card, at the last door, where the story rests now")
 	main.hud.hide_closing()
 	await wait_physics_frames(2)
-	assert_true(main.state.has_flag(Main.rest_shown_flag(&"flooded_gallery")))
+	assert_true(main.state.has_flag(Main.rest_shown_flag(&"hall_of_locks")))
 	main.reload_checkpoint()
 	await wait_physics_frames(3)
-	assert_eq(main.room.room_id, &"flooded_gallery", "and a reload comes back there")
+	assert_eq(main.room.room_id, &"hall_of_locks", "and a reload comes back there")
 	assert_false(main.is_closing_open(), "once")
 
 

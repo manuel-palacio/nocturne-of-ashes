@@ -85,7 +85,7 @@ msgstr "Vadear"
 msgid "Turn the wheel"
 msgstr "Girar la rueda"
 
-# The way down from the first hall, and the rooms below that stand in until they are built
+# The way down from the first hall, and the rooms below it
 msgid "The stair down"
 msgstr "La escalera de bajada"
 
@@ -98,11 +98,23 @@ msgstr "Adelante, hacia la oscuridad"
 msgid "The way back"
 msgstr "El camino de vuelta"
 
-msgid "Below the first hall the way is not yet built. The story rests here, for now."
-msgstr "Bajo la primera sala el camino aún no está hecho. La historia descansa aquí, por ahora."
+msgid "The gallery is quiet"
+msgstr "La galería está en silencio"
 
-msgid "Enter or click to stay on the stair"
-msgstr "Intro o clic para quedarte en la escalera"
+msgid "The hall is quiet"
+msgstr "La sala está en silencio"
+
+msgid "The last door"
+msgstr "La última puerta"
+
+msgid "Barred, and hung with the locks of every king who held the city."
+msgstr "Atrancada, y cargada con los candados de todos los reyes que tuvieron la ciudad."
+
+msgid "The last door is shut, and its last lock not yet built. The story rests here, for now."
+msgstr "La última puerta sigue cerrada, y su último candado aún no está hecho. La historia descansa aquí, por ahora."
+
+msgid "Enter or click to stay at the door"
+msgstr "Intro o clic para quedarte ante la puerta"
 
 msgid "Shooting"
 msgstr "Dispara"

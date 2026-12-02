@@ -96,6 +96,27 @@ test.describe('the frame rate with everyone on screen', () => {
     expect(Math.min(...seconds)).toBeGreaterThanOrEqual(30);
     expect(errors).toEqual([]);
   });
+
+  // The rooms below the first hall, each with its fight going: the gallery's archers shooting across the
+  // water at the party on the walk, the hall's guard pressing the party in its doorway.
+  for (const [room, walk] of [['flooded_gallery', [0.62, 0.42]], ['hall_of_locks', [0.5, 0.3]]]) {
+    test(`the ${room.replace(/_/g, ' ')} holds 30 frames a second with its fight going`, async ({ page }) => {
+      test.setTimeout(120000);
+      const errors = await open(page, `probe=1&fresh=1&at=${room}`);
+      const box = await page.locator('canvas').boundingBox();
+      for (let i = 0; i < 3; i++) {
+        await page.mouse.click(box.x + box.width * walk[0], box.y + box.height * walk[1]);
+        await page.waitForTimeout(1000);
+      }
+      const seconds = await rates(page, 6);
+      const s = await state(page);
+      console.log(`${room}, frames a second: ${seconds.join(' ')}; ${s.enemies} enemies, bolts ${s.bolts}`);
+      await page.screenshot({ path: `build/e2e/budget-${room}-${test.info().project.name}.png` });
+      expect(s.room).toBe(room);
+      expect(Math.min(...seconds)).toBeGreaterThanOrEqual(30);
+      expect(errors).toEqual([]);
+    });
+  }
 });
 
 // The moment, in the page's own clock (milliseconds since navigation), that `fn` first held there:
@@ -323,7 +344,7 @@ test.describe('the frames for the owner', () => {
     expect(errors).toEqual([]);
   });
 
-  test('the vault at spawn, the last lock and the closing card below', async ({ page }) => {
+  test('the vault at spawn, the last lock, the gallery below, and the closing card at the last door', async ({ page }) => {
     test.setTimeout(300000);
     const errors = await open(page, 'probe=1&fresh=1&at=vault&calm=1');
     await page.waitForTimeout(1000);
@@ -338,12 +359,19 @@ test.describe('the frames for the owner', () => {
     await settle(page);
     expect((await state(page)).notice).toBe(line);
     await page.screenshot({ path: frame('lock') });
-    // The west door, the stair down now: below it, the closing card, which says the story rests here.
+    // The west door, the stair down now: below it, the flooded gallery, its fight about to begin.
     await use(page, 'WestDoor', (t) => t.room === 'flooded_gallery');
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: frame('gallery') });
+    expect((await state(page)).closing).toBe(false);
+    // At the last door, its fight over and its wheels open (`at=last_door`): the closing card.
+    const below = await open(page, 'probe=1&fresh=1&at=last_door&calm=1');
     await until(page, () => { window.nocturneProbe(); return window.nocturneState.closing_ready; });
     await page.waitForTimeout(500);
+    expect((await state(page)).room).toBe('hall_of_locks');
     await page.screenshot({ path: frame('closing') });
     expect(errors).toEqual([]);
+    expect(below).toEqual([]);
   });
 
   test('the crush: all nine close together mid-fight, the pointer on a sergeant', async ({ page }) => {

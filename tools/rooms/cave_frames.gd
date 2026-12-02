@@ -1,0 +1,99 @@
+extends SceneTree
+## Captures frames of the Cave's rooms from the game's camera, into `build/shots/`, for judging their
+## look:
+##
+##     godot --path . -s tools/rooms/cave_frames.gd -- <room> <mark>[@<turns>] ... [wet] [turned=<n>] [open]
+##
+## Boots the story in `<room>` (`flooded_gallery` or `hall_of_locks`) with the whole party, every brain
+## stilled, and for each `<mark>` (a node of the room: `Mark_Door`, `EnemySpawnArcher1`,
+## `Entry_start`…) puts Álvar there, his companions a step behind, turns the camera `<turns>` quarter
+## turns from the default (0 to 3; all four when left out) and saves `build/shots/cave-<room>-<mark>-<turn>.png`.
+## `turned=<n>` shows the first `n` wheels of the lock turned (in its order); `open` shows the lock open.
+## It draws, so it needs a window (not `--headless`).
+
+const OUT: String = "res://build/shots/"
+
+var _main: Main
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	if args.size() < 2:
+		push_error("Usage: godot --path . -s tools/rooms/cave_frames.gd -- <room> <mark>[@turns] ...")
+		quit(1)
+		return
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	root.size = Vector2i(1280, 720)
+	var room_id := StringName(args[0])
+	var state: GameState = PageBoot.haven_finished()
+	state.set_flag(&"vault_cleared")
+	state.room = room_id
+	state.entry = &"start"
+	var turned: int = 0
+	for arg: String in args:
+		if arg.begins_with("turned="):
+			turned = int(arg.trim_prefix("turned="))
+		elif arg == "open":
+			turned = 3
+	var order: Array[StringName] = [&"goth", &"moor", &"castile"]
+	for k: int in turned:
+		state.set_flag(WheelLock.turned_flag(&"hall_of_locks_wheels", order[k]))
+	if turned == 3:
+		state.set_flag(WheelLock.open_flag(&"hall_of_locks_wheels"))
+	_main = (load("res://scenes/game.tscn") as PackedScene).instantiate()
+	_main.show_title = false
+	_main.opening_enabled = false
+	_main.store = SaveStore.new()
+	_main.store.path = "user://cave_frames.json"
+	_main.store.clear()
+	_main.state = state
+	root.add_child(_main)
+	for frame: int in 40:
+		await process_frame
+	_main.hud.hide_closing()
+	for unit: Node in get_nodes_in_group(&"units"):
+		var brain: Node = unit.get_node_or_null("Brain")
+		if brain != null:
+			brain.set(&"enabled", false)
+	for arg: String in args.slice(1):
+		if arg.begins_with("turned=") or arg == "open" or arg == "wet":
+			continue
+		var mark: String = arg.get_slice("@", 0)
+		var turns: Array = [0, 1, 2, 3]
+		if "@" in arg:
+			turns = Array(arg.get_slice("@", 1).split(",")).map(func(t: String) -> int: return int(t))
+		var node := _main.room.find_child(mark, true, false) as Node3D
+		if node == null:
+			push_error("cave_frames: no %s in %s" % [mark, room_id])
+			continue
+		await _frames(room_id, mark, node.global_position, turns)
+	_main.store.clear()
+	quit(0)
+
+
+func _frames(room_id: StringName, mark: String, at: Vector3, turns: Array) -> void:
+	var places: Array[Vector3] = [Vector3.ZERO, Vector3(-0.8, 0, 0.9), Vector3(0.8, 0, 0.9)]
+	for i: int in _main.party.size():
+		_main.party[i].global_position = at + places[i]
+		_main.party[i].velocity = Vector3.ZERO
+	var done: int = 0
+	for turn: int in turns:
+		while done < turn:
+			_main.rig.rotate_by(PI / 2)
+			done += 1
+		_main.rig.snap_to_target()
+		for frame: int in 20:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var image: Image = root.get_texture().get_image()
+		image.convert(Image.FORMAT_RGB8)
+		var out: String = OUT + "cave-%s-%s-%d.png" % [room_id, mark.to_lower(), turn]
+		image.save_png(ProjectSettings.globalize_path(out))
+		print("saved ", out)
+	while done % 4 != 0:
+		_main.rig.rotate_by(PI / 2)
+		done += 1

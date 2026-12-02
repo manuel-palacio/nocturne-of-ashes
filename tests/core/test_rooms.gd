@@ -118,7 +118,10 @@ func test_every_entry_and_spawn_of_every_room_is_on_its_navmesh() -> void:
 		assert_gt(markers.size(), 2, room_id)
 		for marker: Node3D in markers:
 			var at: Vector3 = marker.global_position
-			assert_lt(at.distance_to(NavigationServer3D.map_get_closest_point(map, at)), 0.3, "%s/%s" % [room_id, marker.name])
+			# Those who wait for the story stand as scenery, the hall's wardens in niches as statues: a
+			# step off the floor at most.
+			var reach: float = 1.0 if main.room.staged_spawns.has(StringName(marker.name)) else 0.3
+			assert_lt(at.distance_to(NavigationServer3D.map_get_closest_point(map, at)), reach, "%s/%s" % [room_id, marker.name])
 
 func test_restart_in_a_story_returns_to_how_the_room_was_entered() -> void:
 	var state := GameState.skirmish()

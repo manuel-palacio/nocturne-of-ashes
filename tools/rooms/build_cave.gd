@@ -1,0 +1,562 @@
+extends "res://tools/rooms/build_streets.gd"
+## Builds the two rooms of the Cave of Hercules below the first hall from the stone kit,
+## `scenes/rooms/flooded_gallery.tscn` and `scenes/rooms/hall_of_locks.tscn`, and bakes their navmeshes
+## and their water's regions into them:
+##
+##     godot --headless --path . -s tools/rooms/build_cave.gd -- [gallery|hall|both] [out=<dir>]
+##
+## With `out=` the scenes are written into that directory instead of over the rooms (a test builds them
+## so and compares the bytes). It uses the streets' building blocks (`build_streets.gd`): kit pieces
+## placed by name, markers, torches, doors, and the same normalising of ids, so a second run writes the
+## same files byte for byte. The light is not baked here: rebake it afterwards with
+## `ops/bake-light.sh` (see `tools/rooms/README.md`).
+##
+## The water: each `Water` is an unturned box whose edges lie on the 0.2 m cells (`Water.bake()`
+## refuses any other); the room's own navmesh is baked with each box carved out (`Water.carve()`), and
+## each water's region from the room's geometry clipped to its box (`Water.bake()`), so the two join
+## along the box's edges where steps go down into it, and the piers and fallen arches standing in it
+## are not walkable.
+
+const WATER_SCRIPT := "res://src/rooms/water.gd"
+const WHEEL_SCRIPT := "res://src/rooms/wheel.gd"
+const LOCK_SCRIPT := "res://src/rooms/wheel_lock.gd"
+## The water's face lies this far below the floor; the bed is the kit's `BED`.
+const WATER_LEVEL := -0.22
+const BED := -0.55
+## A wall bay's face stands this far in front of its middle.
+const WALL_HALF := 0.25
+## The round hall: its walls' faces this far from its middle, and how far a corner is.
+const APOTHEM := 7.0
+
+var _out_dir: String = ""
+
+
+func _process(_delta: float) -> bool:
+	if _done:
+		return true
+	_done = true
+	var which: String = "both"
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with("out="):
+			_out_dir = argument.trim_prefix("out=")
+		else:
+			which = argument
+	_shared()
+	if which in ["gallery", "both"]:
+		_gallery()
+	if which in ["hall", "both"]:
+		_hall()
+	quit()
+	return true
+
+
+# ---- building blocks -----------------------------------------------------------------------------
+
+## A kit piece at `at`, turned `turn_deg` about y, and lowered or raised to `y`.
+func _piece(parent: Node, piece: String, node_name: String, at: Vector3, turn_deg: float = 0.0) -> Node3D:
+	return _place(parent, piece, node_name, at, turn_deg)
+
+
+## Floor slabs over the 2 m squares whose middles are (x, z) for x in `xs`, z in `zs`, their tops at `y`.
+func _slabs(parent: Node3D, prefix: String, xs: Array, zs: Array, y: float = 0.0) -> void:
+	var n := 1
+	for z: float in zs:
+		for x: float in xs:
+			_place(parent, "floor_slab", "%s%d" % [prefix, n], Vector3(x, y, z))
+			n += 1
+
+
+## A rotation about y (degrees) that turns a piece's +z face to look along the flat `toward`.
+static func _facing(toward: Vector3) -> float:
+	return rad_to_deg(atan2(toward.x, toward.z))
+
+
+## A marker turned to look along the flat `toward` (a unit placed by it faces that way).
+func _facing_marker(node_name: String, at: Vector3, toward: Vector3) -> Marker3D:
+	var marker := _marker(room, node_name, at)
+	marker.rotation.y = atan2(-toward.x, -toward.z)
+	return marker
+
+
+func _water(node_name: String, rect: Rect2) -> Node3D:
+	var water := Node3D.new()
+	water.set_script(load(WATER_SCRIPT))
+	water.name = node_name
+	water.set("size", Vector3(rect.size.x, 0.6, rect.size.y))
+	water.position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
+	_own(water, room)
+	return water
+
+
+## A small warm light that flickers, without embers: the candle's.
+func _candle_light(node_name: String, at: Vector3) -> OmniLight3D:
+	var light := _light(node_name, at, Color(1.0, 0.7, 0.4), 1.1, 2.6, 0.9, false)
+	light.omni_attenuation = 1.8
+	var flame := MeshInstance3D.new()
+	flame.name = "Flame"
+	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var small := _flame_mesh.duplicate() as SphereMesh
+	small.radius = 0.025
+	small.height = 0.06
+	flame.mesh = small
+	_own(flame, light)
+	return light
+
+
+## A cold light that is baked only, never drawn in real time: the Cave's dim blue fill.
+func _cold_fill(node_name: String, at: Vector3, energy: float, reach: float) -> void:
+	var light := OmniLight3D.new()
+	light.name = node_name
+	light.position = at
+	light.light_bake_mode = Light3D.BAKE_STATIC
+	light.light_color = Color(0.5, 0.62, 0.95)
+	light.light_energy = energy
+	light.omni_range = reach
+	light.omni_attenuation = 0.8
+	_own(light, _lights)
+
+
+## The room's setup shared by both: the room node, its navigation region (the units' radius, 0.2 m
+## cells, only the floor's height band), its lights' node, and the Cave's camera and notices.
+func _begin_cave(node_name: String, room_id: StringName, rect: Rect2, distance: float, ahead: float) -> NavigationRegion3D:
+	var region := _begin(node_name, room_id, rect)
+	room.set("camera_far_fraction", 0.3)
+	room.set("camera_distance", distance)
+	room.set("camera_look_ahead", ahead)
+	room.set("tiring_notice", "")
+	room.set("cleared_notice", "")
+	# Whether a fall here keeps the vitals the party entered with is the story's to decide (Task 4's
+	# scripted players): left as every cellar has it.
+	room.set("fall_restarts_whole", false)
+	(region.navigation_mesh as NavigationMesh).filter_baking_aabb = AABB(Vector3(-40, -1, -40), Vector3(80, 3, 80))
+	return region
+
+
+func _finish_cave(scene_path: String) -> void:
+	var world := WorldEnvironment.new()
+	world.name = "WorldEnvironment"
+	world.environment = load(ENV)
+	_own(world, room)
+	var bake := LightmapGI.new()
+	bake.name = "LightmapGI"
+	bake.quality = LightmapGI.BAKE_QUALITY_MEDIUM
+	bake.environment_mode = LightmapGI.ENVIRONMENT_MODE_CUSTOM_COLOR
+	var environment := load(ENV) as Environment
+	bake.environment_custom_color = environment.ambient_light_color
+	bake.environment_custom_energy = environment.ambient_light_energy
+	var data_path: String = scene_path.get_basename() + ".lmbake"
+	if not ResourceLoader.exists(data_path):
+		ResourceSaver.save(LightmapGIData.new(), data_path)
+	bake.light_data = load(data_path)
+	_own(bake, room)
+
+
+## Bakes each water's region from the room (`Water.bake()`), then the room's own navmesh with every
+## water's box carved out (`Water.carve()`).
+func _bake_and_report() -> void:
+	var waters: Array[Node] = room.find_children("*", "", false, false).filter(
+			func(node: Node) -> bool: return node.get_script() == load(WATER_SCRIPT))
+	for water: Node in waters:
+		var mesh: NavigationMesh = water.call(&"bake", room, 5)
+		if mesh == null:
+			push_error("build_cave: %s did not bake" % water.name)
+			continue
+		print("%s/%s: water %d polygons" % [room.name, water.name, mesh.get_polygon_count()])
+	var region := room.get_node("NavigationRegion3D") as NavigationRegion3D
+	var nav := region.navigation_mesh
+	var data := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(nav, data, region)
+	for water: Node in waters:
+		water.call(&"carve", data)
+	NavigationServer3D.bake_from_source_geometry_data(nav, data)
+	_drop_high_ground(nav)
+	print("%s: navmesh %d vertices, %d polygons" % [room.name, nav.get_vertices().size(), nav.get_polygon_count()])
+
+
+## The floor's navmesh holds nothing standing higher than this, in metres (its baked surface lies some
+## 0.3 m over the stone): not the tops the bake leaves on the fallen arches and the deep doorway's
+## blocks, cut off where it stops looking (`filter_baking_aabb`), which nobody could climb to.
+const HIGHEST_WALK := 0.75
+
+
+## Takes out of `mesh` every polygon lying wholly above `HIGHEST_WALK`.
+static func _drop_high_ground(mesh: NavigationMesh) -> void:
+	var vertices: PackedVector3Array = mesh.get_vertices()
+	var kept: Array[PackedInt32Array] = []
+	for index: int in mesh.get_polygon_count():
+		var polygon: PackedInt32Array = mesh.get_polygon(index)
+		var lowest: float = INF
+		for vertex: int in polygon:
+			lowest = minf(lowest, vertices[vertex].y)
+		if lowest < HIGHEST_WALK:
+			kept.append(polygon)
+	if kept.size() < mesh.get_polygon_count():
+		print("dropped %d polygons standing high" % (mesh.get_polygon_count() - kept.size()))
+	mesh.clear_polygons()
+	for polygon: PackedInt32Array in kept:
+		mesh.add_polygon(polygon)
+
+
+## Saves the room to `scene_path`, or into the `out=` directory under the same file name.
+func _save_cave(scene_path: String) -> void:
+	_bake_and_report()
+	var target: String = scene_path if _out_dir.is_empty() else _out_dir.path_join(scene_path.get_file())
+	var packed := PackedScene.new()
+	print("pack ", packed.pack(room))
+	print("saved ", target, " ", ResourceSaver.save(packed, target))
+	_normalise(target)
+	room.queue_free()
+
+
+# ---- the flooded gallery -------------------------------------------------------------------------
+
+## A Roman cistern 32 m long (x from -16 to 16), 10 m across (z from -4 to 6), under the first hall:
+##
+##     z=-4  +------------------------------- north wall -------------------------------+
+##           |##| LEDGE (dry) x -12..8, z -4..-2: the archers    | inscription, candle  |
+##     z=-2  |##|~~~~ steps (x -6..4) / ledge edge ~~~~~~~~~~~~~~|  EAST END (dry)      |
+##           |##| WATER x -12..8, z -2..2; piers at z = 0       |  x 8..16, z -4..2    |
+##     z= 2  +--+~~~~~~~~~~~ steps along the walk ~~~~~~~~~~~~~~~+  door on (east, z=-1)|
+##           |stair| WALK (dry) x -16..16, z 2..6; two fallen arches pinch it           |
+##     z= 6  +-----+------------------------------------------+ bay +-------------------+
+##                                                            | x 10..14, z 6..10: the sergeant
+##
+## The party comes down the stair at the west end onto the walk. Across the water the crossbowmen stand
+## on the ledge, reached by wading (steps down from the walk, steps up to the ledge) or the long way
+## round by the dry east end. A row of cistern piers stands in the water at z = 0, two of its arches
+## fallen across the walk at x = -4 and 4 (cover from the ledge, and the walk pinched to 2.7 m). Past
+## the fight, at the east end: the candle's niche and its three carved bands in the north wall, the dry
+## bay in the south wall where the wounded sergeant sits, and the way on to the hall of the locks.
+func _gallery() -> void:
+	var path := "res://scenes/rooms/flooded_gallery.tscn"
+	var region := _begin_cave("FloodedGallery", &"flooded_gallery", Rect2(-16, -4, 32, 14), 38.0, 3.5)
+	room.set("cleared_notice", "The gallery is quiet")
+	# The sergeant waits in his bay for the story (a choice, not a fight); the rest fight when they see
+	# the party.
+	room.set("staged_spawns", [&"EnemySpawnSergeantWounded"] as Array[StringName])
+	room.set("spawn_kinds", {&"EnemySpawnArcher1": &"crossbowman", &"EnemySpawnArcher2": &"crossbowman",
+			&"EnemySpawnMan1": &"crusader", &"EnemySpawnMan2": &"crusader", &"EnemySpawnMan3": &"crusader",
+			&"EnemySpawnSergeantWounded": &"sergeant"})
+	var floor_node := _group(region, "Floor")
+	var odd_x: Array = []
+	for i: int in 16:
+		odd_x.append(-15.0 + 2.0 * i)
+	_slabs(floor_node, "Walk", odd_x, [3.0, 5.0])
+	var ledge_x: Array = []
+	for i: int in 10:
+		ledge_x.append(-11.0 + 2.0 * i)
+	_slabs(floor_node, "Ledge", ledge_x, [-3.0])
+	_slabs(floor_node, "End", [9.0, 11.0, 13.0, 15.0], [-3.0, -1.0, 1.0])
+	_slabs(floor_node, "Bay", [11.0, 13.0], [7.0, 9.0])
+	_slabs(floor_node, "Bed", ledge_x, [-1.0, 1.0], BED)
+
+	# The water's edges: steps down from the walk all along it, steps up to the ledge in its middle and
+	# the ledge's bare edge either side, the edge of the dry east end.
+	var edges := _group(region, "WaterEdges")
+	var n := 1
+	for x: float in ledge_x:
+		_piece(edges, "water_steps", "WalkSteps%d" % n, Vector3(x, 0, 1.5))
+		if x >= -6.0 and x <= 4.0:
+			_piece(edges, "water_steps", "LedgeSteps%d" % n, Vector3(x, 0, -1.5), 180.0)
+		else:
+			_piece(edges, "ledge", "LedgeEdge%d" % n, Vector3(x, 0, -2.0))
+		n += 1
+	for z: float in [-1.0, 1.0]:
+		_piece(edges, "ledge", "EndEdge%d" % n, Vector3(8.0, 0, z), -90.0)
+		n += 1
+	var water := _water("Water", Rect2(-12, -2, 20, 4))
+	for k: int in 5:
+		_piece(water, "water_surface", "Surface%d" % (k + 1), Vector3(-8.0 + 4.0 * k, WATER_LEVEL, 0.0))
+
+	# The cistern: piers in the water, two arches standing between them, two fallen across the walk.
+	var cistern := _group(region, "Cistern")
+	var piers: Array[Vector3] = []
+	n = 1
+	for x: float in [-10.0, -6.0, -2.0, 2.0, 6.0]:
+		_piece(cistern, "cistern_pier", "Pier%d" % n, Vector3(x, 0, 0))
+		piers.append(Vector3(x, 0, 0))
+		n += 1
+	_piece(cistern, "cistern_arch", "Arch1", Vector3(-8, 0, 0))
+	_piece(cistern, "cistern_arch", "Arch2", Vector3(0, 0, 0))
+	_piece(cistern, "collapsed_arch", "Fallen1", Vector3(-4, 0, 1.5))
+	_piece(cistern, "collapsed_arch", "Fallen2", Vector3(4, 0, 1.5))
+
+	# The walls, cut by side as the camera looks at their backs.
+	var walls := _group(region, "Walls")
+	var north := _group(walls, "North", Vector3(0, 0, -1))
+	var west := _group(walls, "West", Vector3(-1, 0, 0))
+	var south := _group(walls, "South", Vector3(0, 0, 1))
+	var east := _group(walls, "East", Vector3(1, 0, 0))
+	n = 1
+	for x: float in [-11.0, -9.0, -7.0, -5.0, -3.0, -1.0, 1.0, 3.0, 5.0, 7.0, 9.0, 11.0, 13.0, 15.0]:
+		_piece(north, "inscribed_wall" if x == 13.0 else "wall_brick", "Inscription" if x == 13.0 else "North%d" % n,
+				Vector3(x, 0, -4.0 - WALL_HALF))
+		n += 1
+	for x: float in [-15.0, -13.0]:
+		_piece(north, "wall_brick", "Landing%d" % n, Vector3(x, 0, 2.0 - WALL_HALF))
+		n += 1
+	n = 1
+	for z: float in [-3.0, -1.0, 1.0]:
+		_piece(west, "wall_brick", "Cistern%d" % n, Vector3(-12.0 - WALL_HALF, 0, z), 90.0)
+		n += 1
+	_piece(west, "wall_brick", "West1", Vector3(-16.0 - WALL_HALF, 0, 2.0), 90.0)
+	var stair_frame := _piece(west, "door_frame", "StairFrame", Vector3(-16.0 - WALL_HALF, 0, 4.0), 90.0)
+	_piece(west, "wall_brick", "West2", Vector3(-16.0 - WALL_HALF, 0, 6.0), 90.0)
+	_piece(west, "wall_brick", "BayWest1", Vector3(10.0 - WALL_HALF, 0, 7.0), 90.0)
+	_piece(west, "wall_brick", "BayWest2", Vector3(10.0 - WALL_HALF, 0, 9.0), 90.0)
+	n = 1
+	for x: float in [-15.0, -13.0, -11.0, -9.0, -7.0, -5.0, -3.0, -1.0, 1.0, 3.0, 5.0, 7.0, 9.0, 15.0]:
+		_piece(south, "wall_brick", "South%d" % n, Vector3(x, 0, 6.0 + WALL_HALF), 180.0)
+		n += 1
+	_piece(south, "wall_brick", "BayBack1", Vector3(11, 0, 10.0 + WALL_HALF), 180.0)
+	_piece(south, "wall_brick", "BayBack2", Vector3(13, 0, 10.0 + WALL_HALF), 180.0)
+	_piece(east, "wall_brick", "East1", Vector3(16.0 + WALL_HALF, 0, -3.0), -90.0)
+	var on_frame := _piece(east, "door_frame", "OnFrame", Vector3(16.0 + WALL_HALF, 0, -1.0), -90.0)
+	n = 2
+	for z: float in [1.0, 3.0, 5.0]:
+		_piece(east, "wall_brick", "East%d" % n, Vector3(16.0 + WALL_HALF, 0, z), -90.0)
+		n += 1
+	_piece(east, "wall_brick", "BayEast1", Vector3(14.0 + WALL_HALF, 0, 7.0), -90.0)
+	_piece(east, "wall_brick", "BayEast2", Vector3(14.0 + WALL_HALF, 0, 9.0), -90.0)
+	n = 1
+	for corner: Array in [[north, Vector3(-12.25, 0, -4.25)], [north, Vector3(16.25, 0, -4.25)], [west, Vector3(-16.25, 0, 1.75)],
+			[west, Vector3(-12.25, 0, 1.75)], [south, Vector3(-16.25, 0, 6.25)], [south, Vector3(16.25, 0, 6.25)],
+			[south, Vector3(9.75, 0, 10.25)], [south, Vector3(14.25, 0, 10.25)]]:
+		_place(corner[0], "wall_corner", "Corner%d" % n, corner[1])
+		n += 1
+
+	# The candle, burned to a stub in the inscription's niche; the inscription's bay is at x = 13.
+	var props := _group(region, "Props")
+	_piece(props, "candle", "Candle", Vector3(12.65, 1.0, -4.1))
+
+	# Light: the crusaders' torches, the candle, and a dim cold fill, baked.
+	_torch(north, "TorchStair", Vector3(-13.6, 0, 2.0), 0.0, 1.3)
+	_torch(north, "TorchLedge", Vector3(0.0, 0, -4.0), 0.0, 1.2)
+	(_lights.get_node("TorchLedge") as OmniLight3D).shadow_enabled = true
+	_torch(south, "TorchWalk", Vector3(-1.0, 0, 6.0), 180.0, 1.4)
+	(_lights.get_node("TorchWalk") as OmniLight3D).shadow_enabled = true
+	_torch(east, "TorchEnd", Vector3(16.0, 0, -3.0), -90.0, 1.1)
+	_candle_light("Candle", Vector3(12.65, 1.17, -4.08))
+	_cold_fill("FillWest", Vector3(-8, 3.6, 0), 0.9, 12.0)
+	_cold_fill("FillEast", Vector3(8, 3.6, 0), 0.9, 12.0)
+	_cold_fill("FillEnd", Vector3(12, 3.0, 4), 0.6, 9.0)
+	for light: Node in _lights.get_children():
+		if light is OmniLight3D and light.light_bake_mode != Light3D.BAKE_STATIC:
+			(light as OmniLight3D).shadow_opacity = 0.6
+
+	# Where people come and stand.
+	_entry("start", Vector3(-14.2, 0, 4.0), Vector3(-15.2, 0, 3.0), Vector3(-15.2, 0, 5.0), Vector3(-15.4, 0, 4.0))
+	_entry("from_vault", Vector3(-14.2, 0, 4.0), Vector3(-15.2, 0, 3.0), Vector3(-15.2, 0, 5.0), Vector3(-15.4, 0, 4.0))
+	_entry("from_hall", Vector3(14.2, 0, -1.0), Vector3(15.0, 0, -2.0), Vector3(15.0, 0, 0.0), Vector3(15.2, 0, -1.0))
+	_facing_marker("EnemySpawnArcher1", Vector3(-3.0, 0, -3.0), Vector3(0, 0, 1))
+	_facing_marker("EnemySpawnArcher2", Vector3(2.6, 0, -3.2), Vector3(0, 0, 1))
+	_facing_marker("EnemySpawnMan1", Vector3(-1.0, 0, 3.6), Vector3(-1, 0, 0))
+	_facing_marker("EnemySpawnMan2", Vector3(0.4, 0, 4.8), Vector3(-1, 0, 0))
+	_facing_marker("EnemySpawnMan3", Vector3(1.4, 0, 3.4), Vector3(-1, 0, 0))
+	_facing_marker("EnemySpawnSergeantWounded", Vector3(12.0, 0, 8.6), Vector3(0, 0, -1))
+	_marker(room, "Mark_Stair", Vector3(-13.6, 0, 4.0))
+	_marker(room, "Mark_Candle", Vector3(12.65, 0, -2.9))
+	_marker(room, "Mark_Sergeant", Vector3(12.0, 0, 6.8))
+	_marker(room, "Mark_Talk1", Vector3(-9.0, 0, 4.0))
+	_marker(room, "Mark_Talk2", Vector3(6.5, 0, 4.0))
+	_marker(room, "Mark_Talk3", Vector3(10.5, 0, -1.0))
+	var stair := _door("StairUp", Vector3(-16.1, 0, 4.0), stair_frame, "The stair up")
+	stair.rotation.y = deg_to_rad(90.0)
+	stair.to_room = &"haven"
+	stair.to_entry = &"from_vault"
+	var on := _door("OnDoor", Vector3(16.1, 0, -1.0), on_frame, "On, into the dark")
+	on.rotation.y = deg_to_rad(-90.0)
+	on.to_room = &"hall_of_locks"
+	on.to_entry = &"from_gallery"
+	_finish_cave(path)
+	_save_cave(path)
+
+
+# ---- the hall of the locks -----------------------------------------------------------------------
+
+## A round Roman chamber: an octagon whose walls stand 7 m from its middle (14 m across its sides, 15.2
+## across its corners), a pier at each corner:
+##
+##                    N: the last door (z = -7), its bars and hung locks
+##           NW: niche, wall, niche          NE: niche, wall, niche     (the four wardens)
+##                 the three wheels on plinths at z = -4.4 (x -2.2, 0, 2.2)
+##           W: wall           the shaft's light at the middle          E: wall
+##           SW: wall          the doorway's mouth (z = 7)           SE: wall
+##                         S: the deep doorway, 2 m wide, z 7..10
+##                         the antechamber x -3..3, z 10..13, the way back (z = 13)
+##
+## The party comes in at the antechamber, the gallery's side of the doorway, room for three in a line
+## behind it; the captain and his four men wait at the hall's mouth, five to press it.
+func _hall() -> void:
+	var path := "res://scenes/rooms/hall_of_locks.tscn"
+	var region := _begin_cave("HallOfLocks", &"hall_of_locks", Rect2(-7, -7, 14, 20), 32.0, 2.0)
+	room.set("cleared_notice", "The hall is quiet")
+	# The story rests at the last door, once the wheels are open and the wardens they woke are down.
+	room.set("story_rests", true)
+	room.set("rests_after", &"hall_of_locks_wheels_open")
+	room.set("rest_notice", "The last door is shut, and its last lock not yet built. The story rests here, for now.")
+	room.set("closing_hint", "Enter or click to stay at the door")
+	room.set("staged_spawns", [&"EnemySpawnWarden1", &"EnemySpawnWarden2", &"EnemySpawnWarden3", &"EnemySpawnWarden4"] as Array[StringName])
+	room.set("spawn_kinds", {&"EnemySpawnCaptain": &"sergeant", &"EnemySpawnMan1": &"crusader", &"EnemySpawnMan2": &"crusader",
+			&"EnemySpawnMan3": &"crusader", &"EnemySpawnMan4": &"crusader", &"EnemySpawnWarden1": &"warden",
+			&"EnemySpawnWarden2": &"warden", &"EnemySpawnWarden3": &"warden", &"EnemySpawnWarden4": &"warden"})
+	var floor_node := _group(region, "Floor")
+	_piece(floor_node, "hall_floor", "Hall", Vector3.ZERO)
+	_slabs(floor_node, "Doorway", [0.0], [8.0])
+	_slabs(floor_node, "Ante", [-2.0, 0.0, 2.0], [10.0, 12.0])
+
+	var walls := _group(region, "Walls")
+	var corner_radius: float = APOTHEM / cos(PI / 8.0)
+	var sides: Dictionary = {}
+	for side: Array in [["North", Vector3(0, 0, -1)], ["NorthEast", Vector3(1, 0, -1)], ["East", Vector3(1, 0, 0)],
+			["SouthEast", Vector3(1, 0, 1)], ["South", Vector3(0, 0, 1)], ["SouthWest", Vector3(-1, 0, 1)],
+			["West", Vector3(-1, 0, 0)], ["NorthWest", Vector3(-1, 0, -1)]]:
+		sides[side[0]] = _group(walls, side[0], (side[1] as Vector3).normalized())
+	var niches: Array[Node3D] = []
+	for side_name: String in sides:
+		var group: Node3D = sides[side_name]
+		var outward: Vector3 = (group.get("outward") as Vector3)
+		var turn: float = _facing(-outward)
+		var along := Basis(Vector3.UP, deg_to_rad(turn)) * Vector3.RIGHT
+		var line: Vector3 = outward * (APOTHEM + WALL_HALF)
+		match side_name:
+			"North", "South":
+				pass
+			"NorthEast", "NorthWest":
+				niches.append(_piece(group, "niche", side_name + "Niche1", line - along * 2.0, turn))
+				_piece(group, "wall", side_name + "Wall", line, turn)
+				niches.append(_piece(group, "niche", side_name + "Niche2", line + along * 2.0, turn))
+			_:
+				for k: int in 3:
+					_piece(group, "wall", "%sWall%d" % [side_name, k + 1], line + along * (2.0 * k - 2.0), turn)
+	var door_piece := _piece(sides["North"], "last_door", "LastDoorFrame", Vector3(0, 0, -APOTHEM - 0.45))
+	var south: Node3D = sides["South"]
+	var block_west := _group(walls, "DoorwayWest", Vector3(-1, 0, 0))
+	var block_east := _group(walls, "DoorwayEast", Vector3(1, 0, 0))
+	_piece(block_west, "doorway_block", "Block", Vector3(-2.0, 0, APOTHEM + 1.5))
+	_piece(block_east, "doorway_block", "Block", Vector3(2.0, 0, APOTHEM + 1.5))
+	for k: int in 8:
+		var angle: float = PI / 8.0 + PI / 4.0 * k
+		var at := Vector3(cos(angle), 0, sin(angle)) * corner_radius
+		var nearest: Node3D = null
+		for group: Node3D in sides.values():
+			if nearest == null or (group.get("outward") as Vector3).dot(at) > (nearest.get("outward") as Vector3).dot(at) + 0.001:
+				nearest = group
+		_piece(nearest, "pillar", "Corner%d" % (k + 1), at, rad_to_deg(-angle))
+	# The antechamber, on the gallery's side of the doorway.
+	var ante_west := _group(walls, "AnteWest", Vector3(-1, 0, 0))
+	var ante_east := _group(walls, "AnteEast", Vector3(1, 0, 0))
+	var ante_south := _group(walls, "AnteSouth", Vector3(0, 0, 1))
+	for z: float in [11.0, 13.0]:
+		_piece(ante_west, "wall", "Wall%d" % int(z), Vector3(-3.0 - WALL_HALF, 0, z), 90.0)
+		_piece(ante_east, "wall", "Wall%d" % int(z), Vector3(3.0 + WALL_HALF, 0, z), -90.0)
+	_piece(ante_south, "wall", "WallWest", Vector3(-2.0, 0, 13.0 + WALL_HALF), 180.0)
+	var back_frame := _piece(ante_south, "door_frame", "BackFrame", Vector3(0, 0, 13.0 + WALL_HALF), 180.0)
+	_piece(ante_south, "wall", "WallEast", Vector3(2.0, 0, 13.0 + WALL_HALF), 180.0)
+	_place(ante_south, "wall_corner", "CornerWest", Vector3(-3.25, 0, 13.25))
+	_place(ante_south, "wall_corner", "CornerEast", Vector3(3.25, 0, 13.25))
+
+	# The last door: its frame and shut leaves (above), its three bars and the kings' locks on it, and
+	# the door to use in front of it, which leads nowhere yet.
+	var face_z: float = -APOTHEM - 0.45 + 0.1
+	var bars := _group(room, "LastDoorBars")
+	for k: int in 3:
+		_piece(bars, "door_bar", "Bar%d" % (k + 1), Vector3(0, [1.0, 1.8, 2.6][k], face_z + 0.15))
+	var locks := _piece(room, "hung_locks", "HungLocks", Vector3(0, 0, face_z + 0.005))
+	var door := _door("LastDoor", Vector3(0, 0, -APOTHEM + 0.1), door_piece, "The last door")
+	door.locked_text = "Barred, and hung with the locks of every king who held the city."
+	door.shows_leaf = false
+	door.drawn_also = [bars, locks] as Array[Node3D]
+
+	# The three wheels on their plinths before the door, in no order a glance gives away.
+	var lock := Node3D.new()
+	lock.set_script(load(LOCK_SCRIPT))
+	lock.name = "Wheels"
+	lock.set("order", [&"goth", &"moor", &"castile"] as Array[StringName])
+	_own(lock, room)
+	for spec: Array in [["Wheel_Castile", &"castile", "wheel_castile", -2.2], ["Wheel_Goth", &"goth", "wheel_goth", 0.0],
+			["Wheel_Moor", &"moor", "wheel_moor", 2.2]]:
+		_wheel(lock, spec[0], spec[1], spec[2], Vector3(spec[3], 0, -4.4))
+
+	# Light: the cold shaft from far above, falling on the wheels and the floor before the door, a torch
+	# either side of the door, one in the antechamber, and a dim cold fill, baked.
+	var shaft := SpotLight3D.new()
+	shaft.name = "Shaft"
+	shaft.position = Vector3(0, 14, -3.0)
+	shaft.rotation_degrees = Vector3(-90, 0, 0)
+	shaft.light_color = Color(0.7, 0.8, 1.0)
+	shaft.light_energy = 5.0
+	shaft.light_indirect_energy = 0.8
+	shaft.spot_range = 18.0
+	shaft.spot_angle = 24.0
+	shaft.spot_attenuation = 0.6
+	shaft.shadow_enabled = true
+	shaft.shadow_opacity = 0.7
+	shaft.shadow_blur = 1.5
+	_own(shaft, _lights)
+	# The torches either side of the door, on its jambs.
+	_torch(sides["North"], "TorchDoorWest", Vector3(-2.3, 0, -APOTHEM), 0.0, 1.2)
+	_torch(sides["North"], "TorchDoorEast", Vector3(2.3, 0, -APOTHEM), 0.0, 1.35)
+	(_lights.get_node("TorchDoorWest") as OmniLight3D).shadow_enabled = true
+	_torch(ante_west, "TorchAnte", Vector3(-3.0, 0, 11.5), 90.0, 1.25)
+	_cold_fill("Fill", Vector3(0, 4.0, 0), 1.0, 13.0)
+	_cold_fill("FillAnte", Vector3(0, 3.0, 11.5), 0.5, 6.0)
+
+	# Where people come and stand.
+	_entry("start", Vector3(0, 0, 11.2), Vector3(-0.9, 0, 12.2), Vector3(0.9, 0, 12.2), Vector3(0, 0, 12.6))
+	_entry("from_gallery", Vector3(0, 0, 11.2), Vector3(-0.9, 0, 12.2), Vector3(0.9, 0, 12.2), Vector3(0, 0, 12.6))
+	_facing_marker("EnemySpawnCaptain", Vector3(0, 0, 4.6), Vector3(0, 0, 1))
+	_facing_marker("EnemySpawnMan1", Vector3(-1.6, 0, 5.2), Vector3(0, 0, 1))
+	_facing_marker("EnemySpawnMan2", Vector3(1.6, 0, 5.2), Vector3(0, 0, 1))
+	_facing_marker("EnemySpawnMan3", Vector3(-2.8, 0, 3.8), Vector3(0, 0, 1))
+	_facing_marker("EnemySpawnMan4", Vector3(2.8, 0, 3.8), Vector3(0, 0, 1))
+	var k := 1
+	for niche: Node3D in niches:
+		var inward: Vector3 = niche.basis * Vector3.BACK
+		_facing_marker("EnemySpawnWarden%d" % k, niche.position + niche.basis * Vector3(0, 0, -0.05), inward)
+		k += 1
+	_marker(room, "Mark_Doorway", Vector3(0, 0, 8.5))
+	_marker(room, "Mark_Wheels", Vector3(0, 0, -3.0))
+	_marker(room, "Mark_Gonzalo", Vector3(-1.6, 0, -2.4))
+	_marker(room, "Mark_Door", Vector3(0, 0, -5.9))
+	_marker(room, "Mark_Talk1", Vector3(0, 0, 11.6))
+	_marker(room, "Mark_Talk2", Vector3(0, 0, 2.0))
+	_marker(room, "Mark_Talk3", Vector3(-3.5, 0, -1.5))
+	var back := _door("BackDoor", Vector3(0, 0, 13.1), back_frame, "The way back")
+	back.rotation.y = PI
+	back.to_room = &"flooded_gallery"
+	back.to_entry = &"from_hall"
+	_finish_cave(path)
+	_save_cave(path)
+
+
+## A wheel of the lock `lock`: a `Wheel` named `node_name` with the id `wheel_id` standing at `at`, its
+## plinth, the wheel piece `piece` lying flat on it under a pivot that turns it about the upright (the
+## pivot's Z axis, as `Wheel.turns` wants it), the glow shown once turned, and a shape to click.
+func _wheel(lock: Node3D, node_name: String, wheel_id: StringName, piece: String, at: Vector3) -> void:
+	var wheel := StaticBody3D.new()
+	wheel.set_script(load(WHEEL_SCRIPT))
+	wheel.name = node_name
+	wheel.position = at
+	wheel.set("wheel_id", wheel_id)
+	_own(wheel, lock)
+	var shape := CollisionShape3D.new()
+	shape.name = "Shape"
+	var cylinder := CylinderShape3D.new()
+	cylinder.radius = 0.55
+	cylinder.height = 1.4
+	shape.shape = cylinder
+	shape.position = Vector3(0, 0.7, 0)
+	_own(shape, wheel)
+	_place(wheel, "lock_plinth", "Plinth", Vector3.ZERO)
+	var pivot := Node3D.new()
+	pivot.name = "Turns"
+	pivot.position = Vector3(0, 1.0, 0)
+	pivot.rotation.x = -PI * 0.5
+	_own(pivot, wheel)
+	var flat := _place(pivot, piece, "Wheel", Vector3.ZERO)
+	flat.rotation.x = PI * 0.5
+	var glow := _place(wheel, "wheel_glow", "Glow", Vector3(0, 1.0, 0))
+	glow.visible = false
+	wheel.set("turns", pivot)
+	wheel.set("shown_turned", glow)

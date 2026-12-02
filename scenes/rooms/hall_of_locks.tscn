@@ -1,78 +1,711 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://src/rooms/room.gd" id="1_room"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/door.tscn" id="2_door"]
-[ext_resource type="Material" path="res://resources/materials/stone.tres" id="3_stone"]
-[ext_resource type="Environment" path="res://resources/environment/cellar.tres" id="4_env"]
-[ext_resource type="LightmapGIData" path="res://scenes/rooms/hall_of_locks.lmbake" id="5_bake"]
+[ext_resource type="Script" path="res://src/rooms/room.gd" id="e1"]
+[ext_resource type="PackedScene" path="res://assets/kit/hall_floor.glb" id="e2"]
+[ext_resource type="PackedScene" path="res://assets/kit/floor_slab.glb" id="e3"]
+[ext_resource type="Script" path="res://src/rooms/camera_cut.gd" id="e4"]
+[ext_resource type="PackedScene" path="res://assets/kit/last_door.glb" id="e5"]
+[ext_resource type="PackedScene" path="res://assets/kit/pillar.glb" id="e6"]
+[ext_resource type="PackedScene" path="res://assets/kit/sconce.glb" id="e7"]
+[ext_resource type="PackedScene" path="res://assets/kit/niche.glb" id="e8"]
+[ext_resource type="PackedScene" path="res://assets/kit/wall.glb" id="e9"]
+[ext_resource type="PackedScene" path="res://assets/kit/doorway_block.glb" id="e10"]
+[ext_resource type="PackedScene" path="res://assets/kit/door_frame.glb" id="e11"]
+[ext_resource type="PackedScene" path="res://assets/kit/wall_corner.glb" id="e12"]
+[ext_resource type="PackedScene" path="res://assets/kit/door_bar.glb" id="e13"]
+[ext_resource type="PackedScene" path="res://assets/kit/hung_locks.glb" id="e14"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/door.tscn" id="e15"]
+[ext_resource type="Script" path="res://src/rooms/door.gd" id="e16"]
+[ext_resource type="Script" path="res://src/rooms/wheel_lock.gd" id="e17"]
+[ext_resource type="Script" path="res://src/rooms/wheel.gd" id="e18"]
+[ext_resource type="PackedScene" path="res://assets/kit/lock_plinth.glb" id="e19"]
+[ext_resource type="PackedScene" path="res://assets/kit/wheel_castile.glb" id="e20"]
+[ext_resource type="PackedScene" path="res://assets/kit/wheel_glow.glb" id="e21"]
+[ext_resource type="PackedScene" path="res://assets/kit/wheel_goth.glb" id="e22"]
+[ext_resource type="PackedScene" path="res://assets/kit/wheel_moor.glb" id="e23"]
+[ext_resource type="Environment" path="res://resources/environment/cellar.tres" id="e24"]
+[ext_resource type="LightmapGIData" path="res://scenes/rooms/hall_of_locks.lmbake" id="e25"]
 
-[sub_resource type="NavigationMesh" id="NavigationMesh_floor"]
-vertices = PackedVector3Array(-6.6, 0, -4.6, 6.6, 0, -4.6, 6.6, 0, 4.6, -6.6, 0, 4.6)
-polygons = [PackedInt32Array(0, 1, 2, 3)]
+[sub_resource type="NavigationMesh" id="s1"]
+vertices = PackedVector3Array(3.4000015, 0.5, -5.5999985, 3.4000015, 0.5, -6, 2, 0.5, -6.3999977, -2, 0.5, -6.3999977, -3.3999977, 0.5, -6, -5.5999985, 0.5, -3.3999977, -6, 0.5, -3.3999977, -6.3999977, 0.5, -2, -6.3999977, 0.5, 2, 0.6000023, 0.5, 10.400002, -0.3999977, 0.5, 10.400002, -2.3999977, 0.5, 10.600002, -2.3999977, 0.5, 12.600002, 2.6000023, 0.5, 12.600002, 2.6000023, 0.5, 10.600002, 6.200001, 0.5, -2, 6, 0.5, -3.3999977, 6.200001, 0.5, 2, 3.2000008, 0.5, 6, 6, 0.5, 3.2000008, -3.2000008, 0.5, 6, -0.3999977, 0.5, 6.799999, 0.6000023, 0.5, 6.799999, -6, 0.5, 3.2000008, 6.6000023, 0.5, 1.7999992, 6.6000023, 0.5, -1.7999992, -2.3999977, 1.25, 7.799999, -2.3999977, 1.25, 9.600002, -1.3999977, 1.25, 9.600002, -1.3999977, 1.25, 7.6000023, 1.6000023, 1.25, 9.600002, 2.6000023, 1.25, 9.600002, 2.6000023, 1.25, 8, 1.6000023, 1.25, 7.6000023)
+polygons = [PackedInt32Array(1, 0, 2), PackedInt32Array(2, 0, 3), PackedInt32Array(3, 0, 4), PackedInt32Array(4, 0, 5), PackedInt32Array(6, 5, 7), PackedInt32Array(7, 5, 8), PackedInt32Array(9, 14, 10), PackedInt32Array(10, 14, 13), PackedInt32Array(10, 13, 11), PackedInt32Array(11, 13, 12), PackedInt32Array(16, 15, 0), PackedInt32Array(0, 15, 17), PackedInt32Array(17, 19, 18), PackedInt32Array(8, 5, 20), PackedInt32Array(20, 5, 18), PackedInt32Array(18, 5, 17), PackedInt32Array(17, 5, 0), PackedInt32Array(22, 9, 21), PackedInt32Array(21, 9, 10), PackedInt32Array(20, 23, 8), PackedInt32Array(22, 21, 18), PackedInt32Array(18, 21, 20), PackedInt32Array(24, 17, 25), PackedInt32Array(25, 17, 15)]
+geometry_parsed_geometry_type = 1
+geometry_collision_mask = 5
+cell_size = 0.2
+agent_radius = 0.4
+filter_baking_aabb = AABB(-40, -1, -40, 80, 3, 80)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
-size = Vector3(14, 0.2, 10)
+[sub_resource type="StandardMaterial3D" id="s2"]
+albedo_color = Color(1, 0.55, 0.2, 1)
+roughness = 0.95
+emission_enabled = true
+emission = Color(1, 0.5, 0.15, 1)
+emission_energy_multiplier = 3.0
+texture_filter = 0
+texture_repeat = false
 
-[sub_resource type="BoxMesh" id="BoxMesh_floor"]
-size = Vector3(14, 0.2, 10)
+[sub_resource type="SphereMesh" id="s3"]
+material = SubResource("s2")
+radius = 0.08
+height = 0.16
 
-[node name="HallOfLocks" type="Node3D"]
-script = ExtResource("1_room")
+[sub_resource type="Animation" id="s4"]
+length = 1.2
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:light_energy")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.24, 0.54, 0.72, 0.96, 1.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [2.2, 2.4640000000000004, 1.9800000000000002, 2.3760000000000003, 1.8920000000000001, 2.2]
+}
+
+[sub_resource type="AnimationLibrary" id="s5"]
+_data = {
+&"flicker": SubResource("s4")
+}
+
+[sub_resource type="SphereMesh" id="s6"]
+material = SubResource("s2")
+radius = 0.025
+height = 0.05
+radial_segments = 4
+rings = 2
+
+[sub_resource type="Curve" id="s7"]
+_data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(0.15, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Animation" id="s8"]
+length = 1.35
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:light_energy")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.27, 0.6075, 0.81, 1.08, 1.35),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [2.2, 2.4640000000000004, 1.9800000000000002, 2.3760000000000003, 1.8920000000000001, 2.2]
+}
+
+[sub_resource type="AnimationLibrary" id="s9"]
+_data = {
+&"flicker": SubResource("s8")
+}
+
+[sub_resource type="Animation" id="s10"]
+length = 1.25
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:light_energy")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.25, 0.5625, 0.75, 1, 1.25),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [2.2, 2.4640000000000004, 1.9800000000000002, 2.3760000000000003, 1.8920000000000001, 2.2]
+}
+
+[sub_resource type="AnimationLibrary" id="s11"]
+_data = {
+&"flicker": SubResource("s10")
+}
+
+[sub_resource type="CylinderShape3D" id="s12"]
+height = 1.4
+radius = 0.55
+
+[sub_resource type="CylinderShape3D" id="s13"]
+height = 1.4
+radius = 0.55
+
+[sub_resource type="CylinderShape3D" id="s14"]
+height = 1.4
+radius = 0.55
+
+[node name="HallOfLocks" type="Node3D" unique_id=1832488935]
+script = ExtResource("e1")
 room_id = &"hall_of_locks"
-floor_rect = Rect2(-6.5, -4.5, 13, 9)
+spawn_kinds = {
+&"EnemySpawnCaptain": &"sergeant",
+&"EnemySpawnMan1": &"crusader",
+&"EnemySpawnMan2": &"crusader",
+&"EnemySpawnMan3": &"crusader",
+&"EnemySpawnMan4": &"crusader",
+&"EnemySpawnWarden1": &"warden",
+&"EnemySpawnWarden2": &"warden",
+&"EnemySpawnWarden3": &"warden",
+&"EnemySpawnWarden4": &"warden"
+}
+staged_spawns = Array[StringName]([&"EnemySpawnWarden1", &"EnemySpawnWarden2", &"EnemySpawnWarden3", &"EnemySpawnWarden4"])
+floor_rect = Rect2(-7, -7, 14, 20)
+camera_far_fraction = 0.3
+camera_distance = 32.0
+camera_look_ahead = 2.0
+story_rests = true
+rests_after = &"hall_of_locks_wheels_open"
+rest_notice = "The last door is shut, and its last lock not yet built. The story rests here, for now."
+closing_hint = "Enter or click to stay at the door"
+cleared_notice = "The hall is quiet"
 
-[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
-navigation_mesh = SubResource("NavigationMesh_floor")
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=838552302]
+navigation_mesh = SubResource("s1")
 
-[node name="Floor" type="StaticBody3D" parent="NavigationRegion3D"]
+[node name="Floor" type="Node3D" parent="NavigationRegion3D" unique_id=291584770]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Floor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
-shape = SubResource("BoxShape3D_floor")
+[node name="Hall" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939589010 instance=ExtResource("e2")]
 
-[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/Floor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
-mesh = SubResource("BoxMesh_floor")
-surface_material_override/0 = ExtResource("3_stone")
+[node name="Doorway1" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=966312839 instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8)
 
-[node name="Entry_start" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, 0)
+[node name="Ante1" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=933840490 instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 10)
 
-[node name="Companion1" type="Marker3D" parent="Entry_start"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, 1.2)
+[node name="Ante2" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=933840491 instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10)
 
-[node name="Companion2" type="Marker3D" parent="Entry_start"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, -1.2)
+[node name="Ante3" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=933840492 instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 10)
 
-[node name="Entry_from_gallery" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, 0)
+[node name="Ante4" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=933840493 instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 12)
 
-[node name="Companion1" type="Marker3D" parent="Entry_from_gallery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, 1.2)
+[node name="Ante5" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=933840494 instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 12)
 
-[node name="Companion2" type="Marker3D" parent="Entry_from_gallery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, -1.2)
+[node name="Ante6" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=933840495 instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 12)
 
-[node name="BackDoor" parent="." instance=ExtResource("2_door")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -6.9, 0, 0)
+[node name="Walls" type="Node3D" parent="NavigationRegion3D" unique_id=311346755]
+
+[node name="North" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=302531325]
+script = ExtResource("e4")
+outward = Vector3(0, 0, -1)
+
+[node name="LastDoorFrame" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=961401471 instance=ExtResource("e5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7.45)
+
+[node name="Corner6" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=1933671499 instance=ExtResource("e6")]
+transform = Transform3D(-0.38268358, 0, 0.9238795, 0, 1, 0, -0.9238795, 0, -0.38268358, -2.899495, 0, -7)
+
+[node name="Corner7" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=1933671500 instance=ExtResource("e6")]
+transform = Transform3D(0.3826836, 0, 0.92387944, 0, 1, 0, -0.92387944, 0, 0.3826836, 2.899495, 0, -7)
+
+[node name="TorchDoorWestSconce" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=486780510 instance=ExtResource("e7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, 0, -6.8)
+
+[node name="Flame" type="MeshInstance3D" parent="NavigationRegion3D/Walls/North/TorchDoorWestSconce" unique_id=306728178]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0.12)
+cast_shadow = 0
+mesh = SubResource("s3")
+
+[node name="TorchDoorEastSconce" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=39040520 instance=ExtResource("e7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 0, -6.8)
+
+[node name="Flame" type="MeshInstance3D" parent="NavigationRegion3D/Walls/North/TorchDoorEastSconce" unique_id=842553372]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0.12)
+cast_shadow = 0
+mesh = SubResource("s3")
+
+[node name="NorthEast" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=454774538]
+script = ExtResource("e4")
+outward = Vector3(0.70710677, 0, -0.70710677)
+
+[node name="NorthEastNiche1" type="Node3D" parent="NavigationRegion3D/Walls/NorthEast" unique_id=1968662441 instance=ExtResource("e8")]
+transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, 3.7123103, 0, -6.5407376)
+
+[node name="NorthEastWall" type="Node3D" parent="NavigationRegion3D/Walls/NorthEast" unique_id=859797633 instance=ExtResource("e9")]
+transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, 5.126524, 0, -5.126524)
+
+[node name="NorthEastNiche2" type="Node3D" parent="NavigationRegion3D/Walls/NorthEast" unique_id=1968662442 instance=ExtResource("e8")]
+transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, 6.5407376, 0, -3.7123103)
+
+[node name="Corner8" type="Node3D" parent="NavigationRegion3D/Walls/NorthEast" unique_id=1820055898 instance=ExtResource("e6")]
+transform = Transform3D(0.92387956, 0, 0.38268343, 0, 1, 0, -0.38268343, 0, 0.92387956, 7, 0, -2.899495)
+
+[node name="East" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=1522893119]
+script = ExtResource("e4")
+outward = Vector3(1, 0, 0)
+
+[node name="EastWall1" type="Node3D" parent="NavigationRegion3D/Walls/East" unique_id=14094364 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 7.25, 0, -2)
+
+[node name="EastWall2" type="Node3D" parent="NavigationRegion3D/Walls/East" unique_id=14094365 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 7.25, 0, 0)
+
+[node name="EastWall3" type="Node3D" parent="NavigationRegion3D/Walls/East" unique_id=14094366 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 7.25, 0, 2)
+
+[node name="Corner1" type="Node3D" parent="NavigationRegion3D/Walls/East" unique_id=570126472 instance=ExtResource("e6")]
+transform = Transform3D(0.9238795, 0, -0.38268346, 0, 1, 0, 0.38268346, 0, 0.9238795, 7, 0, 2.899495)
+
+[node name="SouthEast" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=1215838802]
+script = ExtResource("e4")
+outward = Vector3(0.70710677, 0, 0.70710677)
+
+[node name="SouthEastWall1" type="Node3D" parent="NavigationRegion3D/Walls/SouthEast" unique_id=1101553474 instance=ExtResource("e9")]
+transform = Transform3D(-0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, -0.70710677, 6.5407376, 0, 3.7123103)
+
+[node name="SouthEastWall2" type="Node3D" parent="NavigationRegion3D/Walls/SouthEast" unique_id=1101553475 instance=ExtResource("e9")]
+transform = Transform3D(-0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, -0.70710677, 5.126524, 0, 5.126524)
+
+[node name="SouthEastWall3" type="Node3D" parent="NavigationRegion3D/Walls/SouthEast" unique_id=1101553476 instance=ExtResource("e9")]
+transform = Transform3D(-0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, -0.70710677, 3.7123103, 0, 6.5407376)
+
+[node name="Corner2" type="Node3D" parent="NavigationRegion3D/Walls/SouthEast" unique_id=882085020 instance=ExtResource("e6")]
+transform = Transform3D(0.38268343, 0, -0.9238795, 0, 1, 0, 0.9238795, 0, 0.38268343, 2.899495, 0, 7)
+
+[node name="South" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=308464197]
+script = ExtResource("e4")
+
+[node name="Corner3" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=124280720 instance=ExtResource("e6")]
+transform = Transform3D(-0.3826834, 0, -0.92387956, 0, 1, 0, 0.92387956, 0, -0.3826834, -2.899495, 0, 7)
+
+[node name="SouthWest" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=1216490024]
+script = ExtResource("e4")
+outward = Vector3(-0.70710677, 0, 0.70710677)
+
+[node name="SouthWestWall1" type="Node3D" parent="NavigationRegion3D/Walls/SouthWest" unique_id=1260609006 instance=ExtResource("e9")]
+transform = Transform3D(-0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, -0.70710677, -3.7123103, 0, 6.5407376)
+
+[node name="SouthWestWall2" type="Node3D" parent="NavigationRegion3D/Walls/SouthWest" unique_id=1260609007 instance=ExtResource("e9")]
+transform = Transform3D(-0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, -0.70710677, -5.126524, 0, 5.126524)
+
+[node name="SouthWestWall3" type="Node3D" parent="NavigationRegion3D/Walls/SouthWest" unique_id=1260609008 instance=ExtResource("e9")]
+transform = Transform3D(-0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, -0.70710677, -6.5407376, 0, 3.7123103)
+
+[node name="Corner4" type="Node3D" parent="NavigationRegion3D/Walls/SouthWest" unique_id=844662388 instance=ExtResource("e6")]
+transform = Transform3D(-0.9238795, 0, -0.3826835, 0, 1, 0, 0.3826835, 0, -0.9238795, -7, 0, 2.899495)
+
+[node name="West" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=1523544341]
+script = ExtResource("e4")
+outward = Vector3(-1, 0, 0)
+
+[node name="WestWall1" type="Node3D" parent="NavigationRegion3D/Walls/West" unique_id=1251903752 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -7.25, 0, 2)
+
+[node name="WestWall2" type="Node3D" parent="NavigationRegion3D/Walls/West" unique_id=1251903753 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -7.25, 0, 0)
+
+[node name="WestWall3" type="Node3D" parent="NavigationRegion3D/Walls/West" unique_id=1251903754 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -7.25, 0, -2)
+
+[node name="Corner5" type="Node3D" parent="NavigationRegion3D/Walls/West" unique_id=532703842 instance=ExtResource("e6")]
+transform = Transform3D(-0.9238795, 0, 0.38268343, 0, 1, 0, -0.38268343, 0, -0.9238795, -7, 0, -2.899495)
+
+[node name="NorthWest" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=455425760]
+script = ExtResource("e4")
+outward = Vector3(-0.70710677, 0, -0.70710677)
+
+[node name="NorthWestNiche1" type="Node3D" parent="NavigationRegion3D/Walls/NorthWest" unique_id=627560405 instance=ExtResource("e8")]
+transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, -6.5407376, 0, -3.7123103)
+
+[node name="NorthWestWall" type="Node3D" parent="NavigationRegion3D/Walls/NorthWest" unique_id=213864877 instance=ExtResource("e9")]
+transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, -5.126524, 0, -5.126524)
+
+[node name="NorthWestNiche2" type="Node3D" parent="NavigationRegion3D/Walls/NorthWest" unique_id=627560406 instance=ExtResource("e8")]
+transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, -3.7123103, 0, -6.5407376)
+
+[node name="DoorwayWest" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=1290069466]
+script = ExtResource("e4")
+outward = Vector3(-1, 0, 0)
+
+[node name="Block" type="Node3D" parent="NavigationRegion3D/Walls/DoorwayWest" unique_id=1908607412 instance=ExtResource("e10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 8.5)
+
+[node name="DoorwayEast" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=1289418244]
+script = ExtResource("e4")
+outward = Vector3(1, 0, 0)
+
+[node name="Block" type="Node3D" parent="NavigationRegion3D/Walls/DoorwayEast" unique_id=1460867422 instance=ExtResource("e10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 8.5)
+
+[node name="AnteWest" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=285503869]
+script = ExtResource("e4")
+outward = Vector3(-1, 0, 0)
+
+[node name="Wall11" type="Node3D" parent="NavigationRegion3D/Walls/AnteWest" unique_id=1076044766 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.25, 0, 11)
+
+[node name="Wall13" type="Node3D" parent="NavigationRegion3D/Walls/AnteWest" unique_id=1076044768 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.25, 0, 13)
+
+[node name="TorchAnteSconce" type="Node3D" parent="NavigationRegion3D/Walls/AnteWest" unique_id=654578543 instance=ExtResource("e7")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -2.8, 0, 11.5)
+
+[node name="Flame" type="MeshInstance3D" parent="NavigationRegion3D/Walls/AnteWest/TorchAnteSconce" unique_id=1927183043]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0.12)
+cast_shadow = 0
+mesh = SubResource("s3")
+
+[node name="AnteEast" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=284852647]
+script = ExtResource("e4")
+outward = Vector3(1, 0, 0)
+
+[node name="Wall11" type="Node3D" parent="NavigationRegion3D/Walls/AnteEast" unique_id=1185526984 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 3.25, 0, 11)
+
+[node name="Wall13" type="Node3D" parent="NavigationRegion3D/Walls/AnteEast" unique_id=1185526986 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 3.25, 0, 13)
+
+[node name="AnteSouth" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=827311021]
+script = ExtResource("e4")
+
+[node name="WallWest" type="Node3D" parent="NavigationRegion3D/Walls/AnteSouth" unique_id=1114184239 instance=ExtResource("e9")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -2, 0, 13.25)
+
+[node name="BackFrame" type="Node3D" parent="NavigationRegion3D/Walls/AnteSouth" unique_id=800817848 instance=ExtResource("e11")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 13.25)
+
+[node name="WallEast" type="Node3D" parent="NavigationRegion3D/Walls/AnteSouth" unique_id=1113533017 instance=ExtResource("e9")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2, 0, 13.25)
+
+[node name="CornerWest" type="Node3D" parent="NavigationRegion3D/Walls/AnteSouth" unique_id=9831464 instance=ExtResource("e12")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.25, 0, 13.25)
+
+[node name="CornerEast" type="Node3D" parent="NavigationRegion3D/Walls/AnteSouth" unique_id=9180242 instance=ExtResource("e12")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.25, 0, 13.25)
+
+[node name="Lights" type="Node3D" parent="." unique_id=1395752814]
+
+[node name="Shaft" type="SpotLight3D" parent="Lights" unique_id=628778838]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 14, -3)
+light_color = Color(0.7, 0.8, 1, 1)
+light_energy = 5.0
+light_indirect_energy = 0.8
+shadow_enabled = true
+shadow_opacity = 0.7
+shadow_blur = 1.5
+spot_range = 18.0
+spot_attenuation = 0.6
+spot_angle = 24.0
+
+[node name="TorchDoorWest" type="OmniLight3D" parent="Lights" unique_id=1090152951]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, 2.7, -6.68)
+light_color = Color(1, 0.6, 0.3, 1)
+light_energy = 2.2
+light_indirect_energy = 0.55
+shadow_enabled = true
+omni_range = 6.5
+omni_attenuation = 1.5
+
+[node name="Flicker" type="AnimationPlayer" parent="Lights/TorchDoorWest" unique_id=1531969798]
+libraries/ = SubResource("s5")
+autoplay = &"flicker"
+
+[node name="Embers" type="CPUParticles3D" parent="Lights/TorchDoorWest" unique_id=932142308]
+cast_shadow = 0
+amount = 10
+lifetime = 1.8
+randomness = 0.5
+mesh = SubResource("s6")
+emission_shape = 3
+emission_box_extents = Vector3(0.05, 0.03, 0.05)
+direction = Vector3(0, 1, 0)
+spread = 18.0
+gravity = Vector3(0, 0.35, 0)
+initial_velocity_min = 0.3
+initial_velocity_max = 0.8
+angular_velocity_min = -1.0
+angular_velocity_max = 1.0
+tangential_accel_min = -0.4
+tangential_accel_max = 0.4
+damping_min = 0.2
+damping_max = 0.4
+scale_amount_min = 0.5
+scale_amount_max = 1.2
+scale_amount_curve = SubResource("s7")
+
+[node name="TorchDoorEast" type="OmniLight3D" parent="Lights" unique_id=1089501729]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 2.7, -6.68)
+light_color = Color(1, 0.6, 0.3, 1)
+light_energy = 2.2
+light_indirect_energy = 0.55
+omni_range = 6.5
+omni_attenuation = 1.5
+
+[node name="Flicker" type="AnimationPlayer" parent="Lights/TorchDoorEast" unique_id=1274425136]
+libraries/ = SubResource("s9")
+autoplay = &"flicker"
+
+[node name="Embers" type="CPUParticles3D" parent="Lights/TorchDoorEast" unique_id=1041624526]
+cast_shadow = 0
+amount = 10
+lifetime = 1.8
+randomness = 0.5
+mesh = SubResource("s6")
+emission_shape = 3
+emission_box_extents = Vector3(0.05, 0.03, 0.05)
+direction = Vector3(0, 1, 0)
+spread = 18.0
+gravity = Vector3(0, 0.35, 0)
+initial_velocity_min = 0.3
+initial_velocity_max = 0.8
+angular_velocity_min = -1.0
+angular_velocity_max = 1.0
+tangential_accel_min = -0.4
+tangential_accel_max = 0.4
+damping_min = 0.2
+damping_max = 0.4
+scale_amount_min = 0.5
+scale_amount_max = 1.2
+scale_amount_curve = SubResource("s7")
+
+[node name="TorchAnte" type="OmniLight3D" parent="Lights" unique_id=527159752]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.68, 2.7, 11.5)
+light_color = Color(1, 0.6, 0.3, 1)
+light_energy = 2.2
+light_indirect_energy = 0.55
+omni_range = 6.5
+omni_attenuation = 1.5
+
+[node name="Flicker" type="AnimationPlayer" parent="Lights/TorchAnte" unique_id=17924567]
+libraries/ = SubResource("s11")
+autoplay = &"flicker"
+
+[node name="Embers" type="CPUParticles3D" parent="Lights/TorchAnte" unique_id=1775513493]
+cast_shadow = 0
+amount = 10
+lifetime = 1.8
+randomness = 0.5
+mesh = SubResource("s6")
+emission_shape = 3
+emission_box_extents = Vector3(0.05, 0.03, 0.05)
+direction = Vector3(0, 1, 0)
+spread = 18.0
+gravity = Vector3(0, 0.35, 0)
+initial_velocity_min = 0.3
+initial_velocity_max = 0.8
+angular_velocity_min = -1.0
+angular_velocity_max = 1.0
+tangential_accel_min = -0.4
+tangential_accel_max = 0.4
+damping_min = 0.2
+damping_max = 0.4
+scale_amount_min = 0.5
+scale_amount_max = 1.2
+scale_amount_curve = SubResource("s7")
+
+[node name="Fill" type="OmniLight3D" parent="Lights" unique_id=113860487]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0)
+light_color = Color(0.5, 0.62, 0.95, 1)
+light_bake_mode = 1
+omni_range = 13.0
+omni_attenuation = 0.8
+
+[node name="FillAnte" type="OmniLight3D" parent="Lights" unique_id=62808687]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 11.5)
+light_color = Color(0.5, 0.62, 0.95, 1)
+light_energy = 0.5
+light_bake_mode = 1
+omni_range = 6.0
+omni_attenuation = 0.8
+
+[node name="LastDoorBars" type="Node3D" parent="." unique_id=453257107]
+
+[node name="Bar1" type="Node3D" parent="LastDoorBars" unique_id=1038309899 instance=ExtResource("e13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -7.2)
+
+[node name="Bar2" type="Node3D" parent="LastDoorBars" unique_id=1038309900 instance=ExtResource("e13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, -7.2)
+
+[node name="Bar3" type="Node3D" parent="LastDoorBars" unique_id=1038309901 instance=ExtResource("e13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, -7.2)
+
+[node name="HungLocks" type="Node3D" parent="." unique_id=1719688497 instance=ExtResource("e14")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7.345)
+
+[node name="LastDoor" type="StaticBody3D" parent="." unique_id=1043259851 node_paths=PackedStringArray("drawn_with", "drawn_also") instance=ExtResource("e15")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6.9)
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("e16")
+display_name = "The last door"
+locked_text = "Barred, and hung with the locks of every king who held the city."
+drawn_with = NodePath("../NavigationRegion3D/Walls/North/LastDoorFrame")
+shows_leaf = false
+drawn_also = [NodePath("../LastDoorBars"), NodePath("../HungLocks")]
+leader_only = true
+
+[node name="Wheels" type="Node3D" parent="." unique_id=1824980811]
+script = ExtResource("e17")
+order = Array[StringName]([&"goth", &"moor", &"castile"])
+
+[node name="Wheel_Castile" type="StaticBody3D" parent="Wheels" unique_id=298948278 node_paths=PackedStringArray("turns", "shown_turned")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0, -4.4)
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("e18")
+wheel_id = &"castile"
+turns = NodePath("Turns")
+shown_turned = NodePath("Glow")
+
+[node name="Shape" type="CollisionShape3D" parent="Wheels/Wheel_Castile" unique_id=1939640502]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("s12")
+
+[node name="Plinth" type="Node3D" parent="Wheels/Wheel_Castile" unique_id=1046741076 instance=ExtResource("e19")]
+
+[node name="Turns" type="Node3D" parent="Wheels/Wheel_Castile" unique_id=1941312065]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 1, 0)
+
+[node name="Wheel" type="Node3D" parent="Wheels/Wheel_Castile/Turns" unique_id=623043109 instance=ExtResource("e20")]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0)
+
+[node name="Glow" type="Node3D" parent="Wheels/Wheel_Castile" unique_id=1810913438 instance=ExtResource("e21")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+visible = false
+
+[node name="Wheel_Goth" type="StaticBody3D" parent="Wheels" unique_id=1601771715 node_paths=PackedStringArray("turns", "shown_turned")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4.4)
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("e18")
+wheel_id = &"goth"
+turns = NodePath("Turns")
+shown_turned = NodePath("Glow")
+
+[node name="Shape" type="CollisionShape3D" parent="Wheels/Wheel_Goth" unique_id=504539267]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("s13")
+
+[node name="Plinth" type="Node3D" parent="Wheels/Wheel_Goth" unique_id=933040577 instance=ExtResource("e19")]
+
+[node name="Turns" type="Node3D" parent="Wheels/Wheel_Goth" unique_id=506210830]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 1, 0)
+
+[node name="Wheel" type="Node3D" parent="Wheels/Wheel_Goth/Turns" unique_id=1878056882 instance=ExtResource("e22")]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0)
+
+[node name="Glow" type="Node3D" parent="Wheels/Wheel_Goth" unique_id=1068930763 instance=ExtResource("e21")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+visible = false
+
+[node name="Wheel_Moor" type="StaticBody3D" parent="Wheels" unique_id=1601987182 node_paths=PackedStringArray("turns", "shown_turned")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0, -4.4)
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("e18")
+wheel_id = &"moor"
+turns = NodePath("Turns")
+shown_turned = NodePath("Glow")
+
+[node name="Shape" type="CollisionShape3D" parent="Wheels/Wheel_Moor" unique_id=302307950]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("s14")
+
+[node name="Plinth" type="Node3D" parent="Wheels/Wheel_Moor" unique_id=1273851148 instance=ExtResource("e19")]
+
+[node name="Turns" type="Node3D" parent="Wheels/Wheel_Moor" unique_id=303979513]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 1, 0)
+
+[node name="Wheel" type="Node3D" parent="Wheels/Wheel_Moor/Turns" unique_id=862940637 instance=ExtResource("e23")]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0)
+
+[node name="Glow" type="Node3D" parent="Wheels/Wheel_Moor" unique_id=138884950 instance=ExtResource("e21")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+visible = false
+
+[node name="Entry_start" type="Marker3D" parent="." unique_id=705029922]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 11.2)
+
+[node name="Companion1" type="Marker3D" parent="Entry_start" unique_id=68959849]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0, 1)
+
+[node name="Companion2" type="Marker3D" parent="Entry_start" unique_id=68959850]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0, 1)
+
+[node name="Follower" type="Marker3D" parent="Entry_start" unique_id=138305758]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.4000006)
+
+[node name="Entry_from_gallery" type="Marker3D" parent="." unique_id=468072119]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 11.2)
+
+[node name="Companion1" type="Marker3D" parent="Entry_from_gallery" unique_id=1915963774]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0, 1)
+
+[node name="Companion2" type="Marker3D" parent="Entry_from_gallery" unique_id=1915963775]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0, 1)
+
+[node name="Follower" type="Marker3D" parent="Entry_from_gallery" unique_id=696099507]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.4000006)
+
+[node name="EnemySpawnCaptain" type="Marker3D" parent="." unique_id=661315914]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 0, 0.3, 4.6)
+
+[node name="EnemySpawnMan1" type="Marker3D" parent="." unique_id=1737869207]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -1.6, 0.3, 5.2)
+
+[node name="EnemySpawnMan2" type="Marker3D" parent="." unique_id=1737869208]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 1.6, 0.3, 5.2)
+
+[node name="EnemySpawnMan3" type="Marker3D" parent="." unique_id=1737869209]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -2.8, 0.3, 3.8)
+
+[node name="EnemySpawnMan4" type="Marker3D" parent="." unique_id=1737869210]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 2.8, 0.3, 3.8)
+
+[node name="EnemySpawnWarden1" type="Marker3D" parent="." unique_id=722672828]
+transform = Transform3D(-0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, -0.70710677, 3.7476656, 0.3, -6.576093)
+
+[node name="EnemySpawnWarden2" type="Marker3D" parent="." unique_id=722672829]
+transform = Transform3D(-0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, -0.70710677, 6.576093, 0.3, -3.7476656)
+
+[node name="EnemySpawnWarden3" type="Marker3D" parent="." unique_id=722672830]
+transform = Transform3D(-0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, -0.70710677, -6.576093, 0.3, -3.7476656)
+
+[node name="EnemySpawnWarden4" type="Marker3D" parent="." unique_id=722672831]
+transform = Transform3D(-0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, -0.70710677, -3.7476656, 0.3, -6.576093)
+
+[node name="Mark_Doorway" type="Marker3D" parent="." unique_id=744136242]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 8.5)
+
+[node name="Mark_Wheels" type="Marker3D" parent="." unique_id=1408199349]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -3)
+
+[node name="Mark_Gonzalo" type="Marker3D" parent="." unique_id=322650823]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.3, -2.4)
+
+[node name="Mark_Door" type="Marker3D" parent="." unique_id=1984427777]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -5.9)
+
+[node name="Mark_Talk1" type="Marker3D" parent="." unique_id=1080075338]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 11.6)
+
+[node name="Mark_Talk2" type="Marker3D" parent="." unique_id=1080075339]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 2)
+
+[node name="Mark_Talk3" type="Marker3D" parent="." unique_id=1080075340]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0.3, -1.5)
+
+[node name="BackDoor" type="StaticBody3D" parent="." unique_id=1423752808 node_paths=PackedStringArray("drawn_with") instance=ExtResource("e15")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 13.1)
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("e16")
 display_name = "The way back"
 to_room = &"flooded_gallery"
 to_entry = &"from_hall"
+drawn_with = NodePath("../NavigationRegion3D/Walls/AnteSouth/BackFrame")
 leader_only = true
 
-[node name="Lights" type="Node3D" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=779767488]
+environment = ExtResource("e24")
 
-[node name="Lamp" type="OmniLight3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
-light_color = Color(1, 0.72, 0.45, 1)
-light_energy = 1.6
-omni_range = 12.0
-
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = ExtResource("4_env")
-
-[node name="LightmapGI" type="LightmapGI" parent="."]
+[node name="LightmapGI" type="LightmapGI" parent="." unique_id=87524745]
 environment_mode = 3
 environment_custom_color = Color(0.2, 0.23, 0.33, 1)
 environment_custom_energy = 0.8
-light_data = ExtResource("5_bake")
+light_data = ExtResource("e25")

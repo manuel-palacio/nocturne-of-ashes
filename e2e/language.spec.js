@@ -181,8 +181,11 @@ test.describe('the frames in Spanish', () => {
     }
     console.log(`hints seen: ${[...seen].join(', ')}`);
     expect((await state(page)).cleared).toBe(true);
-    // Down the stair the west door is now, to the closing card below.
+    // Down the stair the west door is now, to the gallery below; the closing card is at the last door.
     await use(page, 'WestDoor', (t) => t.room === 'flooded_gallery');
+    await page.waitForTimeout(800);
+    await shot('gallery');
+    const below = await open(page, 'probe=1&fresh=1&at=last_door&lang=es');
     await until(page, () => { window.nocturneProbe(); return window.nocturneState.closing_ready; });
     await page.waitForTimeout(500);
     await shot('closing');
@@ -202,6 +205,7 @@ test.describe('the frames in Spanish', () => {
     await size(800, 500);
     await shot('title-question-800x500');
     expect(errors).toEqual([]);
+    expect(below).toEqual([]);
   });
 
   test('the hints the first fight did not bring: the Rites and the door', async ({ page }) => {

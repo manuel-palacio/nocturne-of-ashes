@@ -1,97 +1,1060 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://src/rooms/room.gd" id="1_room"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/door.tscn" id="2_door"]
-[ext_resource type="Material" path="res://resources/materials/stone.tres" id="3_stone"]
-[ext_resource type="Environment" path="res://resources/environment/cellar.tres" id="4_env"]
-[ext_resource type="LightmapGIData" path="res://scenes/rooms/flooded_gallery.lmbake" id="5_bake"]
+[ext_resource type="Script" path="res://src/rooms/room.gd" id="e1"]
+[ext_resource type="PackedScene" path="res://assets/kit/floor_slab.glb" id="e2"]
+[ext_resource type="PackedScene" path="res://assets/kit/water_steps.glb" id="e3"]
+[ext_resource type="PackedScene" path="res://assets/kit/ledge.glb" id="e4"]
+[ext_resource type="PackedScene" path="res://assets/kit/cistern_pier.glb" id="e5"]
+[ext_resource type="PackedScene" path="res://assets/kit/cistern_arch.glb" id="e6"]
+[ext_resource type="PackedScene" path="res://assets/kit/collapsed_arch.glb" id="e7"]
+[ext_resource type="Script" path="res://src/rooms/camera_cut.gd" id="e8"]
+[ext_resource type="PackedScene" path="res://assets/kit/wall_brick.glb" id="e9"]
+[ext_resource type="PackedScene" path="res://assets/kit/inscribed_wall.glb" id="e10"]
+[ext_resource type="PackedScene" path="res://assets/kit/wall_corner.glb" id="e11"]
+[ext_resource type="PackedScene" path="res://assets/kit/sconce.glb" id="e12"]
+[ext_resource type="PackedScene" path="res://assets/kit/door_frame.glb" id="e13"]
+[ext_resource type="PackedScene" path="res://assets/kit/candle.glb" id="e14"]
+[ext_resource type="Script" path="res://src/rooms/water.gd" id="e15"]
+[ext_resource type="PackedScene" path="res://assets/kit/water_surface.glb" id="e16"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/door.tscn" id="e17"]
+[ext_resource type="Script" path="res://src/rooms/door.gd" id="e18"]
+[ext_resource type="Environment" path="res://resources/environment/cellar.tres" id="e19"]
+[ext_resource type="LightmapGIData" path="res://scenes/rooms/flooded_gallery.lmbake" id="e20"]
 
-[sub_resource type="NavigationMesh" id="NavigationMesh_floor"]
-vertices = PackedVector3Array(-6.6, 0, -4.6, 6.6, 0, -4.6, 6.6, 0, 4.6, -6.6, 0, 4.6)
-polygons = [PackedInt32Array(0, 1, 2, 3)]
+[sub_resource type="NavigationMesh" id="s1"]
+vertices = PackedVector3Array(8, 0.5, -2.2000008, 8, 0.5, -3.3999977, -11.4, 0.5, -3.3999977, -11.4, 0.5, -2.2000008, 8.400002, 0.5, 1.6000023, 8, 0.5, 1.6000023, 8, 0.5, 2, 10.400002, 0.5, 5.6000023, 8.400002, 0.5, -2, 15.600002, 0.5, -3.3999977, 5.6000023, 0.5, 3.6000023, 4.200001, 0.5, 3.7999992, 4.200001, 0.5, 5.6000023, 5.6000023, 0.5, 2, 10.600002, 0.5, 9.600002, 13.600002, 0.5, 9.600002, 13.600002, 0.5, 5.799999, 15.600002, 0.5, 5.6000023, -3.7999992, 0.5, 5.6000023, -3.7999992, 0.5, 3.7999992, -5.3999977, 0.5, 3.6000023, -15.4, 0.5, 2.6000023, -15.6, 0.5, 3.6000023, -15.4, 0.5, 5.6000023, -11.6, 0.5, 2.6000023, -5.3999977, 0.5, 2, -11.4, 0.5, 2, -4.3999977, 1.25, 2, -4.3999977, 1.25, 2.7999992, -3.3999977, 1.25, 2.7999992, -3.3999977, 1.25, 2, -2.3999977, 0.5, 3.6000023, 2.6000023, 0.5, 3.6000023, 2.6000023, 0.5, 2, -2.3999977, 0.5, 2, 3.6000023, 1.25, 2, 3.6000023, 1.25, 2.7999992, 4.6000023, 1.25, 2.7999992, 4.6000023, 1.25, 2)
+polygons = [PackedInt32Array(3, 2, 0), PackedInt32Array(0, 2, 1), PackedInt32Array(5, 4, 6), PackedInt32Array(6, 4, 7), PackedInt32Array(0, 1, 8), PackedInt32Array(8, 1, 9), PackedInt32Array(12, 11, 10), PackedInt32Array(10, 13, 6), PackedInt32Array(15, 14, 16), PackedInt32Array(16, 14, 7), PackedInt32Array(16, 7, 17), PackedInt32Array(17, 7, 4), PackedInt32Array(17, 4, 8), PackedInt32Array(17, 8, 9), PackedInt32Array(10, 6, 12), PackedInt32Array(12, 6, 7), PackedInt32Array(20, 19, 18), PackedInt32Array(22, 21, 23), PackedInt32Array(23, 21, 24), PackedInt32Array(23, 24, 20), PackedInt32Array(23, 20, 18), PackedInt32Array(26, 25, 24), PackedInt32Array(24, 25, 20), PackedInt32Array(19, 31, 18), PackedInt32Array(18, 31, 32), PackedInt32Array(18, 32, 11), PackedInt32Array(18, 11, 12), PackedInt32Array(31, 34, 32), PackedInt32Array(32, 34, 33)]
+geometry_parsed_geometry_type = 1
+geometry_collision_mask = 5
+cell_size = 0.2
+agent_radius = 0.4
+filter_baking_aabb = AABB(-40, -1, -40, 80, 3, 80)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
-size = Vector3(14, 0.2, 10)
+[sub_resource type="StandardMaterial3D" id="s2"]
+albedo_color = Color(1, 0.55, 0.2, 1)
+roughness = 0.95
+emission_enabled = true
+emission = Color(1, 0.5, 0.15, 1)
+emission_energy_multiplier = 3.0
+texture_filter = 0
+texture_repeat = false
 
-[sub_resource type="BoxMesh" id="BoxMesh_floor"]
-size = Vector3(14, 0.2, 10)
+[sub_resource type="SphereMesh" id="s3"]
+material = SubResource("s2")
+radius = 0.08
+height = 0.16
 
-[node name="FloodedGallery" type="Node3D"]
-script = ExtResource("1_room")
+[sub_resource type="Animation" id="s4"]
+length = 1.3
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:light_energy")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.26, 0.585, 0.78, 1.04, 1.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [2.2, 2.4640000000000004, 1.9800000000000002, 2.3760000000000003, 1.8920000000000001, 2.2]
+}
+
+[sub_resource type="AnimationLibrary" id="s5"]
+_data = {
+&"flicker": SubResource("s4")
+}
+
+[sub_resource type="SphereMesh" id="s6"]
+material = SubResource("s2")
+radius = 0.025
+height = 0.05
+radial_segments = 4
+rings = 2
+
+[sub_resource type="Curve" id="s7"]
+_data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(0.15, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Animation" id="s8"]
+length = 1.2
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:light_energy")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.24, 0.54, 0.72, 0.96, 1.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [2.2, 2.4640000000000004, 1.9800000000000002, 2.3760000000000003, 1.8920000000000001, 2.2]
+}
+
+[sub_resource type="AnimationLibrary" id="s9"]
+_data = {
+&"flicker": SubResource("s8")
+}
+
+[sub_resource type="Animation" id="s10"]
+length = 1.4
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:light_energy")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.28, 0.63, 0.84, 1.12, 1.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [2.2, 2.4640000000000004, 1.9800000000000002, 2.3760000000000003, 1.8920000000000001, 2.2]
+}
+
+[sub_resource type="AnimationLibrary" id="s11"]
+_data = {
+&"flicker": SubResource("s10")
+}
+
+[sub_resource type="Animation" id="s12"]
+length = 1.1
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:light_energy")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.22, 0.495, 0.66, 0.88, 1.1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [2.2, 2.4640000000000004, 1.9800000000000002, 2.3760000000000003, 1.8920000000000001, 2.2]
+}
+
+[sub_resource type="AnimationLibrary" id="s13"]
+_data = {
+&"flicker": SubResource("s12")
+}
+
+[sub_resource type="Animation" id="s14"]
+length = 0.9
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:light_energy")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.405, 0.54, 0.72, 0.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.1, 1.2320000000000002, 0.9900000000000001, 1.1880000000000002, 0.9460000000000001, 1.1]
+}
+
+[sub_resource type="AnimationLibrary" id="s15"]
+_data = {
+&"flicker": SubResource("s14")
+}
+
+[sub_resource type="SphereMesh" id="s16"]
+material = SubResource("s2")
+radius = 0.025
+height = 0.06
+
+[sub_resource type="NavigationMesh" id="s17"]
+vertices = PackedVector3Array(10, 0.39999998, 2, 10, 0.39999998, 1.3999999, 9.6, 0.14999998, 1.3999999, -7, -0.100000024, 0.79999995, -8.599999, -0.100000024, 1, -8.4, 0.39999998, 2, -3.3999996, 0.39999998, 2, -3.3999996, -0.100000024, 1, -4.9999995, -0.100000024, 0.79999995, 1.000001, -0.100000024, 0.79999995, -0.39999962, -0.100000024, 1, -0.39999962, 0.39999998, 2, 4.6000004, 0.39999998, 2, 4.6000004, -0.100000024, 1, 3.000001, -0.100000024, 0.79999995, 9, -0.100000024, 0.79999995, 7.6000004, -0.100000024, 1, 7.6000004, 0.39999998, 2, 3.2000008, -0.100000024, -1.0000001, 0.8000002, -0.100000024, -1.0000001, 8.800001, -0.100000024, -1.0000001, 9.6, -0.100000024, -1.4000001, 5.800001, 0.14999998, -1.4000001, -4.7999997, -0.100000024, -1.0000001, -3.9999995, 0.14999998, -1.4000001, -7.2, -0.100000024, -1.4000001, 5.6000004, 0.39999998, -2, -3.7999997, 0.39999998, -2, -7.2, -0.100000024, -1.0000001, -9, -0.100000024, 0.79999995, -9.599999, 0.39999998, 2, -9, -0.100000024, -0.8000001, -9.599999, -0.100000024, -1.4000001, -9.599999, -0.100000024, 0.8666668, -8.2, 1.4, -0.20000005, -8.2, 1.4, 0.20000005, -7.799999, 1.4, 0.20000005, -7.799999, 1.4, -0.20000005, -4.1999993, 1.4, -0.20000005, -4.1999993, 1.4, 0.20000005, -3.7999997, 1.4, 0.20000005, -3.7999997, 1.4, -0.20000005, -2.5999994, 1.4, -0.20000005, -2.5999994, 1.4, 2, -1.3999996, 1.4, 2, -1.3999996, 1.4, -0.20000005, -0.19999981, 1.4, -0.20000005, -0.19999981, 1.4, 0.20000005, 0.20000076, 1.4, 0.20000005, 0.20000076, 1.4, -0.20000005, 3.8000002, 1.4, -0.20000005, 3.8000002, 1.4, 0.20000005, 4.200001, 1.4, 0.20000005, 4.200001, 1.4, -0.20000005, 5.4000006, 1.4, -0.20000005, 5.4000006, 1.4, 2, 6.6000004, 1.4, 2, 6.6000004, 1.4, -0.20000005, 7.800001, 1.4, -0.20000005, 7.800001, 1.4, 0.20000005, 8.200001, 1.4, 0.20000005, 8.200001, 1.4, -0.20000005)
+polygons = [PackedInt32Array(2, 1, 0), PackedInt32Array(4, 3, 5), PackedInt32Array(5, 3, 8), PackedInt32Array(5, 8, 7), PackedInt32Array(5, 7, 6), PackedInt32Array(10, 9, 11), PackedInt32Array(11, 9, 14), PackedInt32Array(11, 14, 13), PackedInt32Array(11, 13, 12), PackedInt32Array(2, 0, 15), PackedInt32Array(15, 0, 16), PackedInt32Array(16, 0, 17), PackedInt32Array(14, 9, 18), PackedInt32Array(18, 9, 19), PackedInt32Array(21, 20, 22), PackedInt32Array(22, 20, 18), PackedInt32Array(25, 24, 23), PackedInt32Array(23, 24, 19), PackedInt32Array(22, 18, 26), PackedInt32Array(26, 18, 19), PackedInt32Array(26, 19, 27), PackedInt32Array(27, 19, 24), PackedInt32Array(28, 25, 3), PackedInt32Array(3, 25, 8), PackedInt32Array(8, 25, 23), PackedInt32Array(20, 21, 15), PackedInt32Array(15, 21, 2), PackedInt32Array(4, 5, 29), PackedInt32Array(29, 5, 30), PackedInt32Array(30, 33, 29), PackedInt32Array(29, 33, 31), PackedInt32Array(31, 33, 32), PackedInt32Array(28, 31, 25), PackedInt32Array(25, 31, 32)]
+geometry_parsed_geometry_type = 1
+geometry_collision_mask = 5
+cell_size = 0.2
+agent_radius = 0.4
+filter_baking_aabb = AABB(-12.4, -1.1, -2.4, 20.8, 2.1, 4.8)
+
+[node name="FloodedGallery" type="Node3D" unique_id=1713187426]
+script = ExtResource("e1")
 room_id = &"flooded_gallery"
-floor_rect = Rect2(-6.5, -4.5, 13, 9)
-story_rests = true
-rest_notice = "Below the first hall the way is not yet built. The story rests here, for now."
-closing_hint = "Enter or click to stay on the stair"
+spawn_kinds = {
+&"EnemySpawnArcher1": &"crossbowman",
+&"EnemySpawnArcher2": &"crossbowman",
+&"EnemySpawnMan1": &"crusader",
+&"EnemySpawnMan2": &"crusader",
+&"EnemySpawnMan3": &"crusader",
+&"EnemySpawnSergeantWounded": &"sergeant"
+}
+staged_spawns = Array[StringName]([&"EnemySpawnSergeantWounded"])
+floor_rect = Rect2(-16, -4, 32, 14)
+camera_far_fraction = 0.3
+camera_distance = 38.0
+camera_look_ahead = 3.5
+cleared_notice = "The gallery is quiet"
 
-[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
-navigation_mesh = SubResource("NavigationMesh_floor")
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=838552302]
+navigation_mesh = SubResource("s1")
 
-[node name="Floor" type="StaticBody3D" parent="NavigationRegion3D"]
+[node name="Floor" type="Node3D" parent="NavigationRegion3D" unique_id=291584770]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Floor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
-shape = SubResource("BoxShape3D_floor")
+[node name="Walk1" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=959455057 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, 3)
 
-[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/Floor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
-mesh = SubResource("BoxMesh_floor")
-surface_material_override/0 = ExtResource("3_stone")
+[node name="Walk2" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=959455058 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 3)
 
-[node name="Entry_start" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, 0)
+[node name="Walk3" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=959455059 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, 3)
 
-[node name="Companion1" type="Marker3D" parent="Entry_start"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, 1.2)
+[node name="Walk4" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=959455060 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, 3)
 
-[node name="Companion2" type="Marker3D" parent="Entry_start"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, -1.2)
+[node name="Walk5" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=959455061 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, 3)
 
-[node name="Entry_from_vault" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, 0)
+[node name="Walk6" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=959455062 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 3)
 
-[node name="Companion1" type="Marker3D" parent="Entry_from_vault"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, 1.2)
+[node name="Walk7" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=959455063 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 3)
 
-[node name="Companion2" type="Marker3D" parent="Entry_from_vault"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, -1.2)
+[node name="Walk8" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=959455064 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 3)
 
-[node name="Entry_from_hall" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0, 0)
+[node name="Walk9" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=959455065 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 3)
 
-[node name="Companion1" type="Marker3D" parent="Entry_from_hall"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 1.2)
+[node name="Walk10" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245825 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 3)
 
-[node name="Companion2" type="Marker3D" parent="Entry_from_hall"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, -1.2)
+[node name="Walk11" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245826 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 3)
 
-[node name="StairUp" parent="." instance=ExtResource("2_door")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -6.9, 0, 0)
+[node name="Walk12" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245827 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 3)
+
+[node name="Walk13" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245828 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 3)
+
+[node name="Walk14" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245829 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 3)
+
+[node name="Walk15" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245830 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 3)
+
+[node name="Walk16" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245831 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 3)
+
+[node name="Walk17" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245832 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, 5)
+
+[node name="Walk18" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245833 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 5)
+
+[node name="Walk19" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245834 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, 5)
+
+[node name="Walk20" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245858 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, 5)
+
+[node name="Walk21" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245859 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, 5)
+
+[node name="Walk22" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245860 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 5)
+
+[node name="Walk23" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245861 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 5)
+
+[node name="Walk24" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245862 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 5)
+
+[node name="Walk25" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245863 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 5)
+
+[node name="Walk26" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245864 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 5)
+
+[node name="Walk27" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245865 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 5)
+
+[node name="Walk28" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245866 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 5)
+
+[node name="Walk29" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245867 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 5)
+
+[node name="Walk30" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245891 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 5)
+
+[node name="Walk31" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245892 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 5)
+
+[node name="Walk32" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1597245893 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 5)
+
+[node name="Ledge1" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1171210051 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, -3)
+
+[node name="Ledge2" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1171210052 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, -3)
+
+[node name="Ledge3" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1171210053 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -3)
+
+[node name="Ledge4" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1171210054 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -3)
+
+[node name="Ledge5" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1171210055 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -3)
+
+[node name="Ledge6" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1171210056 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -3)
+
+[node name="Ledge7" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1171210057 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -3)
+
+[node name="Ledge8" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1171210058 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -3)
+
+[node name="Ledge9" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1171210059 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, -3)
+
+[node name="Ledge10" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=290193331 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -3)
+
+[node name="End1" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939495033 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -3)
+
+[node name="End2" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939495034 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -3)
+
+[node name="End3" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939495035 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, -3)
+
+[node name="End4" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939495036 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, -3)
+
+[node name="End5" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939495037 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -1)
+
+[node name="End6" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939495038 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -1)
+
+[node name="End7" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939495039 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, -1)
+
+[node name="End8" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939495040 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, -1)
+
+[node name="End9" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939495041 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 1)
+
+[node name="End10" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=938565033 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 1)
+
+[node name="End11" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=938565034 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 1)
+
+[node name="End12" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=938565035 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 1)
+
+[node name="Bay1" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939373758 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 7)
+
+[node name="Bay2" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939373759 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 7)
+
+[node name="Bay3" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939373760 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 9)
+
+[node name="Bay4" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939373761 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 9)
+
+[node name="Bed1" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939377421 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, -0.55, -1)
+
+[node name="Bed2" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939377422 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, -0.55, -1)
+
+[node name="Bed3" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939377423 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, -0.55, -1)
+
+[node name="Bed4" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939377424 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, -0.55, -1)
+
+[node name="Bed5" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939377425 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, -0.55, -1)
+
+[node name="Bed6" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939377426 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, -0.55, -1)
+
+[node name="Bed7" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939377427 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -0.55, -1)
+
+[node name="Bed8" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939377428 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, -0.55, -1)
+
+[node name="Bed9" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=939377429 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, -0.55, -1)
+
+[node name="Bed10" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=934683837 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, -0.55, -1)
+
+[node name="Bed11" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=934683838 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, -0.55, 1)
+
+[node name="Bed12" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=934683839 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, -0.55, 1)
+
+[node name="Bed13" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=934683840 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, -0.55, 1)
+
+[node name="Bed14" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=934683841 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, -0.55, 1)
+
+[node name="Bed15" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=934683842 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, -0.55, 1)
+
+[node name="Bed16" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=934683843 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, -0.55, 1)
+
+[node name="Bed17" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=934683844 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -0.55, 1)
+
+[node name="Bed18" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=934683845 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, -0.55, 1)
+
+[node name="Bed19" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=934683846 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, -0.55, 1)
+
+[node name="Bed20" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=934683870 instance=ExtResource("e2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, -0.55, 1)
+
+[node name="WaterEdges" type="Node3D" parent="NavigationRegion3D" unique_id=410787051]
+
+[node name="WalkSteps1" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=1355753769 instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, 1.5)
+
+[node name="LedgeEdge1" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=264841697 instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, -2)
+
+[node name="WalkSteps2" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=1355753770 instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, 1.5)
+
+[node name="LedgeEdge2" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=264841698 instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, -2)
+
+[node name="WalkSteps3" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=1355753771 instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, 1.5)
+
+[node name="LedgeEdge3" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=264841699 instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -2)
+
+[node name="WalkSteps4" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=1355753772 instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 1.5)
+
+[node name="LedgeSteps4" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=292144510 instance=ExtResource("e3")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -5, 0, -1.5)
+
+[node name="WalkSteps5" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=1355753773 instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 1.5)
+
+[node name="LedgeSteps5" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=292144511 instance=ExtResource("e3")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -3, 0, -1.5)
+
+[node name="WalkSteps6" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=1355753774 instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 1.5)
+
+[node name="LedgeSteps6" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=292144512 instance=ExtResource("e3")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1, 0, -1.5)
+
+[node name="WalkSteps7" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=1355753775 instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1.5)
+
+[node name="LedgeSteps7" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=292144513 instance=ExtResource("e3")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 1, 0, -1.5)
+
+[node name="WalkSteps8" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=1355753776 instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 1.5)
+
+[node name="LedgeSteps8" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=292144514 instance=ExtResource("e3")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 3, 0, -1.5)
+
+[node name="WalkSteps9" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=1355753777 instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 1.5)
+
+[node name="LedgeEdge9" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=264841705 instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, -2)
+
+[node name="WalkSteps10" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=1790201433 instance=ExtResource("e3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 1.5)
+
+[node name="LedgeEdge10" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=1725331985 instance=ExtResource("e4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -2)
+
+[node name="EndEdge11" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=1339083976 instance=ExtResource("e4")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 8, 0, -1)
+
+[node name="EndEdge12" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=1339083977 instance=ExtResource("e4")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 8, 0, 1)
+
+[node name="Cistern" type="Node3D" parent="NavigationRegion3D" unique_id=467884760]
+
+[node name="Pier1" type="Node3D" parent="NavigationRegion3D/Cistern" unique_id=1294814792 instance=ExtResource("e5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 0)
+
+[node name="Pier2" type="Node3D" parent="NavigationRegion3D/Cistern" unique_id=1294814793 instance=ExtResource("e5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 0)
+
+[node name="Pier3" type="Node3D" parent="NavigationRegion3D/Cistern" unique_id=1294814794 instance=ExtResource("e5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0)
+
+[node name="Pier4" type="Node3D" parent="NavigationRegion3D/Cistern" unique_id=1294814795 instance=ExtResource("e5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 0)
+
+[node name="Pier5" type="Node3D" parent="NavigationRegion3D/Cistern" unique_id=1294814796 instance=ExtResource("e5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 0)
+
+[node name="Arch1" type="Node3D" parent="NavigationRegion3D/Cistern" unique_id=1277346902 instance=ExtResource("e6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 0)
+
+[node name="Arch2" type="Node3D" parent="NavigationRegion3D/Cistern" unique_id=1277346903 instance=ExtResource("e6")]
+
+[node name="Fallen1" type="Node3D" parent="NavigationRegion3D/Cistern" unique_id=969319498 instance=ExtResource("e7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 1.5)
+
+[node name="Fallen2" type="Node3D" parent="NavigationRegion3D/Cistern" unique_id=969319499 instance=ExtResource("e7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 1.5)
+
+[node name="Walls" type="Node3D" parent="NavigationRegion3D" unique_id=311346755]
+
+[node name="North" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=302531325]
+script = ExtResource("e8")
+outward = Vector3(0, 0, -1)
+
+[node name="North1" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=1803461160 instance=ExtResource("e9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, -4.25)
+
+[node name="North2" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=1803461161 instance=ExtResource("e9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, -4.25)
+
+[node name="North3" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=1803461162 instance=ExtResource("e9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -4.25)
+
+[node name="North4" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=1803461163 instance=ExtResource("e9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -4.25)
+
+[node name="North5" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=1803461164 instance=ExtResource("e9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -4.25)
+
+[node name="North6" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=1803461165 instance=ExtResource("e9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -4.25)
+
+[node name="North7" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=1803461166 instance=ExtResource("e9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -4.25)
+
+[node name="North8" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=1803461167 instance=ExtResource("e9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -4.25)
+
+[node name="North9" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=1803461168 instance=ExtResource("e9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, -4.25)
+
+[node name="North10" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=960166712 instance=ExtResource("e9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -4.25)
+
+[node name="North11" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=960166713 instance=ExtResource("e9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -4.25)
+
+[node name="North12" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=960166714 instance=ExtResource("e9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -4.25)
+
+[node name="Inscription" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=1063266750 instance=ExtResource("e10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, -4.25)
+
+[node name="North14" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=960166716 instance=ExtResource("e9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, -4.25)
+
+[node name="Landing15" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=1179458991 instance=ExtResource("e9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, 1.75)
+
+[node name="Landing16" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=1179458992 instance=ExtResource("e9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 1.75)
+
+[node name="Corner1" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=1933671494 instance=ExtResource("e11")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.25, 0, -4.25)
+
+[node name="Corner2" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=1933671495 instance=ExtResource("e11")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.25, 0, -4.25)
+
+[node name="TorchStairSconce" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=1552482058 instance=ExtResource("e12")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.6, 0, 2.2)
+
+[node name="Flame" type="MeshInstance3D" parent="NavigationRegion3D/Walls/North/TorchStairSconce" unique_id=212496030]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0.12)
+cast_shadow = 0
+mesh = SubResource("s3")
+
+[node name="TorchLedgeSconce" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=379460808 instance=ExtResource("e12")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3.8)
+
+[node name="Flame" type="MeshInstance3D" parent="NavigationRegion3D/Walls/North/TorchLedgeSconce" unique_id=1172623068]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0.12)
+cast_shadow = 0
+mesh = SubResource("s3")
+
+[node name="West" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=1523544341]
+script = ExtResource("e8")
+outward = Vector3(-1, 0, 0)
+
+[node name="Cistern1" type="Node3D" parent="NavigationRegion3D/Walls/West" unique_id=1286737197 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -12.25, 0, -3)
+
+[node name="Cistern2" type="Node3D" parent="NavigationRegion3D/Walls/West" unique_id=1286737198 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -12.25, 0, -1)
+
+[node name="Cistern3" type="Node3D" parent="NavigationRegion3D/Walls/West" unique_id=1286737199 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -12.25, 0, 1)
+
+[node name="West1" type="Node3D" parent="NavigationRegion3D/Walls/West" unique_id=1699615768 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -16.25, 0, 2)
+
+[node name="StairFrame" type="Node3D" parent="NavigationRegion3D/Walls/West" unique_id=1007596370 instance=ExtResource("e13")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -16.25, 0, 4)
+
+[node name="West2" type="Node3D" parent="NavigationRegion3D/Walls/West" unique_id=1699615769 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -16.25, 0, 6)
+
+[node name="BayWest1" type="Node3D" parent="NavigationRegion3D/Walls/West" unique_id=76579956 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 9.75, 0, 7)
+
+[node name="BayWest2" type="Node3D" parent="NavigationRegion3D/Walls/West" unique_id=76579957 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 9.75, 0, 9)
+
+[node name="Corner3" type="Node3D" parent="NavigationRegion3D/Walls/West" unique_id=532703840 instance=ExtResource("e11")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.25, 0, 1.75)
+
+[node name="Corner4" type="Node3D" parent="NavigationRegion3D/Walls/West" unique_id=532703841 instance=ExtResource("e11")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.25, 0, 1.75)
+
+[node name="South" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=308464197]
+script = ExtResource("e8")
+
+[node name="South1" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=13960376 instance=ExtResource("e9")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -15, 0, 6.25)
+
+[node name="South2" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=13960377 instance=ExtResource("e9")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -13, 0, 6.25)
+
+[node name="South3" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=13960378 instance=ExtResource("e9")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -11, 0, 6.25)
+
+[node name="South4" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=13960379 instance=ExtResource("e9")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -9, 0, 6.25)
+
+[node name="South5" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=13960380 instance=ExtResource("e9")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -7, 0, 6.25)
+
+[node name="South6" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=13960381 instance=ExtResource("e9")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -5, 0, 6.25)
+
+[node name="South7" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=13960382 instance=ExtResource("e9")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -3, 0, 6.25)
+
+[node name="South8" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=13960383 instance=ExtResource("e9")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1, 0, 6.25)
+
+[node name="South9" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=13960384 instance=ExtResource("e9")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 1, 0, 6.25)
+
+[node name="South10" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=1611673544 instance=ExtResource("e9")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 3, 0, 6.25)
+
+[node name="South11" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=1611673545 instance=ExtResource("e9")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 5, 0, 6.25)
+
+[node name="South12" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=1611673546 instance=ExtResource("e9")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 7, 0, 6.25)
+
+[node name="South13" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=1611673547 instance=ExtResource("e9")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 9, 0, 6.25)
+
+[node name="South14" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=1611673548 instance=ExtResource("e9")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 15, 0, 6.25)
+
+[node name="BayBack1" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=1753420370 instance=ExtResource("e9")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 11, 0, 10.25)
+
+[node name="BayBack2" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=1753420371 instance=ExtResource("e9")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 13, 0, 10.25)
+
+[node name="Corner5" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=124280722 instance=ExtResource("e11")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.25, 0, 6.25)
+
+[node name="Corner6" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=124280723 instance=ExtResource("e11")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.25, 0, 6.25)
+
+[node name="Corner7" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=124280724 instance=ExtResource("e11")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.75, 0, 10.25)
+
+[node name="Corner8" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=124280725 instance=ExtResource("e11")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.25, 0, 10.25)
+
+[node name="TorchWalkSconce" type="Node3D" parent="NavigationRegion3D/Walls/South" unique_id=662366590 instance=ExtResource("e12")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1, 0, 5.8)
+
+[node name="Flame" type="MeshInstance3D" parent="NavigationRegion3D/Walls/South/TorchWalkSconce" unique_id=459011090]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0.12)
+cast_shadow = 0
+mesh = SubResource("s3")
+
+[node name="East" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=1522893119]
+script = ExtResource("e8")
+outward = Vector3(1, 0, 0)
+
+[node name="East1" type="Node3D" parent="NavigationRegion3D/Walls/East" unique_id=1230385452 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 16.25, 0, -3)
+
+[node name="OnFrame" type="Node3D" parent="NavigationRegion3D/Walls/East" unique_id=796696278 instance=ExtResource("e13")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 16.25, 0, -1)
+
+[node name="East2" type="Node3D" parent="NavigationRegion3D/Walls/East" unique_id=1230385453 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 16.25, 0, 1)
+
+[node name="East3" type="Node3D" parent="NavigationRegion3D/Walls/East" unique_id=1230385454 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 16.25, 0, 3)
+
+[node name="East4" type="Node3D" parent="NavigationRegion3D/Walls/East" unique_id=1230385455 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 16.25, 0, 5)
+
+[node name="BayEast1" type="Node3D" parent="NavigationRegion3D/Walls/East" unique_id=865527112 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 14.25, 0, 7)
+
+[node name="BayEast2" type="Node3D" parent="NavigationRegion3D/Walls/East" unique_id=865527113 instance=ExtResource("e9")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 14.25, 0, 9)
+
+[node name="TorchEndSconce" type="Node3D" parent="NavigationRegion3D/Walls/East" unique_id=1270344960 instance=ExtResource("e12")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 15.8, 0, -3)
+
+[node name="Flame" type="MeshInstance3D" parent="NavigationRegion3D/Walls/East/TorchEndSconce" unique_id=1206680852]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0.12)
+cast_shadow = 0
+mesh = SubResource("s3")
+
+[node name="Props" type="Node3D" parent="NavigationRegion3D" unique_id=303659636]
+
+[node name="Candle" type="Node3D" parent="NavigationRegion3D/Props" unique_id=600078058 instance=ExtResource("e14")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.65, 1, -4.1)
+
+[node name="Lights" type="Node3D" parent="." unique_id=1395752814]
+
+[node name="TorchStair" type="OmniLight3D" parent="Lights" unique_id=237944355]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.6, 2.7, 2.32)
+light_color = Color(1, 0.6, 0.3, 1)
+light_energy = 2.2
+light_indirect_energy = 0.55
+shadow_opacity = 0.6
+omni_range = 6.5
+omni_attenuation = 1.5
+
+[node name="Flicker" type="AnimationPlayer" parent="Lights/TorchStair" unique_id=695348530]
+libraries/ = SubResource("s5")
+autoplay = &"flicker"
+
+[node name="Embers" type="CPUParticles3D" parent="Lights/TorchStair" unique_id=516338576]
+cast_shadow = 0
+amount = 10
+lifetime = 1.8
+randomness = 0.5
+mesh = SubResource("s6")
+emission_shape = 3
+emission_box_extents = Vector3(0.05, 0.03, 0.05)
+direction = Vector3(0, 1, 0)
+spread = 18.0
+gravity = Vector3(0, 0.35, 0)
+initial_velocity_min = 0.3
+initial_velocity_max = 0.8
+angular_velocity_min = -1.0
+angular_velocity_max = 1.0
+tangential_accel_min = -0.4
+tangential_accel_max = 0.4
+damping_min = 0.2
+damping_max = 0.4
+scale_amount_min = 0.5
+scale_amount_max = 1.2
+scale_amount_curve = SubResource("s7")
+
+[node name="TorchLedge" type="OmniLight3D" parent="Lights" unique_id=229107041]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, -3.68)
+light_color = Color(1, 0.6, 0.3, 1)
+light_energy = 2.2
+light_indirect_energy = 0.55
+shadow_enabled = true
+shadow_opacity = 0.6
+omni_range = 6.5
+omni_attenuation = 1.5
+
+[node name="Flicker" type="AnimationPlayer" parent="Lights/TorchLedge" unique_id=880494192]
+libraries/ = SubResource("s9")
+autoplay = &"flicker"
+
+[node name="Embers" type="CPUParticles3D" parent="Lights/TorchLedge" unique_id=461342990]
+cast_shadow = 0
+amount = 10
+lifetime = 1.8
+randomness = 0.5
+mesh = SubResource("s6")
+emission_shape = 3
+emission_box_extents = Vector3(0.05, 0.03, 0.05)
+direction = Vector3(0, 1, 0)
+spread = 18.0
+gravity = Vector3(0, 0.35, 0)
+initial_velocity_min = 0.3
+initial_velocity_max = 0.8
+angular_velocity_min = -1.0
+angular_velocity_max = 1.0
+tangential_accel_min = -0.4
+tangential_accel_max = 0.4
+damping_min = 0.2
+damping_max = 0.4
+scale_amount_min = 0.5
+scale_amount_max = 1.2
+scale_amount_curve = SubResource("s7")
+
+[node name="TorchWalk" type="OmniLight3D" parent="Lights" unique_id=527935951]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 2.7, 5.68)
+light_color = Color(1, 0.6, 0.3, 1)
+light_energy = 2.2
+light_indirect_energy = 0.55
+shadow_enabled = true
+shadow_opacity = 0.6
+omni_range = 6.5
+omni_attenuation = 1.5
+
+[node name="Flicker" type="AnimationPlayer" parent="Lights/TorchWalk" unique_id=182218974]
+libraries/ = SubResource("s11")
+autoplay = &"flicker"
+
+[node name="Embers" type="CPUParticles3D" parent="Lights/TorchWalk" unique_id=431244732]
+cast_shadow = 0
+amount = 10
+lifetime = 1.8
+randomness = 0.5
+mesh = SubResource("s6")
+emission_shape = 3
+emission_box_extents = Vector3(0.05, 0.03, 0.05)
+direction = Vector3(0, 1, 0)
+spread = 18.0
+gravity = Vector3(0, 0.35, 0)
+initial_velocity_min = 0.3
+initial_velocity_max = 0.8
+angular_velocity_min = -1.0
+angular_velocity_max = 1.0
+tangential_accel_min = -0.4
+tangential_accel_max = 0.4
+damping_min = 0.2
+damping_max = 0.4
+scale_amount_min = 0.5
+scale_amount_max = 1.2
+scale_amount_curve = SubResource("s7")
+
+[node name="TorchEnd" type="OmniLight3D" parent="Lights" unique_id=1399892503]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.68, 2.7, -3)
+light_color = Color(1, 0.6, 0.3, 1)
+light_energy = 2.2
+light_indirect_energy = 0.55
+shadow_opacity = 0.6
+omni_range = 6.5
+omni_attenuation = 1.5
+
+[node name="Flicker" type="AnimationPlayer" parent="Lights/TorchEnd" unique_id=798253350]
+libraries/ = SubResource("s13")
+autoplay = &"flicker"
+
+[node name="Embers" type="CPUParticles3D" parent="Lights/TorchEnd" unique_id=649607428]
+cast_shadow = 0
+amount = 10
+lifetime = 1.8
+randomness = 0.5
+mesh = SubResource("s6")
+emission_shape = 3
+emission_box_extents = Vector3(0.05, 0.03, 0.05)
+direction = Vector3(0, 1, 0)
+spread = 18.0
+gravity = Vector3(0, 0.35, 0)
+initial_velocity_min = 0.3
+initial_velocity_max = 0.8
+angular_velocity_min = -1.0
+angular_velocity_max = 1.0
+tangential_accel_min = -0.4
+tangential_accel_max = 0.4
+damping_min = 0.2
+damping_max = 0.4
+scale_amount_min = 0.5
+scale_amount_max = 1.2
+scale_amount_curve = SubResource("s7")
+
+[node name="Candle" type="OmniLight3D" parent="Lights" unique_id=216352807]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.65, 1.17, -4.08)
+light_color = Color(1, 0.7, 0.4, 1)
+light_energy = 1.1
+light_indirect_energy = 0.55
+shadow_opacity = 0.6
+omni_range = 2.6
+omni_attenuation = 1.8
+
+[node name="Flicker" type="AnimationPlayer" parent="Lights/Candle" unique_id=1694792502]
+libraries/ = SubResource("s15")
+autoplay = &"flicker"
+
+[node name="Flame" type="MeshInstance3D" parent="Lights/Candle" unique_id=779928955]
+cast_shadow = 0
+mesh = SubResource("s16")
+
+[node name="FillWest" type="OmniLight3D" parent="Lights" unique_id=63589482]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.6, 0)
+light_color = Color(0.5, 0.62, 0.95, 1)
+light_energy = 0.9
+light_bake_mode = 1
+omni_range = 12.0
+omni_attenuation = 0.8
+
+[node name="FillEast" type="OmniLight3D" parent="Lights" unique_id=62938260]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.6, 0)
+light_color = Color(0.5, 0.62, 0.95, 1)
+light_energy = 0.9
+light_bake_mode = 1
+omni_range = 12.0
+omni_attenuation = 0.8
+
+[node name="FillEnd" type="OmniLight3D" parent="Lights" unique_id=735068638]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 3, 4)
+light_color = Color(0.5, 0.62, 0.95, 1)
+light_energy = 0.6
+light_bake_mode = 1
+omni_range = 9.0
+omni_attenuation = 0.8
+
+[node name="Water" type="Node3D" parent="." unique_id=1287028006]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0)
+script = ExtResource("e15")
+size = Vector3(20, 0.6, 4)
+navigation_mesh = SubResource("s17")
+
+[node name="Surface1" type="Node3D" parent="Water" unique_id=380756786 instance=ExtResource("e16")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, -0.22, 0)
+
+[node name="Surface2" type="Node3D" parent="Water" unique_id=380756787 instance=ExtResource("e16")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, -0.22, 0)
+
+[node name="Surface3" type="Node3D" parent="Water" unique_id=380756788 instance=ExtResource("e16")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.22, 0)
+
+[node name="Surface4" type="Node3D" parent="Water" unique_id=380756789 instance=ExtResource("e16")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, -0.22, 0)
+
+[node name="Surface5" type="Node3D" parent="Water" unique_id=380756790 instance=ExtResource("e16")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, -0.22, 0)
+
+[node name="Entry_start" type="Marker3D" parent="." unique_id=705029922]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.2, 0.3, 4)
+
+[node name="Companion1" type="Marker3D" parent="Entry_start" unique_id=68959849]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -1)
+
+[node name="Companion2" type="Marker3D" parent="Entry_start" unique_id=68959850]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 1)
+
+[node name="Follower" type="Marker3D" parent="Entry_start" unique_id=138305758]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1999998, 0, 0)
+
+[node name="Entry_from_vault" type="Marker3D" parent="." unique_id=200657587]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.2, 0.3, 4)
+
+[node name="Companion1" type="Marker3D" parent="Entry_from_vault" unique_id=1664565050]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -1)
+
+[node name="Companion2" type="Marker3D" parent="Entry_from_vault" unique_id=1664565051]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 1)
+
+[node name="Follower" type="Marker3D" parent="Entry_from_vault" unique_id=407959919]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1999998, 0, 0)
+
+[node name="Entry_from_hall" type="Marker3D" parent="." unique_id=1771003912]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.2, 0.3, -1)
+
+[node name="Companion1" type="Marker3D" parent="Entry_from_hall" unique_id=996327695]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8000002, 0, -1)
+
+[node name="Companion2" type="Marker3D" parent="Entry_from_hall" unique_id=996327696]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8000002, 0, 1)
+
+[node name="Follower" type="Marker3D" parent="Entry_from_hall" unique_id=270729732]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0)
+
+[node name="EnemySpawnArcher1" type="Marker3D" parent="." unique_id=1022805328]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -3, 0.3, -3)
+
+[node name="EnemySpawnArcher2" type="Marker3D" parent="." unique_id=1022805329]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 2.6, 0.3, -3.2)
+
+[node name="EnemySpawnMan1" type="Marker3D" parent="." unique_id=1737869207]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -1, 0.3, 3.6)
+
+[node name="EnemySpawnMan2" type="Marker3D" parent="." unique_id=1737869208]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0.4, 0.3, 4.8)
+
+[node name="EnemySpawnMan3" type="Marker3D" parent="." unique_id=1737869209]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 1.4, 0.3, 3.4)
+
+[node name="EnemySpawnSergeantWounded" type="Marker3D" parent="." unique_id=58684089]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0.3, 8.6)
+
+[node name="Mark_Stair" type="Marker3D" parent="." unique_id=1079560240]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.6, 0.3, 4)
+
+[node name="Mark_Candle" type="Marker3D" parent="." unique_id=617512372]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.65, 0.3, -2.9)
+
+[node name="Mark_Sergeant" type="Marker3D" parent="." unique_id=482113158]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0.3, 6.8)
+
+[node name="Mark_Talk1" type="Marker3D" parent="." unique_id=1080075338]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.3, 4)
+
+[node name="Mark_Talk2" type="Marker3D" parent="." unique_id=1080075339]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0.3, 4)
+
+[node name="Mark_Talk3" type="Marker3D" parent="." unique_id=1080075340]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 0.3, -1)
+
+[node name="StairUp" type="StaticBody3D" parent="." unique_id=1264441003 node_paths=PackedStringArray("drawn_with") instance=ExtResource("e17")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -16.1, 0, 4)
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("e18")
 display_name = "The stair up"
 to_room = &"haven"
 to_entry = &"from_vault"
+drawn_with = NodePath("../NavigationRegion3D/Walls/West/StairFrame")
 leader_only = true
 
-[node name="OnDoor" parent="." instance=ExtResource("2_door")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 6.9, 0, 0)
+[node name="OnDoor" type="StaticBody3D" parent="." unique_id=1517838260 node_paths=PackedStringArray("drawn_with") instance=ExtResource("e17")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 16.1, 0, -1)
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("e18")
 display_name = "On, into the dark"
 to_room = &"hall_of_locks"
 to_entry = &"from_gallery"
+drawn_with = NodePath("../NavigationRegion3D/Walls/East/OnFrame")
 leader_only = true
 
-[node name="Lights" type="Node3D" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=779767488]
+environment = ExtResource("e19")
 
-[node name="Lamp" type="OmniLight3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
-light_color = Color(1, 0.72, 0.45, 1)
-light_energy = 1.6
-omni_range = 12.0
-
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = ExtResource("4_env")
-
-[node name="LightmapGI" type="LightmapGI" parent="."]
+[node name="LightmapGI" type="LightmapGI" parent="." unique_id=87524745]
 environment_mode = 3
 environment_custom_color = Color(0.2, 0.23, 0.33, 1)
 environment_custom_energy = 0.8
-light_data = ExtResource("5_bake")
+light_data = ExtResource("e20")

@@ -56,21 +56,32 @@ func _clear_the_vault() -> void:
 	await wait_physics_frames(3)
 
 
-## Where the story rests now: below the first hall, the room that stands in for the descent until it is
-## built (`Room.story_rests`), and the flag its closing card sets once closed.
-const REST_ROOM: StringName = &"flooded_gallery"
-const REST_FLAG: StringName = &"flooded_gallery_rest_shown"
+## Where the story rests now: below the first hall, at the last door of the hall of the locks
+## (`Room.story_rests`), and the flag its closing card sets once closed.
+const REST_ROOM: StringName = &"hall_of_locks"
+const REST_FLAG: StringName = &"hall_of_locks_rest_shown"
 
 
-## Clears the vault and goes down to where the story rests: by its west door, the stair down; or, when
-## `by_door` is false (Álvar in the Fury, whom no door lets through), straight there.
+## Clears the vault and goes down to where the story rests: by its west door, the stair down, and on
+## through the gallery to the hall, its fights felled and its wheels turned (`CaveWay`); or, when
+## `by_door` is false (Álvar in the Fury, whom no door lets through), straight there as the hall's end
+## leaves it (`_enter_the_rest()`).
 func _reach_the_rest(by_door: bool = true) -> void:
 	await _clear_the_vault()
 	if by_door:
 		_door("WestDoor").use(main.player)
+		await wait_physics_frames(4)
+		await CaveWay.from_the_gallery_to_the_last_door(self, main)
 	else:
-		main.enter_room(REST_ROOM, &"from_vault")
+		_enter_the_rest()
 	await wait_physics_frames(4)
+
+
+## Enters the hall where the story rests as its end leaves it, its fight over and its lock open: the
+## card is due on arriving.
+func _enter_the_rest() -> void:
+	CaveWay.rested(main.state)
+	main.enter_room(REST_ROOM, &"from_gallery")
 
 
 ## Waits until the closing card would close on a key or a click (`ClosingCard.ANSWER_DELAY` after it opens).
@@ -110,7 +121,7 @@ func _haven_after_the_order() -> GameState:
 
 # --- 1. The end says it is the end ---
 
-func test_going_down_from_the_cleared_vault_opens_the_closing_card_which_holds_the_world() -> void:
+func test_going_down_from_the_cleared_vault_to_the_last_door_opens_the_closing_card_which_holds_the_world() -> void:
 	await _boot(PageBoot.haven_finished())
 	var hold := main.get_node("WorldHold") as WorldHold
 	assert_false(main.is_closing_open())
@@ -146,7 +157,7 @@ func test_enter_closes_the_closing_card_and_it_is_not_shown_again_after_a_reload
 	await wait_physics_frames(3)
 	assert_eq(main.room.room_id, REST_ROOM)
 	assert_false(main.is_closing_open(), "not again on a reload")
-	assert_eq(main.hud.notice(), "Below the first hall the way is not yet built. The story rests here, for now.")
+	assert_eq(main.hud.notice(), "The last door is shut, and its last lock not yet built. The story rests here, for now.")
 
 
 func test_a_click_closes_the_closing_card_and_gives_no_order() -> void:
@@ -173,7 +184,7 @@ func test_a_key_or_click_in_the_cards_first_moments_does_not_close_it() -> void:
 	# Enter held down as the party comes down the stair: pressed in the frame the card opens.
 	_pressed.append(&"confirm")
 	Input.action_press(&"confirm")
-	main.enter_room(REST_ROOM, &"from_vault")
+	_enter_the_rest()
 	await wait_until(func() -> bool: return main.is_closing_open(), 2.0)
 	assert_eq(opened_at.size(), 1, "the card opened")
 	if opened_at.is_empty():
@@ -207,7 +218,7 @@ func test_clicks_and_enter_kept_up_from_the_opening_frame_leave_the_card_open_un
 	main.hud.closing_toggled.connect(func(open: bool) -> void:
 		if open:
 			opened_at.append(Time.get_ticks_msec()))
-	main.enter_room(REST_ROOM, &"from_vault")
+	_enter_the_rest()
 	await wait_until(func() -> bool: return main.is_closing_open(), 2.0)
 	assert_eq(opened_at.size(), 1, "the card opened")
 	if opened_at.is_empty():
@@ -245,7 +256,7 @@ func test_clicks_and_enter_kept_up_from_the_opening_frame_leave_the_card_open_un
 	await _card_answers()
 	assert_gt((Time.get_ticks_msec() - opened_at[0]) / 1000.0, 2.45, "it answers after 2.5 s")
 	assert_true(card.is_hint_shown(), "the hint shows once it answers")
-	assert_string_contains(card.text(), "Enter or click to stay on the stair", "the room's own line")
+	assert_string_contains(card.text(), "Enter or click to stay at the door", "the room's own line")
 
 
 func test_a_click_after_the_delay_closes_the_card_and_the_rest_notice_stays() -> void:
@@ -284,13 +295,16 @@ func test_a_reload_while_the_card_is_open_shows_it_again() -> void:
 	assert_true(main.is_closing_open(), "not dismissed, so not yet seen")
 
 
-func test_a_vault_cleared_by_an_older_save_shows_no_card_and_the_stair_leads_to_it() -> void:
+func test_a_vault_cleared_by_an_older_save_shows_no_card_and_the_stair_leads_on_to_it() -> void:
 	var state := PageBoot.haven_finished()
 	state.set_flag(&"vault_cleared")
 	await _boot(state)
 	assert_false(main.is_closing_open(), "the first hall rests no more")
 	_door("WestDoor").use(main.player)
 	await wait_physics_frames(4)
+	assert_eq(main.room.room_id, &"flooded_gallery")
+	assert_false(main.is_closing_open(), "the story goes on below")
+	await CaveWay.from_the_gallery_to_the_last_door(self, main)
 	assert_eq(main.room.room_id, REST_ROOM)
 	assert_true(main.is_closing_open())
 
@@ -300,7 +314,7 @@ func test_the_card_waits_while_the_controls_card_is_open_and_opens_when_it_close
 	await _clear_the_vault()
 	main.hud.find_child("ControlsButton").pressed.emit()
 	await wait_physics_frames(2)
-	main.enter_room(REST_ROOM, &"from_vault")
+	_enter_the_rest()
 	await wait_physics_frames(3)
 	assert_false(main.is_closing_open(), "not over the controls card")
 	await _tap(&"cancel")
@@ -311,7 +325,7 @@ func test_the_card_waits_while_the_controls_card_is_open_and_opens_when_it_close
 func test_the_card_waits_out_the_pause() -> void:
 	await _boot(PageBoot.haven_finished())
 	await _clear_the_vault()
-	main.enter_room(REST_ROOM, &"from_vault")
+	_enter_the_rest()
 	# Paused in the frame the party arrives, before the card could open.
 	main.set_paused(true)
 	await wait_physics_frames(3)
