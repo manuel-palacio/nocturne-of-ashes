@@ -6,7 +6,7 @@ extends GutTest
 ## Álvar did before; the conversations said once each and never in a fight, in any order of walking and
 ## after a reload; the wheels in each case the review names; a fall in each fight restarting it with
 ## what was done kept, for a party with no Blood that still finishes; the three hints once each and in
-## order; old saves at the old closing card and mid-vault going on to the end; the same story in
+## order; old saves at the old closing card and mid-vault going on to the end; a descent in
 ## Spanish; Malakor's word for a party come back up; and the retreat upward losing nothing.
 
 const FIXTURES: String = "res://tests/fixtures/saves/vault_end/"
@@ -23,8 +23,6 @@ const SERGEANT_FLAGS: Array[StringName] = [&"sergeant_fed", &"sergeant_drained",
 const SERGEANT_FALLEN: StringName = &"flooded_gallery_fallen_EnemySpawnSergeantWounded"
 
 var main: Main
-## The English descent the Spanish one is held against: its flags, once played in this run of the file.
-var _english_flags: Array = []
 
 
 func after_each() -> void:
@@ -116,13 +114,6 @@ func _assert_said(descent: Descent, lines: Array[String], not_lines: Array[Strin
 		assert_false(descent.lines.has(line), "not said: %s" % line)
 
 
-## The story's flags but for the hints seen (taught when they first apply, which the run's timing moves).
-func _story_flags() -> Array:
-	var flags: Array = main.state.to_dict()["flags"].filter(func(flag: String) -> bool: return not flag.begins_with("hint_"))
-	flags.sort()
-	return flags
-
-
 ## A descent from the prologue's night (the boy sent to the gate), the captive spared and the letter
 ## said to have burned; the sergeant given a drink and left living, and Gonzalo told he will have to
 ## choose too.
@@ -156,7 +147,6 @@ func test_feeding_the_sergeant_and_telling_gonzalo_to_choose() -> void:
 	assert_eq(lock.wrong_tries(), 2)
 	for bar: String in ["Bar1", "Bar2", "Bar3"]:
 		assert_almost_eq((main.room.find_child(bar) as Node3D).position.x, CaveDescent.BAR_DRAWN, 0.01, "%s drawn" % bar)
-	_english_flags = _story_flags()
 	# The card at the last door, once; a reload comes back to the hall, quiet, its bars drawn.
 	main.hud.hide_closing()
 	await wait_physics_frames(3)
@@ -167,24 +157,6 @@ func test_feeding_the_sergeant_and_telling_gonzalo_to_choose() -> void:
 	assert_eq(main.hud.notice(), "The last door is shut, and its last lock not yet built. The story rests here, for now.")
 	assert_almost_eq((main.room.find_child("Bar3") as Node3D).position.x, CaveDescent.BAR_DRAWN, 0.01, "still drawn")
 	assert_eq((main.room.find_child("LastDoor") as Door).locked_text_for(main.state), "The bars are drawn. The last lock holds.")
-
-
-## The same descent in Spanish: every line shown in Spanish, and the same story (the same flags).
-func test_the_same_descent_in_spanish_plays_the_same_story() -> void:
-	if _english_flags.is_empty():
-		await _feed_and_choose()
-		_english_flags = _story_flags()
-		Story.finish(main)
-		main.queue_free()
-		await wait_physics_frames(3)
-	Language.apply("es")
-	var descent: Descent = await _feed_and_choose()
-	assert_eq(_story_flags(), _english_flags, "the same flags in both languages")
-	_assert_said(descent, ["Zahra: Otro cruzado que no se tiene en pie, fraile. Al último lo dejaste respirando.",
-		"El sargento: ¿Y bien, fraile? No puedo correr, y estoy demasiado cansado para suplicar.",
-		"Una voz: ...quinque, sex, septem, octo...", "Elena: ¿Álvar?"])
-	for line: String in descent.lines:
-		assert_false(line.contains(" friar") or line.contains(" the "), "Spanish: %s" % line)
 
 
 ## From the Fragua's beginning (no night behind him: Zahra says nothing of a boy), the captive drained
@@ -227,6 +199,23 @@ func test_leaving_the_sergeant_and_telling_gonzalo_to_choose() -> void:
 		"Álvar: A boy, with a sword. I cut him down.",
 		"Zahra: You are thirsty, and you walked past a full cup. I will remember that.",
 		"Zahra: You left him to wait for them, and you walk on thirsty. Was it worth it?"])
+
+
+## The descent in Spanish, the sergeant left and Gonzalo told to do as he was told (another of the
+## answers than the English descents' first): every line shown in Spanish, and the story's flags as the
+## English descents leave for those answers.
+func test_a_descent_in_spanish_plays_the_same_story() -> void:
+	Language.apply("es")
+	await _boot(_at_the_stair([&"boy_cut_down", &"kept_letter"]))
+	await _go_down()
+	var descent: Descent = await _descend({"sergeant": 2, "gonzalo": 1})
+	_assert_flags([&"sergeant_left"], [&"sergeant_fed", &"sergeant_drained", &"gonzalo_told_to_choose", SERGEANT_FALLEN])
+	_assert_said(descent, ["Álvar: Un muchacho, con una espada. Acabé con él.",
+		"Zahra: Tienes sed, y has pasado de largo junto a una copa llena. Me acordaré.",
+		"Zahra: Lo dejaste esperándolos, y tú sigues adelante con sed. ¿Ha valido la pena?",
+		"Gonzalo: Lo haré. Y tú también.", "Una voz: ...quinque, sex, septem, octo..."])
+	for line: String in descent.lines:
+		assert_false(line.contains(" friar") or line.contains(" the "), "Spanish: %s" % line)
 
 
 ## The gallery's fight won, Álvar at the sergeant's bay with `blood`: answers the sergeant with `choice`
@@ -317,6 +306,24 @@ func test_the_east_end_says_the_wall_first_whatever_the_way_and_once_after_a_rel
 	assert_eq(again.talked, ["sergeant"] as Array[String], "the sergeant again, the wall never")
 	# The way on waits for the answer, and opens once it is given.
 	assert_false((main.room.find_child("OnDoor") as Door).is_locked(main.state))
+
+
+## Fought from the dry way round, past the candle's niche: the wall's line waits while the fight is on
+## and is still said once it is won, before the sergeant.
+func test_a_fight_from_the_dry_way_round_leaves_the_wall_to_be_read_after() -> void:
+	await _boot(Descent.below(&"flooded_gallery", [&"cave_stair_spoken"]))
+	var east: Vector3 = (main.room.find_child("Mark_Talk3") as Node3D).global_position + Vector3(1.5, 0, 0)
+	for index: int in main.party.size():
+		main.party[index].global_position = east + Vector3(0, 0, 0.8 * index)
+	await wait_until(func() -> bool: return _encounter().fight_is_on(), 10.0)
+	var descent := Descent.new(main, {"sergeant": 2}).careful()
+	var why: String = await descent.play(self, 400.0, func(d: Descent) -> bool:
+			return d.main.state.has_flag(CaveDescent.SERGEANT_ANSWERED) and not d.main.is_talking())
+	VaultFight.slow_down()
+	assert_eq(why, "done", "talked %s, falls %s" % [descent.talked, descent.falls])
+	assert_eq(descent.talked_in_a_fight, [] as Array[String], "nothing said while the fight is on")
+	assert_eq(descent.talked, ["candle", "sergeant"] as Array[String], "the wall, then the sergeant, once each")
+	assert_true(main.state.has_flag(&"flooded_gallery_cleared"), "the fight was fought first")
 
 
 func test_the_way_on_waits_for_the_sergeants_answer() -> void:

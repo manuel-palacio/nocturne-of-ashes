@@ -19,6 +19,9 @@ const UNIT_MASK: int = 0b101
 const UNIT_RADIUS: float = 0.35
 const UNIT_HEIGHT: float = 1.8
 const WALLS_LAYER: int = 0b100
+## A path among the wheels keeps at least this far from a plinth's middle, flat: its base's reach (the
+## generator's `PLINTH_RADIUS`, 0.75 m), less a hair for the path's corners.
+const PLINTH_CLEAR: float = 0.7
 
 ## Each room: its scene, its doors, and every marker the later tasks name (the story is staged by them).
 const ROOMS: Dictionary = {
@@ -443,6 +446,97 @@ func test_three_wheels_stand_before_the_door_each_its_own() -> void:
 		pieces[piece] = true
 		assert_lt(wheel.position.z, -3.5, "%s stands before the door" % wheel.name)
 	assert_eq(pieces.size(), 3, "three different wheels")
+
+
+## The flat footprint of `shape` (a collision shape), as a rectangle on the ground, and its height span.
+static func _footprint(shape: CollisionShape3D) -> AABB:
+	var local: AABB = shape.shape.get_debug_mesh().get_aabb()
+	return shape.global_transform * local
+
+
+## Whether `node` lies under the room's navigation region (what its bake reads).
+static func _under_region(node: Node) -> bool:
+	var up: Node = node.get_parent()
+	while up != null:
+		if up is NavigationRegion3D:
+			return true
+		up = up.get_parent()
+	return false
+
+
+## The navmesh's points within the middle half of `footprint`, flat, sampled every 0.1 m: none where a
+## body stands.
+static func _navmesh_inside(map: RID, footprint: AABB) -> Array[Vector3]:
+	var found: Array[Vector3] = []
+	var inner: AABB = footprint.grow(-0.0)
+	inner.position += inner.size * 0.25
+	inner.size *= 0.5
+	var steps_x: int = maxi(ceili(inner.size.x / 0.1), 1)
+	var steps_z: int = maxi(ceili(inner.size.z / 0.1), 1)
+	for i: int in steps_x + 1:
+		for k: int in steps_z + 1:
+			var at := Vector3(inner.position.x + inner.size.x * i / steps_x, 0.0, inner.position.z + inner.size.z * k / steps_z)
+			var closest: Vector3 = NavigationServer3D.map_get_closest_point(map, at)
+			if Vector2(closest.x - at.x, closest.z - at.z).length() < 0.02:
+				found.append(at)
+	return found
+
+
+## No body that stops a unit and stands on the floor outside the region the bake reads has navmesh
+## under its middle, in either room: a path never runs into one (the hall's wheel plinths, once).
+func test_no_body_standing_outside_the_baked_region_has_navmesh_under_it() -> void:
+	for room_id: StringName in ROOMS:
+		var room: Room = await _room(room_id)
+		var map: RID = room.get_world_3d().navigation_map
+		var checked: int = 0
+		for node: Node in room.find_children("*", "CollisionShape3D", true, false):
+			var shape := node as CollisionShape3D
+			var body := shape.get_parent() as StaticBody3D
+			if body == null or shape.shape == null or (body.collision_layer & UNIT_MASK) == 0 or _under_region(body):
+				continue
+			var footprint: AABB = _footprint(shape)
+			if footprint.position.y > 0.3 or footprint.end.y < 0.3:
+				continue
+			checked += 1
+			var inside: Array[Vector3] = _navmesh_inside(map, footprint)
+			assert_eq(inside.size(), 0, "%s: navmesh under %s, e.g. at %s" % [room_id, body.get_path(), inside.slice(0, 1)])
+		gut.p("%s: %d standing bodies outside the bake checked" % [room_id, checked])
+		if room_id == &"hall_of_locks":
+			assert_gte(checked, 3, "the hall's three plinths are among them")
+		room.free()
+		await wait_physics_frames(1)
+
+
+## The hall's wheels: each plinth off the navmesh, and the ways a unit walks among them (from the middle
+## of the hall to the last door, and through each gap between two wheels) clear of every plinth.
+func test_the_paths_among_the_wheels_keep_clear_of_their_plinths() -> void:
+	var hall: Room = await _room(&"hall_of_locks")
+	var map: RID = hall.get_world_3d().navigation_map
+	var plinths: Array[Vector3] = []
+	for wheel: Node in hall.get_node("Wheels").get_children():
+		var at: Vector3 = (wheel as Node3D).global_position
+		plinths.append(at)
+		var closest: Vector3 = NavigationServer3D.map_get_closest_point(map, at)
+		assert_gt(_flat(closest).distance_to(_flat(at)), 0.5, "%s's plinth is off the navmesh" % wheel.name)
+	assert_eq(plinths.size(), 3)
+	plinths.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.x < b.x)
+	var ways: Array = [[(hall.get_node("Mark_Talk2") as Node3D).global_position, (hall.get_node("Mark_Door") as Node3D).global_position]]
+	for k: int in 2:
+		var gap: float = (plinths[k].x + plinths[k + 1].x) / 2.0
+		ways.append([Vector3(gap, 0, plinths[k].z + 1.6), Vector3(gap, 0, plinths[k].z - 1.3)])
+	for way: Array in ways:
+		var path: PackedVector3Array = _path(hall, way[0], way[1])
+		assert_gt(path.size(), 1, "a path from %s to %s" % [way[0], way[1]])
+		if path.size() < 2:
+			continue
+		assert_lt(_flat(path[path.size() - 1]).distance_to(_flat(way[1])), 0.2, "it gets there: %s" % [way[1]])
+		for i: int in range(1, path.size()):
+			for step: int in 11:
+				var at: Vector3 = path[i - 1].lerp(path[i], step / 10.0)
+				for plinth: Vector3 in plinths:
+					assert_gte(_flat(at).distance_to(_flat(plinth)), PLINTH_CLEAR,
+							"the way %s to %s keeps clear of the plinth at %s" % [way[0], way[1], plinth])
+	hall.free()
 
 
 ## From in front of the last door, at every turn of the camera, the three wheels and the door are on
