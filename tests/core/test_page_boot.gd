@@ -63,3 +63,29 @@ func test_at_vault_without_probe_does_nothing() -> void:
 	assert_true(main.store.has_save())
 	main.store.clear()
 	main.free()
+
+## Below the first hall, with the probe: `at=flooded_gallery` and `at=hall_of_locks` start there, the
+## vault cleared; `at=last_door` in the hall as its end leaves it, its fight over and its lock open.
+func test_at_a_room_below_starts_there_with_the_probe() -> void:
+	for room_id: String in ["flooded_gallery", "hall_of_locks"]:
+		var main: Main = _story_with_a_save()
+		PageBoot.configure(main, {"at": room_id, "fresh": "1", "probe": "1"})
+		assert_eq(main.state.room, StringName(room_id))
+		assert_eq(main.state.entry, &"start")
+		assert_true(main.state.has_flag(&"vault_cleared"))
+		assert_eq(main.state.joined(), GameState.MEMBERS)
+		assert_false(main.opening_enabled)
+		main.free()
+	var rested: Main = _story_with_a_save()
+	PageBoot.configure(rested, {"at": "last_door", "fresh": "1", "probe": "1"})
+	assert_eq(rested.state.room, &"hall_of_locks")
+	assert_true(rested.state.has_flag(&"hall_of_locks_cleared"))
+	assert_true(rested.state.has_flag(WheelLock.open_flag(&"hall_of_locks_wheels")))
+	rested.free()
+
+func test_at_a_room_below_without_probe_does_nothing() -> void:
+	var main: Main = _story_with_a_save()
+	PageBoot.configure(main, {"at": "last_door", "fresh": "1"})
+	assert_null(main.state)
+	main.store.clear()
+	main.free()

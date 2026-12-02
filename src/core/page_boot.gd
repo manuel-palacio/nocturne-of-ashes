@@ -10,6 +10,15 @@ extends RefCounted
 ## - `fresh=1`: the save is cleared before anything reads it. Without `probe=1` it is ignored, so a
 ##   shared or bookmarked link cannot wipe a player's progress.
 ## - `at=vault`, with `probe=1` and `fresh=1`: the story starts as `haven_finished()`, with no opening.
+## - `at=flooded_gallery` or `at=hall_of_locks`, with them: the story starts at that room's start, the
+##   first hall cleared (`below()`); `at=last_door`: in the hall of the locks as its end leaves it, its
+##   fight over and its lock open, where the story rests (`at_the_last_door()`).
+
+## The rooms below the first hall a probe may start in (`at=`).
+const BELOW: Array[String] = ["flooded_gallery", "hall_of_locks"]
+## The hall's lock of wheels, by its id, and their order.
+const HALL_LOCK: StringName = &"hall_of_locks_wheels"
+const HALL_ORDER: Array[StringName] = [&"goth", &"moor", &"castile"]
 
 ## The story flags set by the end of the haven.
 const HAVEN_FLAGS: Array[StringName] = [
@@ -35,8 +44,15 @@ static func configure(
 	if fresh:
 		_store(main).clear()
 	main.show_title = params.get("title") == "1"
-	if fresh and params.get("at") == "vault":
+	var at: String = params.get("at", "")
+	if fresh and at == "vault":
 		main.state = haven_finished()
+		main.opening_enabled = false
+	elif fresh and at in BELOW:
+		main.state = below(StringName(at))
+		main.opening_enabled = false
+	elif fresh and at == "last_door":
+		main.state = at_the_last_door()
 		main.opening_enabled = false
 	elif main.state == null:
 		main.state = _store(main).load_state()
@@ -62,3 +78,24 @@ static func _store(main: Main) -> SaveStore:
 	if main.store == null:
 		main.store = SaveStore.new()
 	return main.store
+
+
+## A story state below the first hall: the haven finished, the vault cleared, the party at the start of
+## `room_id`.
+static func below(room_id: StringName) -> GameState:
+	var state := haven_finished()
+	state.set_flag(&"vault_cleared")
+	state.room = room_id
+	state.entry = &"start"
+	return state
+
+
+## A story state at the last door: in the hall of the locks, its fight over and its wheels turned, the
+## lock open; where the story rests, its closing card due.
+static func at_the_last_door() -> GameState:
+	var state := below(&"hall_of_locks")
+	state.set_flag(&"hall_of_locks_cleared")
+	for wheel: StringName in HALL_ORDER:
+		state.set_flag(WheelLock.turned_flag(HALL_LOCK, wheel))
+	state.set_flag(WheelLock.open_flag(HALL_LOCK))
+	return state
