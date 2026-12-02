@@ -181,7 +181,7 @@ func _weight_after_fit(fit: ClothFit, skirt: MeshInstance3D, index: int) -> floa
 const BENT_CLIPS: Array[StringName] = [&"attack", &"cast", &"feed", &"sit", &"death", &"run"]
 const LEG_SAMPLES: int = 5
 const SKIRTED: Array[String] = ["alvar", "zahra", "malakor", "crusader", "sergeant", "elena", "blood_forged",
-		"blood_forged_shorn", "boy", "man_at_arms"]
+		"blood_forged_shorn", "boy", "man_at_arms", "crossbowman"]
 ## Each leg's bones as the joints that bound them, hip to toe, and each part's name.
 const LEGS: Array[Array] = [
 	[&"DEF-thigh.L", &"DEF-shin.L", &"DEF-foot.L", &"DEF-toe.L"], [&"DEF-thigh.R", &"DEF-shin.R", &"DEF-foot.R", &"DEF-toe.R"],

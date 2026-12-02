@@ -5,8 +5,8 @@ extends Node3D
 ## foe of its shooter's side whose body it passes through (within `HIT_RADIUS` of its line, flat, at a
 ## height between his feet and `BODY_HEIGHT` over them), on the fighters' layer (a figure standing as
 ## scenery, or a follower, is not hit). A wall or a shut door (`RangedAttack.obstacle()`) stops it; so
-## does its length of flight. Either way it is gone. It is a thin pale shaft, drawn with the marks'
-## material (`FloorRing.marks_material()`: no new shader), seen coming from the game's camera; the
+## does its length of flight. Either way it is gone. It is a thin pale shaft with a dark iron head and
+## pale fletching, drawn with the marks' material (`FloorRing.marks_material()`: no new shader), seen coming from the game's camera; the
 ## fight's marks draw a streak over it as well (`FightMarks`). It moves in the physics step of the node
 ## it was added under, the room's units: while the world is held, it hangs where it is. It is never
 ## saved: a room left or reloaded has none.
@@ -22,6 +22,12 @@ const HIT_RADIUS: float = 0.45
 const LENGTH: float = 0.7
 const THICKNESS: float = 0.07
 const COLOUR: Color = Color(0.93, 0.88, 0.74)
+## Its iron head at the front, dark, and how long it is; its fletching at the tail, pale like the shaft,
+## standing out this far from the middle, over this length.
+const HEAD_COLOUR: Color = Color(0.24, 0.24, 0.27)
+const HEAD_LENGTH: float = 0.09
+const FLETCH_WIDTH: float = 0.07
+const FLETCH_LENGTH: float = 0.16
 ## A fighter's body reaches this high over its feet: the bolt passes over anything lower.
 const BODY_HEIGHT: float = 1.9
 
@@ -122,19 +128,36 @@ static func shaft() -> ArrayMesh:
 		return _shaft
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_color(COLOUR)
 	var h: float = THICKNESS * 0.5
+	var nose: float = -LENGTH * 0.5  # the front, the way it flies
+	var tail: float = LENGTH * 0.5
+	var neck: float = nose + HEAD_LENGTH
+	# The shaft, square, from the tail to the head's neck.
 	var corners: Array[Vector3] = []
-	for z: float in [LENGTH * 0.5, -LENGTH * 0.5]:
+	for z: float in [tail, neck]:
 		for corner: Vector2 in [Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)]:
 			corners.append(Vector3(corner.x, corner.y, z))
-	var faces: Array[PackedInt32Array] = [
-		PackedInt32Array([0, 1, 2, 3]), PackedInt32Array([7, 6, 5, 4]), PackedInt32Array([0, 4, 5, 1]),
-		PackedInt32Array([1, 5, 6, 2]), PackedInt32Array([2, 6, 7, 3]), PackedInt32Array([3, 7, 4, 0]),
-	]
-	# Each face both ways round: the marks' material culls back faces, and so seen from any side.
-	for face: PackedInt32Array in faces:
-		for index: int in [0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0]:
-			tool.add_vertex(corners[face[index]])
+	for face: PackedInt32Array in [PackedInt32Array([0, 1, 2, 3]), PackedInt32Array([0, 4, 5, 1]),
+			PackedInt32Array([1, 5, 6, 2]), PackedInt32Array([2, 6, 7, 3]), PackedInt32Array([3, 7, 4, 0])]:
+		_both_ways(tool, [corners[face[0]], corners[face[1]], corners[face[2]], corners[face[3]]], COLOUR)
+	# The head: a dark iron point, four-sided, a little wider than the shaft.
+	var w: float = h * 1.5
+	var base: Array[Vector3] = [Vector3(-w, -w, neck), Vector3(w, -w, neck), Vector3(w, w, neck), Vector3(-w, w, neck)]
+	for k: int in 4:
+		_both_ways(tool, [base[k], base[(k + 1) % 4], Vector3(0, 0, nose)], HEAD_COLOUR)
+	_both_ways(tool, base, HEAD_COLOUR)
+	# The fletching: two vanes crossed along the tail, standing out beyond the shaft.
+	for across: Vector3 in [Vector3.RIGHT, Vector3.UP]:
+		_both_ways(tool, [across * FLETCH_WIDTH + Vector3(0, 0, tail), -across * FLETCH_WIDTH + Vector3(0, 0, tail),
+				-across * h + Vector3(0, 0, tail - FLETCH_LENGTH), across * h + Vector3(0, 0, tail - FLETCH_LENGTH)], COLOUR)
 	_shaft = tool.commit()
 	return _shaft
+
+
+## Adds the polygon `points` drawn both ways round, so it is seen from any side (the marks' material
+## culls back faces), all of `colour`.
+static func _both_ways(tool: SurfaceTool, points: Array[Vector3], colour: Color) -> void:
+	tool.set_color(colour)
+	for k: int in range(1, points.size() - 1):
+		for index: int in [0, k, k + 1, k + 1, k, 0]:
+			tool.add_vertex(points[index])

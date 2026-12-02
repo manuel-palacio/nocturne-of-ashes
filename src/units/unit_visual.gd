@@ -8,11 +8,12 @@ extends Node3D
 ## 2. just revived: `death` backwards at double speed
 ## 3. drinking: `feed`, the model drawn shifted towards the victim so the two figures meet
 ## 4. stunned, which includes being fed on: `stagger`
-## 5. a strike, a Gift or a hit just now: `attack`, `cast` or `hit`, for at most `ONE_SHOT_TIME`; a
-##    hit does not cut a strike or a Gift short
+## 5. a strike, a Gift, a shot or a hit just now: `attack`, `cast` (a Gift, or a crossbow levelled and
+##    loosed) or `hit`, for at most `ONE_SHOT_TIME`; a hit does not cut a strike, a Gift or a shot short
 ## 6. moving: `run` when fast (see `RUN_ABOVE`) or while hastened, else `walk`, at the speed that keeps the
 ##    feet on the ground
-## 7. otherwise `idle`
+## 7. after a shot, standing: `feed`, the stoop of spanning the crossbow again, for `SPAN_TIME`
+## 8. otherwise `idle`
 ##
 ## Above them all, while the unit stands, a pose a scene asks for (`posed`, as Álvar on his knees):
 ## that clip, a clip that does not loop held on its last frame, until it is released. It shows only;
@@ -87,6 +88,8 @@ const SEATED_CLIPS: Array[StringName] = [&"sit", &"sit_talk"]
 const WEAPONS: Array[StringName] = [&"sword", &"hammer", &"staff"]
 ## Seconds of standing after which every cloth key has let go fully (see `ClothFit.SETTLE`).
 const SETTLED_AFTER: float = 1.0
+## Seconds a crossbowman stands stooped after a shot, spanning his crossbow again (rule 7).
+const SPAN_TIME: float = 1.4
 ## Regions of the palette, which is this many squares wide.
 const PALETTE_SQUARES: int = 16
 
@@ -146,6 +149,7 @@ var _rising: bool = false
 var _one_shot: StringName = &""
 var _one_shot_left: float = 0.0
 var _rising_left: float = 0.0
+var _span_left: float = 0.0
 var _tinted: bool = false
 var _moving: bool = false
 var _running: bool = false
@@ -192,6 +196,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_one_shot_left = maxf(_one_shot_left - delta, 0.0)
 	_rising_left = maxf(_rising_left - delta, 0.0)
+	_span_left = maxf(_span_left - delta, 0.0)
 	_show(_choose(), _is_rising())
 	if _unit != null:
 		_lean_towards_victim(delta)
@@ -411,6 +416,9 @@ func _follow(unit: Unit) -> void:
 	var gifts := unit.get_node_or_null(^"Gifts") as GiftUser
 	if gifts != null:
 		gifts.gift_used.connect(_start_one_shot.bind(&"cast").unbind(2))
+	var ranged := unit.get_node_or_null(^"Ranged") as RangedAttack
+	if ranged != null:
+		ranged.shot.connect(_on_shot.unbind(2))
 
 
 func _choose() -> StringName:
@@ -442,6 +450,8 @@ func _choose() -> StringName:
 		return _one_shot
 	if _moving:
 		return &"run" if _running or _unit.speed_multiplier() > 1.0 else &"walk"
+	if _span_left > 0.0:
+		return &"feed"
 	return &"idle"
 
 
@@ -495,6 +505,12 @@ func _start_one_shot(clip_name: StringName) -> void:
 	var shown: StringName = _choose()
 	# The one-shot starts again from its start; anything a higher rule shows carries on as it was.
 	_show(shown, _is_rising(), shown == clip_name)
+
+
+## A bolt loosed: the crossbow levelled (`cast`), then, once that has shown, the stoop to span it again.
+func _on_shot() -> void:
+	_start_one_shot(&"cast")
+	_span_left = _one_shot_left + SPAN_TIME
 
 
 func _on_hit() -> void:

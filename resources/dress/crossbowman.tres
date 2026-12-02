@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Dress" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://src/units/dress.gd" id="1_dress"]
+[ext_resource type="Texture2D" path="res://assets/characters/human/palette-crossbowman.png" id="2_palette"]
+[ext_resource type="Script" path="res://src/units/gear_piece.gd" id="3_piece"]
+[ext_resource type="Resource" path="res://resources/gear/head_crossbowman.tres" id="head"]
+[ext_resource type="Resource" path="res://resources/gear/jack_chest.tres" id="gear_jack_chest"]
+[ext_resource type="Resource" path="res://resources/gear/jack_abdomen.tres" id="gear_jack_abdomen"]
+[ext_resource type="Resource" path="res://resources/gear/tunic_sleeve_l.tres" id="gear_tunic_sleeve_l"]
+[ext_resource type="Resource" path="res://resources/gear/tunic_sleeve_r.tres" id="gear_tunic_sleeve_r"]
+[ext_resource type="Resource" path="res://resources/gear/skirt_short.tres" id="gear_skirt_short"]
+[ext_resource type="Resource" path="res://resources/gear/kettle_hat.tres" id="gear_kettle_hat"]
+[ext_resource type="Resource" path="res://resources/gear/crossbow.tres" id="gear_crossbow"]
+
+[resource]
+script = ExtResource("1_dress")
+palette = ExtResource("2_palette")
+head = ExtResource("head")
+gear = Array[ExtResource("3_piece")]([ExtResource("gear_jack_chest"), ExtResource("gear_jack_abdomen"), ExtResource("gear_tunic_sleeve_l"), ExtResource("gear_tunic_sleeve_r"), ExtResource("gear_skirt_short"), ExtResource("gear_kettle_hat"), ExtResource("gear_crossbow")])
+height = 1.8

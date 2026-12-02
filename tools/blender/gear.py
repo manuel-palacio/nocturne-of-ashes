@@ -16,7 +16,8 @@ characters scale the whole model, gear and all.
 |---|---|---|
 | sword, hammer, staff | DEF-hand.R | own (steel, wood, leather) |
 | shield, shield_large | DEF-hand.L | own |
-| helmet, mail_coif | DEF-head | own |
+| helmet, mail_coif, kettle_hat | DEF-head | own |
+| crossbow | DEF-forearm.L | own |
 | casket | DEF-hand.L | own (lead) |
 | veil, toca | DEF-head | the wearer's palette (`trim`) |
 | hood | DEF-head | the wearer's palette (`hose`) |
@@ -53,6 +54,7 @@ For each cloth piece with shape keys it also writes `assets/gear/<piece>_cloth.t
 per key and per ring of the mesh, how far the piece reaches that way at rest and how much further the
 key takes it. The game fits the cloth from these tables and never reads the mesh back.
 """
+import math
 import struct
 import sys
 import zlib
@@ -96,8 +98,8 @@ STAFF_AXIS = (-0.8, 0.16, -0.57)
 
 
 # The squares of the gear palette, left to right.
-GEAR_PALETTE = ["#b8c0c6", "#6e757c", "#8e959b", "#8a5e36", "#a8804e", "#5a3c26", "#000000", "#000000"]
-STEEL, DARK_STEEL, MAIL, WOOD, PALE_WOOD, LEATHER = range(6)
+GEAR_PALETTE = ["#b8c0c6", "#6e757c", "#8e959b", "#8a5e36", "#a8804e", "#5a3c26", "#d8d0bc", "#a07c3c"]
+STEEL, DARK_STEEL, MAIL, WOOD, PALE_WOOD, LEATHER, LINEN, BRONZE = range(8)
 CLOTH_UV = (0.5 / len(REGION_NAMES), 0.5)  # the middle of a character palette's first square
 # Cloth whose faces point at the true squares of the wearer's palette, as the garments' do
 # (`garments.py`), so it can be two colours and is drawn with the body's own material.
@@ -342,9 +344,74 @@ def mantle() -> Piece:
     return p
 
 
+def kettle_hat() -> Piece:
+    """The crossbowman's kettle hat: a round steel crown and a wide brim sloping down all round, the
+    hat's shape from above."""
+    p = Piece("kettle_hat", "DEF-head", False)
+    p.lathe([(1.925, 0.012, 0.014, -0.005, 0), (1.895, 0.072, 0.086, -0.005, 0), (1.85, 0.106, 0.128, -0.005, 0),
+             (1.79, 0.118, 0.144, -0.005, 0), (1.75, 0.121, 0.149, -0.005, 0)], 12, STEEL, cap=True)
+    # The brim: a sloping ring, its top and underside faces each turned their own way, and its edge.
+    inner, outer, sides = (1.75, 0.121, 0.149), (1.715, 0.225, 0.25), 16
+    lip = 0.012
+    rings = {}
+    for name, (y, rx, rz) in (("in_top", inner), ("out_top", outer), ("out_low", (outer[0] - lip,) + outer[1:]),
+                              ("in_low", (inner[0] - lip,) + inner[1:])):
+        rings[name] = [p.vertex((rx * math.sin(2 * math.pi * i / sides), y,
+                                 -0.005 + rz * math.cos(2 * math.pi * i / sides))) for i in range(sides)]
+    for i in range(sides):
+        j = (i + 1) % sides
+        a = 2 * math.pi * (i + 0.5) / sides
+        out = (math.sin(a), 0.0, math.cos(a))
+        p.face([rings["in_top"][i], rings["in_top"][j], rings["out_top"][j], rings["out_top"][i]], add(out, (0, 3, 0)), DARK_STEEL)
+        p.face([rings["in_low"][i], rings["in_low"][j], rings["out_low"][j], rings["out_low"][i]], (0, -1, 0), DARK_STEEL)
+        p.face([rings["out_top"][i], rings["out_top"][j], rings["out_low"][j], rings["out_low"][i]], out, STEEL)
+    return p
+
+
+# The crossbow, held by its stock in the left fist and lying along the forearm, from whose bone it
+# hangs: at rest the arm points along -x, so the bow is forward of the fist where the forearm points
+# (level out in front in `cast`, the aim, whatever the wrist does; down along the leg in `idle`).
+# Lengths along the arm from the fist, in metres.
+CROSSBOW_BUTT, CROSSBOW_NOSE, CROSSBOW_SPAN = 0.16, 0.46, 0.64
+# The rest pose's directions that are up and level across in the aim (`cast`), measured from the
+# forearm's turn there: rest +y goes to (-0.45, 0.89, 0.03), rest +z to (-0.9, -0.45, -0.01).
+CROSSBOW_LEVEL = ((0.0, 0.89, -0.45), (0.0, 0.45, 0.89))
+
+
+def crossbow() -> Piece:
+    """A crossbow: a wooden stock, a steel bow across its nose bent back at the tips, a pale string from
+    the tips to the nut behind the fist, a stirrup at the nose."""
+    p = Piece("crossbow", "DEF-forearm.L", False)
+    fist = add(BONES["DEF-hand.L"], FIST_L)
+    # The forearm rolls between rest and the aim (`CROSSBOW_LEVEL`): the stock's top and the bow's span
+    # are turned so that in `cast` the top faces up and the bow lies level.
+    along, up, across = (-1.0, 0.0, 0.0), CROSSBOW_LEVEL[0], CROSSBOW_LEVEL[1]
+
+    def at(t: float, lift: float = 0.0, side: float = 0.0):
+        return add(fist, add(mul(along, t), add(mul(up, lift), mul(across, side))))
+
+    axes = (along, up, across)
+    p.box(at((CROSSBOW_NOSE - CROSSBOW_BUTT) / 2), (CROSSBOW_NOSE + CROSSBOW_BUTT, 0.05, 0.045), WOOD, axes)  # the stock
+    p.box(at(-CROSSBOW_BUTT + 0.05, -0.02), (0.1, 0.07, 0.05), WOOD, axes)  # the butt, deeper
+    nose = CROSSBOW_NOSE - 0.04
+    half = CROSSBOW_SPAN / 2
+    # The bow, in four lengths, its tips swept back towards the shooter.
+    points = [at(nose - 0.08 * (abs(k) / 2) ** 2, 0.03, half * k / 2) for k in (-2, -1, 0, 1, 2)]
+    for a, b in zip(points, points[1:]):
+        p.tube(a, b, 0.014, 5, DARK_STEEL)
+    # The string, from each tip back to the nut.
+    nut = at(0.02, 0.035)
+    for tip in (points[0], points[-1]):
+        p.tube(tip, nut, 0.005, 3, LINEN)
+    # The stirrup, a loop of iron before the nose.
+    p.tube(at(CROSSBOW_NOSE, 0.0, -0.05), at(CROSSBOW_NOSE + 0.09, 0.0, 0.0), 0.008, 4, STEEL)
+    p.tube(at(CROSSBOW_NOSE + 0.09, 0.0, 0.0), at(CROSSBOW_NOSE, 0.0, 0.05), 0.008, 4, STEEL)  # in the bow's plane
+    return p
+
+
 PIECES = [sword, hammer, staff, lambda: shield("shield", 0.85, 0.5), lambda: shield("shield_large", 1.05, 0.58),
           helmet, mail_coif, veil, skirt_long, skirt_short, apron, mantle, lambda: wrap("toca", TOCA_RINGS),
-          lambda: wrap("hood", HOOD_RINGS), casket]
+          lambda: wrap("hood", HOOD_RINGS), casket, kettle_hat, crossbow]
 
 
 # ---- writing them ------------------------------------------------------------------------------

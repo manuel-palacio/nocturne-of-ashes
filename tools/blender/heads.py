@@ -155,6 +155,11 @@ HEADS = {
                         nose=(0.026, 0.017, 1.653), brows=(0.009, -0.002), hair="short", hair_thick=0.006,
                         hairline=(1.765, 1.70, 1.6), beard="stubble", stubble=(0.008, 104), moustache=True,
                         lines=True, bandage=(1.75, 1.795)),
+    # The crossbowman: a younger soldier, a long face, short brown hair showing under the kettle hat's
+    # brim, stubble.
+    "crossbowman": Head(width=0.077, jaw=0.064, cheek=0.006, chin=0.104, chin_y=1.574, brow=0.007,
+                        nose=(0.025, 0.014, 1.654), brows=(0.0075, 0.001), hair="short", hair_thick=0.005,
+                        hairline=(1.775, 1.70, 1.6), beard="stubble", stubble=(0.014, 96)),
 }
 
 

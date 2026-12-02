@@ -40,6 +40,7 @@ show as bands of plates.
 | crusader, sergeant | `surcoat`: chest and abdomen in the surcoat's colour, mail at the shoulders and neck, `mail_sleeve`s |
 | the boy | `crossed_surcoat_chest`: the surcoat's chest cut loose, a cross on it (trim square); `surcoat_abdomen`; `robe` sleeves |
 | the man-at-arms | `robe` sleeves; `livery`: chest and abdomen quilted in rows, parted down the middle in the city's two colours (tunic and sleeves squares), belted |
+| the crossbowman | `tunic` sleeves; `jack`: chest and abdomen quilted in rows all of one colour, belted, a quiver of bolts at the right hip (the trim square, the fletching the eye white's) |
 | Elena | `robe` sleeves; `elena_chest` with a satchel's strap from the left shoulder across the body, front and back; `elena_abdomen` with a belt, the strap's ends and the satchel at the back of the right hip (the boots' square) |
 """
 import math
@@ -49,7 +50,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
 from gear import BONES  # noqa: E402
-from make_character import BOOTS, HOSE, REGION_NAMES, SKIN, SLEEVES, TRIM, TUNIC  # noqa: E402
+from make_character import BOOTS, EYE_WHITE, HOSE, REGION_NAMES, SKIN, SLEEVES, TRIM, TUNIC  # noqa: E402
 from wearable import Piece, add, cross, export, mul, require_blender, sub, unit  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / "assets/gear"
@@ -460,7 +461,23 @@ def livery() -> list[Piece]:
             abdomen("livery_abdomen", parted, belt=(TRIM, 1.05, 1.015, 0.03), rings=waist_rings)]
 
 
-GARMENTS = [habit, robe, dark, tunic, shirt, surcoat, crossed_surcoat, elena, livery]
+def jack() -> list[Piece]:
+    """The crossbowman's padded jack: quilted in rows, all of the tunic square, belted; at the back of
+    the right hip a leather quiver, the pale fletching of its bolts standing out of its mouth."""
+    chest_rings = quilted([CHEST_RINGS[0], (1.2, 0.159, 0.146, 0.128, 0.002)] + CHEST_RINGS[1:], 1.15, 1.43)
+    waist_rings = quilted([ABDOMEN_RINGS[0], (1.11, 0.142, 0.122, 0.113, 0.0)] + ABDOMEN_RINGS[1:], 1.06, 1.16)
+    lower = abdomen("jack_abdomen", plain(TUNIC), belt=(TRIM, 1.05, 1.015, 0.03), rings=waist_rings)
+    a = math.radians(118)
+    outward = (math.sin(a), 0.0, -math.cos(a))
+    across = (math.cos(a), 0.0, math.sin(a))
+    tilt = unit((0.0, 1.0, 0.25))  # leaning back a little, its mouth behind the hip
+    centre = add((0.0, 0.9, 0.02), mul(outward, 0.2))
+    lower.box(centre, (0.09, 0.36, 0.08), TRIM, (across, tilt, cross(across, tilt)))
+    lower.box(add(centre, mul(tilt, 0.21)), (0.07, 0.06, 0.06), EYE_WHITE, (across, tilt, cross(across, tilt)))
+    return [chest("jack_chest", plain(TUNIC), rings=chest_rings), lower]
+
+
+GARMENTS = [habit, robe, dark, tunic, shirt, surcoat, crossed_surcoat, elena, livery, jack]
 
 
 def main() -> None:

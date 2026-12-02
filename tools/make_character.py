@@ -114,6 +114,11 @@ PALETTES = {
     # a green skirt; greying hair, a short grey beard; the eye white's linen also binds his head.
     "man_at_arms": ["#c89676", "#5e544a", "#4c5a38", "#b9a476", "#4a5636", "#6a6250", "#3a2a1e", "#3a2a1c",
                     "#dcd2c0", "#3a3020", "#4a4038", "#965a4e", "#7a7268", "#a07256", "#9a6c50", "#76706a"],
+    # The crossbowman: a padded jack in woad blue, the one blue of the cast (the reds are the men-at-
+    # arms', the bronze the sergeants'), jack sleeves to the wrist and the jack's skirts the same; brown
+    # hose, a leather belt and quiver (the trim square); the bolts' pale fletching is the eye white's.
+    "crossbowman": ["#cc9a78", "#5a3a22", "#4f75a8", "#4a6e9e", "#46699a", "#6a5e4c", "#3a2a1e", "#5a3a1e",
+                    "#e2d8c6", "#3a2a1c", "#3a2818", "#a4645a", "#5a3a22", "#a87a5a", "#a27454", "#8a6a52"],
 }
 
 # Game name: (library clip, loops). `stagger` and `feed` are made by PINGPONG below.
