@@ -353,7 +353,8 @@ func test_the_way_on_waits_for_the_sergeants_answer() -> void:
 
 
 ## In the hall the doorway's guard comes first: the wheels will not turn while it fights, wherever it
-## stands; once it is down Zahra's word on the sergeant's men waits for the party to come into the hall.
+## stands; once it is down Zahra's word on the sergeant's men waits for the party to come into the
+## doorway, where the fallen lie before it.
 func test_no_wheel_turns_while_the_doorways_fight_is_on_and_zahra_waits_for_the_hall() -> void:
 	await _boot(Descent.below(&"hall_of_locks", [&"captain_spoke"]))
 	var lock := main.room.get_node("Wheels") as WheelLock
@@ -364,12 +365,13 @@ func test_no_wheel_turns_while_the_doorways_fight_is_on_and_zahra_waits_for_the_
 	assert_true(lock.turned_ids().is_empty())
 	assert_eq(main.hud.notice(), "Not while the fight goes on")
 	await CaveWay.fell_the_awake(self, main)
+	main.player.global_position = (main.room.find_child("Mark_Talk1") as Node3D).global_position
 	await wait_seconds(1.0)
-	assert_false(main.state.has_flag(&"zahra_spoke_of_his_men"), "not at the doorway")
-	main.player.global_position = (main.room.find_child("Mark_Wheels") as Node3D).global_position
+	assert_false(main.state.has_flag(&"zahra_spoke_of_his_men"), "not short of the doorway")
+	main.player.global_position = (main.room.find_child("Mark_Doorway") as Node3D).global_position + Vector3(0, 0, -0.5)
 	await wait_until(func() -> bool: return main.is_talking(), 3.0)
 	await CaveWay.talk_through(self, main)
-	assert_true(main.state.has_flag(&"zahra_spoke_of_his_men"), "in the hall")
+	assert_true(main.state.has_flag(&"zahra_spoke_of_his_men"), "in the doorway")
 
 
 ## The wheels below: a companion turning pays the bite from her own Blood, never her health; one with no

@@ -17,8 +17,8 @@ extends ChapterScript
 ## (`GONZALO_ASKED`).
 ##
 ## The hall: the captain's word on arriving, while he stands; the doorway's fight is the room's own.
-## Once it is over and the leader walks into the hall past `Mark_Talk2`, Zahra on the sergeant's men
-## (`HIS_MEN`, coloured by the sergeant's answer). The wheels (`WheelLock`) are the player's: after two
+## Once it is over and the leader stands in the doorway (`Mark_Doorway`), its fallen before him, Zahra on
+## the sergeant's men (`HIS_MEN`, coloured by the sergeant's answer). The wheels (`WheelLock`) are the player's: after two
 ## wrong orders, with the world quiet, Zahra works the order out aloud (`ORDER_SAID`); once the lock is
 ## open, with the world quiet, two of the door's bars draw and the four wardens set to guard the wheels
 ## wake (`WARDENS_WOKEN`, a plain fight the conversation asks for, so their waking is in the state). With
@@ -96,9 +96,10 @@ func _init() -> void:
 	asked.past = Vector3.FORWARD
 	asked.needs_flags = [SERGEANT_ANSWERED]
 	place_lines.append(asked)
-	# Into the hall past its middle (the way runs north from the doorway): Zahra on the sergeant's men,
-	# once they have fallen; Gonzalo, once the wardens have; then the door's moment at the door.
-	var his_men := PlaceLine.at(HALL_OF_LOCKS, "Mark_Talk2", DIALOGUE, "his_men", HIS_MEN)
+	# In the doorway, its fallen before the party (the way runs north from it): Zahra on the sergeant's
+	# men, once they have fallen. Into the hall past its middle: Gonzalo, once the wardens have; then
+	# the door's moment at the door.
+	var his_men := PlaceLine.at(HALL_OF_LOCKS, "Mark_Doorway", DIALOGUE, "his_men", HIS_MEN)
 	his_men.past = Vector3.FORWARD
 	his_men.needs_down = DOORWAY_FIGHT
 	place_lines.append(his_men)
