@@ -119,10 +119,10 @@ PALETTES = {
     # hose, a leather belt and quiver (the trim square); the bolts' pale fletching is the eye white's.
     "crossbowman": ["#cc9a78", "#5a3a22", "#4f75a8", "#4a6e9e", "#46699a", "#6a5e4c", "#3a2a1e", "#5a3a1e",
                     "#e2d8c6", "#3a2a1c", "#3a2818", "#a4645a", "#5a3a22", "#a87a5a", "#a27454", "#8a6a52"],
-    # The sergeant, wounded: the sergeant's colours, his face drained (skin and shade paler) and his
-    # cropped grey-brown hair bare.
+    # The sergeant, wounded: the sergeant's colours, his face drained (skin and shade paler), his
+    # cropped grey-brown hair bare, the eye white's square a clean pale linen for his bandage.
     "sergeant_wounded": ["#c4a088", "#4e4238", "#9a7230", "#6c7378", "#8e6a2c", "#8c9296", "#2e2620", "#2a1e14",
-                         "#ddd2c0", "#3e3020", "#3e342a", "#8e5e54", "#7a7068", "#a07c64", "#9a7a62", "#a88c78"],
+                         "#ece6d8", "#3e3020", "#3e342a", "#8e5e54", "#7a7068", "#a07c64", "#9a7a62", "#a88c78"],
     # The captain: the sergeant's bronze surcoat and steel, and a violet cloak of rank (the trim square,
     # which also belts him); a dark beard.
     "captain": ["#d0a07e", "#2e2218", "#9a7230", "#6c7378", "#8e6a2c", "#8c9296", "#2e2620", "#6a3488",

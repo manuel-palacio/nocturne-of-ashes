@@ -439,3 +439,23 @@ func test_the_crossbow_is_slung_at_rest_and_in_hand_to_shoot() -> void:
 	await wait_seconds(UnitVisual.SPAN_TIME)
 	assert_eq(visual.clip(), &"idle")
 	assert_true(slung.visible and not held.visible, "slung again")
+
+
+## The wounded sergeant reads as a hurt man sitting: a linen bandage round his bare head, a pale splint,
+## and by him on the floor a candle stub whose warm light, baked, falls on him and his bay.
+func test_the_wounded_sergeant_has_his_bandage_and_a_light_by_him() -> void:
+	var dress: Dress = load(DRESSES + "sergeant_wounded.tres")
+	assert_eq(dress.head.scene.resource_path.get_file(), "head_sergeant_wounded.glb", "a head of his own, bandaged")
+	assert_gt(_square(dress, Dress.Region.EYE_WHITE).get_luminance(), 0.8, "pale linen")
+	var encounter: Encounter = await _boot_below(&"flooded_gallery")
+	var sergeant: Unit = encounter.enemy_named(&"EnemySpawnSergeantWounded")
+	var candle := main.room.find_child("SergeantsCandle", true, false) as Node3D
+	assert_not_null(candle, "a candle stub by him")
+	var light := main.room.find_child("SergeantsLight", true, false) as OmniLight3D
+	assert_not_null(light, "its light")
+	if candle == null or light == null:
+		return
+	assert_lt(candle.global_position.distance_to(sergeant.global_position), 1.0)
+	assert_lt(light.global_position.distance_to(sergeant.global_position + Vector3(0, 0.8, 0)), 1.2)
+	assert_eq(light.light_bake_mode, Light3D.BAKE_STATIC, "baked: the room's real-time lights are spent")
+	assert_gt(light.light_color.r, light.light_color.b, "warm")

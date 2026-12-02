@@ -27,7 +27,7 @@ const HEAD_BOUNDS: Dictionary = {
 	"man_at_arms": [Vector3(-0.098, -0.038, -0.140), Vector3(0.098, 0.268, 0.117)],
 	"malakor": [Vector3(-0.110, -0.089, -0.139), Vector3(0.110, 0.279, 0.132)],
 	"sergeant": [Vector3(-0.095, -0.038, -0.140), Vector3(0.095, 0.266, 0.111)],
-	"sergeant_wounded": [Vector3(-0.095, -0.038, -0.140), Vector3(0.095, 0.266, 0.111)],
+	"sergeant_wounded": [Vector3(-0.095, -0.038, -0.140), Vector3(0.095, 0.266, 0.114)],
 	"smith": [Vector3(-0.102, -0.038, -0.138), Vector3(0.102, 0.269, 0.115)],
 	"warden": [Vector3(-0.084, -0.038, -0.124), Vector3(0.084, 0.186, 0.113)],
 	"zahra": [Vector3(-0.088, -0.038, -0.129), Vector3(0.088, 0.266, 0.107)],

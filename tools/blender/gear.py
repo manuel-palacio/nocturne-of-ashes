@@ -105,7 +105,7 @@ STAFF_AXIS = (-0.8, 0.16, -0.57)
 
 
 # The squares of the gear palette, left to right.
-GEAR_PALETTE = ["#b8c0c6", "#6e757c", "#8e959b", "#8a5e36", "#a8804e", "#5a3c26", "#d8d0bc", "#b48c40"]
+GEAR_PALETTE = ["#b8c0c6", "#6e757c", "#8e959b", "#8a5e36", "#a8804e", "#5a3c26", "#ece6d8", "#b48c40"]
 STEEL, DARK_STEEL, MAIL, WOOD, PALE_WOOD, LEATHER, LINEN, BRONZE = range(8)
 CLOTH_UV = (0.5 / len(REGION_NAMES), 0.5)  # the middle of a character palette's first square
 # Cloth whose faces point at the true squares of the wearer's palette, as the garments' do

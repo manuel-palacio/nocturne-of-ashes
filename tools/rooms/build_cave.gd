@@ -185,6 +185,8 @@ func _bake_and_report() -> void:
 ## in front of the block's middle, so seated (`sit`) his hips, 0.34 m behind the marker, come over it.
 const SERGEANT_SEAT := Vector3(10.5, 0, 7.4)
 const SERGEANT_SEAT_OUT := 0.38
+## The candle stub on the floor by his right hand, in front of him.
+const SERGEANT_CANDLE := Vector3(11.4, 0, 7.95)
 
 
 ## Saves the room to `scene_path`, or into the `out=` directory under the same file name.
@@ -340,6 +342,7 @@ func _gallery() -> void:
 	var props := _group(region, "Props")
 	_piece(props, "candle", "Candle", Vector3(12.65, 1.0, -4.1))
 	_piece(props, "fallen_block", "SergeantsSeat", SERGEANT_SEAT, 90.0)
+	_piece(props, "candle", "SergeantsCandle", SERGEANT_CANDLE)
 
 	# Light: the crusaders' torches, the candle, and a dim cold fill, baked.
 	_torch(west, "TorchStair", Vector3(-16.0, 0, 2.6), 90.0, 1.3)
@@ -353,6 +356,12 @@ func _gallery() -> void:
 	_torch(north, "TorchWater", Vector3(-6.0, 0, -4.0), 0.0, 1.15)
 	_torch(east, "TorchEnd", Vector3(16.0, 0, -3.0), -90.0, 1.1)
 	_candle_light("Candle", Vector3(12.65, 1.17, -4.08))
+	# A candle stub on the floor by the wounded sergeant, its warm light baked (the room's real-time
+	# lights are spent), so he is seen in his dark bay.
+	var stub_light := _candle_light("SergeantsLight", SERGEANT_CANDLE + Vector3(0, 0.35, 0))
+	stub_light.light_bake_mode = Light3D.BAKE_STATIC
+	stub_light.light_energy = 1.6
+	stub_light.omni_range = 3.2
 	_cold_fill("FillWest", Vector3(-8, 3.6, 0), 0.9, 12.0)
 	_cold_fill("FillEast", Vector3(8, 3.6, 0), 0.9, 12.0)
 	_cold_fill("FillEnd", Vector3(12, 3.0, 4), 0.6, 9.0)

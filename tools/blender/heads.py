@@ -158,6 +158,10 @@ HEADS = {
                         nose=(0.026, 0.017, 1.653), brows=(0.009, -0.002), hair="short", hair_thick=0.006,
                         hairline=(1.765, 1.70, 1.6), beard="stubble", stubble=(0.008, 104), moustache=True,
                         lines=True, bandage=(1.75, 1.795)),
+    # The sergeant, wounded: his own face, helmet off, a linen bandage round his brow.
+    "sergeant_wounded": Head(width=0.081, jaw=0.07, cheek=0.005, chin=0.106, square=2.7, brow=0.009,
+                             nose=(0.026, 0.016, 1.654), brows=(0.009, -0.002), hair="cropped", hair_thick=0.003,
+                             hairline=(1.77, 1.705, 1.6), moustache=True, lines=True, bandage=(1.745, 1.79)),
     # The crossbowman: a younger soldier, a long face, short brown hair showing under the kettle hat's
     # brim, stubble.
     "crossbowman": Head(width=0.077, jaw=0.064, cheek=0.006, chin=0.104, chin_y=1.574, brow=0.007,
