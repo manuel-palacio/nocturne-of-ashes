@@ -10,7 +10,8 @@ extends Control
 ## - by the pointer, a label naming what a left click there would act on and what it would do, and a
 ##   ring at the feet of the fighter it would act on. Both come from `PlayerInput.intent_at()`, the
 ##   decision the click itself carries out, so they cannot disagree with it. Out of a fight the label
-##   still names people and doors (their own use ring marks them); over the HUD there is none.
+##   still names people and doors (their own use ring marks them); over the HUD there is none. A walk
+##   that would wade (`ClickIntent.wades`) says "Wade", with a ring the colour of water where it ends;
 ## They are placed every frame from the units' places through the camera, after the camera has moved,
 ## so they follow its turns and zoom; marks that would overlap are nudged apart, sideways or up and
 ## not far (`_nudge()`), so each can be read, each hung on a thin stem down to its fighter's head, drawn
@@ -109,6 +110,8 @@ const FEED_TEXT: String = "%s — feed"
 const SELECT_TEXT: String = "%s — select"
 const TALK_TEXT: String = "%s — talk"
 const USE_TEXT: String = "%s — use"
+## A walk that would wade (`ClickIntent.wades`), with a ring where it ends.
+const WADE_TEXT: String = "Wade"
 ## The label's place from the pointer, its font size, padding and back.
 const LABEL_OFFSET: Vector2 = Vector2(18.0, 18.0)
 const LABEL_SIZE: int = 17
@@ -119,6 +122,8 @@ const RING_RADIUS: float = 0.5
 const RING_POINTS: int = 24
 const RING_ENEMY: Color = Color(0.98, 0.62, 0.42)
 const RING_FRIEND: Color = Color(0.9, 0.88, 0.8)
+## The ring where a walk that wades ends: the cold of water, not a fighter's colour.
+const RING_WATER: Color = Color(0.55, 0.78, 0.95)
 ## The ring's line and its dark outline, thin: it is drawn under every mark, and the hovered figure's
 ## own mark (its bar shown even when whole, its frame and stem in the ring's colour, the stem wider)
 ## says whose feet it is at.
@@ -211,6 +216,9 @@ var _font: Font
 var _hover_text: String = ""
 var _hover_box: Rect2 = Rect2()
 var _ring_unit: Unit
+## Where a walk that wades would end, when the ring marks that place rather than a fighter; null
+## otherwise.
+var _ring_ground: Variant = null
 var _ring: PackedVector2Array = PackedVector2Array()
 ## The ring's points on a circle of radius 1: (cos, sin) of each angle.
 var _circle: PackedVector2Array = PackedVector2Array()
@@ -459,6 +467,11 @@ func ring_unit() -> Unit:
 	return _ring_unit if is_instance_valid(_ring_unit) else null
 
 
+## Where the pointer's ring marks the end of a walk that wades, or null.
+func ring_ground() -> Variant:
+	return _ring_ground
+
+
 ## The drawn mark of `unit`, or null.
 func _mark_of(unit: Unit) -> Mark:
 	for i: int in _count:
@@ -472,6 +485,7 @@ func _place() -> void:
 	_count = 0
 	_hover_text = ""
 	_ring_unit = null
+	_ring_ground = null
 	_showing = _input != null and _encounter != null and not (_covered.is_valid() and _covered.call())
 	_fight_on = _encounter != null and _encounter.enemies_awake() > 0
 	var camera: Camera3D = get_viewport().get_camera_3d()
@@ -627,15 +641,19 @@ func _point(camera: Camera3D) -> void:
 			var figure: Follower = Picker.figure_at(camera, at)
 			if figure != null:
 				_hover_text = tr(figure.display_name)
+			elif intent.wades:
+				# The walk is slow, and says so before it is made, with a ring where it ends.
+				_hover_text = tr(WADE_TEXT)
+				_ring_ground = intent.ground
 	if target != null and not _fight_on:
 		_hover_text = ""
 		return
 	if _hover_text.is_empty():
 		return
 	_hover_box = _label_place(at, _text_size(_hover_text, LABEL_SIZE) + LABEL_PADDING * 2.0)
-	if target != null:
+	if target != null or _ring_ground != null:
 		_ring_unit = target
-		var feet: Vector3 = target.global_position + Vector3.UP * FloorRing.LIFT
+		var feet: Vector3 = (target.global_position if target != null else _ring_ground as Vector3) + Vector3.UP * FloorRing.LIFT
 		for i: int in RING_POINTS + 1:
 			_ring[i] = camera.unproject_position(feet + Vector3(_circle[i].x, 0.0, _circle[i].y) * RING_RADIUS)
 
@@ -1016,13 +1034,15 @@ func _draw() -> void:
 ## The ring at the feet of the fighter a click would act on, under every mark.
 func _draw_ring() -> void:
 	# The unit picked this frame may have been freed since, as a room's enemies are on leaving it.
-	if is_instance_valid(_ring_unit):
+	if is_instance_valid(_ring_unit) or _ring_ground != null:
 		draw_polyline(_ring, TEXT_OUTLINE, RING_OUTLINE, true)
 		draw_polyline(_ring, _ring_colour(), RING_WIDTH, true)
 
 
 ## The ring's colour: warm for a foe of the controlled unit, bone for a friend.
 func _ring_colour() -> Color:
+	if _ring_ground != null:
+		return RING_WATER
 	var hostile: bool = (is_instance_valid(_ring_unit) and is_instance_valid(_input.unit)
 			and _input.unit.is_hostile_to(_ring_unit))
 	return RING_ENEMY if hostile else RING_FRIEND

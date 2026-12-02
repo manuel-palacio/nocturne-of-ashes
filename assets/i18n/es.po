@@ -79,6 +79,9 @@ msgstr "%s — hablar"
 msgid "%s — use"
 msgstr "%s — usar"
 
+msgid "Wade"
+msgstr "Vadear"
+
 msgid "The stair"
 msgstr "La escalera"
 

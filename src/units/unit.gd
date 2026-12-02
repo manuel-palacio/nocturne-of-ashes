@@ -310,9 +310,14 @@ func face(point: Vector3) -> void:
 		rotation.y = atan2(-facing.x, -facing.z)
 
 
-## Metres per second while walking, with the effects applied.
+## Metres per second while walking, with the effects applied, and slowed where it wades (`Water`).
 func walk_speed() -> float:
-	return move_speed * speed_multiplier()
+	return move_speed * speed_multiplier() * Water.speed_at(global_position)
+
+
+## Whether it stands in water (`Water`), walking slowly.
+func is_wading() -> bool:
+	return Water.is_wet(global_position)
 
 
 ## Deals `amount`, scaled by the damage this unit takes, and never less than 1, nor more than takes

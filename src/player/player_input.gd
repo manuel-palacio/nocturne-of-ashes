@@ -288,6 +288,7 @@ func intent_at(screen_position: Vector2) -> ClickIntent:
 	if on_ground != null:
 		intent.action = ClickIntent.Action.MOVE
 		intent.ground = on_ground
+		intent.wades = Water.path_wades(unit, on_ground)
 	return intent
 
 

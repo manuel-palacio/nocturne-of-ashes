@@ -30,6 +30,8 @@ var thing: Interactable
 var user: Unit
 ## Where a walk would end.
 var ground: Vector3 = Vector3.ZERO
+## Whether the walk would wade: it ends in water, or its path crosses some (`Water.path_wades()`).
+var wades: bool = false
 ## The Rite waiting for its target, or −1.
 var gift_index: int = -1
 ## Whether that Rite can be used on `unit` now, so that the click uses it.
