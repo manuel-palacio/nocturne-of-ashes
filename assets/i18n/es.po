@@ -85,6 +85,25 @@ msgstr "Vadear"
 msgid "Turn the wheel"
 msgstr "Girar la rueda"
 
+# The way down from the first hall, and the rooms below that stand in until they are built
+msgid "The stair down"
+msgstr "La escalera de bajada"
+
+msgid "The stair up"
+msgstr "La escalera de subida"
+
+msgid "On, into the dark"
+msgstr "Adelante, hacia la oscuridad"
+
+msgid "The way back"
+msgstr "El camino de vuelta"
+
+msgid "Below the first hall the way is not yet built. The story rests here, for now."
+msgstr "Bajo la primera sala el camino aún no está hecho. La historia descansa aquí, por ahora."
+
+msgid "Enter or click to stay on the stair"
+msgstr "Intro o clic para quedarte en la escalera"
+
 msgid "Shooting"
 msgstr "Dispara"
 

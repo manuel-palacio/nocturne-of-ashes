@@ -15,6 +15,8 @@ const ROOMS: Array[String] = [
 	"res://scenes/rooms/forge_haven.tscn",
 	"res://scenes/rooms/quarter_street.tscn",
 	"res://scenes/rooms/gate_way.tscn",
+	"res://scenes/rooms/flooded_gallery.tscn",
+	"res://scenes/rooms/hall_of_locks.tscn",
 ]
 const ARGUMENT: String = "--bake-light"
 const BUTTON_TEXT: String = "Bake Lightmaps"

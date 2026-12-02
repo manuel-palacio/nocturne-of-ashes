@@ -14,9 +14,10 @@ extends Node3D
 ## names it) starts its moments, and the `SceneRunner` stages them for its conversations. Ending a chapter (`finish_chapter()`) hands the
 ## state over to the next, the Fragua, and records the prologue as finished, after which the title's
 ## New game offers both beginnings.
-## Where the story rests for now, the room `STORY_REST_ROOM` once cleared, the HUD's closing card says
-## so, once, holding the world as the controls card does; it waits for the pause, a conversation and
-## the controls card to close first.
+## Where the story rests for now, the room whose `Room.story_rests` is set (the story's last built),
+## once its fight is over and its `Room.rests_after` flag set, the HUD's closing card says so, once,
+## holding the world as the controls card does; it waits for the pause, a conversation and the controls
+## card to close first.
 ##
 ## When the page is hidden (on the web: the document's `visibilitychange`; elsewhere: the window losing
 ## focus) the world pauses as Space pauses it, unless a conversation, a card, the fall prompt or the
@@ -45,15 +46,19 @@ const ROOMS: Dictionary = {
 	&"haven": preload("res://scenes/rooms/forge_haven.tscn"),
 	&"quarter_street": preload("res://scenes/rooms/quarter_street.tscn"),
 	&"gate_way": preload("res://scenes/rooms/gate_way.tscn"),
+	&"flooded_gallery": preload("res://scenes/rooms/flooded_gallery.tscn"),
+	&"hall_of_locks": preload("res://scenes/rooms/hall_of_locks.tscn"),
 }
 
-## Where the story rests for now: once this room is cleared, the closing card says so.
-const STORY_REST_ROOM: StringName = &"vault"
-## Set when the closing card is dismissed, so it is shown once; saved with the state.
+## The first hall, whose guard closing ranks has a line of its own (`REGROUPED_NOTICE`).
+const FIRST_HALL: StringName = &"vault"
+## The flag a published build set when its closing card, then in the first hall, was closed. Nothing
+## sets it now; the card's place keeps its own (`rest_shown_flag()`).
 const REST_SHOWN_FLAG: StringName = &"rest_shown"
 ## The reason the world is held while the story card is open.
 const STORY_CARD_HOLD: StringName = &"story_card"
-## Shown on entering the cleared `STORY_REST_ROOM` once the closing card has been seen.
+## Shown on coming back to where the story rests once the closing card has been seen, unless the room
+## has its own (`Room.rest_notice`).
 const REST_NOTICE: String = "The vault is quiet. The story rests here, for now."
 ## Shown on coming back to a room left with its fight begun and enemies standing: they are restored.
 const REGROUPED_NOTICE: String = "The vault's guard has closed ranks again."
@@ -341,6 +346,9 @@ func _on_conversation_ended() -> void:
 	else:
 		_keep_replay()
 	_scene.conversation_ended()
+	# The last conversation of the story's last room may be what lets it rest (`Room.rests_after`).
+	if _is_story_rest() and not state.has_flag(rest_shown_flag(room.room_id)) and not hud.is_closing_open():
+		_closing_due = true
 
 
 ## Writes the state's `replay` into the last checkpoint and saves it, nothing else of the state, as
@@ -594,10 +602,10 @@ func _enter(room_id: StringName, entry_name: StringName, through_door: bool = fa
 			hud.show_notice(room.tiring_notice if not room.tiring_notice.is_empty() else TIRING_NOTICE, [],
 					TIRING_NOTICE_TIME)
 		elif regrouped:
-			hud.show_notice(REGROUPED_NOTICE if room_id == STORY_REST_ROOM else REGROUPED_NOTICE_ELSEWHERE)
+			hud.show_notice(REGROUPED_NOTICE if room_id == FIRST_HALL else REGROUPED_NOTICE_ELSEWHERE)
 	if _is_story_rest():
-		if state.has_flag(REST_SHOWN_FLAG):
-			hud.show_notice(REST_NOTICE)
+		if state.has_flag(rest_shown_flag(room_id)):
+			hud.show_notice(_rest_notice())
 		else:
 			_closing_due = true
 	room_started.emit()
@@ -717,10 +725,21 @@ func _on_controls_toggled(open: bool) -> void:
 		input.set_deferred(&"suspended", false)
 
 
-## Whether this is the story, in its resting room, cleared: where the story rests for now.
+## Whether this is the story, in the room where it rests (`Room.story_rests`), its fight over and its
+## `Room.rests_after` flag set: where the story rests for now.
 func _is_story_rest() -> bool:
-	return (boot == Boot.STORY and room != null and room.room_id == STORY_REST_ROOM
-			and _encounter.is_cleared())
+	return (boot == Boot.STORY and room != null and room.story_rests and _encounter.is_cleared()
+			and (room.rests_after.is_empty() or state.has_flag(room.rests_after)))
+
+
+## The flag set when the closing card shown in the room `room_id` is closed, so it is shown once.
+static func rest_shown_flag(room_id: StringName) -> StringName:
+	return StringName("%s_rest_shown" % room_id)
+
+
+## What is shown on coming back to where the story rests: the room's own line, or the game's.
+func _rest_notice() -> String:
+	return room.rest_notice if not room.rest_notice.is_empty() else REST_NOTICE
 
 
 func _on_room_cleared() -> void:
@@ -738,7 +757,8 @@ func _open_closing_when_free() -> void:
 			or not player.is_alive()):
 		return
 	_closing_due = false
-	hud.show_closing(state.conscience, store != null and not _last_write_failed and store.keeps_saves())
+	hud.show_closing(state.conscience, store != null and not _last_write_failed and store.keeps_saves(),
+			room.closing_hint)
 
 
 ## Closes the closing card without counting it as seen, as a room change does; nothing is due after.
@@ -761,9 +781,9 @@ func _on_closing_toggled(open: bool) -> void:
 		return
 	input.set_deferred(&"suspended", false)
 	if not _closing_put_away:
-		state.set_flag(REST_SHOWN_FLAG)
+		state.set_flag(rest_shown_flag(room.room_id))
 		checkpoint()
-		hud.show_notice(REST_NOTICE)
+		hud.show_notice(_rest_notice())
 
 
 ## The story card holds the world and the input as the closing card does; input comes back at the

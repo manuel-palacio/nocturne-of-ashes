@@ -181,6 +181,8 @@ test.describe('the frames in Spanish', () => {
     }
     console.log(`hints seen: ${[...seen].join(', ')}`);
     expect((await state(page)).cleared).toBe(true);
+    // Down the stair the west door is now, to the closing card below.
+    await use(page, 'WestDoor', (t) => t.room === 'flooded_gallery');
     await until(page, () => { window.nocturneProbe(); return window.nocturneState.closing_ready; });
     await page.waitForTimeout(500);
     await shot('closing');

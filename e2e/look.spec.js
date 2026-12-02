@@ -323,26 +323,26 @@ test.describe('the frames for the owner', () => {
     expect(errors).toEqual([]);
   });
 
-  test('the vault at spawn, the closing card and the last lock', async ({ page }) => {
+  test('the vault at spawn, the last lock and the closing card below', async ({ page }) => {
     test.setTimeout(300000);
     const errors = await open(page, 'probe=1&fresh=1&at=vault&calm=1');
     await page.waitForTimeout(1000);
     await page.screenshot({ path: frame('vault') });
     // The vault fought to cleared, `calm=1` keeping the crusaders still, played with the Blood: Iron
-    // Sinew, feeds on the marked, blows at the rest. Then the closing card, which says the story rests here.
+    // Sinew, feeds on the marked, blows at the rest.
     await fightAsThePlayer(page, 150);
     expect((await state(page)).cleared).toBe(true);
-    await until(page, () => { window.nocturneProbe(); return window.nocturneState.closing_ready; });
-    await page.waitForTimeout(500);
-    await page.screenshot({ path: frame('closing') });
-    // The card closed, the last lock tried: it does not yield, and says where the story rests.
-    await page.keyboard.press('Enter');
-    await until(page, () => { window.nocturneProbe(); return !window.nocturneState.closing; });
+    // The last lock tried: it does not yield, and says where the story rests.
     const line = 'The last lock does not yield. This is where the story rests, for now.';
     await use(page, 'LastLock', (t) => t.notice === line);
     await settle(page);
     expect((await state(page)).notice).toBe(line);
     await page.screenshot({ path: frame('lock') });
+    // The west door, the stair down now: below it, the closing card, which says the story rests here.
+    await use(page, 'WestDoor', (t) => t.room === 'flooded_gallery');
+    await until(page, () => { window.nocturneProbe(); return window.nocturneState.closing_ready; });
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: frame('closing') });
     expect(errors).toEqual([]);
   });
 

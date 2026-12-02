@@ -2,7 +2,7 @@
 extends GutTest
 ## Saves written by the published build (`tests/fixtures/saves/`, made by playing that build to each
 ## point) still load and continue where they were: in the Fragua, with Zahra; at the vault's door with
-## its guard standing; in the quiet vault. They never see the prologue and are not mortal.
+## its guard standing; in the quiet vault, from which a stair leads down now. They never see the prologue and are not mortal.
 
 const SAVES: String = "res://tests/fixtures/saves/"
 
@@ -59,8 +59,8 @@ func test_the_vault_cleared_continues_quiet() -> void:
 	await _continue("vault_cleared.json")
 	assert_eq(main.room.room_id, &"vault")
 	assert_true(main.is_cleared())
-	assert_false(main.is_closing_open(), "the closing card was seen")
-	assert_eq(main.hud.notice(), Main.REST_NOTICE)
+	assert_false(main.is_closing_open(), "the first hall rests no more")
+	assert_eq((main.room.get_node("WestDoor") as Door).shown_name(), "The stair down", "a stair leads on")
 	assert_false(main.state.mortal)
 
 

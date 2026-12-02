@@ -1,7 +1,10 @@
 class_name Door
 extends Interactable
 ## A way out of a room: Álvar walks up to it and uses it, and the party goes to the room `to_room`,
-## arriving at its entry `to_entry`. It may be barred until story flags are set. A door decides nothing
+## arriving at its entry `to_entry`; once the story flag `then_flag` is set it leads to `then_to_room`
+## at `then_to_entry` instead, and is called `then_display_name` (the first hall's west door: the
+## retreat to the haven while the hall's fight is on, the stair down once it is cleared). It may be
+## barred until story flags are set. A door decides nothing
 ## else: a use asks for the travel, or, with no room behind it, is refused with `locked_text`; whoever
 ## answers the signals decides what happens. Until that one sets `use_allowed` the door is inert: no
 ## use counts and nothing is emitted.
@@ -36,6 +39,16 @@ const USE_MARK_AHEAD: float = 0.9
 @export var shows_leaf: bool = true
 ## Other things on the door, such as a seal, drawn with `drawn_with` like the leaf.
 @export var drawn_also: Array[Node3D] = []
+## Once this story flag is set, the door leads to `then_to_room` at `then_to_entry`; empty for never.
+@export var then_flag: StringName = &""
+@export var then_to_room: StringName = &""
+@export var then_to_entry: StringName = &"start"
+## What it is called once `then_flag` is set; empty keeps `display_name`. Translatable.
+@export var then_display_name: String = ""
+
+## The story's state, set by whoever answers its uses (`Travel`), for what it is called; null in a
+## room no story runs.
+var state: GameState
 
 ## Asked, with no arguments, at each use; unless it is set and answers true, the use is refused and
 ## does not count.
@@ -87,7 +100,7 @@ func use(by: Unit) -> bool:
 		return false
 	if not super(by):
 		return false
-	if to_room.is_empty():
+	if destination(state)[0].is_empty():
 		refused.emit(locked_text)
 	else:
 		travel_requested.emit(self)
@@ -96,17 +109,34 @@ func use(by: Unit) -> bool:
 
 ## What it says when used while barred with the flags of `state`: `later_text` once `later_flag` is
 ## set, else `locked_text`.
-func locked_text_for(state: GameState) -> String:
-	if not later_flag.is_empty() and not later_text.is_empty() and state != null and state.has_flag(later_flag):
+func locked_text_for(with_state: GameState) -> String:
+	if not later_flag.is_empty() and not later_text.is_empty() and with_state != null and with_state.has_flag(later_flag):
 		return later_text
 	return locked_text
 
 
-## Whether it stays shut with the flags of `state`: it leads nowhere, or one of `needs_flags` is unset.
-func is_locked(state: GameState) -> bool:
-	if to_room.is_empty():
+## Whether it stays shut with the flags of `with_state`: it leads nowhere, or one of `needs_flags` is
+## unset.
+func is_locked(with_state: GameState) -> bool:
+	if destination(with_state)[0].is_empty():
 		return true
 	for flag: StringName in needs_flags:
-		if not state.has_flag(flag):
+		if not with_state.has_flag(flag):
 			return true
 	return false
+
+
+## Where it leads with the flags of `with_state`: `[room, entry]`, `then_to_room` and `then_to_entry`
+## once `then_flag` is set, else `to_room` and `to_entry`.
+func destination(with_state: GameState) -> Array[StringName]:
+	if not then_flag.is_empty() and with_state != null and with_state.has_flag(then_flag):
+		return [then_to_room, then_to_entry]
+	return [to_room, to_entry]
+
+
+## What it is called now: `then_display_name` once `then_flag` is set in its state, else `display_name`.
+## English source text.
+func shown_name() -> String:
+	if not then_display_name.is_empty() and not then_flag.is_empty() and state != null and state.has_flag(then_flag):
+		return then_display_name
+	return display_name

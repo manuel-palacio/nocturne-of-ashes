@@ -20,6 +20,8 @@ const ANSWER_DELAY: float = 2.5
 var _alma: int = 0
 ## Whether the body says the game is saved.
 var _saved: bool = true
+## The line on how to go on, an English source text; empty for `HINT`.
+var _hint_text: String = ""
 
 @onready var _heading: Label = %Heading
 @onready var _body: Label = %Body
@@ -31,10 +33,12 @@ func _init() -> void:
 
 
 ## Shows the card with `alma`, the Alma carried, in its body, which says the game is saved when `saved`
-## is true and, when false, that this browser is not keeping saves.
-func open(alma: int, saved: bool = true) -> void:
+## is true and, when false, that this browser is not keeping saves; `hint`, an English source text, is
+## its line on how to go on, in place of `HINT` (empty: `HINT`).
+func open(alma: int, saved: bool = true, hint: String = "") -> void:
 	_alma = alma
 	_saved = saved
+	_hint_text = hint
 	_open_card()
 
 
@@ -50,4 +54,4 @@ func _hint_label() -> Label:
 func _show_texts() -> void:
 	_heading.text = tr(HEADING)
 	_body.text = tr(BODY if _saved else BODY_UNSAVED) % _alma
-	_hint.text = tr(HINT)
+	_hint.text = tr(HINT if _hint_text.is_empty() else _hint_text)

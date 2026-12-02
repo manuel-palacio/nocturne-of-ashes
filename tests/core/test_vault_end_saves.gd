@@ -57,3 +57,46 @@ func test_after_the_closing_card_the_vault_is_quiet() -> void:
 	assert_eq(main.room.room_id, &"vault")
 	assert_true(main.is_cleared())
 	assert_true(main.state.has_flag(Main.REST_SHOWN_FLAG))
+
+
+func _west_door() -> Door:
+	return main.room.get_node("WestDoor") as Door
+
+
+## The way down: from the quiet first hall its west door is the stair down, to the room below, where the
+## story rests now and the closing card shows, once.
+func _goes_down_to_the_card() -> void:
+	assert_false(main.is_closing_open(), "the first hall rests no more")
+	assert_eq(_west_door().shown_name(), "The stair down")
+	_west_door().use(main.player)
+	await wait_physics_frames(5)
+	assert_eq(main.room.room_id, &"flooded_gallery")
+	assert_eq(main.state.entry, &"from_vault")
+	assert_eq(main.party.size(), 3, "the whole party goes down")
+	assert_true(main.is_closing_open(), "the card, where the story rests now")
+	main.hud.hide_closing()
+	await wait_physics_frames(2)
+	assert_true(main.state.has_flag(Main.rest_shown_flag(&"flooded_gallery")))
+	main.reload_checkpoint()
+	await wait_physics_frames(3)
+	assert_eq(main.room.room_id, &"flooded_gallery", "and a reload comes back there")
+	assert_false(main.is_closing_open(), "once")
+
+
+func test_at_the_closing_card_the_stair_leads_down() -> void:
+	await _continue("at_the_closing_card.json")
+	await _goes_down_to_the_card()
+
+
+func test_after_the_closing_card_the_stair_leads_down() -> void:
+	await _continue("after_the_closing_card.json")
+	await _goes_down_to_the_card()
+
+
+func test_mid_vault_the_west_door_is_still_the_retreat() -> void:
+	await _continue("mid_vault.json")
+	assert_eq(_west_door().shown_name(), "The west door")
+	_west_door().use(main.player)
+	await wait_physics_frames(5)
+	assert_eq(main.room.room_id, &"haven")
+	assert_eq(main.state.entry, &"from_vault")

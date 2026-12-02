@@ -821,7 +821,7 @@ static func _use_text(thing: Interactable) -> String:
 		return TranslationServer.translate(TALK_TEXT) % DialogueRunner.speaker_name((thing as Npc).label)
 	if thing is Wheel:
 		return TranslationServer.translate(TURN_TEXT)
-	var name: String = (thing as Door).display_name if thing is Door else thing.label
+	var name: String = (thing as Door).shown_name() if thing is Door else thing.label
 	if name.is_empty():
 		return ""
 	return TranslationServer.translate(USE_TEXT) % TranslationServer.translate(name)

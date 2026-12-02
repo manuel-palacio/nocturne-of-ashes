@@ -56,6 +56,23 @@ func _clear_the_vault() -> void:
 	await wait_physics_frames(3)
 
 
+## Where the story rests now: below the first hall, the room that stands in for the descent until it is
+## built (`Room.story_rests`), and the flag its closing card sets once closed.
+const REST_ROOM: StringName = &"flooded_gallery"
+const REST_FLAG: StringName = &"flooded_gallery_rest_shown"
+
+
+## Clears the vault and goes down to where the story rests: by its west door, the stair down; or, when
+## `by_door` is false (Álvar in the Fury, whom no door lets through), straight there.
+func _reach_the_rest(by_door: bool = true) -> void:
+	await _clear_the_vault()
+	if by_door:
+		_door("WestDoor").use(main.player)
+	else:
+		main.enter_room(REST_ROOM, &"from_vault")
+	await wait_physics_frames(4)
+
+
 ## Waits until the closing card would close on a key or a click (`ClosingCard.ANSWER_DELAY` after it opens).
 func _card_answers() -> void:
 	await wait_until(func() -> bool: return main.hud.is_closing_answerable(), 4.0)
@@ -93,12 +110,15 @@ func _haven_after_the_order() -> GameState:
 
 # --- 1. The end says it is the end ---
 
-func test_clearing_the_story_vault_opens_the_closing_card_which_holds_the_world() -> void:
+func test_going_down_from_the_cleared_vault_opens_the_closing_card_which_holds_the_world() -> void:
 	await _boot(PageBoot.haven_finished())
 	var hold := main.get_node("WorldHold") as WorldHold
 	assert_false(main.is_closing_open())
 	await _clear_the_vault()
-	assert_true(main.is_closing_open(), "the card opens once the vault is quiet")
+	assert_false(main.is_closing_open(), "not in the first hall: a stair leads down from it now")
+	await _reach_the_rest()
+	assert_eq(main.room.room_id, REST_ROOM)
+	assert_true(main.is_closing_open(), "the card opens where the story rests")
 	assert_true(hold.is_held(), "and holds the world")
 	assert_false(main.is_paused(), "a hold of its own, not the pause")
 	var card := main.hud.find_child("ClosingCard") as ClosingCard
@@ -116,22 +136,22 @@ func test_clearing_the_story_vault_opens_the_closing_card_which_holds_the_world(
 
 func test_enter_closes_the_closing_card_and_it_is_not_shown_again_after_a_reload() -> void:
 	await _boot(PageBoot.haven_finished())
-	await _clear_the_vault()
+	await _reach_the_rest()
 	assert_true(main.is_closing_open())
 	await _card_answers()
 	await _tap(&"confirm")
 	assert_false(main.is_closing_open(), "Enter closes it")
-	assert_true(main.store.load_state().has_flag(Main.REST_SHOWN_FLAG), "dismissed, and saved so")
+	assert_true(main.store.load_state().has_flag(REST_FLAG), "dismissed, and saved so")
 	main.reload_checkpoint()
 	await wait_physics_frames(3)
-	assert_eq(main.room.room_id, &"vault")
+	assert_eq(main.room.room_id, REST_ROOM)
 	assert_false(main.is_closing_open(), "not again on a reload")
-	assert_eq(main.hud.notice(), "The vault is quiet. The story rests here, for now.")
+	assert_eq(main.hud.notice(), "Below the first hall the way is not yet built. The story rests here, for now.")
 
 
 func test_a_click_closes_the_closing_card_and_gives_no_order() -> void:
 	await _boot(PageBoot.haven_finished())
-	await _clear_the_vault()
+	await _reach_the_rest()
 	assert_true(main.is_closing_open())
 	await _card_answers()
 	# Where the test runner's own window does not cover the game, as the controls card's test clicks.
@@ -145,15 +165,15 @@ func test_a_click_closes_the_closing_card_and_gives_no_order() -> void:
 ## unseen: for 2.5 s after it opens neither closes it, and nothing is marked seen.
 func test_a_key_or_click_in_the_cards_first_moments_does_not_close_it() -> void:
 	await _boot(PageBoot.haven_finished())
+	await _clear_the_vault()
 	var opened_at: Array[int] = []
 	main.hud.closing_toggled.connect(func(open: bool) -> void:
 		if open:
 			opened_at.append(Time.get_ticks_msec()))
-	# Enter held down as the last enemy falls: pressed in the frame the card opens.
+	# Enter held down as the party comes down the stair: pressed in the frame the card opens.
 	_pressed.append(&"confirm")
 	Input.action_press(&"confirm")
-	for enemy: Unit in main.enemies:
-		enemy.take_hit(Arena.LETHAL)
+	main.enter_room(REST_ROOM, &"from_vault")
 	await wait_until(func() -> bool: return main.is_closing_open(), 2.0)
 	assert_eq(opened_at.size(), 1, "the card opened")
 	if opened_at.is_empty():
@@ -169,25 +189,25 @@ func test_a_key_or_click_in_the_cards_first_moments_does_not_close_it() -> void:
 		_click(Vector2(30, 680))
 		await wait_physics_frames(2)
 		assert_true(main.is_closing_open(), "not closed at %.1f s" % at)
-		assert_false(main.state.has_flag(Main.REST_SHOWN_FLAG), "not seen at %.1f s" % at)
+		assert_false(main.state.has_flag(REST_FLAG), "not seen at %.1f s" % at)
 	await wait_seconds(maxf(0.0, 2.6 - (Time.get_ticks_msec() - opened_at[0]) / 1000.0))
 	await _tap(&"confirm")
 	assert_false(main.is_closing_open(), "Enter closes it at 2.6 s")
-	assert_true(main.state.has_flag(Main.REST_SHOWN_FLAG))
+	assert_true(main.state.has_flag(REST_FLAG))
 
 
-## A player still clicking enemies as the last one falls, or still pressing Enter, sees the card for its
+## A player still clicking as the party comes down, or still pressing Enter, sees the card for its
 ## whole delay: clicks every 0.35 s and Enter every 0.2 s from its opening frame leave it open, and not
 ## seen, until 2.5 s; the hint saying how to close it shows only once it answers.
 func test_clicks_and_enter_kept_up_from_the_opening_frame_leave_the_card_open_until_its_delay_ends() -> void:
 	await _boot(PageBoot.haven_finished())
+	await _clear_the_vault()
 	var card := main.hud.find_child("ClosingCard") as ClosingCard
 	var opened_at: Array[int] = []
 	main.hud.closing_toggled.connect(func(open: bool) -> void:
 		if open:
 			opened_at.append(Time.get_ticks_msec()))
-	for enemy: Unit in main.enemies:
-		enemy.take_hit(Arena.LETHAL)
+	main.enter_room(REST_ROOM, &"from_vault")
 	await wait_until(func() -> bool: return main.is_closing_open(), 2.0)
 	assert_eq(opened_at.size(), 1, "the card opened")
 	if opened_at.is_empty():
@@ -211,72 +231,76 @@ func test_clicks_and_enter_kept_up_from_the_opening_frame_leave_the_card_open_un
 			presses += 1
 			next_enter += 0.2
 		await wait_process_frames(1)
-		if not main.is_closing_open() or main.state.has_flag(Main.REST_SHOWN_FLAG):
+		if not main.is_closing_open() or main.state.has_flag(REST_FLAG):
 			break
 		if card.is_hint_shown():
 			break
 	Input.action_release(&"confirm")
 	gut.p("clicks %d, Enter presses %d, last at %.2f s" % [clicks, presses, elapsed])
 	assert_true(main.is_closing_open(), "still open at %.2f s" % elapsed)
-	assert_false(main.state.has_flag(Main.REST_SHOWN_FLAG), "not seen at %.2f s" % elapsed)
+	assert_false(main.state.has_flag(REST_FLAG), "not seen at %.2f s" % elapsed)
 	assert_false(card.is_hint_shown(), "the hint is hidden while it does not answer (%.2f s)" % elapsed)
 	assert_gt(clicks, 5)
 	assert_gt(presses, 10)
 	await _card_answers()
 	assert_gt((Time.get_ticks_msec() - opened_at[0]) / 1000.0, 2.45, "it answers after 2.5 s")
 	assert_true(card.is_hint_shown(), "the hint shows once it answers")
-	assert_string_contains(card.text(), "Enter or click to stay in the vault")
+	assert_string_contains(card.text(), "Enter or click to stay on the stair", "the room's own line")
 
 
 func test_a_click_after_the_delay_closes_the_card_and_the_rest_notice_stays() -> void:
 	await _boot(PageBoot.haven_finished())
-	await _clear_the_vault()
+	await _reach_the_rest()
 	assert_true(main.is_closing_open())
 	assert_false(main.hud.is_closing_answerable())
 	await wait_seconds(2.6)
 	_click(Vector2(30, 680))
 	await wait_physics_frames(2)
 	assert_false(main.is_closing_open())
-	assert_true(main.state.has_flag(Main.REST_SHOWN_FLAG))
-	assert_eq(main.hud.notice(), Main.REST_NOTICE, "a line stays on screen after the card")
+	assert_true(main.state.has_flag(REST_FLAG))
+	assert_eq(main.hud.notice(), main.room.rest_notice, "a line stays on screen after the card")
 	assert_true((main.hud.find_child("NoticeLabel") as Label).visible)
 
 
 func test_escape_closes_the_card_after_its_delay_but_not_before() -> void:
 	await _boot(PageBoot.haven_finished())
-	await _clear_the_vault()
+	await _reach_the_rest()
 	assert_true(main.is_closing_open())
 	await _tap(&"cancel")
 	assert_true(main.is_closing_open(), "not during the delay")
 	await _card_answers()
 	await _tap(&"cancel")
 	assert_false(main.is_closing_open(), "Escape closes it")
-	assert_true(main.state.has_flag(Main.REST_SHOWN_FLAG))
-	assert_eq(main.hud.notice(), Main.REST_NOTICE)
+	assert_true(main.state.has_flag(REST_FLAG))
+	assert_eq(main.hud.notice(), main.room.rest_notice)
 
 
 func test_a_reload_while_the_card_is_open_shows_it_again() -> void:
 	await _boot(PageBoot.haven_finished())
-	await _clear_the_vault()
+	await _reach_the_rest()
 	assert_true(main.is_closing_open())
 	main.reload_checkpoint()
 	await wait_physics_frames(3)
 	assert_true(main.is_closing_open(), "not dismissed, so not yet seen")
 
 
-func test_a_vault_cleared_by_an_older_save_shows_the_card_once_on_entry() -> void:
+func test_a_vault_cleared_by_an_older_save_shows_no_card_and_the_stair_leads_to_it() -> void:
 	var state := PageBoot.haven_finished()
 	state.set_flag(&"vault_cleared")
 	await _boot(state)
+	assert_false(main.is_closing_open(), "the first hall rests no more")
+	_door("WestDoor").use(main.player)
+	await wait_physics_frames(4)
+	assert_eq(main.room.room_id, REST_ROOM)
 	assert_true(main.is_closing_open())
 
 
 func test_the_card_waits_while_the_controls_card_is_open_and_opens_when_it_closes() -> void:
 	await _boot(PageBoot.haven_finished())
+	await _clear_the_vault()
 	main.hud.find_child("ControlsButton").pressed.emit()
 	await wait_physics_frames(2)
-	for enemy: Unit in main.enemies:
-		enemy.take_hit(Arena.LETHAL)
+	main.enter_room(REST_ROOM, &"from_vault")
 	await wait_physics_frames(3)
 	assert_false(main.is_closing_open(), "not over the controls card")
 	await _tap(&"cancel")
@@ -286,9 +310,10 @@ func test_the_card_waits_while_the_controls_card_is_open_and_opens_when_it_close
 
 func test_the_card_waits_out_the_pause() -> void:
 	await _boot(PageBoot.haven_finished())
+	await _clear_the_vault()
+	main.enter_room(REST_ROOM, &"from_vault")
+	# Paused in the frame the party arrives, before the card could open.
 	main.set_paused(true)
-	for enemy: Unit in main.enemies:
-		enemy.take_hit(Arena.LETHAL)
 	await wait_physics_frames(3)
 	assert_false(main.is_closing_open())
 	main.set_paused(false)
@@ -301,7 +326,7 @@ func test_the_card_opens_with_a_companion_selected_and_in_the_fury() -> void:
 	main.select(main.party[1])
 	main.player.stats.spend_blood(main.player.stats.blood - 5)
 	assert_true(main.player.is_in_fury())
-	await _clear_the_vault()
+	await _reach_the_rest(false)
 	assert_true(main.is_closing_open())
 	await _card_answers()
 	await _tap(&"confirm")
@@ -310,7 +335,7 @@ func test_the_card_opens_with_a_companion_selected_and_in_the_fury() -> void:
 
 func test_the_card_reads_in_spanish() -> void:
 	await _boot(PageBoot.haven_finished())
-	await _clear_the_vault()
+	await _reach_the_rest()
 	Language.apply("es")
 	await wait_physics_frames(2)
 	var card := main.hud.find_child("ClosingCard") as ClosingCard
@@ -336,8 +361,6 @@ func test_the_last_lock_says_the_story_rests_once_the_vault_is_cleared() -> void
 	await wait_physics_frames(2)
 	assert_eq(main.hud.notice(), "The last lock does not yield. Not yet.")
 	await _clear_the_vault()
-	await _card_answers()
-	await _tap(&"confirm")
 	_door("LastLock").use(main.player)
 	await wait_physics_frames(2)
 	assert_eq(main.hud.notice(), "The last lock does not yield. This is where the story rests, for now.")
@@ -544,7 +567,7 @@ func _boot_with_store(store_path: String) -> void:
 func test_with_saves_not_kept_the_closing_card_claims_no_save_and_says_why() -> void:
 	await _boot_with_store("user://no_such_place/deeper/save.json")
 	assert_false(main.store.keeps_saves())
-	await _clear_the_vault()
+	await _reach_the_rest()
 	assert_true(main.is_closing_open())
 	var text: String = (main.hud.find_child("ClosingCard") as ClosingCard).text()
 	assert_false(text.contains("saved"), "no claim of a save: %s" % text)
@@ -561,7 +584,7 @@ func test_with_saves_not_kept_the_closing_card_claims_no_save_and_says_why() -> 
 
 func test_with_a_working_store_the_closing_card_says_the_game_is_saved() -> void:
 	await _boot_with_store("user://test_playability_%d.json" % randi())
-	await _clear_the_vault()
+	await _reach_the_rest()
 	assert_true(main.is_closing_open())
 	var text: String = (main.hud.find_child("ClosingCard") as ClosingCard).text()
 	assert_string_contains(text, "Your game is saved: when the story goes on, it goes on from here")

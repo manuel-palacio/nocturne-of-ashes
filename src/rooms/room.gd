@@ -54,6 +54,17 @@ const BESIDE_NPC: float = 2.0
 ## health and Blood the party entered it with (`Main.checkpoint()`), so a fall comes back to the room as
 ## it was entered, not to a hurt Álvar against whole enemies. Set by the streets' generator.
 @export var fall_restarts_whole: bool = false
+## Whether the story rests here for now: the room the story's last built, where the closing card says
+## so, once, when its fight is over (at once, for a room without one) and `rests_after` is set.
+@export var story_rests: bool = false
+## With `story_rests`, a story flag that must be set too (the last conversation's); empty for none.
+@export var rests_after: StringName = &""
+## With `story_rests`, shown on coming back here once the closing card has been seen; empty for the
+## game's own (`Main.REST_NOTICE`). English source text, translated when shown.
+@export var rest_notice: String = ""
+## With `story_rests`, the closing card's line on how to go on; empty for the card's own
+## (`ClosingCard.HINT`). English source text, translated when shown.
+@export var closing_hint: String = ""
 ## The Blood a feed on any enemy of this room gives, whatever its kind's own (`Unit.feed_value`), for
 ## a place where the Blood runs short; −1 leaves each kind its own. An enemy that gives none
 ## (`Unit.gives_blood` false) still gives none.

@@ -292,10 +292,11 @@ func is_controls_open() -> bool:
 
 
 ## Opens the closing card, with `alma`, the Alma carried, in its text, in place of the cleared line it
-## would show through. It says the game is saved only when `saved` is true.
-func show_closing(alma: int, saved: bool = true) -> void:
+## would show through. It says the game is saved only when `saved` is true; `hint`, an English source
+## text, says how to go on in place of the card's own line (empty: its own).
+func show_closing(alma: int, saved: bool = true, hint: String = "") -> void:
 	hide_cleared()
-	_closing_card.open(alma, saved)
+	_closing_card.open(alma, saved, hint)
 
 
 ## Whether the closing card is open and would close on a key or a click now.

@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/rooms/room.gd" id="1_room"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/door.tscn" id="2_door"]
+[ext_resource type="Material" path="res://resources/materials/stone.tres" id="3_stone"]
+[ext_resource type="Environment" path="res://resources/environment/cellar.tres" id="4_env"]
+[ext_resource type="LightmapGIData" path="res://scenes/rooms/hall_of_locks.lmbake" id="5_bake"]
+
+[sub_resource type="NavigationMesh" id="NavigationMesh_floor"]
+vertices = PackedVector3Array(-6.6, 0, -4.6, 6.6, 0, -4.6, 6.6, 0, 4.6, -6.6, 0, 4.6)
+polygons = [PackedInt32Array(0, 1, 2, 3)]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(14, 0.2, 10)
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor"]
+size = Vector3(14, 0.2, 10)
+
+[node name="HallOfLocks" type="Node3D"]
+script = ExtResource("1_room")
+room_id = &"hall_of_locks"
+floor_rect = Rect2(-6.5, -4.5, 13, 9)
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("NavigationMesh_floor")
+
+[node name="Floor" type="StaticBody3D" parent="NavigationRegion3D"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Floor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+shape = SubResource("BoxShape3D_floor")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/Floor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+mesh = SubResource("BoxMesh_floor")
+surface_material_override/0 = ExtResource("3_stone")
+
+[node name="Entry_start" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, 0)
+
+[node name="Companion1" type="Marker3D" parent="Entry_start"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, 1.2)
+
+[node name="Companion2" type="Marker3D" parent="Entry_start"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, -1.2)
+
+[node name="Entry_from_gallery" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, 0)
+
+[node name="Companion1" type="Marker3D" parent="Entry_from_gallery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, 1.2)
+
+[node name="Companion2" type="Marker3D" parent="Entry_from_gallery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, -1.2)
+
+[node name="BackDoor" parent="." instance=ExtResource("2_door")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -6.9, 0, 0)
+display_name = "The way back"
+to_room = &"flooded_gallery"
+to_entry = &"from_hall"
+leader_only = true
+
+[node name="Lights" type="Node3D" parent="."]
+
+[node name="Lamp" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+light_color = Color(1, 0.72, 0.45, 1)
+light_energy = 1.6
+omni_range = 12.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("4_env")
+
+[node name="LightmapGI" type="LightmapGI" parent="."]
+environment_mode = 3
+environment_custom_color = Color(0.2, 0.23, 0.33, 1)
+environment_custom_energy = 0.8
+light_data = ExtResource("5_bake")

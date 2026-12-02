@@ -885,6 +885,10 @@ to_room = &"haven"
 to_entry = &"from_vault"
 leader_only = true
 drawn_with = NodePath("../NavigationRegion3D/Walls/West/West6")
+then_flag = &"vault_cleared"
+then_to_room = &"flooded_gallery"
+then_to_entry = &"from_vault"
+then_display_name = "The stair down"
 
 [node name="LastLock" parent="." unique_id=225836557 node_paths=PackedStringArray("drawn_with", "drawn_also") instance=ExtResource("2_door")]
 display_name = "The last lock"

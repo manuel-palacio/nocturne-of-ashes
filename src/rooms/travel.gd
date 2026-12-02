@@ -65,6 +65,7 @@ func doors_usable() -> bool:
 
 func _take(door: Door) -> void:
 	door.use_allowed = doors_usable
+	door.state = _state
 	door.travel_requested.connect(_on_travel_requested)
 	door.refused.connect(_on_refused.bind(door))
 
@@ -113,4 +114,5 @@ func _go_through(door: Door) -> void:
 	if not _refusal(door).is_empty():
 		return
 	_party.call_off_feeds()
-	_go.call(door.to_room, door.to_entry)
+	var leads_to: Array[StringName] = door.destination(_state)
+	_go.call(leads_to[0], leads_to[1])

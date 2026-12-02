@@ -18,9 +18,11 @@ const STARTS: Dictionary = {
 ## The chapter that is the prologue: finishing it is recorded on this browser (`SaveStore`).
 const PROLOGUE: StringName = QUARTER
 ## Each chapter's own script (a `ChapterScript`), by its file, for the chapters that have one; a chapter
-## without one is played by its rooms and their characters alone.
+## without one is played by its rooms and their characters alone. The Fragua's owns only the rooms below
+## the first hall: the haven and the vault play by themselves.
 const SCRIPTS: Dictionary = {
 	QUARTER: "res://src/story/quarter_night.gd",
+	FRAGUA: "res://src/story/cave_descent.gd",
 }
 ## The rooms of each chapter whose shaders are warmed behind the title, in the order they are first
 ## seen; `warmed_rooms()` puts the chapters in their order, so the room a new game begins in comes first.

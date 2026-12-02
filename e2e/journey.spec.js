@@ -2,8 +2,9 @@
 // The story from New game to the last lock and back by Continue: the burning quarter, the prologue
 // (the boy let run: Alma 8), then the waking, the smith, Malakor before
 // the party is gathered and the barred stair, the captive, Zahra and Gonzalo joining, Malakor's order
-// and the letter, the stair down, the vault fought to cleared, the closing card that says the story
-// rests there, the last lock, then a reload and Continue, which does not show the card again.
+// and the letter, the stair down, the vault fought to cleared, the last lock, the west door that is
+// now the stair further down, below it the closing card that says the story rests there (a stand-in
+// room until the descent is built), then a reload and Continue, which does not show the card again.
 // `calm=1` keeps it deterministic: the crusaders stand still and fall to the party's blows and feeds.
 const { test, expect } = require('@playwright/test');
 const { state, open, until, talkThrough, use, fightAsThePlayer, playTheNight } = require('./helpers');
@@ -94,18 +95,21 @@ test('the story from New game to the last lock, and Continue after a reload', as
   expect(s.cleared).toBe(true);
   expect(s.enemies).toBe(0);
 
-  // The closing card says the story rests here; Enter closes it once it takes an answer.
-  await until(page, () => { window.nocturneProbe(); return window.nocturneState.closing_ready; });
+  // The first hall holds no closing card now. The last lock does not yield.
+  expect(s.closing).toBe(false);
+  await use(page, 'LastLock', (t) => t.notice === 'The last lock does not yield. This is where the story rests, for now.');
   await page.screenshot({ path: `build/e2e/journey-cleared-${test.info().project.name}.png` });
+
+  // The west door is the stair down now: below, the closing card says the story rests there; Enter
+  // closes it once it takes an answer.
+  await use(page, 'WestDoor', (t) => t.room === 'flooded_gallery');
+  await until(page, () => { window.nocturneProbe(); return window.nocturneState.closing_ready; });
   await page.keyboard.press('Enter');
   await until(page, () => { window.nocturneProbe(); return !window.nocturneState.closing; });
   s = await state(page);
-  expect(s.flags).toContain('rest_shown');
+  expect(s.flags).toContain('flooded_gallery_rest_shown');
 
-  // The last lock does not yield, and says where the story rests.
-  await use(page, 'LastLock', (t) => t.notice === 'The last lock does not yield. This is where the story rests, for now.');
-
-  // A reload, and Continue from the title: the cleared vault, the party and Conscience come back.
+  // A reload, and Continue from the title: where the story rests, the party and Conscience come back.
   await page.goto('/?probe=1&title=1');
   await page.waitForFunction(() => window.nocturneStarted === true, null, { timeout: 60000 });
   await page.waitForTimeout(1000);
@@ -116,15 +120,15 @@ test('the story from New game to the last lock, and Continue after a reload', as
   await until(page, () => { window.nocturneProbe(); const t = window.nocturneState; return !t.title && t.room !== ''; }, null, 30000);
   await page.waitForTimeout(1000);
   s = await state(page);
-  expect(s.room).toBe('vault');
+  expect(s.room).toBe('flooded_gallery');
   expect(s.party.map((m) => m.name)).toEqual(['Brother Álvar', 'Zahra', 'Gonzalo']);
   expect(s.conscience).toBe(10);
-  expect(s.flags).toEqual(expect.arrayContaining(['order_given', 'kept_letter', 'captive_spared', 'boy_spared']));
+  expect(s.flags).toEqual(expect.arrayContaining(['order_given', 'kept_letter', 'captive_spared', 'boy_spared', 'vault_cleared']));
   expect(s.cleared).toBe(true);
   expect(s.enemies).toBe(0);
   expect(s.talking).toBe(false);
   // The card was seen: not again, and a short line says the story rests here.
   expect(s.closing).toBe(false);
-  expect(s.notice).toBe('The vault is quiet. The story rests here, for now.');
+  expect(s.notice).toBe('Below the first hall the way is not yet built. The story rests here, for now.');
   expect(errors).toEqual([]);
 });
