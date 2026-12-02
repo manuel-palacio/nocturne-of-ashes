@@ -10,6 +10,11 @@ extends Node
 ## from its own `_physics_process`, while there is a state, a room and a leader.
 ## Writing one: extend this, list the rooms it owns in `rooms` (none: all), override those three,
 ## and start the chapter's moments as conversations (`_talk`) once `_free` answers true.
+##
+## Lines by place: a script declares them in `place_lines` (`PlaceLine`: a room, a mark, a conversation,
+## the flag it sets, what must come first) and calls `say_by_place()` from its `tick()` where they fit
+## among its other moments; it says the first one due once the leader has come to its mark with the
+## world quiet, never during a fight, once.
 
 ## When false nothing happens by itself (the tests that play one fight alone).
 var enabled: bool = true
@@ -18,6 +23,8 @@ var chapter: StringName
 ## The ids of the rooms this script owns: it hears of those rooms entered and is ticked in them only.
 ## Empty: every room of its chapter.
 var rooms: Array[StringName] = []
+## Its lines said by place, in the order they come in each room (`say_by_place()`).
+var place_lines: Array[PlaceLine] = []
 
 var _party: Party
 var _encounter: Encounter
@@ -62,6 +69,65 @@ func opening_due() -> bool:
 ## tick's `delta` in seconds.
 func tick(_state_now: GameState, _room_now: Room, _delta: float) -> void:
 	pass
+
+
+## Says the first of `place_lines` due in `room` with `state` (its needs met, not yet said), once the
+## leader has come to its mark, the world is quiet and nothing holds the screen. Returns whether a line
+## of the room is due, said now or not: the caller's moments after it wait, as the lines after it do.
+func say_by_place(state: GameState, room: Room) -> bool:
+	for line: PlaceLine in place_lines:
+		if line.room != room.room_id or not _is_due(line, state):
+			continue
+		if _at_mark(line, room) and _is_quiet(line) and _has_near(line) and _free.call():
+			_talk.call(line.dialogue, line.cue)
+		return true
+	return false
+
+
+## Whether `line` is due with `state`: not said, every flag it needs set, every enemy it needs fallen.
+func _is_due(line: PlaceLine, state: GameState) -> bool:
+	if state.has_flag(line.said):
+		return false
+	for flag: StringName in line.needs_flags:
+		if not state.has_flag(flag):
+			return false
+	for marker_name: StringName in line.needs_down:
+		var enemy: Unit = _encounter.enemy_named(marker_name)
+		if enemy != null and enemy.is_alive():
+			return false
+	return true
+
+
+## Whether the leader has come to the mark of `line` in `room` (`PlaceLine`).
+func _at_mark(line: PlaceLine, room: Room) -> bool:
+	var place := room.get_node_or_null(NodePath(line.mark)) as Node3D
+	if place == null:
+		return false
+	var leader: Vector3 = _party.leader.global_position
+	if line.past != Vector3.ZERO:
+		var across := Vector3(line.past.x, 0.0, line.past.z)
+		return (leader - place.global_position).dot(across) >= 0.0
+	return SceneRunner.flat(leader, place.global_position) <= line.radius
+
+
+## Whether the world is quiet for `line`: no enemy awake within its `quiet_radius` of the leader, and
+## no enemy attacking anyone.
+func _is_quiet(line: PlaceLine) -> bool:
+	if _encounter.fight_is_on():
+		return false
+	return not _encounter.awake_enemy_within(_party.leader.global_position, line.quiet_radius)
+
+
+## Whether whoever `line` needs near the leader walks within its `near_radius` of him.
+func _has_near(line: PlaceLine) -> bool:
+	if line.near.is_empty():
+		return true
+	var who: Unit = _party.follower(line.near)
+	if who == null:
+		for member: Unit in _party.members:
+			if member.member_id == line.near and member.is_alive():
+				who = member
+	return who != null and SceneRunner.flat(who.global_position, _party.leader.global_position) <= line.near_radius
 
 
 ## The state, when the party is in this chapter in a room with its leader; null otherwise.

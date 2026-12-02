@@ -14,7 +14,7 @@ extends ChapterScript
 ##
 ## The way to the gate: the meeting with Elena on arriving; once the first fight is over and Álvar walks
 ## on past each of the marks `Mark_Talk1` and `Mark_Talk2` with no enemy awake near him and her beside
-## him, her two lines; after the second the three looters ahead wake (or sooner, if Álvar or the fight
+## him, her two lines (lines by place, `PlaceLine`, the second after the first); after the second the three looters ahead wake (or sooner, if Álvar or the fight
 ## comes within `SECOND_SEES` of them; her lines then wait for the quiet). When they have fallen the way's
 ## fights are behind the party (`FOUGHT`, which keeps the room's looters away on a reload, and a
 ## checkpoint at the gate's entry), and at the gate, with Elena beside him, the ambush begins. Until
@@ -79,6 +79,16 @@ var _gate_begun: bool = false
 
 func _init() -> void:
 	rooms = [STREET, GATE_WAY]
+	# Her two lines on the way, east of their marks (the street runs west to east), the first fight
+	# over, she beside him, no enemy awake within `NO_ENEMY_NEAR`.
+	for spoken: Array in [["Mark_Talk1", "way_letter", SPOKE_OF_THE_LETTER], ["Mark_Talk2", "way_south", SPOKE_OF_THE_SOUTH]]:
+		var line := PlaceLine.at(GATE_WAY, spoken[0], DIALOGUE, spoken[1], spoken[2])
+		line.past = Vector3.RIGHT
+		line.needs_down = FIRST_FIGHT
+		line.near = &"elena"
+		line.near_radius = ELENA_NEAR
+		line.quiet_radius = NO_ENEMY_NEAR
+		place_lines.append(line)
 
 
 ## The room `room` has just been entered with `state`, its enemies in place: in the way to the gate,
@@ -164,13 +174,7 @@ func _way(state: GameState, room: Room, delta: float) -> void:
 		if _come_in_through_the_gate(room, delta):
 			_encounter.wake(SECOND_FIGHT)
 		return
-	if first_down and not state.has_flag(SPOKE_OF_THE_LETTER):
-		if _passed(room, "Mark_Talk1") and _quiet() and _elena_near():
-			_talk.call(DIALOGUE, "way_letter")
-		return
-	if first_down and not state.has_flag(SPOKE_OF_THE_SOUTH):
-		if _passed(room, "Mark_Talk2") and _quiet() and _elena_near():
-			_talk.call(DIALOGUE, "way_south")
+	if say_by_place(state, room):
 		return
 	if not state.has_flag(FOUGHT):
 		if first_down and _down(SECOND_FIGHT):
@@ -321,15 +325,6 @@ func _near(room: Room, mark_name: String, radius: float) -> bool:
 func _passed(room: Room, mark_name: String) -> bool:
 	var place := room.get_node_or_null(NodePath(mark_name)) as Node3D
 	return place != null and _party.leader.global_position.x >= place.global_position.x
-
-
-## Whether no living enemy awake stands within `NO_ENEMY_NEAR` of Álvar.
-func _quiet() -> bool:
-	for enemy: Unit in _encounter.enemies:
-		if (enemy.is_alive() and not _encounter.is_staged(enemy)
-				and SceneRunner.flat(enemy.global_position, _party.leader.global_position) <= NO_ENEMY_NEAR):
-			return false
-	return true
 
 
 ## Whether Elena follows and walks within `ELENA_NEAR` of Álvar.

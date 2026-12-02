@@ -155,6 +155,8 @@ var _falls: Dictionary = {}  # StringName -> int
 var _scene: SceneRunner
 ## Each chapter's own script, by chapter, for those that have one (`Chapters.SCRIPTS`); made at `_ready()`.
 var _scripts: Dictionary = {}  # StringName -> ChapterScript
+## What every chapter script is given (`ChapterScript.setup()`); made at `_ready()`.
+var _context: ChapterContext
 ## Only the story scene has one.
 @onready var _title: TitleScreen = get_node_or_null(^"TitleLayer/TitleScreen")
 
@@ -203,6 +205,7 @@ func _ready() -> void:
 	_scene.rig = rig
 	_conversation.setup(dialogue, input, _party, _encounter, _world_hold, _scene)
 	var context := ChapterContext.new()
+	_context = context
 	context.party = _party
 	context.encounter = _encounter
 	context.scene = _scene

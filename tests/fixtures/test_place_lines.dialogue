@@ -1,0 +1,14 @@
+~ first
+Smith: Here is the first place. [ID:test_place_first]
+do set_flag("said_first")
+=> END
+
+~ second
+Smith: And here the second. [ID:test_place_second]
+do set_flag("said_second")
+=> END
+
+~ beyond
+Smith: Past the line now. [ID:test_place_beyond]
+do set_flag("said_beyond")
+=> END

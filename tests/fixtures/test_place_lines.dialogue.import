@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://i1t4btepn4a2"
+path="res://.godot/imported/test_place_lines.dialogue-9ab4ea84bf16102c60c40aa6f06cefed.tres"
+
+[deps]
+
+source_file="res://tests/fixtures/test_place_lines.dialogue"
+dest_files=["res://.godot/imported/test_place_lines.dialogue-9ab4ea84bf16102c60c40aa6f06cefed.tres"]
+
+[params]
+
+defaults=true
