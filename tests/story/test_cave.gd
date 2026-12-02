@@ -141,7 +141,7 @@ func test_feeding_the_sergeant_and_telling_gonzalo_to_choose() -> void:
 	assert_eq(descent.talked, ALL_TALKED, "each conversation once, in order")
 	assert_eq(descent.talked_in_a_fight, [] as Array[String], "none while a fight is on")
 	assert_eq(main.state.conscience, GameState.CONSCIENCE_START, "the Alma holds")
-	assert_eq(watch.after, mini(watch.before + 40, main.player.stats.max_blood), "a drink of 40")
+	assert_eq(watch.after, mini(watch.before + 60, main.player.stats.max_blood), "a drink of 60")
 	_assert_flags([&"sergeant_fed", &"gonzalo_told_to_choose"], [&"sergeant_drained", &"sergeant_left", SERGEANT_FALLEN])
 	_assert_said(descent, ["Zahra: Another crusader who cannot stand, friar. The last one you left breathing.",
 		"Zahra: Is he the first you have stood over like this? Before the Fragua, the night you died?",
@@ -229,16 +229,34 @@ func test_leaving_the_sergeant_and_telling_gonzalo_to_choose() -> void:
 		"Zahra: You left him to wait for them, and you walk on thirsty. Was it worth it?"])
 
 
-func test_leaving_the_sergeant_raises_the_alma_by_one() -> void:
+## The gallery's fight won, Álvar at the sergeant's bay with `blood`: answers the sergeant with `choice`
+## and returns Álvar's Blood once the answer is given.
+func _answer_the_sergeant(choice: int, blood: int) -> int:
 	await _boot(Descent.below(&"flooded_gallery", [&"cave_stair_spoken"]))
 	for marker: StringName in CaveDescent.GALLERY_FIGHT:
 		_encounter().enemy_named(marker).take_hit(Arena.LETHAL)
 	await wait_physics_frames(3)
-	var alma: int = main.state.conscience
+	main.player.stats.spend_blood(main.player.stats.blood - blood)
 	main.player.global_position = (main.room.find_child("Mark_Sergeant") as Node3D).global_position
-	var descent := Descent.new(main, {"sergeant": 2})
+	var descent := Descent.new(main, {"sergeant": choice})
 	await descent.play(self, 120.0, func(d: Descent) -> bool: return d.main.state.has_flag(&"sergeant_answered") and not d.main.is_talking())
+	return main.player.stats.blood
+
+
+func test_leaving_the_sergeant_raises_the_alma_by_one() -> void:
+	var alma: int = Descent.below(&"flooded_gallery").conscience
+	var blood: int = await _answer_the_sergeant(2, 20)
 	assert_eq(main.state.conscience, alma + 1)
+	assert_eq(blood, 20, "no Blood")
+
+
+## The drink and the drain told apart: from 20, a drink gives 60 and the drain fills.
+func test_the_drink_gives_sixty_and_the_drain_fills() -> void:
+	assert_eq(await _answer_the_sergeant(0, 20), 80, "a drink of 60")
+	Story.finish(main)
+	main.queue_free()
+	await wait_physics_frames(3)
+	assert_eq(await _answer_the_sergeant(1, 20), 100, "drained, full")
 
 
 ## A party with no Blood at all, falling once in each fight as it wakes: each fall restarts that fight

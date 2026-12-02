@@ -56,7 +56,7 @@ The sergeant: Well, friar? I cannot run, and I am too tired to beg. [ID:cave_2a0
 	do pose("alvar", "feed")
 	do linger(1.2)
 	do release("alvar")
-	do give_blood(40)
+	do give_blood(60)
 	do set_flag("sergeant_fed")
 	The sergeant: That is all? Then go on. If you meet my men, tell them I am still here. [ID:cave_2d0102]
 	Zahra: Enough to walk on, and he keeps his life. A physician's measure. [ID:cave_2d0103]
