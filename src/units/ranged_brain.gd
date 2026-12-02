@@ -28,8 +28,24 @@ const SIGHT_STEP: float = PI / 8.0
 ## for: straight back first, then ever more to the sides.
 const BACK_TURNS: Array[float] = [0.0, PI / 4.0, -PI / 4.0, PI / 2.0, -PI / 2.0, 3.0 * PI / 4.0, -3.0 * PI / 4.0]
 
+## A place found to shoot from is kept until it is reached or its foe has moved this far, flat, in
+## metres; then it is looked for again.
+const REPLACE_AFTER: float = 2.0
+## Standing this near, flat, it has reached the place it was going to, in metres.
+const ARRIVED: float = 0.5
+## With no place found, it looks again after this many physics ticks, unless its foe moves first.
+const NONE_RETRY_TICKS: int = 60
+
+## How many times it has looked for a place to shoot from (`_place_with_a_line()`), for tests.
+var place_searches: int = 0
+
 ## Where the last walk the brain ordered was aimed; INF when none is under way.
 var _walking_to: Vector3 = Vector3.INF
+## The place to shoot from last found (null: none was), for whom, where he stood then, and when.
+var _place: Variant = null
+var _place_for: Unit = null
+var _place_foe_at: Vector3 = Vector3.INF
+var _place_tick: int = 0
 
 
 ## The weapon it shoots with; null for none.
@@ -76,7 +92,7 @@ func _think() -> void:
 		_unit.stop()
 	if not weapon.has_line(foe):
 		# Out of sight: to a place at about his distance from which the foe is seen, or nowhere.
-		var place: Variant = _place_with_a_line(foe, weapon)
+		var place: Variant = _kept_place(foe, weapon)
 		if place != null:
 			weapon.aim_open = true
 			_walk(place as Vector3)
@@ -84,6 +100,7 @@ func _think() -> void:
 			_unit.stop()
 			_walking_to = Vector3.INF
 		return
+	_place_for = null
 	weapon.aim_open = true
 	if distance < weapon.keep_distance - KEEP_SLACK and _give_ground(foe, weapon):
 		return
@@ -123,37 +140,50 @@ func _give_ground(foe: Unit, weapon: RangedAttack) -> bool:
 	return true
 
 
-## The reachable place nearest to the unit, at about `keep_distance` from `foe` (rings at it, a little
-## nearer and a little farther, every `SIGHT_STEP` of a turn), from which `foe` is in sight; null when
-## there is none.
+## The place to shoot `foe` from, as `_place_with_a_line()` finds it, kept while it stands: until the
+## unit reaches it or the foe moves more than `REPLACE_AFTER` from where he stood when it was found
+## (with none found, until he moves or `NONE_RETRY_TICKS` pass). Null for none.
+func _kept_place(foe: Unit, weapon: RangedAttack) -> Variant:
+	if _place_for == foe and _flat(foe.global_position, _place_foe_at) <= REPLACE_AFTER:
+		if _place != null and _flat(_unit.global_position, _place as Vector3) > ARRIVED:
+			return _place
+		if _place == null and Engine.get_physics_frames() - _place_tick < NONE_RETRY_TICKS:
+			return null
+	_place = _place_with_a_line(foe, weapon)
+	_place_for = foe
+	_place_foe_at = foe.global_position
+	_place_tick = Engine.get_physics_frames()
+	return _place
+
+
+## A reachable place at about `keep_distance` from `foe` (rings at it, a little nearer and a little
+## farther, every `SIGHT_STEP` of a turn) from which `foe` is in sight: of those on the floor, the
+## nearest to the unit, flat, that passes; null when none does.
 func _place_with_a_line(foe: Unit, weapon: RangedAttack) -> Variant:
+	place_searches += 1
 	var map: RID = _unit.get_world_3d().navigation_map
 	if NavigationServer3D.map_get_iteration_id(map) == 0:
 		return null
 	var space: PhysicsDirectSpaceState3D = _unit.get_world_3d().direct_space_state
 	var lift := Vector3.UP * RangedAttack.AIM_HEIGHT
 	var here: Vector3 = _unit.global_position
-	var best: Variant = null
-	var best_distance: float = INF
+	var spots: Array[Vector3] = []
 	for ring: float in [weapon.keep_distance, weapon.keep_distance - KEEP_SLACK, weapon.keep_distance + KEEP_SLACK]:
 		for step: int in roundi(TAU / SIGHT_STEP):
 			var angle: float = step * SIGHT_STEP
 			var wanted: Vector3 = foe.global_position + Vector3(cos(angle), 0.0, sin(angle)) * ring
 			var spot: Vector3 = NavigationServer3D.map_get_closest_point(map, wanted)
-			if _flat(spot, wanted) > 0.5 or _flat(spot, foe.global_position) > weapon.attack_range:
-				continue
-			if not RangedAttack.obstacle(space, spot + lift, foe.global_position + lift).is_empty():
-				continue
-			var path: PackedVector3Array = NavigationServer3D.map_get_path(map, here, spot, true)
-			if path.is_empty() or path[path.size() - 1].distance_to(spot) > 0.5:
-				continue
-			var length: float = 0.0
-			for index: int in range(1, path.size()):
-				length += path[index - 1].distance_to(path[index])
-			if length < best_distance:
-				best_distance = length
-				best = spot
-	return best
+			if _flat(spot, wanted) <= 0.5 and _flat(spot, foe.global_position) <= weapon.attack_range:
+				spots.append(spot)
+	spots.sort_custom(func(a: Vector3, b: Vector3) -> bool: return _flat(a, here) < _flat(b, here))
+	for spot: Vector3 in spots:
+		if not RangedAttack.obstacle(space, spot + lift, foe.global_position + lift).is_empty():
+			continue
+		var path: PackedVector3Array = NavigationServer3D.map_get_path(map, here, spot, true)
+		if path.is_empty() or path[path.size() - 1].distance_to(spot) > 0.5:
+			continue
+		return spot
+	return null
 
 
 ## Walks to `spot`, unless a walk of its own is already aimed near it.

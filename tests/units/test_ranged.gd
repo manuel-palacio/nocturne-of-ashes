@@ -404,3 +404,29 @@ func test_a_wall_beyond_many_interactables_still_hides() -> void:
 	await wait_physics_frames(2)
 	var space: PhysicsDirectSpaceState3D = room.get_world_3d().direct_space_state
 	assert_false(RangedAttack.obstacle(space, from, from + Vector3(12, 0, 0)).is_empty(), "the wall hides what is beyond")
+
+
+## The place he found to shoot from is kept while he walks there: not looked for again each think.
+func test_he_keeps_the_place_he_found_until_he_gets_there_or_his_foe_moves() -> void:
+	var archer: Unit = _spawn(CROSSBOWMAN, Vector3(12, 0, -7), true)
+	var alvar: Unit = _spawn(ALVAR, Vector3(4, 0, -7))
+	alvar.health_floor = 1
+	var brain := archer.get_node("Brain") as RangedBrain
+	await wait_physics_frames(2)
+	assert_false(_ranged(archer).has_line(alvar), "the wall between them")
+	await wait_seconds(0.6)
+	assert_eq(brain.place_searches, 1, "looked once, walking there")
+
+
+## With nowhere to shoot from, he looks again only now and then, not every think.
+func test_with_nowhere_to_shoot_from_he_looks_again_only_now_and_then() -> void:
+	var inside := Vector3(-9, 0, -2)
+	_wall_in(room, inside, 1.6)
+	var alvar: Unit = _spawn(ALVAR, inside)
+	alvar.health_floor = 1
+	var archer: Unit = _spawn(CROSSBOWMAN, inside + Vector3(9, 0, 0), true)
+	var brain := archer.get_node("Brain") as RangedBrain
+	await wait_seconds(0.5)
+	assert_eq(brain.place_searches, 1, "once in the first half second")
+	await wait_seconds(1.0)
+	assert_eq(brain.place_searches, 2, "and again a second later")
