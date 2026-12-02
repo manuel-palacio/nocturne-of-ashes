@@ -42,6 +42,7 @@ show as bands of plates, which is what the wardens' (`FLAT`) are for.
 | the man-at-arms | `robe` sleeves; `livery`: chest and abdomen quilted in rows, parted down the middle in the city's two colours (tunic and sleeves squares), belted |
 | the crossbowman | `tunic` sleeves; `jack`: chest and abdomen quilted in rows all of one colour, belted, a quiver of bolts at the right hip (the trim square, the fletching the eye white's) |
 | the wardens | `warden`: chest, abdomen and sleeves in hard planes of stone (shaded flat), bronze bands at the breast, the waist and the elbows, a broad bronze collar across the shoulders |
+| the captain | `surcoat` but for `captain_chest`: the surcoat's chest with a broad sash across it, front and back (trim square); `captain_crest` along his helmet's top and a band round its brow (trim square) |
 | Elena | `robe` sleeves; `elena_chest` with a satchel's strap from the left shoulder across the body, front and back; `elena_abdomen` with a belt, the strap's ends and the satchel at the back of the right hip (the boots' square) |
 """
 import math
@@ -518,7 +519,41 @@ def warden() -> list[Piece]:
     return pieces
 
 
-GARMENTS = [habit, robe, dark, tunic, shirt, surcoat, crossed_surcoat, elena, livery, jack, warden]
+# The captain's sash: as Elena's strap runs, from the left shoulder across the body to the right side,
+# front and back, but broad.
+SASH_WIDTH = 0.1
+# His crest along the helmet's top, front to back: (z, the helmet's top there, the crest's height).
+CREST = [(-0.1, 1.885, 0.07), (-0.04, 1.925, 0.12), (0.03, 1.93, 0.14), (0.1, 1.905, 0.13), (0.16, 1.865, 0.1)]
+CREST_HALF = 0.024
+# And a twisted band of the same round the helmet above its brow band, clear of the eyes, as a lord's: (height, half-widths, middle).
+TORSE = [(1.778, 0.122, 0.149, -0.005), (1.766, 0.13, 0.157, -0.005), (1.745, 0.13, 0.157, -0.005),
+         (1.733, 0.124, 0.153, -0.005)]
+
+
+def captain() -> list[Piece]:
+    """The captain's marks of rank in the trim square's violet, seen from the front and from above: a
+    broad sash over the surcoat from the left shoulder to the right hip, and a crest along the top of
+    his helmet with a band round its brow."""
+    def sashed(p: Piece):
+        strap(p, CHEST_RINGS, STRAP_FRONT, TRIM, width=SASH_WIDTH, out=0.012)
+        strap(p, CHEST_RINGS, STRAP_BACK, TRIM, width=SASH_WIDTH, out=0.012)
+
+    crest = Piece("captain_crest", "DEF-head", False)
+    rows = []
+    for z, base, height in CREST:
+        rows.append([crest.vertex((x, y, z)) for x, y in ((-CREST_HALF, base - 0.01), (CREST_HALF, base - 0.01),
+                                                            (CREST_HALF, base + height), (-CREST_HALF, base + height))])
+    for a, b in zip(rows, rows[1:]):
+        for k, out in ((0, (0, -1, 0)), (1, (1, 0, 0)), (2, (0, 1, 0)), (3, (-1, 0, 0))):
+            crest.face([a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]], out, TRIM)
+    crest.face(rows[0], (0, 0, -1), TRIM)
+    crest.face(rows[-1], (0, 0, 1), TRIM)
+    loft(crest, [((0.0, y, cz), (0.0, 0.0, -1.0), (1.0, 0.0, 0.0), rz, rx) for y, rx, rz, cz in TORSE], 14,
+         lambda _b, _d: TRIM, 2.0)
+    return [chest("captain_chest", over_mail, sashed), crest]
+
+
+GARMENTS = [habit, robe, dark, tunic, shirt, surcoat, crossed_surcoat, elena, livery, jack, warden, captain]
 
 
 def main() -> None:

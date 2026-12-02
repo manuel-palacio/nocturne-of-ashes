@@ -30,6 +30,8 @@ const NICHE_HALF_WIDTH: float = 0.6
 const STONE_DARKER: float = 0.8
 const STONE_WARMTH: Vector3 = Vector3(0.12, 12.0, 50.0)
 const MACE_GRIP: float = 0.06
+## At least this many violet pixels in the captain's 256 px portrait (his sash and crest).
+const PORTRAIT_VIOLET: int = 600
 
 var main: Main
 
@@ -386,3 +388,23 @@ func test_a_wardens_bronze_and_mace_are_part_of_him() -> void:
 	assert_true(box.grow(MACE_GRIP).has_point(fist), "the fist on the mace")
 	assert_lt(box.position.y, fist.y - 0.4, "the mace hangs down from the fist")
 	assert_lt(Vector2(box.get_center().x - fist.x, box.get_center().z - fist.z).length(), 0.2, "below the fist, not away from it")
+
+
+## The captain's rank shows from the front and from above, not only from behind: a violet sash across
+## his chest and a violet crest on his helmet, besides the cloak; and his portrait shows the violet.
+func test_the_captains_rank_shows_from_the_front_and_in_his_portrait() -> void:
+	var dress: Dress = load(DRESSES + "captain.tres")
+	var files: Array = dress.gear.map(func(piece: GearPiece) -> String: return piece.scene.resource_path.get_file())
+	for piece: String in ["captain_chest.glb", "captain_crest.glb", "mantle.glb", "helmet.glb"]:
+		assert_has(files, piece)
+	var violet: Color = _square(dress, Dress.Region.TRIM)
+	var image: Image = (load("res://assets/portraits/captain.png") as Texture2D).get_image()
+	if image.is_compressed():
+		image.decompress()
+	var seen: int = 0
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			var pixel: Color = image.get_pixel(x, y)
+			if pixel.s > 0.3 and pixel.v > 0.15 and absf(fposmod(pixel.h - violet.h + 0.5, 1.0) - 0.5) * 360.0 < 20.0:
+				seen += 1
+	assert_gt(seen, PORTRAIT_VIOLET, "violet pixels in his portrait: %d" % seen)
