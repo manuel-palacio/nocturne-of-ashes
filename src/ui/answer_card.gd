@@ -37,7 +37,9 @@ func _process(_delta: float) -> void:
 	if not _answering:
 		_answering = Time.get_ticks_msec() - _opened_at >= roundi(answer_delay * 1000.0)
 		_show_hint(_answering)
-		return
+		# The frame that finds the delay over reads the keys too: a key pressed in it is not lost.
+		if not _answering:
+			return
 	# Polled rather than read from events, so presses made with Input.action_press count too.
 	if (Input.is_action_just_pressed(&"confirm") or Input.is_action_just_pressed(&"pause")
 			or Input.is_action_just_pressed(&"cancel")):

@@ -69,6 +69,22 @@ func test_it_answers_only_after_its_delay() -> void:
 	assert_false(main.is_paused(), "the key that closed it does not pause")
 
 
+## A key pressed in the very frame the delay runs out closes it: the frame that finds the delay over
+## also reads the key (a slow frame can carry the moment past 2.5 s and the press together).
+func test_a_key_in_the_frame_its_delay_ends_closes_it() -> void:
+	await _boot()
+	main.hud.show_story_card(TITLE, BODY)
+	await wait_physics_frames(2)
+	assert_false(_card().accepts_answer())
+	# Its delay over by the clock, not yet seen to be by a frame.
+	_card().set(&"_opened_at", Time.get_ticks_msec() - roundi(StoryCard.ANSWER_DELAY * 1000.0) - 100)
+	Input.action_press(&"confirm")
+	await wait_process_frames(1)
+	Input.action_release(&"confirm")
+	await wait_process_frames(1)
+	assert_false(main.hud.is_story_card_open(), "closed by the key pressed as it began to answer")
+
+
 func test_space_escape_and_a_click_close_it_too() -> void:
 	await _boot()
 	for close: Callable in [func() -> void: await _tap(&"pause"), func() -> void: await _tap(&"cancel"),
