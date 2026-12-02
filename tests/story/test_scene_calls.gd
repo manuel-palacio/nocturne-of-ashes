@@ -753,6 +753,7 @@ func test_close_view_brings_the_camera_nearer_until_the_scene_is_over() -> void:
 		await _talk("close_view")
 		await wait_physics_frames(2)
 		assert_eq(main.rig.distance, 20.0, how)
+		assert_almost_eq(main.rig.camera().position.length(), 20.0, 0.01, "the camera itself nearer")
 		if how == "end":
 			await _advance()
 		else:
@@ -760,6 +761,7 @@ func test_close_view_brings_the_camera_nearer_until_the_scene_is_over() -> void:
 		await wait_physics_frames(3)
 		assert_false(main.is_talking())
 		assert_eq(main.rig.distance, before, "put back at the %s" % how)
+		assert_almost_eq(main.rig.camera().position.length(), before, 0.01, "the camera itself back at the %s" % how)
 		Story.finish(main)
 		main.queue_free()
 		await wait_physics_frames(2)

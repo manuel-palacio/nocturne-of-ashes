@@ -980,6 +980,8 @@ func _release_all() -> void:
 		rig.focus_shift = Vector3.ZERO
 		if _distance_before >= 0.0:
 			rig.distance = _distance_before
+			# The camera itself is placed only when its distance is set through the rig.
+			rig.zoom_by(0)
 	_distance_before = -1.0
 	for unit: Variant in _walking.keys():
 		_release(unit)
