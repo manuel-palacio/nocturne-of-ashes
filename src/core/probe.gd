@@ -116,6 +116,8 @@ func _write_state(_args: Array) -> void:
 		# The bolts in flight, and each lock of wheels: {lock id: {turned, wrong, open}}.
 		"bolts": _bolts(),
 		"wheels": _wheels(),
+		# The last frame's drawn primitives (triangles, after culling), for the triangle budget.
+		"drawn_primitives": _drawn_primitives(),
 	}
 	# The selected member's, under the names the single-character tests read.
 	if is_instance_valid(selected):
@@ -207,6 +209,12 @@ func _foe_details(view: Vector2) -> Array[Dictionary]:
 static func _has_just_shot(enemy: Unit) -> bool:
 	var weapon := enemy.get_node_or_null(^"Ranged") as RangedAttack
 	return weapon != null and weapon.since_shot() < FightMarks.SHOT_WORD_TIME
+
+
+## The primitives the last frame drew, as the renderer counts them (`RenderingServer.get_rendering_info`):
+## what a room and its figures cost as drawn, after culling, not their meshes summed.
+func _drawn_primitives() -> int:
+	return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 
 
 ## The bolts in flight (`Bolt`).

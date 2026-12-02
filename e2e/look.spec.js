@@ -111,7 +111,7 @@ test.describe('the frame rate with everyone on screen', () => {
       }
       const seconds = await rates(page, 6);
       const s = await state(page);
-      console.log(`${room}, frames a second: ${seconds.join(' ')}; ${s.enemies} enemies, bolts ${s.bolts}`);
+      console.log(`${room}, frames a second: ${seconds.join(' ')}; ${s.enemies} enemies, bolts ${s.bolts}, drawn primitives ${s.drawn_primitives}`);
       await page.screenshot({ path: `build/e2e/budget-${room}-${test.info().project.name}.png` });
       expect(s.room).toBe(room);
       expect(Math.min(...seconds)).toBeGreaterThanOrEqual(30);

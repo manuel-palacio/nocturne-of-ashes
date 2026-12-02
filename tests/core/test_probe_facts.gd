@@ -102,3 +102,13 @@ func test_the_probe_tells_of_wading_bolts_shooters_and_wheels() -> void:
 	assert_true(probe._people(Vector2(1280, 720)).has("Wheel_Goth"))
 	probe._main = null
 	Story.finish(story)
+
+
+## For judging the triangle budget by what is drawn, the probe tells the last frame's drawn primitives
+## (`RenderingServer`'s own count, after culling), a whole number; headless nothing is drawn.
+func test_the_probe_tells_the_frames_drawn_primitives() -> void:
+	var probe: Node = get_node("/root/Probe")
+	var drawn: Variant = probe._drawn_primitives()
+	assert_typeof(drawn, TYPE_INT)
+	assert_eq(drawn, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	assert_string_contains(FileAccess.get_file_as_string("res://src/core/probe.gd"), '"drawn_primitives": _drawn_primitives()')
