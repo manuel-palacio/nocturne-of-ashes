@@ -655,8 +655,9 @@ func test_the_preparing_line_counts_its_steps() -> void:
 	warmup.stepped.connect(func(_done: int, _total: int) -> void: seen[line.text] = true)
 	await wait_until(func() -> bool: return not warmup.is_warming(), 5.0)
 	assert_gt(seen.size(), 3, "it changes between steps: %s" % [seen.keys()])
-	assert_true(seen.keys().any(func(text: String) -> bool: return text.ends_with("of 24")), "%s" % [seen.keys()])
-	assert_true(seen.has("Preparing Toledo… 24 of 24"), "it counts to the end: %s" % [seen.keys()])
+	# Six rooms of six steps each: the four before the first hall's stair and the two below it.
+	assert_true(seen.keys().any(func(text: String) -> bool: return text.ends_with("of 36")), "%s" % [seen.keys()])
+	assert_true(seen.has("Preparing Toledo… 36 of 36"), "it counts to the end: %s" % [seen.keys()])
 
 
 # --- 9. The fall prompt and the tiring line are read ---
