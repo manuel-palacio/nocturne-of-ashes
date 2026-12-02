@@ -44,8 +44,9 @@ signal mortal_changed
 @export var gives_blood: bool = true
 ## The Blood a feed on this unit gives the drinker; −1 for the drinker's own `feed_gain`.
 @export var feed_value: int = -1
-## The share of a blow it takes, unless the striker has the effect `cut_through_by`: the wardens' stone
-## turns most of a blow aside, but not one struck with Iron Sinew. 1 takes every blow whole.
+## The share of a plain blow it takes, unless the striker has the effect `cut_through_by`: the wardens'
+## stone turns most of a blow aside (Álvar's, a companion's, the Fury's), but not one struck with Iron
+## Sinew, and never a Rite (`take_hit()`'s `rite`). 1 takes every blow whole.
 @export_range(0.0, 1.0) var blow_share: float = 1.0
 @export var cut_through_by: StringName = &""
 ## Spending Blood from at or above this to below it starts the Fury.
@@ -335,16 +336,17 @@ func is_wading() -> bool:
 	return Water.is_wet(global_position)
 
 
-## Deals `amount`, scaled by the damage this unit takes (and by `blow_share` unless `source` cuts
-## through), and never less than 1, nor more than takes the health down to `health_floor`. Returns the health removed, which `was_hit` also carries (a blow
-## stopped at the floor is still a blow, of 0); 0 for amounts of 0 or less and for the dead. A killing
-## blow is announced as a hit before the death.
-func take_hit(amount: int, source: Unit = null) -> int:
+## Deals `amount`, scaled by the damage this unit takes (and by `blow_share` for a plain blow: not a
+## `rite`, a Rite's wound, nor one whose `source` cuts through), and never less than 1, nor more than
+## takes the health down to `health_floor`. Returns the health removed, which `was_hit` also carries (a
+## blow stopped at the floor is still a blow, of 0); 0 for amounts of 0 or less and for the dead. A
+## killing blow is announced as a hit before the death.
+func take_hit(amount: int, source: Unit = null, rite: bool = false) -> int:
 	if amount <= 0 or not is_alive():
 		return 0
 	var health_before: int = stats.health
 	var share: float = 1.0
-	if blow_share < 1.0 and (source == null or cut_through_by.is_empty() or not source.has_effect(cut_through_by)):
+	if blow_share < 1.0 and not rite and (source == null or cut_through_by.is_empty() or not source.has_effect(cut_through_by)):
 		share = blow_share
 	var dealt: int = maxi(roundi(amount * share * damage_taken_multiplier()), 1)
 	if health_floor > 0:

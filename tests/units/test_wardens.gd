@@ -72,6 +72,24 @@ func test_stone_turns_most_of_a_blow_aside_but_not_iron_sinew() -> void:
 	assert_eq(cut, 20, "a blow with Iron Sinew cuts through")
 
 
+## Rites cut through stone: Zahra's Blood Lance and Gonzalo's Hammerfall wound a warden whole, while a
+## companion's plain blow is turned as Álvar's is.
+func test_rites_cut_through_stone_and_a_companions_plain_blow_is_turned() -> void:
+	var zahra: Unit = arena.spawn(load("res://scenes/units/zahra.tscn"), Vector3(-3, 0, 1.4))
+	var gonzalo: Unit = arena.spawn(load("res://scenes/units/gonzalo.tscn"), Vector3(1, 0, 2.4))
+	await wait_physics_frames(2)
+	assert_eq(warden.take_hit(20, gonzalo), roundi(20 * warden.blow_share), "Gonzalo's plain blow is turned")
+	var lance: BloodLance = load("res://resources/gifts/blood_lance.tres")
+	var health: int = warden.stats.health
+	lance.apply(zahra, warden)
+	assert_eq(health - warden.stats.health, lance.damage, "the Blood Lance whole")
+	var hammer: Hammerfall = load("res://resources/gifts/hammerfall.tres")
+	health = warden.stats.health
+	hammer.apply(gonzalo, null)
+	assert_eq(health - warden.stats.health, hammer.damage, "Hammerfall whole")
+	assert_true(warden.is_stunned(), "and stilled")
+
+
 func test_a_crusader_takes_every_blow_whole() -> void:
 	var crusader: Unit = arena.spawn(Arena.CRUSADER, Vector3(3, 0, 0))
 	assert_eq(crusader.blow_share, 1.0)

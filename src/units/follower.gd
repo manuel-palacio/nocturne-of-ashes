@@ -20,5 +20,5 @@ func _ready() -> void:
 
 
 ## Nobody can hurt a follower: nothing is taken, nothing is announced.
-func take_hit(_amount: int, _source: Unit = null) -> int:
+func take_hit(_amount: int, _source: Unit = null, _rite: bool = false) -> int:
 	return 0

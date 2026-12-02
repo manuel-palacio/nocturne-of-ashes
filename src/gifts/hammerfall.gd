@@ -1,6 +1,7 @@
 class_name Hammerfall
 extends Gift
-## Every living hostile within `radius` of the caster, flat on XZ, is hit and stunned for a while.
+## Every living hostile within `radius` of the caster, flat on XZ, is hit and stunned for a while. A
+## Rite: the blow is taken whole, even by stone (`Unit.take_hit()`).
 
 @export var radius: float = 0.0
 @export var damage: int = 0
@@ -16,7 +17,7 @@ func apply(caster: Unit, _target: Unit) -> void:
 		var offset: Vector3 = other.global_position - here
 		if Vector2(offset.x, offset.z).length() > radius:
 			continue
-		other.take_hit(damage, caster)
+		other.take_hit(damage, caster, true)
 		if other.is_alive():
 			var stun := StatusEffect.new()
 			stun.id = id
