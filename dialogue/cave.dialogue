@@ -148,6 +148,8 @@ do set_flag("zahra_said_the_order")
 do shift_view(0, -3)
 do slide("Bar1", 3.25, 1.2)
 do slide("Bar2", 3.25, 1.2)
+do walk("gonzalo", "Mark_Door")
+do face("gonzalo", "alvar")
 Gonzalo: Two bars drawn. The third is plain iron. A hand can draw that one. [ID:cave_6a0101]
 Zahra: Álvar. The statues. "A guard that does not sleep." [ID:cave_6a0102]
 Gonzalo: Stone. A blade skids off stone. Iron in the sinew, Álvar. [ID:cave_6a0103]
