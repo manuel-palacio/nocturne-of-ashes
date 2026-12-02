@@ -504,7 +504,8 @@ func test_from_the_walk_the_archers_are_seen() -> void:
 	get_tree().root.size = window_size
 
 
-## The foot of the stair is not under fire: at the entries' places (Álvar's and both companions'), no
+## The foot of the stair is not under fire: at the entries' places (Álvar's, both companions' and the
+## follower's), no
 ## enemy of the gallery stands within its aggro, and no archer has a line to them (either way). The
 ## stair's screen and the first fallen arch hide the walk's west end: the fight begins once the party
 ## comes past that arch, some 11 m from the stair.
@@ -513,7 +514,8 @@ func test_the_stairs_foot_is_out_of_the_fight() -> void:
 	var space: PhysicsDirectSpaceState3D = room.get_world_3d().direct_space_state
 	var chest := Vector3.UP * RangedAttack.AIM_HEIGHT
 	var places: Array[Vector3] = []
-	for path: String in ["Entry_start", "Entry_start/Companion1", "Entry_start/Companion2", "Entry_from_vault"]:
+	for path: String in ["Entry_start", "Entry_start/Companion1", "Entry_start/Companion2", "Entry_start/Follower",
+			"Entry_from_vault", "Entry_from_vault/Companion1", "Entry_from_vault/Companion2", "Entry_from_vault/Follower"]:
 		places.append((room.get_node(path) as Node3D).global_position)
 	for marker: Marker3D in room.enemy_markers():
 		if room.staged_spawns.has(StringName(marker.name)):

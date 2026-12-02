@@ -242,13 +242,13 @@ func _gallery() -> void:
 	_slabs(floor_node, "Bay", [11.0, 13.0], [7.0, 9.0])
 	_slabs(floor_node, "Bed", ledge_x, [-1.0, 1.0], BED)
 
-	# The water's edges: steps down from the walk all along it but behind the stair's screen (x -12..-8),
+	# The water's edges: steps down from the walk all along it but behind the stair's screen (x -12..-6),
 	# where its edge is bare; steps up to the ledge below the archers (x -2..6) and the ledge's bare edge
 	# either side; the edge of the dry east end.
 	var edges := _group(region, "WaterEdges")
 	var n := 1
 	for x: float in ledge_x:
-		if x < -8.0:
+		if x < -6.0:
 			_piece(edges, "ledge", "WalkEdge%d" % n, Vector3(x, 0, 2.0), 180.0)
 		else:
 			_piece(edges, "water_steps", "WalkSteps%d" % n, Vector3(x, 0, 1.5))
@@ -303,10 +303,11 @@ func _gallery() -> void:
 		_piece(north, "inscribed_wall" if x == 13.0 else "wall_brick", "Inscription" if x == 13.0 else "North%d" % n,
 				Vector3(x, 0, -4.0 - WALL_HALF))
 		n += 1
-	# The stair's landing is screened from the water and the ledge, from the west wall to past the first
-	# pier: no bolt reaches the foot of the stair, and the fight begins past the screen.
+	# The stair's landing is screened from the water and the ledge, from the west wall to 2 m past the
+	# first pier (x -16..-6): no bolt reaches the foot of the stair, whichever pier stands in the way, and
+	# the fight begins past the screen.
 	var screen := _group(walls, "Screen", Vector3(0, 0, -1))
-	for x: float in [-15.0, -13.0, -11.0, -9.0]:
+	for x: float in [-15.0, -13.0, -11.0, -9.0, -7.0]:
 		_piece(screen, "screen_wall", "Screen%d" % n, Vector3(x, 0, 2.0))
 		n += 1
 	n = 1
