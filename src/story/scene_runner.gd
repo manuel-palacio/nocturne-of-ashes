@@ -617,6 +617,25 @@ func swing(mark_name: String, degrees: float, seconds: float) -> void:
 		await _drawn
 
 
+## Slides the room's node `mark_name` along its own parent's x axis to `x` (its `position.x`) over
+## `seconds`, as an iron bar is drawn back through its staples, and returns once it is there.
+func slide(mark_name: String, x: float, seconds: float) -> void:
+	var node: Node3D = mark(mark_name)
+	if node == null:
+		push_error("A conversation asked to slide %s: there is no such mark" % mark_name)
+		return
+	var generation: int = _generation
+	var from: float = node.position.x
+	var start: float = _clock
+	var span: float = maxf(seconds, 0.0)
+	while generation == _generation and is_instance_valid(node):
+		var done: float = 1.0 if span <= 0.0 else clampf((_clock - start) / span, 0.0, 1.0)
+		node.position.x = lerpf(from, x, done)
+		if done >= 1.0:
+			return
+		await _drawn
+
+
 ## Lets the figure `figure_name` go from its pose.
 func release(figure_name: String) -> void:
 	var unit: Unit = figure(figure_name)

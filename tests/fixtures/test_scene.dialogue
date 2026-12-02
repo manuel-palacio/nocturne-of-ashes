@@ -236,6 +236,13 @@ do set_flag("swung")
 Smith: Shut.
 => END
 
+~ slide
+Smith: Draw it.
+do slide("Mark_B", 2.5, 0.5)
+do set_flag("slid")
+Smith: Drawn.
+=> END
+
 ~ leave_nowhere
 Smith: Go where?
 do leave("EnemySpawnAmbush1", "Nowhere")

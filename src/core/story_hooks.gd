@@ -7,8 +7,8 @@ extends RefCounted
 ## answers 0 or false.
 ##
 ## The staging calls take time, and the conversation waits for each before its next line, its box
-## hidden meanwhile: `walk`, `linger`, `fade_out`, `fade_in`, `card`, `bring`, `swing`, `run_off`,
-## `walk_out`, `step_away`; `leave` sends a figure away without waiting for it, and `pose`, `release`,
+## hidden meanwhile: `walk`, `linger`, `fade_out`, `fade_in`, `card`, `bring`, `swing`, `slide`,
+## `run_off`, `walk_out`, `step_away`; `leave` sends a figure away without waiting for it, and `pose`, `release`,
 ## `face`, `fall`, `disarm`, `shift_view` and `end_scene` act at once. While one runs the hooks
 ## are busy (`is_busy()`), and the runner's watchdog waits with them. If the conversation is stopped
 ## or goes wrong meanwhile, the call returns at once and nothing it began is left (`SceneRunner`).
@@ -308,6 +308,16 @@ func swing(mark: String, degrees: float, seconds: float) -> void:
 		return
 	_begin()
 	await _scene.swing(mark, degrees, seconds)
+	_end()
+
+
+## Slides the room's node `mark` along its x axis to `x` over `seconds`, and waits:
+## `do slide("Bar1", 1.6, 0.9)`, an iron bar drawn back.
+func slide(mark: String, x: float, seconds: float) -> void:
+	if not _stages():
+		return
+	_begin()
+	await _scene.slide(mark, x, seconds)
 	_end()
 
 

@@ -584,6 +584,18 @@ func test_swing_turns_a_node_and_the_line_waits_for_it() -> void:
 	assert_almost_eq(_mark("Mark_B").rotation_degrees.y, -90.0, 0.01)
 
 
+func test_slide_draws_a_node_along_its_x_and_the_line_waits_for_it() -> void:
+	await _boot()
+	var from: Vector3 = _mark("Mark_B").position
+	await _talk("slide")
+	await _advance()
+	await wait_physics_frames(3)
+	assert_false(main.state.has_flag(&"slid"), "the line waits")
+	await wait_until(func() -> bool: return main.state.has_flag(&"slid"), 3.0)
+	assert_almost_eq(_mark("Mark_B").position.x, 2.5, 0.01)
+	assert_almost_eq(_mark("Mark_B").position.z, from.z, 0.001, "along its x only")
+
+
 func test_step_away_walks_a_figure_back_from_another() -> void:
 	await _boot()
 	var enemy: Unit = main.find_child("Encounter").enemy_named(&"EnemySpawnAmbush1")
