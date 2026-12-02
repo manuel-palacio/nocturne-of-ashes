@@ -3,8 +3,9 @@ extends ChapterScript
 ## The Fragua's own script (`ChapterScript`), for the rooms below the first hall: the descent into the
 ## Cave of Hercules, the flooded gallery (`FLOODED_GALLERY`) and the hall of the locks
 ## (`HALL_OF_LOCKS`). The haven and the vault are not its own: they play by their rooms and characters
-## alone. Until those rooms are built, a stand-in of each holds their ids, and the gallery's holds the
-## closing card (`Room.story_rests`); nothing is staged here yet.
+## alone. The hall holds the closing card (`Room.story_rests`, after its lock is open and its fight
+## over). What it does now: opening the hall's wheels (`WheelLock.opened`) wakes the four wardens set to
+## guard them, and they are awake again on coming back to a hall whose lock is open.
 ##
 ## What it will do: its lines said by place (`place_lines`, `say_by_place()`, said from `tick()`),
 ## its fights woken, its choices, the wheels' moments read from the lock's flags and count
@@ -12,10 +13,31 @@ extends ChapterScript
 
 const FLOODED_GALLERY: StringName = &"flooded_gallery"
 const HALL_OF_LOCKS: StringName = &"hall_of_locks"
+## The hall's lock of wheels, by its node's name, and the wardens its opening wakes, by their markers.
+const WHEELS: NodePath = ^"Wheels"
+const WARDENS: Array[StringName] = [&"EnemySpawnWarden1", &"EnemySpawnWarden2", &"EnemySpawnWarden3", &"EnemySpawnWarden4"]
 
 
 func _init() -> void:
 	rooms = [FLOODED_GALLERY, HALL_OF_LOCKS]
+
+
+func begin_room(room: Room, state: GameState) -> void:
+	super(room, state)
+	if room.room_id != HALL_OF_LOCKS:
+		return
+	var lock := room.get_node_or_null(WHEELS) as WheelLock
+	if lock == null:
+		return
+	if lock.is_open():
+		_wake_wardens()
+	else:
+		lock.opened.connect(_wake_wardens)
+
+
+## The wardens standing as statues in their niches come for the party.
+func _wake_wardens() -> void:
+	_encounter.wake(WARDENS)
 
 
 func tick(state: GameState, room: Room, _delta: float) -> void:
