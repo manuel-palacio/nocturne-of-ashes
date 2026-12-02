@@ -7,8 +7,9 @@ extends Node
 signal arrived
 signal stalled
 
-## A walk that has moved the unit less than this in `_STALL_TIME` is dropped, with a warning unless other
-## units press round it (`Unit.is_pressed()`).
+## A walk that has moved the unit less than this in `_STALL_TIME` is dropped, with a warning (saying
+## where it stood, where it was heading and what held it) unless awake enemies press round it
+## (`Unit.is_pressed()`).
 const _STALL_DISTANCE: float = 0.1
 const _STALL_TIME: float = 1.0
 ## A walk still waiting to be planned after this many seconds is dropped with a warning: its map
@@ -143,6 +144,19 @@ func _wait_for_plan(delta: float) -> void:
 		stalled.emit()
 
 
+## What a stalled walk's warning says of the walker: where it stands and heads, its next path point,
+## whether it is stunned or attacking, its walk speed, and the nearest body its last move slid against.
+func _stall_report() -> String:
+	var next: Vector3 = _agent.get_next_path_position() if _agent != null else Vector3.ZERO
+	var touching: String = "nothing"
+	if _unit.get_slide_collision_count() > 0:
+		var collider: Object = _unit.get_slide_collision(0).get_collider()
+		touching = (collider as Node).get_path() if collider is Node else str(collider)
+	return "At %s heading %s, next %s; stunned %s, order %s, speed %.2f, touching %s." % [
+		_unit.global_position.snapped(Vector3.ONE * 0.01), _destination.snapped(Vector3.ONE * 0.01),
+		next.snapped(Vector3.ONE * 0.01), _unit.is_stunned(), _unit.current_order(), _unit.walk_speed(), touching]
+
+
 func _check_progress(delta: float) -> void:
 	var at: Vector3 = _unit.global_position
 	if Vector2(at.x - _stall_from.x, at.z - _stall_from.z).length() >= _STALL_DISTANCE:
@@ -154,6 +168,7 @@ func _check_progress(delta: float) -> void:
 		# Held up with others pressing round it (men coming down a narrow walk at it) is a fight, not a
 		# fault: the walk ends quietly. Held up with nobody about, something is wrong: say so.
 		if not _unit.is_pressed():
-			push_warning("Unit %s made no progress on its move order for %.1f s; stopping." % [_unit.name, _STALL_TIME])
+			push_warning("Unit %s made no progress on its move order for %.1f s; stopping. %s" % [_unit.name,
+					_STALL_TIME, _stall_report()])
 		halt()
 		stalled.emit()

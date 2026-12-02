@@ -56,3 +56,21 @@ func test_a_walk_held_up_warns_only_when_nobody_presses_on_the_walker() -> void:
 	assert_false(mover.is_walking(), "the walk ended")
 	assert_push_warning_count(1, "with a man pressing on him, no new warning")
 	crusader.free()
+
+
+## Only an awake enemy pressing on the walker makes a held-up walk quiet: a companion at his back, or a
+## figure standing staged (out of the fight, not on the fighters' layer), does not hide a real stall.
+func test_a_companion_or_a_staged_figure_beside_the_walker_does_not_hide_a_stall() -> void:
+	_wall_across(1.0)
+	var zahra: Unit = arena.spawn(Arena.ZAHRA, Vector3(0.55, 0, 0.4))
+	var staged: Unit = arena.spawn(Arena.CRUSADER, Vector3(-0.55, 0, 0.4))
+	staged.remove_from_group(&"units")
+	staged.collision_layer = 0
+	await wait_physics_frames(2)
+	watch_signals(mover)
+	alvar.order_move(Vector3(0, 0, 6))
+	await wait_seconds(1.6)
+	assert_signal_emitted(mover, "stalled")
+	assert_push_warning_count(1, "a stall beside a companion and a staged figure warns")
+	zahra.free()
+	staged.free()
