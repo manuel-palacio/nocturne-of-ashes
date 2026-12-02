@@ -6,7 +6,7 @@ extends GutTest
 ## Álvar did before; the conversations said once each and never in a fight, in any order of walking and
 ## after a reload; the wheels in each case the review names; a fall in each fight restarting it with
 ## what was done kept, for a party with no Blood that still finishes; the three hints once each and in
-## order; old saves at the old closing card and mid-vault going on to the end; a descent in
+## order; old saves at the old closing card and mid-vault going on down the stair; a descent in
 ## Spanish; Malakor's word for a party come back up; and the retreat upward losing nothing.
 
 const FIXTURES: String = "res://tests/fixtures/saves/vault_end/"
@@ -345,11 +345,40 @@ func test_a_fight_from_the_dry_way_round_leaves_the_wall_to_be_read_after() -> v
 	assert_true(main.state.has_flag(&"flooded_gallery_cleared"), "the fight was fought first")
 
 
+## The gallery's way on, used: with the fight on it names the guard; with the fight won and the sergeant
+## not yet answered, it says someone in the bay is waiting (in English and Spanish); once he has his
+## answer it opens.
 func test_the_way_on_waits_for_the_sergeants_answer() -> void:
 	await _boot(Descent.below(&"flooded_gallery", [&"cave_stair_spoken"]))
+	VaultFight.slow_down()
 	var door := main.room.find_child("OnDoor") as Door
-	assert_true(door.is_locked(main.state))
-	assert_eq(door.locked_text_for(main.state), "Not with the gallery's guard at your back.")
+	var notice := main.hud.find_child("NoticeLabel") as Label
+	assert_true(door.use(main.player), "used with the fight on")
+	await wait_physics_frames(3)
+	assert_eq(main.room.room_id, &"flooded_gallery")
+	assert_eq(main.hud.notice(), "Not with the gallery's guard at your back.")
+	for enemy: Unit in main.enemies.duplicate():
+		if CaveDescent.GALLERY_FIGHT.has(enemy.get_meta(&"marker", &"")):
+			enemy.take_hit(Arena.LETHAL)
+	await wait_until(func() -> bool: return main.state.has_flag(&"flooded_gallery_cleared"), 5.0)
+	assert_false(main.state.has_flag(CaveDescent.SERGEANT_ANSWERED))
+	await wait_physics_frames(3)
+	if main.is_talking():
+		main.dialogue.stop()
+		await wait_physics_frames(3)
+	main.hud.hide_notice()
+	assert_true(door.use(main.player), "used with the fight won")
+	await wait_physics_frames(3)
+	assert_eq(main.room.room_id, &"flooded_gallery")
+	assert_eq(main.hud.notice(), "Not yet. Someone in the bay is still waiting on you.")
+	Language.apply("es")
+	await wait_physics_frames(2)
+	assert_eq(notice.text, "Aún no. Alguien en el recodo sigue esperándote.")
+	Language.apply("en")
+	main.state.set_flag(CaveDescent.SERGEANT_ANSWERED)
+	assert_true(door.use(main.player), "used once he has his answer")
+	await wait_until(func() -> bool: return main.room.room_id == &"hall_of_locks", 5.0)
+	assert_eq(main.room.room_id, &"hall_of_locks", "it opens")
 
 
 ## In the hall the doorway's guard comes first: the wheels will not turn while it fights, wherever it
@@ -500,16 +529,30 @@ func test_the_first_plain_blow_a_warden_turns_says_what_stone_is() -> void:
 	assert_eq(main.hud.notice(), "Stone turns a plain blow. A Rite cuts through.")
 
 
-## A save at the old closing card goes down the stair and on to the last door.
-func test_a_save_at_the_old_closing_card_goes_on_to_the_last_door() -> void:
+## Down the stair, the descent begins as for any party: Gonzalo's word at its foot, then the gallery's
+## fight. This is the seam: an old save reaches the state a new descent starts from (a cleared first
+## hall, the party by its west door), and from there the descents above, which begin from a cleared
+## first hall, prove it can be finished to the last door.
+func _the_descent_begins() -> void:
+	await _go_down()
+	var descent := Descent.new(main, {})
+	var why: String = await descent.play(self, 60.0, func(d: Descent) -> bool:
+			return d.main.state.has_flag(CaveDescent.STAIR_SPOKEN) and not d.main.is_talking())
+	VaultFight.slow_down()
+	assert_eq(why, "done", "Gonzalo's word at the stair's foot: %s" % [descent.talked])
+	assert_eq(descent.talked, ["stair"] as Array[String])
+	assert_false(main.is_cleared(), "the gallery's fight is next")
+
+
+## A save at the old closing card goes down the stair, where the descent begins.
+func test_a_save_at_the_old_closing_card_goes_on_down() -> void:
 	await _boot(_fixture("at_the_closing_card.json"))
 	assert_eq(main.room.room_id, &"vault")
-	await _go_down()
-	await _descend({})
+	await _the_descent_begins()
 
 
-## A save in the middle of the vault's fight: the fight won, then down and on to the last door.
-func test_a_save_mid_vault_wins_its_fight_and_goes_on_to_the_last_door() -> void:
+## A save in the middle of the vault's fight: the fight won, then down, where the descent begins.
+func test_a_save_mid_vault_wins_its_fight_and_goes_on_down() -> void:
 	await _boot(_fixture("mid_vault.json"))
 	assert_eq(main.room.room_id, &"vault")
 	for attempt: int in 6:
@@ -520,8 +563,7 @@ func test_a_save_mid_vault_wins_its_fight_and_goes_on_to_the_last_door() -> void
 		main.reload_checkpoint()
 		await wait_physics_frames(4)
 	assert_true(main.is_cleared(), "the first hall won")
-	await _go_down()
-	await _descend({})
+	await _the_descent_begins()
 
 
 func _fixture(file: String) -> GameState:
