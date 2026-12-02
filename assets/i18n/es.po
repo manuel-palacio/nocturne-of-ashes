@@ -285,8 +285,8 @@ msgstr "El último cerrojo no cede. Aún no."
 msgid "Not with the hall's guard at your back."
 msgstr "No con la guardia de la sala a tu espalda."
 
-msgid "The last lock does not yield. This is where the story rests, for now."
-msgstr "El último cerrojo no cede. Aquí se detiene la historia, por ahora."
+msgid "The last lock does not yield from this side. The way on is the stair down."
+msgstr "El último cerrojo no cede por este lado. El camino sigue por la escalera de bajada."
 
 # Feeding
 msgid "%s's Blood is full"
@@ -364,11 +364,11 @@ msgstr "Volver a empezar desde el último punto de control"
 msgid "Here the descent rests"
 msgstr "Aquí se detiene el descenso"
 
-msgid "The last lock of Toledo's vaults is still shut, and what waits behind it is not yet written. Your game is saved: when the story goes on, it goes on from here, with the Alma you carry (%d of 10)."
-msgstr "El último cerrojo de las criptas de Toledo sigue echado, y lo que aguarda tras él aún no está escrito. Tu partida está guardada: cuando la historia continúe, lo hará desde aquí, con el Alma que llevas (%d de 10)."
+msgid "The last lock is not yet built. Your game is saved: when the story goes on, it goes on from here, with the Alma you carry (%d of 10)."
+msgstr "El último candado aún no está hecho. Tu partida está guardada: cuando la historia continúe, lo hará desde aquí, con el Alma que llevas (%d de 10)."
 
-msgid "The last lock of Toledo's vaults is still shut, and what waits behind it is not yet written. This browser is not keeping saves: your progress, and the Alma you carry (%d of 10), last until the page is closed."
-msgstr "El último cerrojo de las criptas de Toledo sigue echado, y lo que aguarda tras él aún no está escrito. Este navegador no guarda las partidas: tu progreso, y el Alma que llevas (%d de 10), duran hasta que se cierre la página."
+msgid "The last lock is not yet built. This browser is not keeping saves: your progress, and the Alma you carry (%d of 10), last until the page is closed."
+msgstr "El último candado aún no está hecho. Este navegador no guarda las partidas: tu progreso, y el Alma que llevas (%d de 10), duran hasta que se cierre la página."
 
 msgid "Enter or click to stay in the vault"
 msgstr "Intro o clic para quedarte en la cripta"

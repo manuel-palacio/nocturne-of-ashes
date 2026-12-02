@@ -377,7 +377,7 @@ func test_the_last_lock_says_the_story_rests_once_the_vault_is_cleared() -> void
 	await _clear_the_vault()
 	_door("LastLock").use(main.player)
 	await wait_physics_frames(2)
-	assert_eq(main.hud.notice(), "The last lock does not yield. This is where the story rests, for now.")
+	assert_eq(main.hud.notice(), "The last lock does not yield from this side. The way on is the stair down.")
 
 
 func test_malakor_sends_nobody_anywhere_once_the_vault_is_cleared() -> void:

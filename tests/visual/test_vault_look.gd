@@ -224,7 +224,7 @@ func test_the_last_locks_seal_is_cut_with_its_wall_and_the_lock_can_still_be_use
 	story.player.order_interact(lock)
 	await wait_until(func() -> bool: return not users.is_empty(), 10.0)
 	assert_eq(users, [GameState.LEADER] as Array[StringName], "Álvar walked up to the lock and used it")
-	assert_eq(story.hud.notice(), "The last lock does not yield. This is where the story rests, for now.")
+	assert_eq(story.hud.notice(), "The last lock does not yield from this side. The way on is the stair down.")
 
 
 ## A unit by the west wall, where the camera's focus is held, at the story's entry from the haven:
