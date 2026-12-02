@@ -18,6 +18,11 @@ extends RefCounted
 ##   while a click would feed (his Blood short of full), and waits when only such enemies are left.
 ## - COWARD: the spam clicker until Álvar's health is under a third, then once a second a click on the
 ##   west door.
+##
+## It plays the room it was made in, whichever (the vault's rows, and the rooms below: `first` is
+## where a scripted player for a fight below adds what that fight asks, the Baleful Eye on an archer
+## or a companion sent round, before the kind's own rules, through the same calls a person makes:
+## `click_unit()`, `rite_on()`, `main.input`).
 
 enum Kind { SPAM, PLAYER, NO_RITES, NO_FEED, COWARD }
 
@@ -51,6 +56,11 @@ var furies: int = 0
 var fallen_companions: Dictionary = {}  # StringName -> true
 ## Whether the coward has turned for the door.
 var turned: bool = false
+## A rule tried each time the player acts, before the kind's own: called with this helper, returns
+## whether it acted (then the kind's rules wait for the next moment). Unset: the kind's rules alone.
+var first: Callable = Callable()
+## The room it plays: the one it was made in.
+var room_id: StringName
 
 var _clock: float = 0.0
 var _next_act: float = 0.0
@@ -59,6 +69,7 @@ var _next_act: float = 0.0
 func _init(on: Main, as_kind: Kind) -> void:
 	main = on
 	kind = as_kind
+	room_id = on.room.room_id if on.room != null else &"vault"
 	for member: Unit in main.party:
 		member.fed.connect(func(_target: Unit) -> void: feeds += 1)
 		member.fury_started.connect(func() -> void: furies += 1)
@@ -132,7 +143,7 @@ func play(test: GutTest, limit: float) -> Dictionary:
 		decide()
 		await test.wait_physics_frames(ticks)
 		_clock += STEP
-		if main.room.room_id != &"vault":
+		if main.room.room_id != room_id:
 			outcome = "left"
 			break
 		if main.is_cleared():
@@ -157,6 +168,8 @@ func decide() -> void:
 	if alvar == null or not alvar.is_alive() or _clock < _next_act:
 		return
 	_next_act = _clock + (SPAM_EVERY if kind == Kind.SPAM else ACT_EVERY)
+	if first.is_valid() and first.call(self):
+		return
 	if kind == Kind.COWARD:
 		if not turned and alvar.stats.health * 3 < alvar.stats.max_health:
 			turned = true
@@ -284,6 +297,32 @@ func _sergeant_to_stare_down(alvar: Unit, gift: Gift) -> Unit:
 			best_distance = distance
 			best = enemy
 	return best
+
+
+## Clicks `target` as a person would (`_click_unit()`); for a scripted player's own rules (`first`).
+func click_unit(target: Unit) -> bool:
+	return _click_unit(target)
+
+
+## Álvar's Rite `gift_id` called and, for one aimed at a foe, `target` clicked, as a person presses the
+## key and clicks; when he cannot pay it (keeping above the Fury's line), it is not ready or it does
+## not land, nothing is used. Whether it was used.
+func rite_on(gift_id: StringName, target: Unit = null) -> bool:
+	var alvar: Unit = main.player
+	var gifts: GiftUser = alvar.get_node(^"Gifts")
+	for index: int in gifts.count():
+		var gift: Gift = gifts.gift(index)
+		if gift.id != gift_id or not gifts.is_ready(index) or alvar.stats.blood - gift.blood_cost < alvar.fury_threshold:
+			continue
+		main.input.press_gift(index)
+		if target == null:
+			return main.input.targeting_gift() < 0
+		_click_unit(target)
+		if main.input.targeting_gift() >= 0:
+			main.input.cancel_targeting()
+			return false
+		return true
+	return false
 
 
 ## Clicks `target` where the click reaches it: its head, chest or legs, whichever no one else covers.
