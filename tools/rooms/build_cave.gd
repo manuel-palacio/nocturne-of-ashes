@@ -198,6 +198,10 @@ func _bake_and_report() -> void:
 	print("%s: navmesh %d vertices, %d polygons" % [room.name, nav.get_vertices().size(), nav.get_polygon_count()])
 
 
+## How far in front of the last door's face its bars lie (`LAST_DOOR_BAR_OUT` in `tools/blender/kit.py`).
+const BAR_OUT := 0.16
+
+
 ## Where the wounded sergeant sits: on a fallen block against the bay's west wall near its mouth, facing
 ## east, where the camera from his mark sees him level with Álvar; his marker stands `SERGEANT_SEAT_OUT`
 ## in front of the block's middle, so seated (`sit`) his hips, 0.34 m behind the marker, come over it.
@@ -543,7 +547,8 @@ func _hall() -> void:
 	var face_z: float = -APOTHEM - 0.45 + 0.1
 	var bars := _group(room, "LastDoorBars")
 	for k: int in 3:
-		_piece(bars, "door_bar", "Bar%d" % (k + 1), Vector3(0, [1.0, 1.8, 2.6][k], face_z + 0.15))
+		# The wheels' two in brass, the third, a hand's, plain iron.
+		_piece(bars, "door_bar" if k < 2 else "door_bar_iron", "Bar%d" % (k + 1), Vector3(0, [1.0, 1.8, 2.6][k], -APOTHEM + BAR_OUT))
 	var locks := _piece(room, "hung_locks", "HungLocks", Vector3(0, 0, face_z + 0.005))
 	var door := _door("LastDoor", Vector3(0, 0, -APOTHEM + 0.1), door_piece, "The last door")
 	door.locked_text = "Barred, and hung with the locks of every king who held the city."

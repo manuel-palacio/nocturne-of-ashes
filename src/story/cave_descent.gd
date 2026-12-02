@@ -49,9 +49,10 @@ const WARDENS: Array[StringName] = [&"EnemySpawnWarden1", &"EnemySpawnWarden2", 
 ## The door's three bars, by their nodes' names: the wheels draw the first two, a hand the last.
 const BARS_BY_WHEELS: Array[StringName] = [&"Bar1", &"Bar2"]
 const LAST_BAR: StringName = &"Bar3"
-## Where a drawn bar stands, along its x, in metres: through its staples into the east jamb, clear of
-## the door's leaves (as the conversations draw it, `do slide(...)`).
-const BAR_DRAWN: float = 3.6
+## Where a drawn bar stands, along its x, in metres: out of its staples, its west end just clear of the
+## last, lying across the east jamb into the corner's pier, where it is seen (as the conversations draw
+## it, `do slide(...)`).
+const BAR_DRAWN: float = 3.25
 
 ## The flags the conversations set at their moments.
 const STAIR_SPOKEN: StringName = &"cave_stair_spoken"

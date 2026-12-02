@@ -431,6 +431,32 @@ func test_the_doors_lead_where_the_way_goes() -> void:
 	assert_true(last.drawn_also.has(hall.get_node("HungLocks")), "and the locks hung on it")
 
 
+## The door's bars read against its dark leaves: the two the wheels draw in brass, brighter than the
+## leaves' iron bands, the third plain iron, as Gonzalo says. In their
+## staples they lie in front of the door's face; drawn back (`CaveDescent.BAR_DRAWN`) each rests
+## clear of its last staple, a length of it still in front of the east jamb, where it is seen.
+func test_the_bars_are_bright_and_drawn_rest_clear_where_they_are_seen() -> void:
+	var hall: Node = autofree(Main.room_scene(&"hall_of_locks").instantiate())
+	var brass := load("res://resources/materials/brass.tres") as BaseMaterial3D
+	var iron := load("res://resources/materials/iron.tres") as BaseMaterial3D
+	assert_gt(brass.albedo_color.get_luminance(), iron.albedo_color.get_luminance() + 0.1, "brighter than iron")
+	# The door's face stands on the hall's north wall line, 7 m north of its middle.
+	var face_z: float = -7.0
+	for k: int in 3:
+		var bar := hall.get_node("LastDoorBars/Bar%d" % (k + 1)) as Node3D
+		var meshes: Array[Node] = bar.find_children("*", "MeshInstance3D", true, false)
+		assert_false(meshes.is_empty())
+		for mesh: MeshInstance3D in meshes:
+			for surface: int in mesh.mesh.get_surface_count():
+				assert_eq((mesh.get_active_material(surface) as Resource).resource_path,
+						brass.resource_path if k < 2 else iron.resource_path, "bar %d in %s" % [k + 1, "brass" if k < 2 else "iron"])
+		assert_gt(bar.position.z - 0.07, face_z, "bar %d lies in front of the door's face" % (k + 1))
+		# Drawn: its west end (it is 3.4 m long) past the east staple's edge (x 1.31), and on the jamb.
+		var west_end: float = CaveDescent.BAR_DRAWN - 1.7
+		assert_gt(west_end, 1.31 + 0.1, "drawn clear of its staples")
+		assert_lt(west_end, 2.0, "with a length of it still in view on the jamb")
+
+
 func test_three_wheels_stand_before_the_door_each_its_own() -> void:
 	var hall: Node = autofree(Main.room_scene(&"hall_of_locks").instantiate())
 	var lock := hall.get_node("Wheels") as WheelLock

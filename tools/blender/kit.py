@@ -51,7 +51,7 @@ for the camera to see from above; the vault is drawn only from below, so the cam
 | wheel_goth, wheel_moor, wheel_castile | 1 x 1, from 0 to 0.4 | a lock wheel lying flat, its grip upright at +x: round with a cross; an eight-pointed star; round and crenellated with a castle | nothing |
 | wheel_glow | 0.84 x 0.84, at 0.01 | a ring of glowing coals under a wheel, shown once it is turned | nothing |
 | last_door | 6 x 0.9, 4.6 | the last door: a great frame of dressed stone, two shut leaves of iron-banded oak, staples for three bars | walls |
-| door_bar | 3.4 x 0.14, from -0.07 to 0.07 | one iron bar across the last door, set in its staples | nothing |
+| door_bar, _iron | 3.4 x 0.14, from -0.07 to 0.07 | a bar across the last door, set in its staples: brass-sheathed, or plain iron | nothing |
 | hung_locks | 3 x 0.2, from 0.4 to 3.4 | the locks of the kings, hung on the last door: many, of every size and age | nothing |
 | niche | 2 x 1, 4 | a wall bay with a round-headed niche 1.3 wide, 2.6 high and 0.7 deep, for a figure standing in it | walls (its floor too) |
 | inscribed_wall | 2 x 0.5, 4 | a wall bay with a little niche at hand height and, above it, three bands of carved marks in three scripts | walls |
@@ -109,7 +109,7 @@ MAX_TRIANGLES = 2000
 
 # The shared materials, and the metres per texture repeat along u and v.
 SCALE = {"stone": (2.0, 2.0), "brick": (2.0, 1.0), "plaster": (2.0, 2.0), "wood": (1.0, 1.0), "iron": (1.0, 1.0),
-         "ember": (0.5, 0.5), "water": (3.0, 3.0)}
+         "ember": (0.5, 0.5), "water": (3.0, 3.0), "brass": (1.0, 1.0)}
 MATERIALS = list(SCALE)
 # The physics layers a collider can be on (see Collision above).
 LAYERS = ("world", "walls")
@@ -1451,6 +1451,7 @@ def wheel_glow() -> Piece:
 
 LAST_DOOR_BARS = (1.0, 1.8, 2.6)  # the heights of the last door's three bars
 LAST_DOOR_FACE = 0.45  # how far the door's leaves stand in front of the wall's line, toward +z
+LAST_DOOR_BAR_OUT = 0.16  # how far in front of the door's face its bars lie, at their middles
 
 
 def last_door() -> Piece:
@@ -1480,22 +1481,26 @@ def last_door() -> Piece:
             p.box((x0 + 0.04, y - 0.05, back), (x1 - 0.04, y + 0.05, back + 0.02), "iron", skip=("-z",))
             for k in range(4):
                 stud(p, x0 + 0.17 + k * (x1 - x0 - 0.34) / 3, y, back + 0.02, size=0.025, height=0.02)
-    for y in LAST_DOOR_BARS:  # staples for the bars, at the leaves' edges and their meeting
+    # Staples for the bars, at the leaves' edges and their meeting, standing out of the reveal so the
+    # bars lie in front of the door's face, clear of the jamb stones (`LAST_DOOR_BAR_OUT`).
+    out = z + LAST_DOOR_BAR_OUT + 0.09
+    for y in LAST_DOOR_BARS:
         for x in (-1.25, 0.0, 1.25):
-            p.box((x - 0.06, y - 0.12, back), (x + 0.06, y - 0.08, back + 0.2), "iron", skip=("-z",))
-            p.box((x - 0.06, y + 0.08, back), (x + 0.06, y + 0.12, back + 0.2), "iron", skip=("-z",))
-            p.box((x - 0.06, y - 0.12, back + 0.16), (x + 0.06, y + 0.12, back + 0.2), "iron", skip=("-z",))
+            p.box((x - 0.06, y - 0.12, back), (x + 0.06, y - 0.08, out), "iron", skip=("-z",))
+            p.box((x - 0.06, y + 0.08, back), (x + 0.06, y + 0.12, out), "iron", skip=("-z",))
+            p.box((x - 0.06, y - 0.12, out - 0.04), (x + 0.06, y + 0.12, out), "iron", skip=("-z",))
     p.collider((-3, 0, -0.45), (3, top, z), "walls")
     return p
 
 
-def door_bar() -> Piece:
-    """An iron bar across the last door, its middle at the origin: placed in the door's staples, drawn
-    back by sliding it along x."""
-    p = Piece("door_bar")
-    p.box((-1.7, -0.07, -0.07), (1.7, 0.07, 0.07), "iron", turn=True)
+def door_bar(name: str = "door_bar", material: str = "brass") -> Piece:
+    """A bar across the last door, its middle at the origin: placed in the door's staples, drawn back by
+    sliding it along x. The two the wheels draw are sheathed in brass, bright against the dark leaves
+    (`door_bar`); the third is plain iron (`door_bar_iron`)."""
+    p = Piece(name)
+    p.box((-1.7, -0.07, -0.07), (1.7, 0.07, 0.07), material, turn=True)
     for x in (-1.6, 1.6):  # its ends, thicker
-        p.box((x - 0.06, -0.07, -0.07), (x + 0.06, 0.07, 0.07), "iron", skip=())
+        p.box((x - 0.06, -0.07, -0.07), (x + 0.06, 0.07, 0.07), material, skip=())
     return p
 
 
@@ -1787,7 +1792,7 @@ def screen_wall() -> Piece:
 
 
 CAVE_PIECES = [cistern_pier, cistern_arch, collapsed_arch, water_surface, water_steps, ledge, lock_plinth, wheel_goth, wheel_moor,
-               wheel_castile, wheel_glow, last_door, door_bar, hung_locks, niche, inscribed_wall, candle, lamp, hall_floor, doorway_block,
+               wheel_castile, wheel_glow, last_door, door_bar, lambda: door_bar("door_bar_iron", "iron"), hung_locks, niche, inscribed_wall, candle, lamp, hall_floor, doorway_block,
                fallen_block, stepping_stone, flotsam, water_ring, screen_wall]
 
 

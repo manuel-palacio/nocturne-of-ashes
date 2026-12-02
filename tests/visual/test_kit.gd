@@ -56,8 +56,9 @@ const BOUNDS: Dictionary = {
 	"wheel_moor": [Vector3(-0.48, 0, -0.48), Vector3(0.48, 0.36, 0.48)],
 	"wheel_castile": [Vector3(-0.45, 0, -0.45), Vector3(0.46, 0.38, 0.45)],
 	"wheel_glow": [Vector3(-0.42, 0.01, -0.42), Vector3(0.42, 0.01, 0.42)],
-	"last_door": [Vector3(-3, 0, -0.45), Vector3(3, 4.6, 0.53)],
+	"last_door": [Vector3(-3, 0, -0.45), Vector3(3, 4.6, 0.7)],
 	"door_bar": [Vector3(-1.7, -0.07, -0.07), Vector3(1.7, 0.07, 0.07)],
+	"door_bar_iron": [Vector3(-1.7, -0.07, -0.07), Vector3(1.7, 0.07, 0.07)],
 	"hung_locks": [Vector3(-1.45, 0.31, 0), Vector3(1.48, 3.37, 0.14)],
 	"niche": [Vector3(-1, 0, -0.75), Vector3(1, 4, 0.28)],
 	"inscribed_wall": [Vector3(-1, 0, -0.25), Vector3(1, 4, 0.26)],
@@ -78,7 +79,7 @@ const BOUNDS: Dictionary = {
 ## wheel and its glow are a `Wheel`'s (its own shape is clicked), and the bars, the hung locks, the
 ## candle and the lamp lie on what holds them.
 const OPEN: Array[String] = ["vault_barrel", "door_leaf", "sconce", "lock_seal", "embers", "eave", "window_glow",
-	"cistern_arch", "water_surface", "ledge", "wheel_goth", "wheel_moor", "wheel_castile", "wheel_glow", "door_bar",
+	"cistern_arch", "water_surface", "ledge", "wheel_goth", "wheel_moor", "wheel_castile", "wheel_glow", "door_bar", "door_bar_iron",
 	"hung_locks", "candle", "lamp", "fallen_block", "stepping_stone", "flotsam", "water_ring"]
 ## Blocking pieces a click passes through, to whatever lies beyond: the wall nearest the camera is
 ## not drawn, a grille is seen through, and a click on the stairwell means the floor. The others stop a
@@ -99,7 +100,7 @@ const UNIT_RADIUS: float = 0.35
 const UNIT_HEIGHT: float = 1.8
 ## Where the pieces stand in the physics tests, one per spot, far enough apart not to touch.
 const SPACING: float = 12.0
-const MATERIALS: Array[String] = ["stone", "brick", "plaster", "wood", "iron", "ember", "water"]
+const MATERIALS: Array[String] = ["stone", "brick", "plaster", "wood", "iron", "ember", "water", "brass"]
 ## The water's effective glow at most: its emission's brightness times its energy.
 const WATER_GLOW: float = 0.25
 const MAX_TEXTURE: int = 1024
