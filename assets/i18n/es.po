@@ -108,7 +108,7 @@ msgid "The last door"
 msgstr "La última puerta"
 
 msgid "Barred, and hung with the locks of every king who held the city."
-msgstr "Atrancada, y cargada con los candados de todos los reyes que tuvieron la ciudad."
+msgstr "Una puerta atrancada, de la que cuelgan los candados de todos los reyes que tuvieron la ciudad."
 
 msgid "The last door is shut, and its last lock not yet built. The story rests here, for now."
 msgstr "La última puerta sigue cerrada, y su último candado aún no está hecho. La historia descansa aquí, por ahora."
