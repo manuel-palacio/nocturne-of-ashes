@@ -1,14 +1,15 @@
 // e2e/journey.spec.js
-// The story from New game to the last lock and back by Continue: the burning quarter, the prologue
+// The story from New game to the last door and back by Continue: the burning quarter, the prologue
 // (the boy let run: Alma 8), then the waking, the smith, Malakor before
 // the party is gathered and the barred stair, the captive, Zahra and Gonzalo joining, Malakor's order
 // and the letter, the stair down, the vault fought to cleared, the last lock, the west door that is
-// now the stair further down to the flooded gallery, then a reload and Continue, which comes back
-// there. (The descent below is played by e2e tests of its own; the closing card at its last door by
-// the look and language specs.)
+// now the stair further down, the descent below (the gallery, the wall, the sergeant given a drink,
+// the hall of the locks, the wheels, Gonzalo's word, the voice behind the last door) to the closing
+// card, then a reload and Continue, which comes back to the last door, quiet. (The descent's real
+// fights are played by `cave.spec.js`.)
 // `calm=1` keeps it deterministic: the crusaders stand still and fall to the party's blows and feeds.
 const { test, expect } = require('@playwright/test');
-const { state, open, until, talkThrough, use, fightAsThePlayer, playTheNight, savedText } = require('./helpers');
+const { state, open, until, talkThrough, use, fightAsThePlayer, playTheNight, playTheDescent, savedText } = require('./helpers');
 
 // Talks to `name`, taking choice `key` at each choice, and returns the lines spoken.
 async function talkTo(page, name, key) {
@@ -26,8 +27,8 @@ async function talkTo(page, name, key) {
 
 const talking = () => { window.nocturneProbe(); return window.nocturneState.talking; };
 
-test('the story from New game to the last lock, and Continue after a reload', async ({ page }) => {
-  test.setTimeout(300000);
+test('the story from New game to the last door, and Continue after a reload', async ({ page }) => {
+  test.setTimeout(1200000);
   const errors = await open(page, 'probe=1&fresh=1&title=1&calm=1');
   expect((await state(page)).title).toBe(true);
 
@@ -98,7 +99,7 @@ test('the story from New game to the last lock, and Continue after a reload', as
 
   // The first hall holds no closing card now. The last lock does not yield.
   expect(s.closing).toBe(false);
-  await use(page, 'LastLock', (t) => t.notice === 'The last lock does not yield. This is where the story rests, for now.');
+  await use(page, 'LastLock', (t) => t.notice === 'The last lock does not yield from this side. The way on is the stair down.');
   await page.screenshot({ path: `build/e2e/journey-cleared-${test.info().project.name}.png` });
 
   // The west door is the stair down now: below, the flooded gallery, where the story goes on; no card.
@@ -107,10 +108,21 @@ test('the story from New game to the last lock, and Continue after a reload', as
   s = await state(page);
   expect(s.closing).toBe(false);
   expect(s.party.length).toBe(3);
-  // The page keeps a written save in the browser's storage a moment later: wait until it is there.
-  await expect.poll(async () => (await savedText(page)) || '', { timeout: 15000 }).toContain('"flooded_gallery"');
 
-  // A reload, and Continue from the title: in the gallery, the party and Conscience come back.
+  // The descent, by play, to the last door: the card shows there.
+  const descent = await playTheDescent(page, 'clicking', {});
+  expect(descent.rooms).toEqual(['flooded_gallery', 'hall_of_locks']);
+  s = await state(page);
+  expect(s.closing).toBe(true);
+  expect(s.flags).toEqual(expect.arrayContaining(['sergeant_fed', 'gonzalo_told_to_choose', 'last_door_heard']));
+  await page.screenshot({ path: `build/e2e/journey-door-${test.info().project.name}.png` });
+  await until(page, () => { window.nocturneProbe(); return window.nocturneState.closing_ready; });
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(800);
+  // The page keeps a written save in the browser's storage a moment later: wait until it is there.
+  await expect.poll(async () => (await savedText(page)) || '', { timeout: 15000 }).toContain('hall_of_locks_rest_shown');
+
+  // A reload, and Continue from the title: at the last door, the party and Conscience come back.
   await page.goto('/?probe=1&title=1');
   await page.waitForFunction(() => window.nocturneStarted === true, null, { timeout: 60000 });
   await page.waitForTimeout(1000);
@@ -121,10 +133,12 @@ test('the story from New game to the last lock, and Continue after a reload', as
   await until(page, () => { window.nocturneProbe(); const t = window.nocturneState; return !t.title && t.room !== ''; }, null, 30000);
   await page.waitForTimeout(1000);
   s = await state(page);
-  expect(s.room).toBe('flooded_gallery');
+  expect(s.room).toBe('hall_of_locks');
   expect(s.party.map((m) => m.name)).toEqual(['Brother Álvar', 'Zahra', 'Gonzalo']);
   expect(s.conscience).toBe(10);
-  expect(s.flags).toEqual(expect.arrayContaining(['order_given', 'kept_letter', 'captive_spared', 'boy_spared', 'vault_cleared']));
+  expect(s.flags).toEqual(expect.arrayContaining(['order_given', 'kept_letter', 'captive_spared', 'boy_spared', 'vault_cleared',
+    'last_door_heard']));
   expect(s.closing).toBe(false);
+  expect(s.notice).toBe('The last door is shut, and its last lock not yet built. The story rests here, for now.');
   expect(errors).toEqual([]);
 });

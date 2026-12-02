@@ -168,6 +168,105 @@ function nextGoal(s) {
   return null;
 }
 
+// The descent below the first hall, as a person plays it, from the gallery to the closing card at the
+// last door, at `pace` ('reading' or 'clicking'), taking `answers` (by the line before the choice: the
+// first unless named) and turning the wheels in each order of `wrongOrders` (wheel ids, to its first
+// wrong wheel) before the kings' order. A fight is fought as `fightAsThePlayer` fights, a round at a
+// time; between fights Álvar walks on: along the gallery to its east end and the way on, into the hall
+// past its middle, to each wheel, and to the last door. `each(state)` is awaited each round. Returns what
+// it saw.
+const KINGS = ['goth', 'moor', 'castile'];
+const WHEEL_NODE = { goth: 'Wheel_Goth', moor: 'Wheel_Moor', castile: 'Wheel_Castile' };
+
+async function playTheDescent(page, pace, answers = {}, wrongOrders = [], each = null) {
+  const seen = { lines: [], rooms: [], fell: 0, choices: [] };
+  const orders = wrongOrders.map((order) => order.slice());
+  let turning = null;
+  let wrongBefore = 0;
+  let lastLine = '';
+  let lastPos = null;
+  let stuck = 0;
+  for (let round = 0; round < 3000; round++) {
+    const s = await state(page);
+    if (each) await each(s);
+    if (s.closing) return seen;
+    if (seen.rooms[seen.rooms.length - 1] !== s.room) seen.rooms.push(s.room);
+    if (s.fallen) {
+      seen.fell += 1;
+      await until(page, () => { window.nocturneProbe(); return window.nocturneState.fallen_ready; });
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(1500);
+      continue;
+    }
+    if (s.talking) {
+      if (!s.line || s.line === lastLine) { await page.waitForTimeout(150); continue; }
+      lastLine = s.line;
+      seen.lines.push(s.line);
+      await page.waitForTimeout(pace === 'reading' ? readingTime(s.line) * 1000 : 350);
+      if (s.choices.length > 0) seen.choices.push(s.line);
+      const key = s.choices.length > 0 ? String((answers[s.line] || 0) + 1) : 'Enter';
+      await page.keyboard.press(key);
+      await page.waitForTimeout(150);
+      continue;
+    }
+    lastLine = '';
+    const alvar = s.party[0];
+    const foe = s.foes.find((at) => usable(at, s.view));
+    if (foe && alvar) {
+      if (s.selected === 0 && !alvar.fury && alvar.blood >= 30 && !alvar.effects.includes('iron_sinew')) {
+        await page.keyboard.press('1');
+      }
+      const meal = alvar.blood < 100 ? s.marked.find((at) => usable(at, s.view)) : undefined;
+      await clickTowards(page, meal || foe);
+      await page.waitForTimeout(1200);
+      continue;
+    }
+    const lock = (s.wheels || {}).hall_of_locks_wheels;
+    if (lock && !lock.open && s.room === 'hall_of_locks' && s.pos[1] < 1.5) {
+      if (!turning) {
+        turning = orders.length > 0 ? { wheels: orders.shift(), wrong: true } : { wheels: KINGS.slice(), wrong: false };
+        wrongBefore = lock.wrong;
+      }
+      // A wrong order ends at its bite; the kings' order goes on from what is turned.
+      if (turning.wrong && lock.wrong > wrongBefore) { turning = null; continue; }
+      while (turning.wheels.length > 0 && lock.turned.includes(turning.wheels[0])) turning.wheels.shift();
+      if (turning.wheels.length === 0) { turning = null; continue; }
+      const at = s.people[WHEEL_NODE[turning.wheels[0]]];
+      if (at) await clickTowards(page, at);
+      await page.waitForTimeout(1300);
+      continue;
+    }
+    let goal = descentGoal(s);
+    // A click that sent him nowhere (it fell on something that cannot be used, as a turned wheel in the
+    // way): the next goes round it, to one side, as a person clicks again beside it.
+    const stood = lastPos && Math.hypot(s.pos[0] - lastPos[0], s.pos[1] - lastPos[1]) < 0.05;
+    stuck = goal && stood ? stuck + 1 : 0;
+    lastPos = s.pos;
+    if (goal && stuck >= 2) {
+      // A shorter step, a little to one side, short of whatever took the click.
+      const cx = s.view[0] / 2, cy = s.view[1] / 2;
+      const k = 100 / Math.max(Math.hypot(goal[0] - cx, goal[1] - cy), 1);
+      goal = [cx + (goal[0] - cx) * k + (stuck % 2 === 0 ? 60 : -60), cy + (goal[1] - cy) * k];
+    }
+    if (goal) await clickTowards(page, goal);
+    await page.waitForTimeout(goal ? 900 : 400);
+  }
+  throw new Error('the descent did not reach the last door');
+}
+
+// Where Álvar walks on to below the first hall, out of a fight.
+function descentGoal(s) {
+  if (s.room === 'flooded_gallery') {
+    if (!s.flags.includes('sergeant_answered')) return (s.marks.Mark_Candle || {}).at;
+    return s.people.OnDoor;
+  }
+  if (s.room === 'hall_of_locks') {
+    if (s.pos[1] > 1.5) return (s.marks.Mark_Wheels || {}).at;
+    return s.people.LastDoor;
+  }
+  return null;
+}
+
 // Where the engine keeps `user://save.json` in the browser.
 const SAVE_KEY = '/userfs/godot/app_userdata/Nocturne of Ashes/save.json';
 
@@ -188,4 +287,5 @@ const savedText = (page) => page.evaluate(async (key) => {
   return entry && entry.contents ? new TextDecoder().decode(entry.contents) : null;
 }, SAVE_KEY);
 
-module.exports = { state, open, until, talkThrough, usable, clickTowards, use, fightAsThePlayer, playTheNight, savedText };
+module.exports = { state, open, until, talkThrough, usable, clickTowards, use, fightAsThePlayer, playTheNight, playTheDescent,
+  savedText };
