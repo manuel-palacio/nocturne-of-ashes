@@ -271,3 +271,73 @@ func test_the_sergeant_and_the_captain_speak_with_their_own_portraits() -> void:
 		assert_not_null(Portraits.of_speaker(speaker), speaker)
 		assert_eq(Portraits.of_speaker(speaker), Portraits.of_dress(dress), speaker)
 	assert_ne(Portraits.of_speaker("The sergeant"), Portraits.BY_NAME["sergeant"], "his own face, bare-headed")
+
+
+func _boot_below(room_id: StringName) -> Encounter:
+	var state := PageBoot.haven_finished()
+	state.set_flag(&"vault_cleared")
+	state.room = room_id
+	state.entry = &"start"
+	main = Story.boot(self, state)
+	await wait_physics_frames(4)
+	return main.find_child("Encounter") as Encounter
+
+
+## Dismissed (sent away by a scene), a staged figure is staged no longer: the seated sergeant stands
+## and walks, a statue thaws.
+func test_a_dismissed_figure_stands_and_moves_again() -> void:
+	var encounter: Encounter = await _boot_below(&"flooded_gallery")
+	var sergeant: Unit = encounter.dismiss(&"EnemySpawnSergeantWounded")
+	await wait_process_frames(2)
+	assert_false(_visual(sergeant).staged, "the sergeant is no longer staged")
+	assert_ne(_visual(sergeant).clip(), &"sit", "he stands")
+	sergeant.velocity = Vector3(1.0, 0, 0)
+	await wait_process_frames(3)
+	assert_eq(_visual(sergeant).clip(), &"walk", "and walks")
+	Story.finish(main)
+	encounter = await _boot_below(&"hall_of_locks")
+	var warden: Unit = encounter.dismiss(&"EnemySpawnWarden1")
+	await wait_process_frames(2)
+	assert_false(_visual(warden).frozen, "the statue thaws")
+	assert_false(_visual(warden).staged)
+
+
+## A scripted fight's end stands its enemies where they are, staged again, out of the fight: a warden
+## so left in the middle of the hall stands as a figure at rest, not frozen as a statue out of its
+## niche (nor would a seated figure sit on nothing): only the room's own staging, in a figure's set
+## place, shows its statue or its staged clip.
+func test_a_scripted_fight_ends_with_its_wardens_at_rest_not_frozen() -> void:
+	var encounter: Encounter = await _boot_below(&"hall_of_locks")
+	var names: Array[StringName] = [&"EnemySpawnWarden1"]
+	encounter.begin_scripted_fight(names, 0.5)
+	var warden: Unit = encounter.enemy_named(&"EnemySpawnWarden1")
+	assert_false(_visual(warden).frozen, "woken into the fight")
+	await wait_seconds(1.2)
+	assert_false(encounter.is_scripted_fight_on())
+	assert_true(encounter.is_staged(warden), "staged again")
+	assert_false(_visual(warden).frozen, "not a statue out of its niche")
+	assert_false(_visual(warden).staged, "nor posed as staged")
+	await wait_process_frames(2)
+	assert_eq(_visual(warden).clip(), &"idle")
+
+
+## The night's staged figures (the boy and the looters in the street; Malakor, the Blood-Forged and
+## the looters at the gate) carry neither hook: they stand at rest, breathing, as before.
+func test_the_nights_staged_figures_are_untouched_by_the_statue_and_seat() -> void:
+	for state: GameState in [Night.beginning([&"night_begun"]), Night.at_the_way()]:
+		main = Story.boot(self, state)
+		await wait_physics_frames(4)
+		var encounter := main.find_child("Encounter") as Encounter
+		var staged: int = 0
+		for enemy: Unit in main.enemies:
+			if not encounter.is_staged(enemy):
+				continue
+			staged += 1
+			var visual: UnitVisual = _visual(enemy)
+			assert_false(visual.stands_as_statue, enemy.name)
+			assert_eq(visual.staged_clip, &"", enemy.name)
+			assert_false(visual.frozen, enemy.name)
+			assert_eq(visual.clip(), &"idle", enemy.name)
+		assert_gt(staged, 0, "%s has staged figures" % main.room.room_id)
+		Story.finish(main)
+		main = null

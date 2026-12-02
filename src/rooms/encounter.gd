@@ -235,7 +235,8 @@ func is_staged(enemy: Unit) -> bool:
 
 ## Takes the enemy that stood at `marker_name` out of the room's fight, staged or not, and returns it
 ## (null for none): it no longer counts towards the room's enemies, so the room can be cleared without
-## it. The unit itself is left in the world, for whoever dismissed it to walk away and free.
+## it. The unit itself is left in the world, for whoever dismissed it to walk away and free; its figure
+## is staged no longer (a seated figure stands, a statue thaws).
 func dismiss(marker_name: StringName) -> Unit:
 	var enemy: Unit = enemy_named(marker_name)
 	if enemy == null:
@@ -243,6 +244,7 @@ func dismiss(marker_name: StringName) -> Unit:
 	_staged.erase(marker_name)
 	enemies.erase(enemy)
 	_scripted.erase(enemy)
+	_show_staged(enemy, false)
 	return enemy
 
 
@@ -293,14 +295,16 @@ func is_scripted_fight_on() -> bool:
 
 ## A staged enemy stands as scenery: no brain, no group, no layer; its figure shows its staged clip
 ## (`UnitVisual.staged_clip`, the wounded sergeant seated), or, if it stands as a statue
-## (`UnitVisual.stands_as_statue`, the wardens), is frozen still until woken.
-func _stage(enemy: Unit) -> void:
+## (`UnitVisual.stands_as_statue`, the wardens), is frozen still until woken or dismissed. Only in its
+## set place (`in_place`, the room's own staging at its marker): staged again where a scripted fight
+## left it, it stands at rest.
+func _stage(enemy: Unit, in_place: bool = true) -> void:
 	enemy.remove_from_group(&"units")
 	enemy.collision_layer = 0
 	var brain := enemy.get_node_or_null(^"Brain") as CombatBrain
 	if brain != null:
 		brain.enabled = false
-	_show_staged(enemy, true)
+	_show_staged(enemy, in_place)
 
 
 static func _show_staged(enemy: Unit, still: bool) -> void:
@@ -321,7 +325,8 @@ func _end_scripted_fight() -> void:
 		if not is_instance_valid(enemy):
 			continue
 		enemy.stop()
-		_stage(enemy)
+		# Where the fight left it, not in its set place: at rest, neither a statue nor seated.
+		_stage(enemy, false)
 		_staged[enemy.get_meta(&"marker")] = enemy
 	_scripted.clear()
 	for member: Unit in _party.members:
