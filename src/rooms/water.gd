@@ -3,11 +3,15 @@ extends Node3D
 ## Water standing on a room's floor, deep enough to wade: a box, `size` metres across in its own x and
 ## z (turned with the node about Y only), from its origin's height down by `size.y`. Everything that
 ## walks (the party, enemies, a follower) walks in it at `speed_factor` of its speed (`Unit.walk_speed()`),
-## and the pathfinding takes it as costly, not blocked: the water makes its own navigation region from
-## its box, a rectangle at its origin's height, whose `NavigationRegion3D.travel_cost` is
-## 1 / `speed_factor`, so a path through it is weighed by the time it takes. The room's own navmesh
-## must leave the box out, its edges meeting the box's (a room generator bakes the floor with the box as
-## a carving obstruction), so the two regions join along them. A click whose walk would wade says so
+## and the pathfinding takes it as costly, not blocked: the water makes its own navigation region,
+## whose `NavigationRegion3D.travel_cost` is 1 / `speed_factor`, so a path through it is weighed by the
+## time it takes. The region's mesh is `navigation_mesh`, which a room's generator bakes from the room's
+## own geometry clipped to the box (`bake()`: piers and pillars standing in the water are left out, with
+## the agents' margin round them); unset, it is the box's flat rectangle at its origin's height. The
+## room's own navmesh must leave the box out, its edges meeting the box's: the generator bakes the floor
+## with the box as a carving obstruction (`carve()`), so the two regions join along them. Tests check
+## the join with `tests/support/water_check.gd`. Baking needs the box unturned, or turned by a right
+## angle, and its edges on the 0.2 m cells. A click whose walk would wade says so
 ## before it is made (`path_wades()`, the pointer's "Wade").
 ##
 ## Deterministic: a point is in the water by its place alone, not by any physics overlap.
@@ -22,6 +26,12 @@ const BANK: float = 0.3
 @export_range(0.05, 1.0) var speed_factor: float = 0.5
 ## Its extent: across in x and z, and how deep below its origin in y, in metres.
 @export var size: Vector3 = Vector3(4.0, 0.6, 4.0)
+## The mesh of its navigation region, in its own frame, baked by `bake()`; null for the box's rectangle.
+@export var navigation_mesh: NavigationMesh
+
+## The agents' radius and the cells the rooms are baked with.
+const AGENT_RADIUS: float = 0.4
+const CELL_SIZE: float = 0.2
 
 ## Every water in the tree, so a unit asks without a group lookup each frame.
 static var _all: Array[Water] = []
@@ -42,7 +52,7 @@ func _ready() -> void:
 	_region = NavigationRegion3D.new()
 	_region.name = &"Region"
 	_region.travel_cost = 1.0 / maxf(speed_factor, 0.05)
-	_region.navigation_mesh = _rectangle()
+	_region.navigation_mesh = navigation_mesh if navigation_mesh != null else _rectangle()
 	add_child(_region)
 
 
@@ -95,6 +105,43 @@ static func path_wades(unit: Unit, to: Vector3) -> bool:
 			if is_wet(from.lerp(path[index], float(step) / steps)):
 				return true
 	return false
+
+
+## Bakes `navigation_mesh` from the static colliders of `source` (the room, in the tree) on the layers
+## of `collision_mask`, clipped to the box grown by `AGENT_RADIUS` across, so that after the margin the
+## agents keep from anything standing in the water the walkable edge lies on the box's own edges where
+## the floor runs on beyond them. Puts it in the region too, if made. Returns it.
+func bake(source: Node, collision_mask: int = 1) -> NavigationMesh:
+	var mesh := NavigationMesh.new()
+	mesh.cell_size = CELL_SIZE
+	mesh.agent_radius = AGENT_RADIUS
+	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	mesh.geometry_collision_mask = collision_mask
+	var box: AABB = global_transform * AABB(Vector3(-size.x * 0.5, -size.y - 0.5, -size.z * 0.5),
+			Vector3(size.x, size.y + 1.5, size.z))
+	mesh.filter_baking_aabb = AABB(box.position - Vector3(AGENT_RADIUS, 0.0, AGENT_RADIUS),
+			box.size + Vector3(AGENT_RADIUS * 2.0, 0.0, AGENT_RADIUS * 2.0))
+	var data := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(mesh, data, source)
+	NavigationServer3D.bake_from_source_geometry_data(mesh, data)
+	var to_local: Transform3D = global_transform.affine_inverse()
+	var vertices: PackedVector3Array = mesh.get_vertices()
+	for index: int in vertices.size():
+		vertices[index] = to_local * vertices[index]
+	mesh.set_vertices(vertices)
+	navigation_mesh = mesh
+	if _region != null:
+		_region.navigation_mesh = mesh
+	return mesh
+
+
+## Adds the box to `data`, the source of the room's own bake, as an obstruction carved out with no
+## margin, so the room's navmesh ends on the box's edges.
+func carve(data: NavigationMeshSourceGeometryData3D) -> void:
+	var corners := PackedVector3Array()
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		corners.append(global_transform * Vector3(corner.x * size.x * 0.5, 0.0, corner.y * size.z * 0.5))
+	data.add_projected_obstruction(corners, global_position.y - size.y - 0.5, size.y + 2.0, true)
 
 
 ## The rectangle of its box at its origin's height, as one polygon, in its own frame.

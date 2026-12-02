@@ -6,8 +6,9 @@ extends RefCounted
 ## a low wall block west of the far east edge to stand between a shooter and his mark; the entry
 ## `Entry_start` west of the water; the enemy markers named in `MARKERS`; marks for lines by place;
 ## and, in the west half, three wheels in a lock (`Wheel_Goth`, `Wheel_Moor`, `Wheel_Castile`, turned
-## in that order). The room's own navmesh leaves the water out, as a room generator would, and the
-## water makes its own region.
+## in that order). Both navmeshes are baked as a room generator bakes them: the floor's with the water
+## carved out along its edges (`Water.carve()`), the water's from the room's geometry clipped to its box
+## (`Water.bake()`), a pier standing in it (`PIER_AT`) left out.
 
 const ROOM_ID: StringName = &"cave_bench"
 ## Where the water lies, in x and z, and the dry way at its north end.
@@ -18,6 +19,9 @@ const MARKERS: Dictionary = {
 	&"EnemySpawnArcher2": Vector3(12.0, 0.0, -4.0),
 	&"EnemySpawnGuard1": Vector3(8.0, 0.0, 4.0),
 }
+## A pier standing in the water, centred, and its size: not walkable.
+const PIER_AT: Vector3 = Vector3(0.0, 1.0, -6.0)
+const PIER_SIZE: Vector3 = Vector3(1.0, 2.0, 1.0)
 ## The wall block, centred, and its size.
 const WALL_AT: Vector3 = Vector3(8.0, 1.0, -7.0)
 const WALL_SIZE: Vector3 = Vector3(1.0, 2.0, 2.0)
@@ -60,8 +64,31 @@ static func scene(configure: Callable = Callable()) -> PackedScene:
 	return packed
 
 
-## The room, not in the tree, every node owned by it.
+## The room, not in the tree, every node owned by it, its water's region baked from the room's geometry
+## (`Water.bake()`, put in the tree for it a moment).
 static func build() -> Room:
+	var room: Room = _lay_out()
+	var root: Window = (Engine.get_main_loop() as SceneTree).root
+	root.add_child(room)
+	var water := room.get_node("Water") as Water
+	water.bake(room)
+	# The floor's own navmesh, baked as a room generator bakes it: the water carved out along its edges.
+	var region := room.get_node("NavigationRegion3D") as NavigationRegion3D
+	var mesh := NavigationMesh.new()
+	mesh.cell_size = Water.CELL_SIZE
+	mesh.agent_radius = Water.AGENT_RADIUS
+	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	mesh.geometry_collision_mask = 1
+	var data := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(mesh, data, region)
+	water.carve(data)
+	NavigationServer3D.bake_from_source_geometry_data(mesh, data)
+	region.navigation_mesh = mesh
+	root.remove_child(room)
+	return room
+
+
+static func _lay_out() -> Room:
 	var room := Room.new()
 	room.name = &"CaveBench"
 	room.room_id = ROOM_ID
@@ -78,6 +105,10 @@ static func build() -> Room:
 	wall.name = &"Wall"
 	_own(wall, region)
 	_box(wall, WALL_AT, WALL_SIZE, STONE)
+	var pier := StaticBody3D.new()
+	pier.name = &"Pier"
+	_own(pier, region)
+	_box(pier, PIER_AT, PIER_SIZE, STONE)
 	var water := Water.new()
 	water.name = &"Water"
 	water.size = Vector3(WATER.size.x, 0.6, WATER.size.y)

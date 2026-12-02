@@ -64,14 +64,17 @@ func test_everything_walks_at_half_speed_in_the_water() -> void:
 
 func test_a_walk_across_the_water_takes_longer_than_the_same_walk_on_dry_ground() -> void:
 	await _bench()
-	var wet: Unit = _spawn(ALVAR, Vector3(-1.5, 0, -8))
-	var dry: Unit = _spawn(ALVAR, Vector3(-12, 0, -8))
+	# Driven straight along the water's length, as a walk drives a unit, so the path's choice of route
+	# (which would step out to the dry ground beside it, the quicker way) does not enter into it.
+	var wet: Unit = _spawn(ALVAR, Vector3(1.2, 0, -4))
+	var dry: Unit = _spawn(ALVAR, Vector3(-12, 0, -4))
 	await wait_physics_frames(3)
-	wet.order_move(Vector3(-1.5, 0, -2))
-	dry.order_move(Vector3(-12, 0, -2))
-	await wait_physics_frames(60)
-	var wet_went: float = Arena.flat(wet.global_position, Vector3(-1.5, 0, -8))
-	var dry_went: float = Arena.flat(dry.global_position, Vector3(-12, 0, -8))
+	for frame: int in 60:
+		wet.drive(Vector3.BACK)
+		dry.drive(Vector3.BACK)
+		await wait_physics_frames(1)
+	var wet_went: float = Arena.flat(wet.global_position, Vector3(1.2, 0, -4))
+	var dry_went: float = Arena.flat(dry.global_position, Vector3(-12, 0, -4))
 	assert_gt(dry_went, 2.0)
 	assert_almost_eq(wet_went / dry_went, 0.5, 0.1, "half as far in the same second")
 
@@ -160,3 +163,13 @@ func test_the_wade_label_is_translated() -> void:
 	TranslationServer.set_locale("en")
 	# The HUD rebuilt for each language frees its old panels at the end of the frame.
 	await wait_process_frames(2)
+
+
+## The water's region, as a room's tests check it (`WaterCheck`): its edges join the floor, a walk goes
+## in and out over them, and the pier standing in it is not walkable (the region baked from the room's
+## geometry, `Water.bake()`, not the box's flat rectangle).
+func test_the_water_joins_the_floor_and_its_pier_is_not_walkable() -> void:
+	await _bench()
+	var water: Water = room.get_node("Water")
+	assert_not_null(water.navigation_mesh, "baked from the room")
+	WaterCheck.check(self, room, [CaveBench.PIER_AT] as Array[Vector3])
