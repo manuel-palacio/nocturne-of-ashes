@@ -141,6 +141,7 @@ do face("alvar", "zahra")
 Zahra: Twice it has bitten. Wait. What did the wall say? [ID:cave_5a0101]
 Zahra: The Goths hung the first lock. Then the Moors hung theirs. Alfonso of Castile hung his last. [ID:cave_5a0102]
 Zahra: The cross, the star, the castle: the kings in the order they held the city. [ID:cave_5a0103]
+do walk("zahra", "Mark_Talk3")
 do set_flag("zahra_said_the_order")
 => END
 
