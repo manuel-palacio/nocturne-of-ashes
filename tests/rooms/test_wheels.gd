@@ -266,3 +266,19 @@ func test_no_wheel_turns_during_a_scripted_fight() -> void:
 	await wait_physics_frames(1)
 	assert_false(_lock().turn(_wheel(&"goth"), main.player))
 	assert_eq(main.hud.notice(), Travel.NO_WAY_TEXT)
+
+
+## A wheel shows that it is turned by more than its turning part: what it names in `shown_turned` (the
+## glow in its seat) is drawn exactly while it is turned.
+func test_what_a_wheel_shows_when_turned_is_drawn_only_then() -> void:
+	var wheel := Wheel.new()
+	var glow := Node3D.new()
+	wheel.add_child(glow)
+	wheel.shown_turned = glow
+	add_child_autofree(wheel)
+	wheel.show_turned(false)
+	assert_false(glow.visible, "not turned: hidden")
+	wheel.show_turned(true)
+	assert_true(glow.visible, "turned: drawn")
+	wheel.show_turned(false)
+	assert_false(glow.visible)

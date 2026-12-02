@@ -3,7 +3,7 @@ extends Interactable
 ## One wheel of a `WheelLock`, its parent: any party member walks up to it and turns it, and the lock
 ## decides what the turn does. A click on it says "Turn the wheel" (`FightMarks`). It can be used while
 ## its lock is bound and shut and it is not turned; a turned wheel shows `turns` (the part that turns)
-## at `turned_angle` about its Z axis.
+## at `turned_angle` about its Z axis, and `shown_turned` (a glow in its seat), drawn only then.
 
 ## Its id in its lock's `order`.
 @export var wheel_id: StringName = &""
@@ -11,6 +11,8 @@ extends Interactable
 @export var turns: Node3D
 ## How far `turns` is turned about its Z axis while the wheel is turned, in radians.
 @export var turned_angle: float = PI * 0.5
+## What is drawn only while it is turned, if anything.
+@export var shown_turned: Node3D
 
 var _turned: bool = false
 
@@ -42,3 +44,5 @@ func show_turned(on: bool) -> void:
 	_turned = on
 	if turns != null:
 		turns.rotation.z = turned_angle if on else 0.0
+	if shown_turned != null:
+		shown_turned.visible = on
