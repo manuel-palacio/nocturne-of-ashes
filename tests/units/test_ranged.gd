@@ -388,10 +388,11 @@ func test_an_archer_with_no_line_and_no_place_is_not_a_fight() -> void:
 	Story.finish(game)
 
 
-## Past more interactables in a row than it looks through, a line still ends at the wall beyond them.
+## Past as many interactables in a row as it looks through (`SEEN_PAST`), the line is clear with nothing
+## beyond them, and a wall beyond them still hides: the last ray is what finds it.
 func test_a_wall_beyond_many_interactables_still_hides() -> void:
 	var from := Vector3(-12, 1.3, 8)
-	for i: int in RangedAttack.SEEN_PAST + 1:
+	for i: int in RangedAttack.SEEN_PAST:
 		var thing := Interactable.new()
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
@@ -400,11 +401,12 @@ func test_a_wall_beyond_many_interactables_still_hides() -> void:
 		thing.add_child(shape)
 		room.add_child(thing)
 		thing.global_position = from + Vector3(1.0 + i * 0.5, 0, 0)
-	_ledge(Vector3(-4, 0, 8))
 	await wait_physics_frames(2)
 	var space: PhysicsDirectSpaceState3D = room.get_world_3d().direct_space_state
-	assert_false(RangedAttack.obstacle(space, from, from + Vector3(12, 0, 0)).is_empty(), "the wall hides what is beyond")
-
+	assert_true(RangedAttack.obstacle(space, from, from + Vector3(12, 0, 0)).is_empty(), "seen past them, nothing beyond")
+	_ledge(Vector3(-4, 0, 8))
+	await wait_physics_frames(2)
+	assert_false(RangedAttack.obstacle(space, from, from + Vector3(12, 0, 0)).is_empty(), "the wall beyond them hides")
 
 ## The place he found to shoot from is kept while he walks there: not looked for again each think.
 func test_he_keeps_the_place_he_found_until_he_gets_there_or_his_foe_moves() -> void:
@@ -445,3 +447,54 @@ func test_with_no_line_he_does_not_back_away_from_a_near_foe() -> void:
 	var before: float = Arena.flat(archer.global_position, alvar.global_position)
 	await wait_seconds(2.0)
 	assert_lte(Arena.flat(archer.global_position, alvar.global_position), before + 0.3, "he did not back away")
+
+
+## The place kept is looked for again when its foe has moved 2 m, and once he has reached it.
+func test_he_looks_for_a_place_again_when_his_foe_moves_or_he_arrives() -> void:
+	var archer: Unit = _spawn(CROSSBOWMAN, Vector3(12, 0, 4))
+	var alvar: Unit = _spawn(ALVAR, Vector3(-8, 0, 4))
+	var brain := RangedBrain.new()
+	archer.add_child(brain)
+	await wait_physics_frames(2)
+	brain.enabled = false
+	var weapon := _ranged(archer)
+	var first: Variant = brain._kept_place(alvar, weapon)
+	assert_not_null(first)
+	assert_eq(brain.place_searches, 1)
+	brain._kept_place(alvar, weapon)
+	assert_eq(brain.place_searches, 1, "kept")
+	alvar.global_position += Vector3(0, 0, 1.5)
+	brain._kept_place(alvar, weapon)
+	assert_eq(brain.place_searches, 1, "kept while he moves less than 2 m")
+	alvar.global_position += Vector3(0, 0, 1.0)
+	var second: Variant = brain._kept_place(alvar, weapon)
+	assert_eq(brain.place_searches, 2, "looked again once he has moved 2.5 m")
+	archer.global_position = second as Vector3
+	brain._kept_place(alvar, weapon)
+	assert_eq(brain.place_searches, 3, "and once he has arrived")
+
+
+## Of the places with a line, the nearest to him (flat) is taken, and a dry one over any in the water.
+func test_he_takes_the_nearest_place_and_a_dry_one_over_water() -> void:
+	var alvar: Unit = _spawn(ALVAR, Vector3(-9, 0, 0))
+	var archer: Unit = _spawn(CROSSBOWMAN, Vector3(-13, 0, -6))
+	var brain := RangedBrain.new()
+	archer.add_child(brain)
+	await wait_physics_frames(2)
+	brain.enabled = false
+	var weapon := _ranged(archer)
+	var place: Variant = brain._place_with_a_line(alvar, weapon)
+	assert_not_null(place)
+	var nearest: float = INF
+	for ring: float in [weapon.keep_distance, weapon.keep_distance - RangedBrain.KEEP_SLACK, weapon.keep_distance + RangedBrain.KEEP_SLACK]:
+		for step: int in roundi(TAU / RangedBrain.SIGHT_STEP):
+			var angle: float = step * RangedBrain.SIGHT_STEP
+			var wanted: Vector3 = alvar.global_position + Vector3(cos(angle), 0, sin(angle)) * ring
+			if absf(wanted.x) < 15.0 and absf(wanted.z) < 10.0:
+				nearest = minf(nearest, Arena.flat(wanted, archer.global_position))
+	assert_lt(Arena.flat(place as Vector3, archer.global_position), nearest + 0.6, "the nearest place")
+	archer.global_position = Vector3(0, 0, 0)
+	await wait_physics_frames(2)
+	var dry: Variant = brain._place_with_a_line(alvar, weapon)
+	assert_not_null(dry)
+	assert_false(Water.is_wet(dry as Vector3), "a dry place, though one in the water is nearer: %s" % dry)

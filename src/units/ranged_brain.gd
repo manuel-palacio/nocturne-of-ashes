@@ -158,7 +158,7 @@ func _kept_place(foe: Unit, weapon: RangedAttack) -> Variant:
 
 ## A reachable place at about `keep_distance` from `foe` (rings at it, a little nearer and a little
 ## farther, every `SIGHT_STEP` of a turn) from which `foe` is in sight: of those on the floor, the
-## nearest to the unit, flat, that passes; null when none does.
+## nearest to the unit, flat, that passes, a dry one before any in the water; null when none does.
 func _place_with_a_line(foe: Unit, weapon: RangedAttack) -> Variant:
 	place_searches += 1
 	var map: RID = _unit.get_world_3d().navigation_map
@@ -175,7 +175,12 @@ func _place_with_a_line(foe: Unit, weapon: RangedAttack) -> Variant:
 			var spot: Vector3 = NavigationServer3D.map_get_closest_point(map, wanted)
 			if _flat(spot, wanted) <= 0.5 and _flat(spot, foe.global_position) <= weapon.attack_range:
 				spots.append(spot)
-	spots.sort_custom(func(a: Vector3, b: Vector3) -> bool: return _flat(a, here) < _flat(b, here))
+	# Dry ground first, nearest first: he does not shoot from the water while a dry place will do.
+	spots.sort_custom(func(a: Vector3, b: Vector3) -> bool:
+		var wet_a: bool = Water.is_wet(a)
+		if wet_a != Water.is_wet(b):
+			return not wet_a
+		return _flat(a, here) < _flat(b, here))
 	for spot: Vector3 in spots:
 		if not RangedAttack.obstacle(space, spot + lift, foe.global_position + lift).is_empty():
 			continue
