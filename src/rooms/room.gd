@@ -27,6 +27,9 @@ const BESIDE_NPC: float = 2.0
 ## The enemy markers whose enemies wait for the story to start their fight (`Encounter.wake()`), by
 ## marker name, which is also the enemy's name in a conversation's calls.
 @export var staged_spawns: Array[StringName] = []
+## The enemy markers that stand in niches (the hall's wardens, statues until woken): off the walkable
+## floor, a step from it.
+@export var niche_spawns: Array[StringName] = []
 ## Enemy markers that hold their enemy only while a story flag is set, by marker name: the boy who was
 ## sent to the gate stands there only if he was (`&"EnemySpawnBoy": &"boy_at_gate"`).
 @export var spawn_if: Dictionary = {}  # StringName marker -> StringName flag

@@ -196,6 +196,8 @@ func test_every_marker_and_door_is_there_and_walkable_from_the_start() -> void:
 ## Each warden stands in his niche as a statue, off the walkable floor but a step from it.
 func test_the_wardens_stand_in_niches_a_step_from_the_floor() -> void:
 	var room: Room = await _room(&"hall_of_locks")
+	assert_eq(room.niche_spawns, WARDENS.map(func(path: String) -> StringName: return StringName(path)) as Array[StringName],
+			"they, and only they, are declared to stand in niches")
 	var map: RID = room.get_world_3d().navigation_map
 	for path: String in WARDENS:
 		var marker := room.get_node(path) as Node3D
