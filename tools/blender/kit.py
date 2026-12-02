@@ -1267,8 +1267,8 @@ def voussoir(p: Piece, centre, radius: float, a: float, b: float, depth: float, 
 
 def collapsed_arch() -> Piece:
     """Where a pier of the cistern gave way: its stump standing in the water at -z, a length of its arch's
-    ring fallen whole across the floor toward +z, lying almost flat, its wedge-shaped stones still in
-    order, and loose voussoirs and dressed blocks scattered round it. Its body is one tall box over the
+    ring fallen across the floor toward +z and broken in two, and loose voussoirs and dressed blocks
+    scattered round it. Its body is one tall box over the
     stump and the heap, so it blocks both units and bolts: cover."""
     p = Piece("collapsed_arch")
     # The stump: footing in the water, its wet band, the brick shaft broken off at two heights.
@@ -1277,11 +1277,18 @@ def collapsed_arch() -> Piece:
     p.box((-0.4, 0.0, -1.9), (0.4, 1.4, -1.1), "brick", skip=("-y",))
     p.box((-0.4, 1.4, -1.9), (0.05, 2.0, -1.1), "brick", skip=("-y",))
     p.box((-0.48, 1.38, -1.98), (0.48, 1.46, -1.02), "stone")  # what is left of its impost
-    # The fallen length of ring: seven voussoirs of a ring 1.6 m across, lying tilted, the crown at +z.
+    # The fallen ring, broken in two where a voussoir is gone: three still in order by the stump, steeply
+    # tilted, and four beyond the break, pitched over the other way and sunk to their middle in the floor,
+    # so the whole reads as fallen stone and no length of it as a way across.
     for k in range(7):
+        if k == 3:
+            continue
         a = math.radians(25 + k * 19)
         material = ("brick", "stone")[k % 2]
-        voussoir(p, (0.0, 0.25, 0.25), 1.05, a, a + math.radians(17), 0.36, 0.34, math.radians(70), material)
+        if k < 3:
+            voussoir(p, (0.0, 0.3, 0.15), 1.05, a, a + math.radians(17), 0.36, 0.34, math.radians(48), material)
+        else:
+            voussoir(p, (0.3, -0.22, 0.55), 1.05, a, a + math.radians(17), 0.36, 0.34, math.radians(112), material)
     # Loose voussoirs and dressed blocks, at fixed places and turns, the same on every run.
     blocks = [((-0.75, 0.0, -0.6), 0.5, 0.3, 0.35, 15), ((0.7, 0.0, -0.5), 0.45, 0.25, 0.3, -30), ((-0.6, 0.0, 1.3), 0.4, 0.28, 0.3, 40),
               ((0.75, 0.0, 1.0), 0.35, 0.22, 0.32, -10), ((0.25, 0.25, -0.75), 0.4, 0.22, 0.3, 60), ((-0.2, 0.0, 1.65), 0.3, 0.2, 0.26, 5)]
@@ -1720,10 +1727,12 @@ def doorway_block() -> Piece:
 
 
 def stepping_stone() -> Piece:
-    """A flat stone standing a hand over the water's face (placed at the face), one of a line marking
-    where the water is waded. Set dressing: it blocks nothing, and the water is waded over it."""
+    """A rounded stone standing a hand over the water's face (placed at the face), one of a line marking
+    where the water is waded: its foot under the water, a dark wet band where the water laps it, a pale
+    domed top. Set dressing: it blocks nothing, and the water is waded over it."""
     p = Piece("stepping_stone")
-    prism(p, [(-0.28, -0.2), (0.24, -0.24), (0.3, 0.16), (-0.2, 0.22)], -0.12, 0.06, "plaster")
+    p.lathe([(-0.12, 0.25), (0.0, 0.25), (0.035, 0.245)], 9, "iron")  # the foot and the wet band
+    p.lathe([(0.035, 0.245), (0.075, 0.23), (0.1, 0.18), (0.115, 0.1)], 9, "plaster", top=True)
     return p
 
 

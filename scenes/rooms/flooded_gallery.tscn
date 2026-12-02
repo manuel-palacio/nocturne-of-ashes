@@ -1095,16 +1095,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, -0.3, 0)
 [node name="InTheWater" type="Node3D" parent="." unique_id=451034878]
 
 [node name="SteppingStone1" type="Node3D" parent="InTheWater" unique_id=1230127924 instance=ExtResource("e21")]
-transform = Transform3D(0.79863554, 0, 0.601815, 0, 1, 0, -0.601815, 0, 0.79863554, 0.55, -0.3, 0.95)
+transform = Transform3D(0.79863554, 0, 0.601815, 0, 1, 0, -0.601815, 0, 0.79863554, 0.7, -0.3, 0.75)
 
 [node name="SteppingStone2" type="Node3D" parent="InTheWater" unique_id=1230127925 instance=ExtResource("e21")]
-transform = Transform3D(0.2756374, 0, 0.9612617, 0, 1, 0, -0.9612617, 0, 0.2756374, 0.85, -0.3, 0.35)
+transform = Transform3D(0.2756374, 0, 0.9612617, 0, 1, 0, -0.9612617, 0, 0.2756374, 0.7, -0.3, 0.25)
 
 [node name="SteppingStone3" type="Node3D" parent="InTheWater" unique_id=1230127926 instance=ExtResource("e21")]
-transform = Transform3D(-0.35836795, 0, 0.93358046, 0, 1, 0, -0.93358046, 0, -0.35836795, 0.5, -0.3, -0.3)
+transform = Transform3D(-0.35836795, 0, 0.93358046, 0, 1, 0, -0.93358046, 0, -0.35836795, 0.7, -0.3, -0.25)
 
 [node name="SteppingStone4" type="Node3D" parent="InTheWater" unique_id=1230127927 instance=ExtResource("e21")]
-transform = Transform3D(-0.84804803, 0, 0.5299193, 0, 1, 0, -0.5299193, 0, -0.84804803, 0.8, -0.3, -0.95)
+transform = Transform3D(-0.84804803, 0, 0.5299193, 0, 1, 0, -0.5299193, 0, -0.84804803, 0.7, -0.3, -0.75)
 
 [node name="Flotsam1" type="Node3D" parent="InTheWater" unique_id=1486463031 instance=ExtResource("e22")]
 transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, -7.6, -0.3, -1)

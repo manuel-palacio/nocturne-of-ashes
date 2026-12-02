@@ -576,3 +576,21 @@ func test_a_turned_wheels_glow_is_seen_from_the_door_and_the_wheels() -> void:
 		assert_true(view.has_point(camera.unproject_position(glow.global_position)), "from %s the glow is on screen" % mark)
 		var query := PhysicsRayQueryParameters3D.create(camera.global_position, glow.global_position + Vector3.UP * 0.05, 0b101)
 		assert_true(main.get_world_3d().direct_space_state.intersect_ray(query).is_empty(), "from %s nothing stands before it" % mark)
+
+
+## The stepping stones lie in one straight line across the water, from the walk's steps to the
+## ledge's, a short stride apart, standing about a hand over the water's face.
+func test_the_stepping_stones_make_a_line_from_steps_to_steps() -> void:
+	var room: Room = autofree(Main.room_scene(&"flooded_gallery").instantiate())
+	var stones: Array[Node3D] = []
+	for node: Node in room.find_child("InTheWater", true, false).get_children():
+		if String(node.name).begins_with("SteppingStone"):
+			stones.append(node as Node3D)
+	assert_eq(stones.size(), 4)
+	stones.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.position.z > b.position.z)
+	for k: int in stones.size():
+		assert_almost_eq(stones[k].position.x, stones[0].position.x, 0.01, "in one line")
+		if k > 0:
+			assert_between(stones[k - 1].position.z - stones[k].position.z, 0.3, 0.6, "a stride apart")
+	assert_between(stones[0].position.z, 0.6, 1.0, "the first by the walk's steps")
+	assert_between(stones[-1].position.z, -1.0, -0.6, "the last by the ledge's steps")

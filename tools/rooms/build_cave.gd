@@ -268,7 +268,8 @@ func _gallery() -> void:
 	# and a crusader's shield afloat; a pale ring where it laps each footing standing in it.
 	var in_it := _group(room, "InTheWater")
 	n = 1
-	for at: Vector2 in [Vector2(0.55, 0.95), Vector2(0.85, 0.35), Vector2(0.5, -0.3), Vector2(0.8, -0.95)]:
+	# In a straight line from the foot of the walk's steps to the foot of the ledge's.
+	for at: Vector2 in [Vector2(0.7, 0.75), Vector2(0.7, 0.25), Vector2(0.7, -0.25), Vector2(0.7, -0.75)]:
 		_piece(in_it, "stepping_stone", "SteppingStone%d" % n, Vector3(at.x, WATER_LEVEL, at.y), 37.0 * n)
 		n += 1
 	_piece(in_it, "flotsam", "Flotsam1", Vector3(-7.6, WATER_LEVEL, -1.0), 20.0)
