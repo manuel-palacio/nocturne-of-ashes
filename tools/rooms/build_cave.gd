@@ -30,6 +30,8 @@ const DRIFT_SCRIPT := "res://src/rooms/water_drift.gd"
 const WALL_HALF := 0.25
 ## The round hall: its walls' faces this far from its middle, and how far a corner is.
 const APOTHEM := 7.0
+## The Blood a feed on anyone below the first hall gives (`Room.enemy_feed_value`).
+const CAVE_FEED := 10
 
 var _out_dir: String = ""
 
@@ -223,6 +225,9 @@ func _gallery() -> void:
 	var path := "res://scenes/rooms/flooded_gallery.tscn"
 	var region := _begin_cave("FloodedGallery", &"flooded_gallery", Rect2(-16, -4, 32, 14), 38.0, 2.8)
 	room.set("cleared_notice", "The gallery is quiet")
+	# Below the first hall the Blood is scarce: a feed on anyone here gives this much (the descent's
+	# balance, `tests/story/test_fight_balance.gd`).
+	room.set("enemy_feed_value", CAVE_FEED)
 	# The sergeant waits in his bay for the story (a choice, not a fight); the rest fight when they see
 	# the party.
 	room.set("staged_spawns", [&"EnemySpawnSergeantWounded"] as Array[StringName])
@@ -392,6 +397,8 @@ func _gallery() -> void:
 	_facing_marker("EnemySpawnSergeantWounded", SERGEANT_SEAT + Vector3(SERGEANT_SEAT_OUT, 0, 0), Vector3(1, 0, 0))
 	_marker(room, "Mark_Stair", Vector3(-13.6, 0, 4.0))
 	_marker(room, "Mark_Candle", Vector3(12.65, 0, -2.9))
+	# Where Zahra stands to read the wall beside Álvar, east of him under the inscription's bands.
+	_marker(room, "Mark_CandleZahra", Vector3(13.9, 0, -2.9))
 	_marker(room, "Mark_Sergeant", Vector3(12.5, 0, 7.4))
 	_marker(room, "Mark_Talk1", Vector3(-9.0, 0, 4.0))
 	_marker(room, "Mark_Talk2", Vector3(6.5, 0, 4.0))
@@ -410,6 +417,10 @@ func _gallery() -> void:
 	on.rotation.y = deg_to_rad(-90.0)
 	on.to_room = &"hall_of_locks"
 	on.to_entry = &"from_gallery"
+	# On only once the gallery's fight is over and the wall and the sergeant are behind the party (the
+	# descent's conversations at the east end, `CaveDescent`).
+	on.needs_flags = [&"sergeant_answered"] as Array[StringName]
+	on.locked_text = "Not with the gallery's guard at your back."
 	_finish_cave(path)
 	_save_cave(path)
 
@@ -435,7 +446,8 @@ func _hall() -> void:
 	room.set("cleared_notice", "The hall is quiet")
 	# The story rests at the last door, once the wheels are open and the wardens they woke are down.
 	room.set("story_rests", true)
-	room.set("rests_after", &"hall_of_locks_wheels_open")
+	room.set("rests_after", &"last_door_heard")
+	room.set("enemy_feed_value", CAVE_FEED)
 	room.set("rest_notice", "The last door is shut, and its last lock not yet built. The story rests here, for now.")
 	room.set("closing_hint", "Enter or click to stay at the door")
 	room.set("staged_spawns", [&"EnemySpawnWarden1", &"EnemySpawnWarden2", &"EnemySpawnWarden3", &"EnemySpawnWarden4"] as Array[StringName])
@@ -508,6 +520,8 @@ func _hall() -> void:
 	var locks := _piece(room, "hung_locks", "HungLocks", Vector3(0, 0, face_z + 0.005))
 	var door := _door("LastDoor", Vector3(0, 0, -APOTHEM + 0.1), door_piece, "The last door")
 	door.locked_text = "Barred, and hung with the locks of every king who held the city."
+	door.later_flag = &"last_door_heard"
+	door.later_text = "The bars are drawn. The last lock holds."
 	door.shows_leaf = false
 	door.drawn_also = [bars, locks] as Array[Node3D]
 
@@ -517,9 +531,9 @@ func _hall() -> void:
 	lock.name = "Wheels"
 	lock.set("order", [&"goth", &"moor", &"castile"] as Array[StringName])
 	_own(lock, room)
-	for spec: Array in [["Wheel_Castile", &"castile", "wheel_castile", -2.2], ["Wheel_Goth", &"goth", "wheel_goth", 0.0],
-			["Wheel_Moor", &"moor", "wheel_moor", 2.2]]:
-		_wheel(lock, spec[0], spec[1], spec[2], Vector3(spec[3], 0, -4.4))
+	for spec: Array in [["Wheel_Castile", &"castile", "wheel_castile", -2.2, "Castile's wheel"],
+			["Wheel_Goth", &"goth", "wheel_goth", 0.0, "the Goths' wheel"], ["Wheel_Moor", &"moor", "wheel_moor", 2.2, "the Moors' wheel"]]:
+		_wheel(lock, spec[0], spec[1], spec[2], Vector3(spec[3], 0, -4.4), spec[4])
 
 	# Light: the cold shaft from far above, falling on the wheels and the floor before the door, a torch
 	# either side of the door, one in the antechamber, and a dim cold fill, baked.
@@ -575,13 +589,16 @@ func _hall() -> void:
 
 ## A wheel of the lock `lock`: a `Wheel` named `node_name` with the id `wheel_id` standing at `at`, its
 ## plinth, the wheel piece `piece` lying flat on it under a pivot that turns it about the upright (the
-## pivot's Z axis, as `Wheel.turns` wants it), the glow shown once turned, and a shape to click.
-func _wheel(lock: Node3D, node_name: String, wheel_id: StringName, piece: String, at: Vector3) -> void:
+## pivot's Z axis, as `Wheel.turns` wants it), the glow shown once turned, and a shape to click; called
+## `display` on the pointer's label.
+func _wheel(lock: Node3D, node_name: String, wheel_id: StringName, piece: String, at: Vector3,
+		display: String) -> void:
 	var wheel := StaticBody3D.new()
 	wheel.set_script(load(WHEEL_SCRIPT))
 	wheel.name = node_name
 	wheel.position = at
 	wheel.set("wheel_id", wheel_id)
+	wheel.set("display_name", display)
 	_own(wheel, lock)
 	var shape := CollisionShape3D.new()
 	shape.name = "Shape"

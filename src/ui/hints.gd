@@ -21,6 +21,11 @@ extends Node
 ## under a half in a fight, that stepping back lets him catch his breath (`Unit.MORTAL_RECOVERY`). The
 ## door hint is not his: the street's doors are no way out of a fight.
 ##
+## Below the first hall (`CaveDescent.BELOW`) three more: the archers, once a bolt has been shot at the
+## party; the doorway, once the captain of the hall's mouth is awake and standing; and the scarce
+## Blood, once the party's Blood (`Party.blood_share()`) first falls under a third there, in a fight or
+## out of one.
+##
 ## In a story each hint seen is a flag of the state (`flag()`), kept by `Main.keep_flag()` so that a
 ## fall or a reload does not bring it back; a new game starts them afresh. In a skirmish, which has no
 ## save, they are remembered for as long as this node lives: once per page load. The door hint is the
@@ -41,9 +46,10 @@ const RITE_DELAY: float = 4.0
 ## A sergeant this near a party member, flat, in metres, in a fight, brings the sergeant hint.
 const SERGEANT_NEAR: float = 6.0
 ## Every hint, most urgent first.
-const ORDER: Array[StringName] = [&"move", &"door", &"sergeant", &"feed", &"rites", &"dry", &"fury", &"pause", &"breath"]
+const ORDER: Array[StringName] = [&"move", &"door", &"sergeant", &"archers", &"doorway", &"feed", &"rites", &"dry",
+	&"scarce", &"fury", &"pause", &"breath"]
 ## The hints about the Blood, the Rites, feeding and the Fury: none applies to a mortal Álvar.
-const BLOOD_HINTS: Array[StringName] = [&"sergeant", &"feed", &"rites", &"dry", &"fury"]
+const BLOOD_HINTS: Array[StringName] = [&"sergeant", &"feed", &"rites", &"dry", &"scarce", &"fury"]
 ## The hints a mortal Álvar alone is given.
 const MORTAL_HINTS: Array[StringName] = [&"move", &"breath"]
 ## The pause hint, as a mortal Álvar is given it in the street.
@@ -59,7 +65,12 @@ const TEXTS: Dictionary = {
 	&"door": "The west door is a way out. The guard will close ranks again.",
 	&"move": "Click the ground to walk. Click a foe to strike.",
 	&"breath": "Step back from a fight to catch your breath.",
+	&"archers": "Crossbowmen shoot slowly, and hard. Still one with Baleful Eye, or close in on them: wading is slow.",
+	&"doorway": "In a doorway only the one in front can be reached. Put Gonzalo there: Tab to him, then click the doorway.",
+	&"scarce": "Below the first hall a feed gives less Blood. Spend it where it counts.",
 }
+## The scene of the hall's captain, whose standing awake brings the doorway hint.
+const CAPTAIN_SCENE: String = "res://scenes/units/captain.tscn"
 
 var _party: Party
 var _encounter: Encounter
@@ -192,6 +203,8 @@ func _applies(id: StringName) -> bool:
 		return false
 	if id == &"fury":
 		return _about(id) != null
+	if id == &"scarce":
+		return _below() and _party.blood_share() * 3.0 < 1.0
 	# Enemies standing as scenery until the story wakes them are no fight to teach.
 	if _encounter.is_cleared() or _encounter.enemies_awake() == 0:
 		return false
@@ -216,7 +229,17 @@ func _applies(id: StringName) -> bool:
 		&"door":
 			# Under half, with time left to reach the door.
 			return _story and fighting and leader.stats.health * 2 < leader.stats.max_health
+		&"archers":
+			return _encounter.has_shot_at_party()
+		&"doorway":
+			return _encounter.enemies.any(func(enemy: Unit) -> bool:
+				return enemy.is_alive() and enemy.scene_file_path == CAPTAIN_SCENE and not _encounter.is_staged(enemy))
 	return false
+
+
+## Whether the party is below the first hall, where the Blood is scarce.
+func _below() -> bool:
+	return _state != null and CaveDescent.BELOW.has(_state.room)
 
 
 ## The member the hint `id` is about (whom the Fury has; Álvar, when he is running dry); null for the

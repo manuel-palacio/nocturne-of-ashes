@@ -156,9 +156,10 @@ camera_far_fraction = 0.3
 camera_distance = 32.0
 camera_look_ahead = 2.0
 story_rests = true
-rests_after = &"hall_of_locks_wheels_open"
+rests_after = &"last_door_heard"
 rest_notice = "The last door is shut, and its last lock not yet built. The story rests here, for now."
 closing_hint = "Enter or click to stay at the door"
+enemy_feed_value = 10
 remembers_fallen = true
 cleared_notice = "The hall is quiet"
 
@@ -536,6 +537,8 @@ collision_mask = 0
 script = ExtResource("e16")
 display_name = "The last door"
 locked_text = "Barred, and hung with the locks of every king who held the city."
+later_flag = &"last_door_heard"
+later_text = "The bars are drawn. The last lock holds."
 drawn_with = NodePath("../NavigationRegion3D/Walls/North/LastDoorFrame")
 shows_leaf = false
 drawn_also = [NodePath("../LastDoorBars"), NodePath("../HungLocks")]
@@ -551,6 +554,7 @@ collision_layer = 8
 collision_mask = 0
 script = ExtResource("e18")
 wheel_id = &"castile"
+display_name = "Castile's wheel"
 turns = NodePath("Turns")
 shown_turned = NodePath("Glow")
 
@@ -576,6 +580,7 @@ collision_layer = 8
 collision_mask = 0
 script = ExtResource("e18")
 wheel_id = &"goth"
+display_name = "the Goths' wheel"
 turns = NodePath("Turns")
 shown_turned = NodePath("Glow")
 
@@ -601,6 +606,7 @@ collision_layer = 8
 collision_mask = 0
 script = ExtResource("e18")
 wheel_id = &"moor"
+display_name = "the Moors' wheel"
 turns = NodePath("Turns")
 shown_turned = NodePath("Glow")
 

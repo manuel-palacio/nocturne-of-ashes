@@ -25,6 +25,8 @@ cooldown = 2.0
 
 [node name="Ranged" type="Node" parent="."]
 script = ExtResource("4_ranged")
+damage = 60
+cooldown = 4.0
 
 [node name="Brain" type="Node" parent="."]
 script = ExtResource("3_brain")

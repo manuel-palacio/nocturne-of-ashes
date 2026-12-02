@@ -189,9 +189,10 @@ func _hand(visual: UnitVisual) -> Transform3D:
 	return skeleton.get_bone_global_pose(skeleton.find_bone(&"DEF-hand.R"))
 
 
-## In the hall the four wardens stand frozen in their niches; the wheels wake them, and they move.
+## In the hall the four wardens stand frozen in their niches; the wheels, once the opening is heard,
+## wake them, and they move.
 func test_the_hall_s_wardens_stand_as_statues_until_the_wheels_wake_them() -> void:
-	var state := PageBoot.haven_finished()
+	var state := CaveWay.quiet(PageBoot.haven_finished())
 	state.set_flag(&"vault_cleared")
 	state.room = &"hall_of_locks"
 	state.entry = &"from_gallery"
@@ -207,10 +208,7 @@ func test_the_hall_s_wardens_stand_as_statues_until_the_wheels_wake_them() -> vo
 		if not unit in wardens:
 			assert_false(_visual(unit).frozen, "%s is no statue" % unit.name)
 	await CaveWay.fell_the_awake(self, main)
-	var lock := main.room.get_node("Wheels") as WheelLock
-	for wheel_id: StringName in CaveWay.ORDER:
-		lock.turn(lock.wheel(wheel_id), main.player)
-	await wait_physics_frames(2)
+	await CaveWay.open_the_lock(self, main)
 	for warden: Unit in wardens:
 		assert_false(_visual(warden).frozen, "%s is woken" % warden.name)
 
@@ -283,7 +281,7 @@ func test_the_sergeant_and_the_captain_speak_with_their_own_portraits() -> void:
 
 
 func _boot_below(room_id: StringName) -> Encounter:
-	var state := PageBoot.haven_finished()
+	var state := CaveWay.quiet(PageBoot.haven_finished())
 	state.set_flag(&"vault_cleared")
 	state.room = room_id
 	state.entry = &"start"

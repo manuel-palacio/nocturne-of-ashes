@@ -244,6 +244,7 @@ floor_rect = Rect2(-16, -4, 32, 14)
 camera_far_fraction = 0.3
 camera_distance = 38.0
 camera_look_ahead = 2.8
+enemy_feed_value = 10
 remembers_fallen = true
 cleared_notice = "The gallery is quiet"
 
@@ -1196,6 +1197,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.6, 0.3, 4)
 [node name="Mark_Candle" type="Marker3D" parent="." unique_id=617512372]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.65, 0.3, -2.9)
 
+[node name="Mark_CandleZahra" type="Marker3D" parent="." unique_id=458098986]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.9, 0.3, -2.9)
+
 [node name="Mark_Sergeant" type="Marker3D" parent="." unique_id=482113158]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 0.3, 7.4)
 
@@ -1231,6 +1235,8 @@ script = ExtResource("e25")
 display_name = "On, into the dark"
 to_room = &"hall_of_locks"
 to_entry = &"from_gallery"
+needs_flags = Array[StringName]([&"sergeant_answered"])
+locked_text = "Not with the gallery's guard at your back."
 drawn_with = NodePath("../NavigationRegion3D/Walls/East/OnFrame")
 leader_only = true
 

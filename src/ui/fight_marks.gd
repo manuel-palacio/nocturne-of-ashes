@@ -122,6 +122,8 @@ const TALK_TEXT: String = "%s — talk"
 const USE_TEXT: String = "%s — use"
 ## The label on a wheel of a lock (`Wheel`).
 const TURN_TEXT: String = "Turn the wheel"
+## The label on a wheel that has a name (`Wheel.display_name`), filled with it.
+const TURN_NAMED_TEXT: String = "Turn %s"
 ## A walk that would wade (`ClickIntent.wades`), with a ring where it ends.
 const WADE_TEXT: String = "Wade"
 ## The label's place from the pointer, its font size, padding and back.
@@ -820,7 +822,10 @@ static func _use_text(thing: Interactable) -> String:
 	if thing is Npc:
 		return TranslationServer.translate(TALK_TEXT) % DialogueRunner.speaker_name((thing as Npc).label)
 	if thing is Wheel:
-		return TranslationServer.translate(TURN_TEXT)
+		var wheel_name: String = (thing as Wheel).display_name
+		if wheel_name.is_empty():
+			return TranslationServer.translate(TURN_TEXT)
+		return TranslationServer.translate(TURN_NAMED_TEXT) % TranslationServer.translate(wheel_name)
 	var name: String = (thing as Door).shown_name() if thing is Door else thing.label
 	if name.is_empty():
 		return ""

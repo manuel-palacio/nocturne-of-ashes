@@ -1,12 +1,16 @@
 class_name Wheel
 extends Interactable
 ## One wheel of a `WheelLock`, its parent: any party member walks up to it and turns it, and the lock
-## decides what the turn does. A click on it says "Turn the wheel" (`FightMarks`). It can be used while
+## decides what the turn does. A click on it says "Turn the wheel", or names it (`display_name`,
+## `FightMarks`). It can be used while
 ## its lock is bound and shut and it is not turned; a turned wheel shows `turns` (the part that turns)
 ## at `turned_angle` about its Z axis, and `shown_turned` (a glow in its seat), drawn only then.
 
 ## Its id in its lock's `order`.
 @export var wheel_id: StringName = &""
+## What it is called on the pointer's label ("Turn the Goths' wheel"); empty for a plain "Turn the
+## wheel". Translatable.
+@export var display_name: String = ""
 ## The part of it that turns, if any.
 @export var turns: Node3D
 ## How far `turns` is turned about its Z axis while the wheel is turned, in radians.

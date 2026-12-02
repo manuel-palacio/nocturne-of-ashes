@@ -3,8 +3,9 @@ extends GutTest
 ## The way down from the first hall, and the closing card's place: the vault's west door is the retreat
 ## to the haven while its fight is on and the stair down once it is cleared; the card belongs to the
 ## room the story rests in (`Room.story_rests`, after its `Room.rests_after` flag), not to the vault by
-## name: the hall of the locks, once its wheels are open and the wardens they wake are down; the stair
-## up from below goes back to the haven; and the Fragua's script owns the rooms below.
+## name: the hall of the locks, once the wardens its wheels wake are down and the voice behind its last
+## door has been heard; the stair up from below goes back to the haven; and the Fragua's script owns
+## the rooms below.
 
 const TALK: Resource = preload("res://tests/fixtures/test_place_lines.dialogue")
 
@@ -42,7 +43,7 @@ func test_the_west_door_is_the_retreat_until_the_hall_is_cleared() -> void:
 ## From below, the stair up leads to the first hall, arriving by its west door; from there the stair
 ## up goes on to the Fragua, and the Fragua's stair down comes back to the first hall, still quiet.
 func test_from_below_the_stair_up_leads_to_the_first_hall_and_on_to_the_fragua() -> void:
-	var state: GameState = PageBoot.below(&"flooded_gallery")
+	var state: GameState = CaveWay.below(&"flooded_gallery")
 	state.entry = &"from_vault"
 	main = Story.boot(self, state)
 	await wait_physics_frames(3)
@@ -80,6 +81,7 @@ func test_below_an_unquiet_first_hall_the_stair_up_leads_to_the_fragua() -> void
 	assert_false(state.has_flag(&"vault_cleared"))
 	state.room = &"flooded_gallery"
 	state.entry = &"from_vault"
+	CaveWay.quiet(state)
 	main = Story.boot(self, state)
 	await wait_physics_frames(3)
 	_door("StairUp").use(main.player)
@@ -96,7 +98,7 @@ func test_the_card_is_a_property_of_one_room_the_last_built() -> void:
 		room.free()
 	assert_eq(resting, [&"hall_of_locks"] as Array[StringName], "the hall of the locks, at its last door")
 	var hall: Room = Main.room_scene(&"hall_of_locks").instantiate()
-	assert_eq(hall.rests_after, WheelLock.open_flag(&"hall_of_locks_wheels"), "once its wheels are open")
+	assert_eq(hall.rests_after, CaveDescent.DOOR_HEARD, "once the voice behind its last door is heard")
 	hall.free()
 
 
@@ -108,10 +110,10 @@ func _in_the_hall(state: GameState) -> void:
 	await wait_physics_frames(4)
 
 
-## Opening the wheels wakes the wardens standing in their niches; with them down, the card shows at
-## the last door.
+## Opening the wheels wakes the wardens standing in their niches, once the opening is heard; with them
+## down, Gonzalo's word and the door's moment, the card shows at the last door.
 func test_the_wheels_wake_the_wardens_and_with_them_down_the_story_rests() -> void:
-	await _in_the_hall(PageBoot.haven_finished())
+	await _in_the_hall(CaveWay.quiet(PageBoot.haven_finished()))
 	var encounter := main.find_child("Encounter") as Encounter
 	var wardens: Array[Unit] = []
 	for marker: StringName in CaveDescent.WARDENS:
@@ -121,10 +123,9 @@ func test_the_wheels_wake_the_wardens_and_with_them_down_the_story_rests() -> vo
 	assert_true(main.is_cleared(), "quiet, the wardens standing as statues (a later fight of the room)")
 	assert_false(main.is_closing_open(), "not before the lock is open")
 	var lock := main.room.get_node("Wheels") as WheelLock
-	for wheel_id: StringName in CaveWay.ORDER:
-		lock.turn(lock.wheel(wheel_id), main.player)
-	await wait_physics_frames(2)
+	await CaveWay.open_the_lock(self, main)
 	assert_true(lock.is_open())
+	assert_true(main.state.has_flag(CaveDescent.WARDENS_WOKEN), "the opening heard")
 	for warden: Unit in wardens:
 		assert_false(encounter.is_staged(warden), "the wheels woke %s" % warden.name)
 	main.player.health_floor = 1
@@ -137,15 +138,25 @@ func test_the_wheels_wake_the_wardens_and_with_them_down_the_story_rests() -> vo
 	await CaveWay.fell_the_awake(self, main)
 	await wait_process_frames(3)
 	assert_true(main.is_cleared())
+	assert_false(main.is_closing_open(), "not before the voice behind the door")
+	main.player.global_position = (main.room.find_child("Mark_Door") as Node3D).global_position
+	await CaveWay.talk_through(self, main)
+	await wait_process_frames(3)
+	assert_true(main.state.has_flag(CaveDescent.GONZALO_SPOKE))
+	assert_true(main.state.has_flag(CaveDescent.DOOR_HEARD))
 	assert_true(main.is_closing_open(), "the story rests at the last door")
 
 
-## Coming back to a hall whose lock is open, its wardens are awake (until they fall).
+## Coming back to a hall whose lock is open and its opening heard, its wardens are awake (until they
+## fall).
 func test_a_hall_entered_with_its_lock_open_has_its_wardens_awake() -> void:
-	var state: GameState = PageBoot.haven_finished()
+	var state: GameState = CaveWay.quiet(PageBoot.haven_finished())
 	for wheel_id: StringName in CaveWay.ORDER:
 		state.set_flag(WheelLock.turned_flag(CaveWay.LOCK, wheel_id))
 	state.set_flag(WheelLock.open_flag(CaveWay.LOCK))
+	state.set_flag(CaveDescent.WARDENS_WOKEN)
+	for marker: StringName in CaveDescent.WARDENS:
+		state.set_flag(Encounter.woken_flag(CaveWay.HALL, marker))
 	await _in_the_hall(state)
 	var encounter := main.find_child("Encounter") as Encounter
 	for marker: StringName in CaveDescent.WARDENS:

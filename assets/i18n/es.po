@@ -85,6 +85,39 @@ msgstr "Vadear"
 msgid "Turn the wheel"
 msgstr "Girar la rueda"
 
+msgid "Turn %s"
+msgstr "Girar %s"
+
+msgid "the Goths' wheel"
+msgstr "la rueda de los godos"
+
+msgid "the Moors' wheel"
+msgstr "la rueda de los moros"
+
+msgid "Castile's wheel"
+msgstr "la rueda de Castilla"
+
+msgid "Not while the fight goes on"
+msgstr "No mientras siga la lucha"
+
+msgid "The lock bites. Every wheel turns back."
+msgstr "El cerrojo muerde. Todas las ruedas vuelven atrás."
+
+msgid "Not with the gallery's guard at your back."
+msgstr "No con la guardia de la galería a tu espalda."
+
+msgid "The bars are drawn. The last lock holds."
+msgstr "Las barras están corridas. El último candado aguanta."
+
+msgid "Crossbowmen shoot slowly, and hard. Still one with Baleful Eye, or close in on them: wading is slow."
+msgstr "Los ballesteros disparan despacio, pero fuerte. Paraliza a uno con el Ojo Funesto, o llega hasta ellos: vadear es lento."
+
+msgid "In a doorway only the one in front can be reached. Put Gonzalo there: Tab to him, then click the doorway."
+msgstr "En un paso estrecho solo se alcanza al que va delante. Pon ahí a Gonzalo: Tab hasta él y clic en el paso."
+
+msgid "Below the first hall a feed gives less Blood. Spend it where it counts."
+msgstr "Bajo la primera sala, beber da menos Sangre. Gástala donde cuente."
+
 # The way down from the first hall, and the rooms below it
 msgid "The stair down"
 msgstr "La escalera de bajada"

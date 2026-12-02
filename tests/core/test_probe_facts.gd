@@ -90,9 +90,10 @@ func test_the_probe_tells_of_wading_bolts_shooters_and_wheels() -> void:
 	var archer: Unit = story.enemies.filter(func(e: Unit) -> bool: return e.display_name == "Crossbowman")[0]
 	story.player.global_position = archer.global_position + Vector3(-6, 0, 0)
 	await wait_physics_frames(2)
-	assert_true((archer.get_node("Ranged") as RangedAttack).try_shoot(story.player))
+	# A wheel turned before the archer shoots: no wheel turns while a fight is on.
 	var lock := story.room.get_node("Wheels") as WheelLock
 	lock.turn(lock.wheel(&"goth"), story.party[2])
+	assert_true((archer.get_node("Ranged") as RangedAttack).try_shoot(story.player))
 	assert_true(probe._member_state(story.party[1])["wading"])
 	assert_false(probe._member_state(story.player)["wading"])
 	assert_eq(probe._bolts(), 1)

@@ -14,9 +14,15 @@ extends Node
 ##
 ## It also binds the room's locks of wheels (`WheelLock`) to the state, kept through `keep`
 ## (`Main.keep()`), with the doors' rule: no wheel turns in a scripted fight, nor while an enemy awake
-## stands within the lock's `quiet_radius` of the one turning it; a refusal is a notice.
+## stands within the lock's `quiet_radius` of the one turning it, nor while a fight is on anywhere in
+## the room (`Encounter.fight_is_on()`); a refusal is a notice, and so is a wrong turn's bite
+## (`BITE_TEXT`).
 
 const FIGHT_TEXT: String = "Not while they are upon you"
+## A wheel turned while a fight is on in the room, further off.
+const WHEEL_FIGHT_TEXT: String = "Not while the fight goes on"
+## A wheel turned out of order.
+const BITE_TEXT: String = "The lock bites. Every wheel turns back."
 ## An enemy this near Álvar, flat, in metres, keeps the party from going through a door.
 const BREAK_AWAY: float = 3.0
 ## In the Fury where no enemy lives, as in the Fragua, nobody is upon him: the Fury is named.
@@ -56,6 +62,8 @@ func begin_room(room: Room, state: GameState) -> void:
 	for lock: Node in room.find_children("*", "WheelLock", true, false):
 		(lock as WheelLock).bind(state, keep, _wheel_refusal.bind(lock))
 		(lock as WheelLock).refused.connect(_hud.show_notice)
+		(lock as WheelLock).turned_wrong.connect(func(_wheel: Wheel, _by: Unit, _bitten: int) -> void:
+			_hud.show_notice(BITE_TEXT))
 
 
 ## Whether doors may be used now: input is on and Álvar is up.
@@ -91,6 +99,8 @@ func _wheel_refusal(by: Unit, lock: WheelLock) -> String:
 		return NO_WAY_TEXT
 	if _encounter.awake_enemy_within(by.global_position, lock.quiet_radius):
 		return FIGHT_TEXT
+	if _encounter.fight_is_on():
+		return WHEEL_FIGHT_TEXT
 	return ""
 
 

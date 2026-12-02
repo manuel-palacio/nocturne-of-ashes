@@ -3,51 +3,163 @@ extends ChapterScript
 ## The Fragua's own script (`ChapterScript`), for the rooms below the first hall: the descent into the
 ## Cave of Hercules, the flooded gallery (`FLOODED_GALLERY`) and the hall of the locks
 ## (`HALL_OF_LOCKS`). The haven and the vault are not its own: they play by their rooms and characters
-## alone. The hall holds the closing card (`Room.story_rests`, after its lock is open and its fight
-## over). What it does now: opening the hall's wheels (`WheelLock.opened`) wakes the four wardens set to
-## guard them, and they are awake again on coming back to a hall whose lock is open.
+## alone. Each moment is a conversation of `DIALOGUE`, started once its time has come and nothing holds
+## the screen; what a conversation sets (its flags, at its end a checkpoint) is what keeps it from
+## coming again, so a fall, a reload or a return finds each moment done or still to come, never half.
 ##
-## What it will do: its lines said by place (`place_lines`, `say_by_place()`, said from `tick()`),
-## its fights woken, its choices, the wheels' moments read from the lock's flags and count
-## (`WheelLock`), all started as conversations once nothing holds the screen.
+## The gallery: Gonzalo's word at the foot of the stair on arriving (`STAIR_SPOKEN`), the party's breath
+## caught on the way down (`_catch_breath()`); the archers' fight
+## is the room's own (its enemies awake from the start). Past it, once the leader is east of `Mark_Talk3`
+## with the world quiet, the wall and its candle (`WALL_READ`), then the wounded sergeant's choice
+## (`SERGEANT_ANSWERED`): lines across the way (`PlaceLine.past`), so no route misses them; the way on
+## to the hall waits for that answer (its door's `needs_flags`).
+##
+## The hall: the captain's word on arriving, while he stands; the doorway's fight is the room's own.
+## Once it is over and the leader walks into the hall past `Mark_Talk2`, Zahra on the sergeant's men
+## (`HIS_MEN`, coloured by the sergeant's answer). The wheels (`WheelLock`) are the player's: after two
+## wrong orders, with the world quiet, Zahra works the order out aloud (`ORDER_SAID`); once the lock is
+## open, with the world quiet, two of the door's bars draw and the four wardens set to guard the wheels
+## wake (`WARDENS_WOKEN`, a plain fight the conversation asks for, so their waking is in the state). With
+## them fallen, past `Mark_Talk2`, Gonzalo's word (`GONZALO_SPOKE`), and at the door the last bar and the
+## voice behind it (`DOOR_HEARD`): the hall's `Room.rests_after`, where the story rests for now. The
+## door's bars are drawn as those flags have them whenever the hall is entered (`begin_room()`).
 
+const DIALOGUE: Resource = preload("res://dialogue/cave.dialogue")
 const FLOODED_GALLERY: StringName = &"flooded_gallery"
 const HALL_OF_LOCKS: StringName = &"hall_of_locks"
-## The hall's lock of wheels, by its node's name, and the wardens its opening wakes, by their markers.
+## The rooms below the first hall, where the Blood is scarce.
+const BELOW: Array[StringName] = [FLOODED_GALLERY, HALL_OF_LOCKS]
+## The hall's lock of wheels, by its node's name.
 const WHEELS: StringName = &"Wheels"
+## The gallery's fight (the archers on the ledge, the men-at-arms on the walk), by markers.
+const ARCHERS: Array[StringName] = [&"EnemySpawnArcher1", &"EnemySpawnArcher2"]
+const GALLERY_FIGHT: Array[StringName] = [&"EnemySpawnArcher1", &"EnemySpawnArcher2", &"EnemySpawnMan1",
+	&"EnemySpawnMan2", &"EnemySpawnMan3"]
+## The wounded sergeant in his bay.
+const SERGEANT: StringName = &"EnemySpawnSergeantWounded"
+## The doorway's fight: the captain and his four.
+const CAPTAIN: StringName = &"EnemySpawnCaptain"
+const DOORWAY_FIGHT: Array[StringName] = [&"EnemySpawnCaptain", &"EnemySpawnMan1", &"EnemySpawnMan2",
+	&"EnemySpawnMan3", &"EnemySpawnMan4"]
+## The wardens the wheels wake, by their markers.
 const WARDENS: Array[StringName] = [&"EnemySpawnWarden1", &"EnemySpawnWarden2", &"EnemySpawnWarden3", &"EnemySpawnWarden4"]
+## The door's three bars, by their nodes' names: the wheels draw the first two, a hand the last.
+const BARS_BY_WHEELS: Array[StringName] = [&"Bar1", &"Bar2"]
+const LAST_BAR: StringName = &"Bar3"
+## Where a drawn bar stands, along its x, in metres: into the east jamb.
+const BAR_DRAWN: float = 1.6
+
+## The flags the conversations set at their moments.
+const STAIR_SPOKEN: StringName = &"cave_stair_spoken"
+const WALL_READ: StringName = &"cave_wall_read"
+const SERGEANT_ANSWERED: StringName = &"sergeant_answered"
+const CAPTAIN_SPOKE: StringName = &"captain_spoke"
+const HIS_MEN: StringName = &"zahra_spoke_of_his_men"
+const ORDER_SAID: StringName = &"zahra_said_the_order"
+const WARDENS_WOKEN: StringName = &"hall_of_locks_wardens_woken"
+const GONZALO_SPOKE: StringName = &"gonzalo_spoke"
+const DOOR_HEARD: StringName = &"last_door_heard"
+## Wrong orders after which Zahra says the order aloud.
+const WRONG_BEFORE_THE_ORDER: int = 2
+## The leader this near `Mark_Door`, flat, in metres, hears the door's moment.
+const AT_THE_DOOR: float = 2.5
 
 
 func _init() -> void:
 	rooms = [FLOODED_GALLERY, HALL_OF_LOCKS]
+	# The gallery's east end, past its fight: the wall first, then the sergeant; across the way, so no
+	# route misses them, and only with the world quiet (the candle's niche is also on the dry way round
+	# to the archers).
+	var wall := PlaceLine.at(FLOODED_GALLERY, "Mark_Talk3", DIALOGUE, "candle", WALL_READ)
+	wall.past = Vector3.RIGHT
+	place_lines.append(wall)
+	var sergeant := PlaceLine.at(FLOODED_GALLERY, "Mark_Talk3", DIALOGUE, "sergeant", SERGEANT_ANSWERED)
+	sergeant.past = Vector3.RIGHT
+	sergeant.needs_flags = [WALL_READ]
+	place_lines.append(sergeant)
+	# Into the hall past its middle (the way runs north from the doorway): Zahra on the sergeant's men,
+	# once they have fallen; Gonzalo, once the wardens have; then the door's moment at the door.
+	var his_men := PlaceLine.at(HALL_OF_LOCKS, "Mark_Talk2", DIALOGUE, "his_men", HIS_MEN)
+	his_men.past = Vector3.FORWARD
+	his_men.needs_down = DOORWAY_FIGHT
+	place_lines.append(his_men)
+	var gonzalo := PlaceLine.at(HALL_OF_LOCKS, "Mark_Talk2", DIALOGUE, "gonzalo", GONZALO_SPOKE)
+	gonzalo.past = Vector3.FORWARD
+	gonzalo.needs_flags = [WARDENS_WOKEN]
+	gonzalo.needs_down = WARDENS
+	place_lines.append(gonzalo)
+	var door := PlaceLine.at(HALL_OF_LOCKS, "Mark_Door", DIALOGUE, "door", DOOR_HEARD)
+	door.radius = AT_THE_DOOR
+	door.needs_flags = [GONZALO_SPOKE]
+	place_lines.append(door)
 
 
+## The room `room` has just been entered with `state`: in the hall, the door's bars stand as the story
+## has drawn them.
 func begin_room(room: Room, state: GameState) -> void:
 	super(room, state)
 	if room.room_id != HALL_OF_LOCKS:
 		return
-	var lock := room.get_node_or_null(NodePath(WHEELS)) as WheelLock
-	if lock == null:
-		return
-	if lock.is_open():
-		_wake_wardens()
-	else:
-		lock.opened.connect(_wake_wardens)
+	for bar: StringName in BARS_BY_WHEELS:
+		_draw_bar(room, bar, state.has_flag(WARDENS_WOKEN))
+	_draw_bar(room, LAST_BAR, state.has_flag(DOOR_HEARD))
 
 
-## The wardens standing as statues in their niches come for the party, and that they are woken is kept
-## in the state and the last checkpoint (`Encounter.woken_flag()`, `Main.keep()`): a fall, a reload or a
-## return to the hall finds them awake from the room's start, so the party does not arrive in a quiet
-## room (healed) before their fight, and a fall restarts it from that checkpoint.
-func _wake_wardens() -> void:
-	_encounter.wake(WARDENS)
-	if _keep.is_valid():
-		_keep.call(func(kept: GameState) -> void:
-			for marker: StringName in WARDENS:
-				kept.set_flag(Encounter.woken_flag(HALL_OF_LOCKS, marker)))
+func _draw_bar(room: Room, bar_name: StringName, drawn: bool) -> void:
+	var bar := room.find_child(String(bar_name), true, false) as Node3D
+	if bar != null and drawn:
+		bar.position.x = BAR_DRAWN
 
 
 func tick(state: GameState, room: Room, _delta: float) -> void:
-	if _encounter.is_scripted_fight_on() or not _free.call():
+	if _encounter.is_scripted_fight_on() or not _free.call() or not _all_standing():
 		return
-	say_by_place(state, room)
+	if room.room_id == FLOODED_GALLERY:
+		if not state.has_flag(STAIR_SPOKEN):
+			_catch_breath()
+			_talk.call(DIALOGUE, "stair")
+			return
+		say_by_place(state, room)
+	elif room.room_id == HALL_OF_LOCKS:
+		_hall(state, room)
+
+
+## On the stair down the party has caught its breath: it comes to the gallery's fight whole, whatever
+## the first hall left it (its Blood as it is), and the stair's conversation keeps it so (its end is a
+## checkpoint, where a fall in the gallery begins again).
+func _catch_breath() -> void:
+	for member: Unit in _party.members:
+		if member.is_alive():
+			member.stats.heal(member.stats.max_health)
+
+
+## Whether the three of the party are in it and on their feet: the conversations below speak of and to
+## all three, and wait for a companion who fell to rise (at once when a fight is won, else after a
+## moment's calm).
+func _all_standing() -> bool:
+	for member: StringName in GameState.MEMBERS:
+		var found: bool = false
+		for unit: Unit in _party.members:
+			if unit.member_id == member:
+				found = unit.is_alive()
+		if not found:
+			return false
+	return true
+
+
+func _hall(state: GameState, room: Room) -> void:
+	var captain: Unit = _encounter.enemy_named(CAPTAIN)
+	if not state.has_flag(CAPTAIN_SPOKE) and captain != null and captain.is_alive():
+		_talk.call(DIALOGUE, "captain")
+		return
+	if say_by_place(state, room):
+		return
+	var lock := room.get_node_or_null(NodePath(WHEELS)) as WheelLock
+	if lock == null or _encounter.enemies_awake() > 0 or _encounter.fight_is_on():
+		return
+	if lock.is_open():
+		if not state.has_flag(WARDENS_WOKEN):
+			_talk.call(DIALOGUE, "opened")
+		return
+	if lock.wrong_tries() >= WRONG_BEFORE_THE_ORDER and not state.has_flag(ORDER_SAID):
+		_talk.call(DIALOGUE, "order")

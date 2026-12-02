@@ -20,6 +20,13 @@ const BELOW: Array[StringName] = [&"flooded_gallery", &"hall_of_locks"]
 const HALL_LOCK: StringName = &"hall_of_locks_wheels"
 const HALL_ORDER: Array[StringName] = [&"goth", &"moor", &"castile"]
 
+## The story flags set by the gallery below the first hall once it is behind the party.
+const GALLERY_BEHIND: Array[StringName] = [&"flooded_gallery_cleared", &"cave_stair_spoken", &"cave_wall_read",
+	&"sergeant_fed", &"sergeant_answered"]
+## The story flags set in the hall of the locks by its last door.
+const HALL_ENDED: Array[StringName] = [&"captain_spoke", &"zahra_spoke_of_his_men", &"hall_of_locks_wardens_woken",
+	&"gonzalo_spoke", &"last_door_heard"]
+
 ## The story flags set by the end of the haven.
 const HAVEN_FLAGS: Array[StringName] = [
 	&"met_malakor", &"zahra_joined", &"gonzalo_joined", &"captive_done", &"order_given",
@@ -81,20 +88,29 @@ static func _store(main: Main) -> SaveStore:
 
 
 ## A story state below the first hall: the haven finished, the vault cleared, the party at the start of
-## `room_id`.
+## `room_id`; in the hall of the locks, the gallery behind it, its fight won, the wall read and the
+## sergeant left living with a drink taken.
 static func below(room_id: StringName) -> GameState:
 	var state := haven_finished()
 	state.set_flag(&"vault_cleared")
 	state.room = room_id
 	state.entry = &"start"
+	if room_id == CaveDescent.HALL_OF_LOCKS:
+		for flag: StringName in GALLERY_BEHIND:
+			state.set_flag(flag)
+		for marker: StringName in CaveDescent.GALLERY_FIGHT:
+			state.set_flag(Encounter.fallen_flag(CaveDescent.FLOODED_GALLERY, marker))
 	return state
 
 
-## A story state at the last door: in the hall of the locks, its fights over (the wardens' too) and its
-## wheels turned, the lock open; where the story rests, its closing card due.
+## A story state at the last door: in the hall of the locks, its fights over (the wardens' too), its
+## wheels turned, the lock open, and the voice behind the door heard; where the story rests, its
+## closing card due.
 static func at_the_last_door() -> GameState:
 	var state := below(&"hall_of_locks")
 	state.set_flag(&"hall_of_locks_cleared")
+	for flag: StringName in HALL_ENDED:
+		state.set_flag(flag)
 	for wheel: StringName in HALL_ORDER:
 		state.set_flag(WheelLock.turned_flag(HALL_LOCK, wheel))
 	state.set_flag(WheelLock.open_flag(HALL_LOCK))

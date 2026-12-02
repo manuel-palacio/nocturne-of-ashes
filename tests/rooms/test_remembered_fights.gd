@@ -31,8 +31,9 @@ func _awake() -> Array[Unit]:
 	return found
 
 
+## Boots below the first hall at the start of `room_id`, the conversations of arriving taken as heard.
 func _boot_in(room_id: StringName) -> void:
-	main = Story.boot(self, PageBoot.below(room_id))
+	main = Story.boot(self, CaveWay.below(room_id))
 	await wait_physics_frames(5)
 	main.player.health_floor = 1
 
@@ -62,6 +63,8 @@ func test_the_gallerys_fight_won_stays_won_and_its_sergeant_still_sits() -> void
 	for marker: StringName in [&"EnemySpawnArcher1", &"EnemySpawnArcher2", &"EnemySpawnMan1", &"EnemySpawnMan2", &"EnemySpawnMan3"]:
 		assert_true(saved.has_flag(Encounter.fallen_flag(&"flooded_gallery", marker)), "%s kept fallen in the save" % marker)
 	assert_false(saved.has_flag(Encounter.fallen_flag(&"flooded_gallery", &"EnemySpawnSergeantWounded")))
+	# The way on waits for the sergeant's answer, at the gallery's east end: taken as given.
+	main.state.set_flag(CaveDescent.SERGEANT_ANSWERED)
 	await _go("OnDoor", &"hall_of_locks")
 	await _go("BackDoor", &"flooded_gallery")
 	assert_eq(_awake().size(), 0, "nobody comes back")
@@ -95,10 +98,7 @@ func test_a_fall_in_the_wardens_fight_keeps_the_doorways_won() -> void:
 	await _boot_in(&"hall_of_locks")
 	await CaveWay.fell_the_awake(self, main)
 	await wait_process_frames(3)
-	var lock := main.room.get_node("Wheels") as WheelLock
-	for wheel_id: StringName in CaveWay.ORDER:
-		lock.turn(lock.wheel(wheel_id), main.player)
-	await wait_physics_frames(3)
+	await CaveWay.open_the_lock(self, main)
 	assert_eq(_awake().size(), 4, "the wardens woke")
 	assert_false(main.is_cleared(), "a second fight in the same room")
 	main.reload_checkpoint()
@@ -137,10 +137,7 @@ func _fall() -> void:
 
 
 func _opened_lock() -> void:
-	var lock := main.room.get_node("Wheels") as WheelLock
-	for wheel_id: StringName in CaveWay.ORDER:
-		lock.turn(lock.wheel(wheel_id), main.player)
-	await wait_physics_frames(3)
+	await CaveWay.open_the_lock(self, main)
 
 
 func _wardens() -> Array[Unit]:
@@ -201,10 +198,11 @@ func test_leaving_mid_wardens_fight_and_coming_back_finds_them_awake() -> void:
 	await CaveWay.fell_the_awake(self, main)
 	await wait_process_frames(3)
 	await _opened_lock()
+	await _go("BackDoor", &"flooded_gallery")
+	# The gallery behind is quiet, and arriving there heals: Álvar is hurt there, before going back.
 	main.player.health_floor = 0
 	main.player.take_hit(30)
 	var health: int = main.player.stats.health
-	await _go("BackDoor", &"flooded_gallery")
 	await _go("OnDoor", &"hall_of_locks")
 	var awake: Array[Unit] = _awake()
 	assert_eq(awake.size(), 4, "the wardens, awake")
