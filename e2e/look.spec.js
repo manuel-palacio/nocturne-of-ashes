@@ -97,17 +97,19 @@ test.describe('the frame rate with everyone on screen', () => {
     expect(errors).toEqual([]);
   });
 
-  // The rooms below the first hall, each with its fight going: the gallery's archers shooting across the
-  // water at the party on the walk, the hall's guard pressing the party in its doorway.
-  for (const [room, walk] of [['flooded_gallery', [0.62, 0.42]], ['hall_of_locks', [0.5, 0.3]]]) {
+  // The rooms below the first hall, each with its fight going: in the gallery the party stays at the
+  // foot of the stair while the men-at-arms come down the walk and the archers shoot across the water;
+  // in the hall it steps into the doorway and the guard presses it there.
+  for (const [room, walk] of [['flooded_gallery', null], ['hall_of_locks', [0.5, 0.3]]]) {
     test(`the ${room.replace(/_/g, ' ')} holds 30 frames a second with its fight going`, async ({ page }) => {
       test.setTimeout(120000);
       const errors = await open(page, `probe=1&fresh=1&at=${room}`);
       const box = await page.locator('canvas').boundingBox();
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; walk && i < 3; i++) {
         await page.mouse.click(box.x + box.width * walk[0], box.y + box.height * walk[1]);
         await page.waitForTimeout(1000);
       }
+      if (!walk) await page.waitForTimeout(3000);
       const seconds = await rates(page, 6);
       const s = await state(page);
       console.log(`${room}, frames a second: ${seconds.join(' ')}; ${s.enemies} enemies, bolts ${s.bolts}`);
