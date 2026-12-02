@@ -72,7 +72,8 @@ const TIRING_NOTICE: String = "The guard is tiring."
 const TIRED_REGROUPED_NOTICE: String = "The guard has closed ranks, and tires."
 ## Seconds `TIRING_NOTICE` and `TIRED_REGROUPED_NOTICE` stay on show: long enough to be read after the fall prompt.
 const TIRING_NOTICE_TIME: float = 4.0
-## From this fall of Álvar's in the same room on, its guard comes back tired.
+## From this fall of Álvar's in the same room on, its guard comes back tired, unless the room says
+## otherwise (`Room.tires_from_fall`).
 const TIRING_FROM_FALL: int = 2
 ## Each such fall takes this share of the guard's tuned strength, its health and its blow alike, down
 ## to `TIRING_FLOOR`.
@@ -497,13 +498,17 @@ func enemies_alive() -> int:
 
 
 ## The share of its tuned strength, health and blow alike (`Unit.tire()`), the guard of the current room
-## comes back with after Álvar's falls there: whole for the first `TIRING_FROM_FALL` − 1 falls, then
-## `TIRING_STEP` of it less for each, never below `TIRING_FLOOR`.
+## comes back with after Álvar's falls there: whole for the falls before the room's first tiring one
+## (`Room.tires_from_fall`, else `TIRING_FROM_FALL`), then `TIRING_STEP` of it less for each, never
+## below `TIRING_FLOOR`.
 func guard_strength() -> float:
-	var falls: int = _falls.get(room.room_id, 0) if room != null else 0
-	if falls < TIRING_FROM_FALL:
+	if room == null:
 		return 1.0
-	return maxf(1.0 - TIRING_STEP * (falls - TIRING_FROM_FALL + 1), TIRING_FLOOR)
+	var falls: int = _falls.get(room.room_id, 0)
+	var from: int = room.tires_from_fall if room.tires_from_fall > 0 else TIRING_FROM_FALL
+	if falls < from:
+		return 1.0
+	return maxf(1.0 - TIRING_STEP * (falls - from + 1), TIRING_FLOOR)
 
 
 ## Off the web, the window losing focus hides the game. On the web the engine sends no application

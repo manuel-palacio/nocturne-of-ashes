@@ -54,6 +54,15 @@ func test_only_the_caves_rooms_remember_who_fell() -> void:
 		room.free()
 
 
+## The Cave's guards tire from Álvar's first fall there (`Room.tires_from_fall`); every other room keeps
+## the game's own rule, from the second (`Main.TIRING_FROM_FALL`).
+func test_only_the_caves_guards_tire_from_the_first_fall() -> void:
+	for room_id: StringName in Main.ROOMS:
+		var room: Room = Main.room_scene(room_id).instantiate()
+		assert_eq(room.tires_from_fall, 1 if room_id in [&"flooded_gallery", &"hall_of_locks"] else 0, String(room_id))
+		room.free()
+
+
 func test_the_gallerys_fight_won_stays_won_and_its_sergeant_still_sits() -> void:
 	await _boot_in(&"flooded_gallery")
 	assert_gt(_awake().size(), 0, "a guard to fight")
@@ -193,7 +202,7 @@ func test_a_fall_at_the_doorway_restarts_it_whole_with_the_arrivals_blood() -> v
 
 ## A fall in the wardens' fight restarts that fight from the checkpoint the opening of the lock left:
 ## the party caught its breath there, so everyone is whole, with the Blood they had then; the wardens
-## awake again, tired by the guard's rule, the doorway's fight still won.
+## awake again, tired from this first fall (the Cave's rule), the doorway's fight still won.
 func test_a_fall_in_the_wardens_fight_restarts_it_from_its_checkpoint() -> void:
 	await _boot_in(&"hall_of_locks")
 	main.player.take_hit(40)
@@ -217,10 +226,10 @@ func test_a_fall_in_the_wardens_fight_restarts_it_from_its_checkpoint() -> void:
 	assert_eq(awake.size(), 4, "only the wardens come back, awake: the doorway stays won")
 	for warden: Unit in awake:
 		assert_true(warden in _wardens(), "%s is a warden" % warden.name)
-		assert_eq(warden.stats.max_health, WARDEN_HEALTH, "the first fall does not tire them")
+		assert_eq(warden.stats.max_health, roundi(WARDEN_HEALTH * (1.0 - Main.TIRING_STEP)), "the first fall tires them")
 	await _fall()
 	for warden: Unit in _awake():
-		assert_lt(warden.stats.max_health, WARDEN_HEALTH, "after a second fall the guard is tired")
+		assert_eq(warden.stats.max_health, roundi(WARDEN_HEALTH * (1.0 - 2 * Main.TIRING_STEP)), "a second fall tires them more")
 	assert_eq(_awake().size(), 4)
 
 

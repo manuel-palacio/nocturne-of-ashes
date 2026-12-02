@@ -50,7 +50,10 @@ const BESIDE_NPC: float = 2.0
 ## How far the camera's focus is carried ahead of the unit it follows, toward the top of the screen, in
 ## metres, as `CameraRig.look_ahead`; then held inside the floor as ever.
 @export_range(0.0, 4.0) var camera_look_ahead: float = 0.0
-## The notice after a second fall here, when its enemies come back tired; empty for the game's own
+## From this fall of Álvar's here on, its guard comes back tired (`Main.guard_strength()`); 0 for the
+## game's own, `Main.TIRING_FROM_FALL` (the second). The Cave's rooms tire from the first.
+@export_range(0, 9) var tires_from_fall: int = 0
+## The notice after a fall here, once its enemies come back tired; empty for the game's own
 ## ("The guard is tiring.", `Main.TIRING_NOTICE`). English source text, translated when shown.
 @export var tiring_notice: String = ""
 ## Whether a fall restarts the room whole: a checkpoint taken inside it (a conversation's end) keeps the

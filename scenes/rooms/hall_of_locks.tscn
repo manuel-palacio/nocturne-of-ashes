@@ -155,6 +155,7 @@ floor_rect = Rect2(-7, -7, 14, 20)
 camera_far_fraction = 0.3
 camera_distance = 32.0
 camera_look_ahead = 2.0
+tires_from_fall = 1
 story_rests = true
 rests_after = &"last_door_heard"
 rest_notice = "The last door is shut, and its last lock not yet built. The story rests here, for now."

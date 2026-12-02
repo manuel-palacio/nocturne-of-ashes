@@ -137,6 +137,9 @@ func _begin_cave(node_name: String, room_id: StringName, rect: Rect2, distance: 
 	room.set("fall_restarts_whole", false)
 	# Its fights come one after another: a fight won stays won (`Room.remembers_fallen`).
 	room.set("remembers_fallen", true)
+	# A fight here may be met as it is meant to be played or not at all: its guard tires from the first
+	# fall (`Room.tires_from_fall`), so nobody needs more than a few.
+	room.set("tires_from_fall", 1)
 	(region.navigation_mesh as NavigationMesh).filter_baking_aabb = AABB(Vector3(-40, -1, -40), Vector3(80, 3, 80))
 	return region
 

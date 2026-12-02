@@ -708,3 +708,73 @@ func test_below_after_enough_falls_a_plain_clicker_wins_each_fight() -> void:
 		var runs: Array[Dictionary] = await _cave_row(row[1], row[2], VaultFight.Kind.SPAM, _no_rules,
 				_clears_at_least(row[0]), true)
 		assert_eq(_clears_at_least(row[0]).call(runs), [] as Array[String], row[1])
+
+
+# --- Falls until a win, below ---
+#
+# "Not never" for the plain clicker rests on the tiring guard, which below the first hall tires from the
+# first fall (`Room.tires_from_fall`). Each run plays a fight's plain clicker from the state it is met in;
+# at each fall the fall is answered as a person answers it (`Main.reload_checkpoint()`: the real restart,
+# at the checkpoint, the guard tired by the room's rule) and the clicker plays on, until he wins, or
+# `MOST_FALLS` falls. The bar: a win within `FALLS_BAR` falls in at least 9 of 10 runs, for each fight.
+
+const FALLS_BAR: int = 3
+const FALLS_SHARE: float = 0.9
+const MOST_FALLS: int = 6
+
+
+func _falls_until_won(make: Callable, seed_value: int, at_the_waking: bool) -> Dictionary:
+	if is_instance_valid(main):
+		Story.finish(main)
+		main.queue_free()
+		await wait_physics_frames(2)
+	seed(seed_value)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	main = Story.boot(self, make.call())
+	await wait_physics_frames(3)
+	if at_the_waking:
+		_to_the_waking()
+	var falls: int = 0
+	var time: float = 0.0
+	while true:
+		await VaultFight.settle(self, main)
+		VaultFight.jitter(main, rng)
+		VaultFight.speed_up()
+		var script := VaultFight.new(main, VaultFight.Kind.SPAM)
+		script.walk_when_hidden = true
+		var result: Dictionary = await script.play(self, LIMIT)
+		VaultFight.slow_down()
+		time += result.time
+		if result.outcome != "fall" or falls >= MOST_FALLS:
+			return {"outcome": result.outcome, "falls": falls, "time": time}
+		falls += 1
+		main.reload_checkpoint()
+		await wait_physics_frames(3)
+	return {}
+
+
+static func _falls_line(label: String, runs: Array[Dictionary]) -> String:
+	return "BALANCE | %s | runs %d | won within %d falls %d | falls %s" % [label, runs.size(), FALLS_BAR,
+		_won_within(runs), " ".join(runs.map(func(r: Dictionary) -> String: return "%s%d" % [r.outcome.left(1), r.falls]))]
+
+
+static func _won_within(runs: Array[Dictionary]) -> int:
+	return runs.filter(func(r: Dictionary) -> bool: return r.outcome == "cleared" and r.falls <= FALLS_BAR).size()
+
+
+func _falls_row(label: String, make: Callable, at_the_waking: bool) -> Array[Dictionary]:
+	var runs: Array[Dictionary] = []
+	for run: int in _runs():
+		runs.append(await _falls_until_won(make, _seed_base() + run, at_the_waking))
+	gut.p(_falls_line(label, runs))
+	return runs
+
+
+func test_below_a_plain_clicker_wins_each_fight_within_three_falls() -> void:
+	var rows: Array = [["F1 archers, clicker, falls until a win", _cave_c1, false],
+		["F2 doorway, clicker, falls until a win", _cave_c2, false],
+		["F3 wardens, drank, clicker, falls until a win", func() -> GameState: return _cave_c3(DRANK_AT_C3), true]]
+	for row: Array in rows:
+		var runs: Array[Dictionary] = await _falls_row(row[0], row[1], row[2])
+		assert_gte(_won_within(runs), _at_least(FALLS_SHARE, runs.size()), row[0])
