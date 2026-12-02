@@ -6,7 +6,14 @@ var alvar: Unit
 var zahra: Unit
 var gonzalo: Unit
 
+func after_each() -> void:
+	VaultFight.slow_down()
+
+
 func before_each() -> void:
+	# On game time, faster than the clock (`VaultFight.speed_up()`): every wait here is of game
+	# seconds, each physics tick still a sixtieth of one.
+	VaultFight.speed_up()
 	arena = Arena.new(self)
 	alvar = arena.spawn(Arena.ALVAR, Vector3(-6, 0, 0))
 	zahra = arena.spawn(Arena.ZAHRA, Vector3.ZERO, true)

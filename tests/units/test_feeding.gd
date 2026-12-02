@@ -4,7 +4,14 @@ var arena: Arena
 var alvar: Unit
 var foe: Unit
 
+func after_each() -> void:
+	VaultFight.slow_down()
+
+
 func before_each() -> void:
+	# On game time, faster than the clock (`VaultFight.speed_up()`): every wait here is of game
+	# seconds, each physics tick still a sixtieth of one.
+	VaultFight.speed_up()
 	arena = Arena.new(self)
 	alvar = arena.spawn(Arena.ALVAR, Vector3.ZERO)
 	foe = arena.spawn(Arena.CRUSADER, Vector3(0, 0, 1.2))

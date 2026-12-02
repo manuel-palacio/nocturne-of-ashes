@@ -386,6 +386,8 @@ func _second_group() -> Array[Unit]:
 
 func test_when_the_first_enemy_falls_the_rest_come_for_the_party() -> void:
 	await _boot(PageBoot.haven_finished())
+	# On game time, faster than the clock: the 15 s are of game time.
+	VaultFight.speed_up()
 	main.enemies[0].take_hit(Arena.LETHAL)
 	var reached := func() -> bool:
 		return _second_group().all(func(enemy: Unit) -> bool:
@@ -397,6 +399,8 @@ func test_when_the_first_enemy_falls_the_rest_come_for_the_party() -> void:
 
 func test_ten_seconds_after_the_first_blow_every_enemy_is_alerted() -> void:
 	await _boot(PageBoot.haven_finished())
+	# On game time, faster than the clock: the 9 s and 2 s are of game time.
+	VaultFight.speed_up()
 	main.enemies[0].take_hit(1)
 	await wait_seconds(9.0)
 	assert_false(_second_group().any(func(enemy: Unit) -> bool: return enemy.attack_target() != null),
@@ -410,6 +414,8 @@ func test_ten_seconds_after_the_first_blow_every_enemy_is_alerted() -> void:
 ## of a second; returns "cleared", "fall" or "stall".
 func _play_the_vault(seconds: float, each_step: Callable) -> String:
 	await _boot(PageBoot.haven_finished())
+	# On game time, faster than the clock: the steps are of game time.
+	VaultFight.speed_up()
 	var steps: int = roundi(seconds * 10.0)
 	var frames: int = maxi(1, Engine.physics_ticks_per_second / 10)
 	for step: int in steps:

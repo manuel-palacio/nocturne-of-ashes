@@ -13,7 +13,14 @@ const GAME := preload("res://scenes/game.tscn")
 var main: Main
 
 
+func before_each() -> void:
+	# On game time, faster than the clock (`VaultFight.speed_up()`): every wait here is of game
+	# seconds, each physics tick still a sixtieth of one.
+	VaultFight.speed_up()
+
+
 func after_each() -> void:
+	VaultFight.slow_down()
 	VaultFight.slow_down()
 	Story.finish(main)
 
