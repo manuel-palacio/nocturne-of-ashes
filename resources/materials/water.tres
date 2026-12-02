@@ -5,12 +5,15 @@
 
 [resource]
 resource_name = "water"
-albedo_color = Color(0.26, 0.34, 0.46, 1)
+albedo_color = Color(0.1, 0.17, 0.18, 1)
 albedo_texture = ExtResource("1_color")
-metallic = 0.45
-roughness = 0.3
+roughness = 0.12
 normal_enabled = true
+normal_scale = 0.4
 normal_texture = ExtResource("2_normal")
 emission_enabled = true
+emission = Color(0.015, 0.03, 0.035, 1)
+emission_energy_multiplier = 7.0
 emission_operator = 1
+emission_texture = ExtResource("1_color")
 texture_filter = 5

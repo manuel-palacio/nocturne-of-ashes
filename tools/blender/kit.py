@@ -1162,6 +1162,7 @@ def gate_leaf() -> Piece:
 # ---- the Cave of Hercules -----------------------------------------------------------------------
 
 BED = -0.55  # the cistern's floor under its water
+WATER_FACE = -0.30  # the water's face, where a room lays its surface: two steps of each flight show over it
 PIER_HALF = 0.4  # half a cistern pier's shaft
 CISTERN_IMPOST = 2.45
 
@@ -1190,12 +1191,20 @@ def cistern_pier() -> Piece:
     p = Piece("cistern_pier")
     h = PIER_HALF
     p.box((-0.5, -0.6, -0.5), (0.5, 0.0, 0.5), "stone", skip=("-y",), scale=(1.0, 1.0))
+    wet_band(p, 0.5, 0.5, 0.0)
     p.box((-h, 0.0, -h), (h, CISTERN_IMPOST - 0.25, h), "brick", skip=("-y", "+y"))
     p.box((-0.48, CISTERN_IMPOST - 0.25, -0.48), (0.48, CISTERN_IMPOST, 0.48), "stone", skip=())
     p.box((-h, CISTERN_IMPOST, -h), (h, 3.8, h), "brick", skip=("-y", "+y"))
     p.box((-0.5, 3.8, -0.5), (0.5, 4.0, 0.5), "stone", skip=("-y",))
     stacked(p, (-0.5, -0.6, -0.5), (0.5, 4.0, 0.5))
     return p
+
+
+def wet_band(p: Piece, hx: float, hz: float, cz: float) -> None:
+    """The dark wet band on a footing `2 * hx` by `2 * hz` (its middle at z = `cz`) standing in the
+    water: from the water's face up a hand's breadth, a hair proud of the stone."""
+    p.box((-hx - 0.005, WATER_FACE - 0.02, cz - hz - 0.005), (hx + 0.005, WATER_FACE + 0.16, cz + hz + 0.005), "iron",
+          skip=("-y", "+y"), scale=(1.0, 1.0))
 
 
 def stacked(p: Piece, lo, hi, layer: str = "world", cut: float = 0.9) -> None:
@@ -1206,67 +1215,81 @@ def stacked(p: Piece, lo, hi, layer: str = "world", cut: float = 0.9) -> None:
 
 
 def cistern_arch() -> Piece:
-    """The arch between two cistern piers 4 m apart (their middles at x = -2 and 2): a half circle
-    springing from their imposts, its ring of brick standing proud of stone spandrels, up to a flat top.
-    It is overhead: it blocks nothing."""
+    """The arch between two cistern piers 4 m apart (their middles at x = -2 and 2): a half-round ring
+    of radial brick springing from their imposts, nothing above it, so that from above it reads as an
+    arch over the water and not as a deck. It is overhead: it blocks nothing."""
     p = Piece("cistern_arch")
-    half, r, ring, top, t = 2.0, 2.0 - PIER_HALF, 0.3, 4.4, 0.35
-    steps = 16
+    r, ring, t = 2.0 - PIER_HALF, 0.36, 0.35
+    steps = 14
     angles = [math.pi * k / steps for k in range(steps + 1)]
-
-    def at(radius, a):
-        return (radius * math.cos(a), CISTERN_IMPOST + radius * math.sin(a))
-
-    outer = [at(r + ring, a) for a in reversed(angles)]  # left to right over the top
-    for side in (1, -1):
-        z = side * t
-        outline = [(-half, CISTERN_IMPOST), (-r - ring, CISTERN_IMPOST)] + outer[1:-1] + [(r + ring, CISTERN_IMPOST),
-                                                                                     (half, CISTERN_IMPOST), (half, top), (-half, top)]
-        p.face([(x, y, z) for x, y in outline], (0, 0, side), "stone")
-        su, sv = SCALE["brick"]
-        for a, b in zip(angles, angles[1:]):
-            quad = [(r, a), (r + ring, a), (r + ring, b), (r, b)]
-            p.face([(rho * math.cos(ph), CISTERN_IMPOST + rho * math.sin(ph), side * (t + PROUD)) for rho, ph in quad],
-                   (0, 0, side), "brick", uvs=[((rho - r) / su, (r + ring / 2) * ph / sv) for rho, ph in quad])
-        for a, b in zip(angles, angles[1:]):  # the ring's outer edge, where it stands proud
-            mid = (a + b) / 2
-            xa, ya = at(r + ring, a)
-            xb, yb = at(r + ring, b)
-            z0, z1 = sorted((side * t, side * (t + PROUD)))
-            p.face([(xa, ya, z0), (xb, yb, z0), (xb, yb, z1), (xa, ya, z1)], (math.cos(mid), math.sin(mid), 0), "brick")
     su, sv = SCALE["brick"]
-    for a, b in zip(angles, angles[1:]):  # the soffit
+
+    def at(radius, a, z):
+        return (radius * math.cos(a), CISTERN_IMPOST + radius * math.sin(a), z)
+
+    for k, (a, b) in enumerate(zip(angles, angles[1:])):
+        joint = 0.012  # a dark joint between voussoirs: each one a little short of the next
+        a, b = a + joint / r, b - joint / r
         mid = (a + b) / 2
-        (xa, ya), (xb, yb) = at(r, a), at(r, b)
-        p.face([(xa, ya, -t - PROUD), (xa, ya, t + PROUD), (xb, yb, t + PROUD), (xb, yb, -t - PROUD)],
-               (-math.cos(mid), -math.sin(mid), 0), "brick",
+        for side in (1, -1):
+            quad = [(r, a), (r + ring, a), (r + ring, b), (r, b)]
+            p.face([at(rho, ph, side * t) for rho, ph in quad], (0, 0, side), "brick",
+                   uvs=[((rho - r) / su, (r + ring / 2) * ph / sv) for rho, ph in quad])
+        p.face([at(r + ring, a, -t), at(r + ring, b, -t), at(r + ring, b, t), at(r + ring, a, t)],
+               (math.cos(mid), math.sin(mid), 0), "brick" if k % 2 else "stone")  # the extrados, seen from above
+        p.face([at(r, a, -t), at(r, a, t), at(r, b, t), at(r, b, -t)], (-math.cos(mid), -math.sin(mid), 0), "brick",
                uvs=[(-t / su, r * a / sv), (t / su, r * a / sv), (t / su, r * b / sv), (-t / su, r * b / sv)])
-    p.face([(-half, top, -t), (half, top, -t), (half, top, t), (-half, top, t)], (0, 1, 0), "stone")
+        for ph, toward in ((a, -1), (b, 1)):  # its joint faces
+            p.face([at(r, ph, -t), at(r + ring, ph, -t), at(r + ring, ph, t), at(r, ph, t)],
+                   (-toward * math.sin(ph), toward * math.cos(ph), 0), "brick")
     return p
 
 
+def voussoir(p: Piece, centre, radius: float, a: float, b: float, depth: float, thick: float, tilt: float,
+             material: str) -> None:
+    """One wedge of an arch's ring, between angles `a` and `b` of a ring of `radius` (`depth` deep), `thick`
+    through, its ring lying in a plane through `centre` tilted `tilt` radians from flat about x: fallen."""
+    ct, st = math.cos(tilt), math.sin(tilt)
+
+    def at(rho, ph, w):
+        x, v = rho * math.cos(ph), rho * math.sin(ph)
+        return add(centre, (x, v * st + w * ct, v * ct - w * st))
+
+    corners = [(radius, a), (radius + depth, a), (radius + depth, b), (radius, b)]
+    for w in (-thick / 2, thick / 2):
+        p.face([at(rho, ph, w) for rho, ph in corners], (0, ct if w > 0 else -ct, -st if w > 0 else st), material)
+    for (r0, p0), (r1, p1) in zip(corners, corners[1:] + corners[:1]):
+        a0, a1, b0 = at(r0, p0, -thick / 2), at(r1, p1, -thick / 2), at(r0, p0, thick / 2)
+        middle = mul(add(add(a0, a1), mul(at(r1, p1, thick / 2), 1)), 1 / 3)
+        out = sub(middle, add(centre, (0.0, 0.0, 0.0)))
+        p.face([a0, a1, at(r1, p1, thick / 2), b0], out, material)
+
+
 def collapsed_arch() -> Piece:
-    """Where a pier of the cistern gave way: its stump standing in the water at -z, the arch it carried
-    fallen across the floor toward +z in broken lengths of brick ring, and rubble heaped about it. Its
-    body is one tall box over the stump and the heap, so it blocks both units and bolts: cover."""
+    """Where a pier of the cistern gave way: its stump standing in the water at -z, a length of its arch's
+    ring fallen whole across the floor toward +z, lying almost flat, its wedge-shaped stones still in
+    order, and loose voussoirs and dressed blocks scattered round it. Its body is one tall box over the
+    stump and the heap, so it blocks both units and bolts: cover."""
     p = Piece("collapsed_arch")
-    # The stump: footing in the water, the shaft broken off at two heights.
+    # The stump: footing in the water, its wet band, the brick shaft broken off at two heights.
     p.box((-0.5, -0.6, -2.0), (0.5, 0.0, -1.0), "stone", skip=("-y",), scale=(1.0, 1.0))
-    p.box((-0.4, 0.0, -1.9), (0.4, 1.5, -1.1), "brick", skip=("-y",))
-    p.box((-0.4, 1.5, -1.9), (0.05, 2.2, -1.1), "brick", skip=("-y",))
-    # The fallen ring, in three lengths, lying tilted from the stump toward +z.
-    lengths = [((0.15, 0.95, -1.0), (0.55, 0.55, 0.1)), ((0.5, 0.45, 0.15), (0.2, 0.3, 1.0)), ((0.1, 0.3, 1.05), (-0.45, 0.2, 1.75))]
-    for start, end in lengths:
-        p.beam(start, end, 0.3, 0.6, "brick", up=(0.3, 1, 0))
-    # Rubble: blocks of stone and brick at fixed angles, the same on every run.
-    for k in range(9):
-        x = -0.85 + 0.21 * k
-        z = -0.7 + 0.29 * ((k * 5) % 9)
-        size = 0.18 + 0.06 * ((k * 7) % 4)
-        lift = 0.08 * ((k * 3) % 4)
-        material = ("stone", "brick")[k % 2]
-        p.beam((x - size, lift, z), (x + size, lift + 0.12, z + 0.1 * ((k % 3) - 1)), size * 1.4, size, material,
-               up=(0.2 * ((k % 3) - 1), 1, 0.2))
+    wet_band(p, 0.5, 0.5, -1.5)
+    p.box((-0.4, 0.0, -1.9), (0.4, 1.4, -1.1), "brick", skip=("-y",))
+    p.box((-0.4, 1.4, -1.9), (0.05, 2.0, -1.1), "brick", skip=("-y",))
+    p.box((-0.48, 1.38, -1.98), (0.48, 1.46, -1.02), "stone")  # what is left of its impost
+    # The fallen length of ring: seven voussoirs of a ring 1.6 m across, lying tilted, the crown at +z.
+    for k in range(7):
+        a = math.radians(25 + k * 19)
+        material = ("brick", "stone")[k % 2]
+        voussoir(p, (0.0, 0.25, 0.25), 1.05, a, a + math.radians(17), 0.36, 0.34, math.radians(70), material)
+    # Loose voussoirs and dressed blocks, at fixed places and turns, the same on every run.
+    blocks = [((-0.75, 0.0, -0.6), 0.5, 0.3, 0.35, 15), ((0.7, 0.0, -0.5), 0.45, 0.25, 0.3, -30), ((-0.6, 0.0, 1.3), 0.4, 0.28, 0.3, 40),
+              ((0.75, 0.0, 1.0), 0.35, 0.22, 0.32, -10), ((0.25, 0.25, -0.75), 0.4, 0.22, 0.3, 60), ((-0.2, 0.0, 1.65), 0.3, 0.2, 0.26, 5)]
+    for k, ((x, y, z), w, h, d, turn) in enumerate(blocks):
+        c, sn = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        corners = [(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)]
+        outline = [(x + cx * c - cz * sn, z + cx * sn + cz * c) for cx, cz in corners]
+        prism(p, outline, y, y + h, ("stone", "brick")[k % 2])
     stacked(p, (-1.0, -0.6, -2.0), (1.0, 2.2, 1.8))
     return p
 
@@ -1279,18 +1302,17 @@ def water_surface() -> Piece:
 
 
 def water_steps() -> Piece:
-    """Steps from dry ground down into the water, 2 m of them: the floor's edge at z = 0.5, three steps
-    falling toward -z to the bed (`BED`) at z = -0.5. The top step is a pale kerb stone, the water's
-    edge as seen from above. Its body is a ramp, so a unit walks down it as the navmesh does."""
+    """Steps from dry ground down into the water, 2 m of them: the floor's edge at z = 0.5, falling toward
+    -z to the bed (`BED`) at z = -0.5. The two top steps are pale kerb stones standing over the water's
+    face (`WATER_FACE`), the edge as seen from above; two more go down under it. Its body is a ramp, so
+    a unit walks down it as the navmesh does."""
     p = Piece("water_steps")
-    risers = 3
-    run, drop = 1.0 / risers, -BED / risers
-    for i in range(risers):
-        z0, z1 = 0.5 - i * run, 0.5 - (i + 1) * run
-        y = -(i + 1) * drop
-        material = "plaster" if i == 0 else "stone"
-        p.face([(-1, -i * drop, z0), (1, -i * drop, z0), (1, y, z0), (-1, y, z0)], (0, 0, 1), material)  # riser
+    treads = [(0.5, 0.25, -0.12, "plaster"), (0.25, 0.0, -0.24, "plaster"), (0.0, -0.25, -0.40, "stone"), (-0.25, -0.5, BED, "stone")]
+    top = 0.0
+    for z0, z1, y, material in treads:
+        p.face([(-1, top, z0), (1, top, z0), (1, y, z0), (-1, y, z0)], (0, 0, 1), "stone")  # riser
         p.face([(-1, y, z0), (1, y, z0), (1, y, z1), (-1, y, z1)], (0, 1, 0), material, turn=True)  # tread
+        top = y
     p.colliders.append(("world", [(x, y, z) for x in (-1.0, 1.0) for y, z in ((0.0, 0.5), (BED, -0.5), (BED - 0.1, 0.5), (BED - 0.1, -0.5))]))
     return p
 
@@ -1679,7 +1701,8 @@ def doorway_block() -> Piece:
     by its top. Big coursed stone, its edges in long and short quoins."""
     p = Piece("doorway_block")
     big = (3.0, 1.5)
-    p.box((-1, 0, -1.5), (1, 3.0, 1.5), "stone", skip=("-y",), scale=big)
+    p.box((-1, 0, -1.5), (1, 3.0, 1.5), "stone", skip=("-y", "+y"), scale=big)
+    p.face([(-1, 3.0, -1.5), (1, 3.0, -1.5), (1, 3.0, 1.5), (-1, 3.0, 1.5)], (0, 1, 0), "brick", turn=True)  # a dark tiled cap
     for sign in (-1, 1):
         for zs in (-1.5, 1.5):
             y = 0.0
@@ -1696,9 +1719,52 @@ def doorway_block() -> Piece:
     return p
 
 
+def stepping_stone() -> Piece:
+    """A flat stone standing a hand over the water's face (placed at the face), one of a line marking
+    where the water is waded. Set dressing: it blocks nothing, and the water is waded over it."""
+    p = Piece("stepping_stone")
+    prism(p, [(-0.28, -0.2), (0.24, -0.24), (0.3, 0.16), (-0.2, 0.22)], -0.12, 0.06, "plaster")
+    return p
+
+
+def flotsam() -> Piece:
+    """What floats in the cistern: two dark planks and a crusader's shield, lying on the water's face
+    (placed at the face). It blocks nothing."""
+    p = Piece("flotsam")
+    p.box((-0.9, -0.02, -0.12), (0.55, 0.03, 0.08), "wood", turn=True)
+    p.beam((-0.2, 0.0, 0.35), (0.75, 0.0, 0.7), 0.18, 0.05, "wood")
+    shield = [(-0.75, -0.75), (-0.35, -0.75), (-0.35, -0.4), (-0.55, -0.13), (-0.75, -0.4)]  # a heater shield
+    prism(p, shield, -0.01, 0.04, "iron")
+    cx, cz = -0.55, -0.52
+    prism(p, [(cx + (x - cx) * 0.6, cz + (z - cz) * 0.6) for x, z in shield], 0.04, 0.05, "brick")  # its painted field
+    return p
+
+
+def water_ring() -> Piece:
+    """A thin pale ring on the water's face round a footing 1 m square standing in it (placed at the
+    face, round the footing): where the water laps the stone."""
+    p = Piece("water_ring")
+    inner, outer = 0.51, 0.6
+    for x0, x1, z0, z1 in ((-outer, outer, -outer, -inner), (-outer, outer, inner, outer), (-outer, -inner, -inner, inner),
+                           (inner, outer, -inner, inner)):
+        p.face([(x0, 0.004, z0), (x1, 0.004, z0), (x1, 0.004, z1), (x0, 0.004, z1)], (0, 1, 0), "plaster")
+    return p
+
+
+def screen_wall() -> Piece:
+    """A low screen of brick, 2 m long, 2.2 m high, half a metre thick, capped with dark tiles: it hides
+    what is beyond from a man standing, and from above it reads as a wall, not as floor."""
+    p = Piece("screen_wall")
+    top = 2.2
+    p.box((-1, 0, -WALL_HALF), (1, top, WALL_HALF), "brick", skip=("-y", "+y"))
+    p.box((-1.04, top, -WALL_HALF - 0.04), (1.04, top + 0.08, WALL_HALF + 0.04), "iron", skip=("-y",), turn=True)
+    p.collider((-1, 0, -WALL_HALF), (1, top, WALL_HALF))
+    return p
+
+
 CAVE_PIECES = [cistern_pier, cistern_arch, collapsed_arch, water_surface, water_steps, ledge, lock_plinth, wheel_goth, wheel_moor,
                wheel_castile, wheel_glow, last_door, door_bar, hung_locks, niche, inscribed_wall, candle, hall_floor, doorway_block,
-               fallen_block]
+               fallen_block, stepping_stone, flotsam, water_ring, screen_wall]
 
 
 PIECES = [floor_slab, lambda: wall("wall", "stone"), lambda: wall("wall_brick", "brick"), wall_corner, pillar, arch_horseshoe,

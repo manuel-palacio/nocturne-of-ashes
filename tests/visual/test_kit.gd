@@ -45,9 +45,9 @@ const BOUNDS: Dictionary = {
 	"river_wall": [Vector3(-1, 0, -0.75), Vector3(1, 6.8, 0.9)],
 	"gate_arch": [Vector3(-2, 0, -0.78), Vector3(2, 6.8, 0.78)],
 	"gate_leaf": [Vector3(0, 0, -0.07), Vector3(1.3, 3.0, 0.07)],
-	"cistern_pier": [Vector3(-0.5, -0.6, -0.5), Vector3(0.5, 4.0, 0.5)],
-	"cistern_arch": [Vector3(-2, 2.45, -0.38), Vector3(2, 4.4, 0.38)],
-	"collapsed_arch": [Vector3(-1.09, -0.6, -2), Vector3(1.07, 2.2, 1.91)],
+	"cistern_pier": [Vector3(-0.505, -0.6, -0.505), Vector3(0.505, 4.0, 0.505)],
+	"cistern_arch": [Vector3(-1.96, 2.46, -0.35), Vector3(1.96, 4.41, 0.35)],
+	"collapsed_arch": [Vector3(-1.29, -0.6, -2.005), Vector3(1.28, 2.0, 1.79)],
 	"water_surface": [Vector3(-2, 0, -2), Vector3(2, 0, 2)],
 	"water_steps": [Vector3(-1, -0.55, -0.5), Vector3(1, 0, 0.5)],
 	"ledge": [Vector3(-1, -0.6, -0.3), Vector3(1, 0.005, 0)],
@@ -63,6 +63,10 @@ const BOUNDS: Dictionary = {
 	"inscribed_wall": [Vector3(-1, 0, -0.25), Vector3(1, 4, 0.26)],
 	"candle": [Vector3(-0.08, 0, -0.08), Vector3(0.08, 0.12, 0.08)],
 	"hall_floor": [Vector3(-7, -0.1, -7), Vector3(7, 0, 7)],
+	"stepping_stone": [Vector3(-0.28, -0.12, -0.24), Vector3(0.3, 0.06, 0.22)],
+	"flotsam": [Vector3(-0.9, -0.025, -0.75), Vector3(0.78, 0.05, 0.78)],
+	"water_ring": [Vector3(-0.6, 0.004, -0.6), Vector3(0.6, 0.004, 0.6)],
+	"screen_wall": [Vector3(-1.04, 0, -0.29), Vector3(1.04, 2.28, 0.29)],
 	"doorway_block": [Vector3(-1, 0, -1.52), Vector3(1, 3, 1.52)],
 	"fallen_block": [Vector3(-0.65, 0, -0.25), Vector3(0.65, 0.5, 0.25)],
 }
@@ -74,7 +78,7 @@ const BOUNDS: Dictionary = {
 ## candle lie on what holds them.
 const OPEN: Array[String] = ["vault_barrel", "door_leaf", "sconce", "lock_seal", "embers", "eave", "window_glow",
 	"cistern_arch", "water_surface", "ledge", "wheel_goth", "wheel_moor", "wheel_castile", "wheel_glow", "door_bar",
-	"hung_locks", "candle", "fallen_block"]
+	"hung_locks", "candle", "fallen_block", "stepping_stone", "flotsam", "water_ring"]
 ## Blocking pieces a click passes through, to whatever lies beyond: the wall nearest the camera is
 ## not drawn, a grille is seen through, and a click on the stairwell means the floor. The others stop a
 ## click where they stand.
@@ -334,7 +338,8 @@ func test_pieces_draw_only_with_the_shared_materials_and_textures() -> void:
 
 
 ## The kit materials share the ember's shader (emission on, multiplied), so that a browser compiles one
-## shader for the whole kit; their own emission is black, so they give off no light.
+## shader for the whole kit; their own emission is black, so they give off no light (the water's is a
+## faint glow).
 func test_the_kit_materials_share_the_embers_flags_and_give_off_no_light() -> void:
 	var ember := load("res://resources/materials/ember.tres") as BaseMaterial3D
 	for material_name: String in MATERIALS:
@@ -345,6 +350,10 @@ func test_the_kit_materials_share_the_embers_flags_and_give_off_no_light() -> vo
 		assert_eq(material.normal_enabled, ember.normal_enabled, material_name)
 		assert_eq(material.texture_filter, ember.texture_filter, material_name)
 		if material_name == "ember":
+			continue
+		if material_name == "water":
+			# The water's faint glow lifts it off black where no light reaches; it lights nothing.
+			assert_lt(material.emission.get_luminance(), 0.05, "the water glows faintly at most")
 			continue
 		assert_eq(material.emission, Color.BLACK, "%s gives off no light" % material_name)
 
