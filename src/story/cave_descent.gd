@@ -101,6 +101,9 @@ func begin_room(room: Room, state: GameState) -> void:
 	super(room, state)
 	if room.room_id != HALL_OF_LOCKS:
 		return
+	# Arriving in the hall, by its door or by a reload, the party has caught its breath: the arrival's
+	# checkpoint, where a fall at the doorway begins again, holds it whole.
+	_catch_breath()
 	for bar: StringName in BARS_BY_WHEELS:
 		_draw_bar(room, bar, state.has_flag(WARDENS_WOKEN))
 	_draw_bar(room, LAST_BAR, state.has_flag(DOOR_HEARD))
@@ -125,13 +128,15 @@ func tick(state: GameState, room: Room, _delta: float) -> void:
 		_hall(state, room)
 
 
-## On the stair down the party has caught its breath: it comes to the gallery's fight whole, whatever
-## the first hall left it (its Blood as it is), and the stair's conversation keeps it so (its end is a
-## checkpoint, where a fall in the gallery begins again).
+## The party has caught its breath: everyone on their feet, with full health, their Blood as it is. On
+## the stair down (the gallery's fight is met whole, whatever the first hall left), on arriving in the
+## hall (the doorway's), and as the lock opens (the wardens'); each is kept by the checkpoint that
+## follows (the stair's and the opening's conversation ends, the arrival's), where a fall begins again.
 func _catch_breath() -> void:
 	for member: Unit in _party.members:
-		if member.is_alive():
-			member.stats.heal(member.stats.max_health)
+		if not member.is_alive():
+			member.revive()
+		member.stats.heal(member.stats.max_health)
 
 
 ## Whether the three of the party are in it and on their feet: the conversations below speak of and to
@@ -160,6 +165,7 @@ func _hall(state: GameState, room: Room) -> void:
 		return
 	if lock.is_open():
 		if not state.has_flag(WARDENS_WOKEN):
+			_catch_breath()
 			_talk.call(DIALOGUE, "opened")
 		return
 	if lock.wrong_tries() >= WRONG_BEFORE_THE_ORDER and not state.has_flag(ORDER_SAID):

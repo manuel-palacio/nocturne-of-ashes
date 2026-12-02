@@ -152,22 +152,67 @@ func _wardens() -> Array[Unit]:
 	return found
 
 
-## A fall in the wardens' fight restarts that fight from the checkpoint the doorway's won fight left:
-## the party with the health it had then (not healed as on arriving in a quiet room), the wardens
-## awake again, tired by the guard's rule after a second fall, the doorway's fight still won.
+## Each member's health and Blood, by member id.
+func _vitals() -> Dictionary:
+	var found: Dictionary = {}
+	for member: Unit in main.party:
+		found[member.member_id] = Vector2i(member.stats.health if member.is_alive() else 0, member.stats.blood)
+	return found
+
+
+## Every member on their feet with full health, and the Blood of `blood` (by member id).
+func _assert_whole_with(blood: Dictionary, what: String) -> void:
+	assert_eq(main.party.size(), 3, what)
+	for member: Unit in main.party:
+		assert_true(member.is_alive(), "%s: %s on their feet" % [what, member.member_id])
+		assert_eq(member.stats.health, member.stats.max_health, "%s: %s whole" % [what, member.member_id])
+		assert_eq(member.stats.blood, (blood[member.member_id] as Vector2i).y, "%s: %s with the checkpoint's Blood" % [what, member.member_id])
+
+
+## The party catches its breath on arriving in the hall: a fall at the doorway, with Álvar hurt and a
+## companion down, restarts the fight with everyone whole and the Blood they came in with.
+func test_a_fall_at_the_doorway_restarts_it_whole_with_the_arrivals_blood() -> void:
+	var state: GameState = CaveWay.below(&"hall_of_locks")
+	state.set_vitals(&"alvar", 50, 70)
+	state.set_vitals(&"zahra", 30, 40)
+	state.set_vitals(&"gonzalo", 0, 20)
+	main = Story.boot(self, state)
+	await wait_physics_frames(5)
+	var arrived: Dictionary = _vitals()
+	_assert_whole_with(arrived, "on arriving")
+	assert_eq((arrived[&"alvar"] as Vector2i).y, 70)
+	assert_gt(_awake().size(), 0, "the doorway's guard is awake")
+	main.player.stats.spend_blood(30)
+	for member: Unit in main.party:
+		if member != main.player:
+			member.take_hit(member.stats.health + 10)
+	await _fall()
+	assert_eq(main.room.room_id, &"hall_of_locks")
+	_assert_whole_with(arrived, "after a fall at the doorway")
+
+
+## A fall in the wardens' fight restarts that fight from the checkpoint the opening of the lock left:
+## the party caught its breath there, so everyone is whole, with the Blood they had then; the wardens
+## awake again, tired by the guard's rule, the doorway's fight still won.
 func test_a_fall_in_the_wardens_fight_restarts_it_from_its_checkpoint() -> void:
 	await _boot_in(&"hall_of_locks")
 	main.player.take_hit(40)
 	await CaveWay.fell_the_awake(self, main)
 	await wait_process_frames(3)
 	assert_true(main.is_cleared(), "the doorway is won")
-	var health: int = main.player.stats.health
-	assert_lt(health, main.player.stats.max_health, "Álvar is hurt at the checkpoint")
+	assert_lt(main.player.stats.health, main.player.stats.max_health, "Álvar is hurt after the doorway")
+	main.player.stats.spend_blood(25)
 	await _opened_lock()
 	assert_eq(_awake().size(), 4, "the wardens are woken")
+	var opened: Dictionary = _vitals()
+	_assert_whole_with(opened, "the opening catches the party's breath")
+	main.player.stats.spend_blood(20)
+	for member: Unit in main.party:
+		if member != main.player:
+			member.take_hit(member.stats.health + 10)
 	await _fall()
 	assert_eq(main.room.room_id, &"hall_of_locks")
-	assert_eq(main.player.stats.health, health, "the checkpoint's health, not healed")
+	_assert_whole_with(opened, "after a fall at the wardens")
 	var awake: Array[Unit] = _awake()
 	assert_eq(awake.size(), 4, "only the wardens come back, awake: the doorway stays won")
 	for warden: Unit in awake:
@@ -195,7 +240,7 @@ func test_a_fall_in_the_gallerys_fight_restarts_it_from_its_checkpoint() -> void
 
 
 ## Leaving the hall in the middle of the wardens' fight and coming back, the wardens are still awake and
-## the doorway's fight still won; nobody is healed on arriving, as the hall is not quiet.
+## the doorway's fight still won; arriving in the hall, the party catches its breath (whole again).
 func test_leaving_mid_wardens_fight_and_coming_back_finds_them_awake() -> void:
 	await _boot_in(&"hall_of_locks")
 	await CaveWay.fell_the_awake(self, main)
@@ -213,4 +258,5 @@ func test_leaving_mid_wardens_fight_and_coming_back_finds_them_awake() -> void:
 		assert_true(warden in _wardens())
 		assert_false((warden.get_node(^"Visual") as UnitVisual).frozen, "not statues")
 	assert_false(main.is_cleared())
-	assert_eq(main.player.stats.health, health, "not healed on arriving")
+	assert_lt(health, main.player.stats.max_health, "hurt in the gallery")
+	assert_eq(main.player.stats.health, main.player.stats.max_health, "the hall's arrival catches his breath")
