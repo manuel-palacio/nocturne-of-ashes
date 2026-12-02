@@ -6,7 +6,9 @@ extends Control
 ##   his name over it while the pointer is near him or he is stilled;
 ## - beside the bar of an enemy one can drink from, the feed mark's drop, larger, pulsing while a click
 ##   on him would feed; on an enemy being drunk from, a hollow drop, still, its Blood falling;
-## - under the bar, a word for a fighter who is feeding, stilled or in the Fury;
+## - under the bar, a word for a fighter who is feeding, stilled or in the Fury, or for an enemy who
+##   has just loosed a bolt ("Shooting"), so the player sees who shot;
+## - over each bolt in flight, a pale streak, so it is seen coming;
 ## - by the pointer, a label naming what a left click there would act on and what it would do, and a
 ##   ring at the feet of the fighter it would act on. Both come from `PlayerInput.intent_at()`, the
 ##   decision the click itself carries out, so they cannot disagree with it. Out of a fight the label
@@ -100,6 +102,14 @@ const PROCESS_AFTER_CAMERA: int = 100
 const FEEDING_TEXT: String = "Feeding"
 const FURY_TEXT: String = "The Fury"
 const STILLED_TEXT: String = "Stilled"
+## Under an enemy who has just loosed a bolt, for `SHOT_WORD_TIME` seconds: who shot.
+const SHOOTING_TEXT: String = "Shooting"
+const SHOT_WORD_TIME: float = 2.0
+## The streak drawn over a bolt in flight (`Bolt`), from its tail to its head: so long in metres, pale,
+## outlined dark, as the stems are.
+const STREAK_LENGTH: float = 1.2
+const STREAK_COLOUR: Color = Color(1.0, 0.95, 0.8)
+const STREAK_WIDTH: float = 2.0
 
 ## The pointer's label: what a click would do to what it names. A Rite and its target are written
 ## "Rite — target", with the dash the other labels use (the shipped fonts have no arrow), the same in
@@ -210,6 +220,9 @@ var _near_rects: Array[Rect2] = []
 var _feeding: String = ""
 var _fury: String = ""
 var _stilled: String = ""
+var _shooting: String = ""
+## The bolts in flight this frame, as pairs of screen points, tail then head.
+var _streaks: PackedVector2Array = PackedVector2Array()
 var _font: Font
 ## The pointer's label this frame, translated (empty for none), where it is drawn, and the unit whose
 ## feet get the ring (null for none), with the ring's points on screen.
@@ -271,6 +284,7 @@ func _show_texts() -> void:
 	_feeding = tr(FEEDING_TEXT)
 	_fury = tr(FURY_TEXT)
 	_stilled = tr(STILLED_TEXT)
+	_shooting = tr(SHOOTING_TEXT)
 
 
 ## Follows the fight of `encounter` and the members of `party` through `input` (its camera, its pointer
@@ -483,6 +497,7 @@ func _mark_of(unit: Unit) -> Mark:
 ## Places this frame's marks.
 func _place() -> void:
 	_count = 0
+	_streaks.clear()
 	_hover_text = ""
 	_ring_unit = null
 	_ring_ground = null
@@ -503,6 +518,7 @@ func _place() -> void:
 	if not _fight_on:
 		_figures.clear()
 		return
+	_place_streaks(camera)
 	if _figures.size() > FIGURES_KEPT:
 		# Rooms left with their fight on: the freed enemies' entries go.
 		_figures.clear()
@@ -815,6 +831,9 @@ func _word_for(unit: Unit, stilled: bool) -> String:
 		return _feeding
 	if stilled:
 		return _stilled
+	var weapon := unit.get_node_or_null(^"Ranged") as RangedAttack
+	if weapon != null and weapon.since_shot() < SHOT_WORD_TIME:
+		return _shooting
 	return ""
 
 
@@ -981,6 +1000,7 @@ func _draw() -> void:
 	var started: int = Time.get_ticks_usec()
 	var pulse: float = _pulse()
 	_draw_ring()
+	_draw_streaks()
 	# The bars first, then the stems over them, outlined dark so that one passing over another's bar
 	# still reads, then what goes round the bars.
 	for i: int in _count:
@@ -1029,6 +1049,31 @@ func _draw() -> void:
 			draw_string(_font, mark.name_at, mark.name, HORIZONTAL_ALIGNMENT_LEFT, -1, _name_size, NAME_COLOUR)
 	_draw_pointer()
 	_cost_usec += Time.get_ticks_usec() - started
+
+
+## The bolts in flight (`Bolt`, the `&"bolts"` group) as streaks on screen, tail to head.
+func _place_streaks(camera: Camera3D) -> void:
+	for node: Node in get_tree().get_nodes_in_group(&"bolts"):
+		var bolt := node as Bolt
+		if bolt == null or not bolt.is_inside_tree():
+			continue
+		var head: Vector3 = bolt.global_position + bolt.direction * (Bolt.LENGTH * 0.5)
+		var tail: Vector3 = head - bolt.direction * STREAK_LENGTH
+		if camera.is_position_behind(head) or camera.is_position_behind(tail):
+			continue
+		_streaks.append(camera.unproject_position(tail))
+		_streaks.append(camera.unproject_position(head))
+
+
+## How many bolts in flight are drawn as streaks this frame.
+func streaks_drawn() -> int:
+	return _streaks.size() / 2
+
+
+func _draw_streaks() -> void:
+	for i: int in range(0, _streaks.size(), 2):
+		draw_line(_streaks[i], _streaks[i + 1], TEXT_OUTLINE, STREAK_WIDTH + STEM_OUTLINE - STEM_WIDTH)
+		draw_line(_streaks[i], _streaks[i + 1], STREAK_COLOUR, STREAK_WIDTH)
 
 
 ## The ring at the feet of the fighter a click would act on, under every mark.

@@ -1,0 +1,137 @@
+class_name Bolt
+extends Node3D
+## A crossbow bolt in flight, loosed by a `RangedAttack`: it flies straight and level at its speed from
+## where it was loosed towards where its target stood, and on past it, and hurts the first living foe
+## of its shooter's side whose body it passes through (within `HIT_RADIUS` of the line, flat), on the
+## fighters' layer (a figure standing as scenery, or a follower, is not hit). A wall (layer 1) stops it;
+## so does its length of flight. Either way it is gone. It is a thin pale shaft, drawn with the marks'
+## material (`FloorRing.marks_material()`: no new shader), seen coming from the game's camera; the
+## fight's marks draw a streak over it as well (`FightMarks`). It moves in the physics step of the node
+## it was added under, the room's units: while the world is held, it hangs where it is. It is never
+## saved: a room left or reloaded has none.
+
+## A bolt landed on `target`, dealing `amount`.
+signal landed(target: Unit, amount: int)
+## A bolt hit nothing living: a wall stopped it, or it fell at the end of its flight.
+signal missed
+
+## A body this near the bolt's line, flat, is hit: a fighter's half-width and the bolt's.
+const HIT_RADIUS: float = 0.45
+## The shaft's length and thickness, in metres, and its colour: pale, to be seen in the dark.
+const LENGTH: float = 0.7
+const THICKNESS: float = 0.07
+const COLOUR: Color = Color(0.93, 0.88, 0.74)
+## A fighter's body reaches this high over its feet: the bolt passes over anything lower.
+const BODY_HEIGHT: float = 1.9
+
+## The one shaft every bolt shows.
+static var _shaft: ArrayMesh
+
+var shooter: Unit
+var damage: int = 0
+var speed: float = 14.0
+## The flat unit direction it flies in.
+var direction: Vector3 = Vector3.FORWARD
+## How far it flies before it falls, and how far it has flown.
+var reach: float = 14.0
+var flown: float = 0.0
+var _faction: StringName = &""
+
+
+## Sets the bolt flying from `from` towards `toward` (level, at `from`'s height), for `shooter`.
+func loose(by: Unit, from: Vector3, toward: Vector3, metres_per_second: float, distance: float, amount: int) -> void:
+	shooter = by
+	_faction = by.faction
+	damage = amount
+	speed = metres_per_second
+	reach = distance
+	var flat := Vector3(toward.x - from.x, 0.0, toward.z - from.z)
+	direction = flat.normalized() if flat.length() > 0.01 else -by.global_transform.basis.z
+	position = from
+
+
+func _ready() -> void:
+	add_to_group(&"bolts")
+	var mesh := MeshInstance3D.new()
+	mesh.name = &"Shaft"
+	mesh.mesh = shaft()
+	mesh.material_override = FloorRing.marks_material()
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mesh)
+	_face()
+
+
+func _physics_process(delta: float) -> void:
+	var from: Vector3 = global_position
+	var step: float = minf(speed * delta, reach - flown)
+	var to: Vector3 = from + direction * step
+	var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(from, to, RangedAttack.SIGHT_MASK))
+	if not wall.is_empty():
+		to = wall.position
+	var struck: Unit = _first_in_the_way(from, to)
+	if struck != null:
+		var dealt: int = struck.take_hit(damage, shooter if is_instance_valid(shooter) else null)
+		landed.emit(struck, dealt)
+		queue_free()
+		return
+	global_position = to
+	flown += from.distance_to(to)
+	if not wall.is_empty() or flown >= reach - 0.001:
+		missed.emit()
+		queue_free()
+
+
+## The living foe of its side, on the fighters' layer, nearest along the stretch from `from` to `to`
+## whose body the stretch passes within `HIT_RADIUS` of; null for none.
+func _first_in_the_way(from: Vector3, to: Vector3) -> Unit:
+	var a := Vector2(from.x, from.z)
+	var b := Vector2(to.x, to.z)
+	var best: Unit = null
+	var best_along: float = INF
+	for node: Node in get_tree().get_nodes_in_group(&"units"):
+		var unit: Unit = node as Unit
+		if unit == null or not unit.is_alive() or unit.faction == _faction or unit.collision_layer == 0:
+			continue
+		var feet: Vector3 = unit.global_position
+		if from.y < feet.y or from.y > feet.y + BODY_HEIGHT:
+			continue
+		var at := Vector2(feet.x, feet.z)
+		var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(at, a, b)
+		if nearest.distance_to(at) > HIT_RADIUS:
+			continue
+		var along: float = a.distance_to(nearest)
+		if along < best_along:
+			best_along = along
+			best = unit
+	return best
+
+
+## Points the shaft along its flight.
+func _face() -> void:
+	if direction.length() > 0.01:
+		basis = Basis.looking_at(direction, Vector3.UP)
+
+
+## The shaft: a thin box along its −Z, pale, its colours in its vertices, drawn from both sides.
+static func shaft() -> ArrayMesh:
+	if _shaft != null:
+		return _shaft
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_color(COLOUR)
+	var h: float = THICKNESS * 0.5
+	var corners: Array[Vector3] = []
+	for z: float in [LENGTH * 0.5, -LENGTH * 0.5]:
+		for corner: Vector2 in [Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)]:
+			corners.append(Vector3(corner.x, corner.y, z))
+	var faces: Array[PackedInt32Array] = [
+		PackedInt32Array([0, 1, 2, 3]), PackedInt32Array([7, 6, 5, 4]), PackedInt32Array([0, 4, 5, 1]),
+		PackedInt32Array([1, 5, 6, 2]), PackedInt32Array([2, 6, 7, 3]), PackedInt32Array([3, 7, 4, 0]),
+	]
+	# Each face both ways round: the marks' material culls back faces, and so seen from any side.
+	for face: PackedInt32Array in faces:
+		for index: int in [0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0]:
+			tool.add_vertex(corners[face[index]])
+	_shaft = tool.commit()
+	return _shaft

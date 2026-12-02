@@ -82,6 +82,12 @@ msgstr "%s — usar"
 msgid "Wade"
 msgstr "Vadear"
 
+msgid "Shooting"
+msgstr "Dispara"
+
+msgid "Crossbowman"
+msgstr "Ballestero"
+
 msgid "The stair"
 msgstr "La escalera"
 

@@ -23,15 +23,17 @@ signal scripted_fight_ended
 
 const CRUSADER: PackedScene = preload("res://scenes/units/crusader.tscn")
 const SERGEANT: PackedScene = preload("res://scenes/units/crusader_sergeant.tscn")
-## Every kind of enemy a room's marker can hold (`Room.spawn_kinds`), by name. Loaded with the game,
-## not on entering a room: a new game begins in the burning quarter's street, whose first looter stands
-## there from the moment New game is pressed.
+## Every kind of enemy a room's marker can hold (`Room.spawn_kinds`), by name: a scene, loaded with the
+## game (a new game begins in the burning quarter's street, whose first looter stands there from the
+## moment New game is pressed), or a scene's path, loaded when a room first puts one on its floor (the
+## kinds of the rooms below the first hall, which no room before them needs).
 const KINDS: Dictionary = {
 	&"crusader": CRUSADER,
 	&"sergeant": SERGEANT,
 	&"blood_forged": preload("res://scenes/units/blood_forged.tscn"),
 	&"boy": preload("res://scenes/units/boy.tscn"),
 	&"looter": preload("res://scenes/units/looter.tscn"),
+	&"crossbowman": "res://scenes/units/crossbowman.tscn",
 }
 ## Seconds after the first blow of a room's fight before all its enemies are alerted.
 const ALERT_TIME: float = 10.0
@@ -66,6 +68,8 @@ var _alerted: bool = false
 var _since_first_blow: float = -1.0
 ## The enemies still waiting for the story, by their markers' names.
 var _staged: Dictionary = {}  # StringName -> Unit
+## Whether a bolt has been loosed at a party member in this room since it began (`has_shot_at_party()`).
+var _shot_at_party: bool = false
 ## The enemies of the scripted fight under way, and its seconds left; empty and negative when none.
 var _scripted: Array[Unit] = []
 var _scripted_left: float = -1.0
@@ -91,6 +95,7 @@ func begin(room: Room, state: GameState, parent: Node) -> void:
 	_staged.clear()
 	_scripted.clear()
 	_scripted_left = -1.0
+	_shot_at_party = false
 	_cleared_flag = StringName("%s_cleared" % room.room_id)
 	var markers: Array[Marker3D] = []
 	markers.assign(room.enemy_markers().filter(
@@ -110,6 +115,9 @@ func begin(room: Room, state: GameState, parent: Node) -> void:
 		parent.add_child(enemy)
 		enemy.global_transform = marker.global_transform
 		enemy.was_hit.connect(_on_blow)
+		var weapon := enemy.get_node_or_null(^"Ranged") as RangedAttack
+		if weapon != null:
+			weapon.shot.connect(_on_shot)
 		enemies.append(enemy)
 		if room.staged_spawns.has(StringName(marker.name)):
 			_stage(enemy)
@@ -129,7 +137,7 @@ func _make_enemy(room: Room, marker_name: StringName) -> Unit:
 	if room.spawn_kinds.has(marker_name):
 		var kind: StringName = StringName(room.spawn_kinds[marker_name])
 		if KINDS.has(kind):
-			scene = KINDS[kind]
+			scene = kind_scene(kind)
 		else:
 			push_error("Room %s puts an unknown kind %s at %s; a crusader stands there" % [room.room_id, kind, marker_name])
 	var enemy: Unit = scene.instantiate()
@@ -138,6 +146,14 @@ func _make_enemy(room: Room, marker_name: StringName) -> Unit:
 	if dress != null and visual != null:
 		visual.dress = dress
 	return enemy
+
+
+## The scene of the enemy kind `kind` (`KINDS`), loaded if need be; null for an unknown kind.
+static func kind_scene(kind: StringName) -> PackedScene:
+	var found: Variant = KINDS.get(kind)
+	if found is String:
+		return load(found) as PackedScene
+	return found as PackedScene
 
 
 ## The state flag recording that a conversation woke the staged enemy at `marker_name` of `room_id`
@@ -356,6 +372,17 @@ func _alert() -> void:
 		var brain := enemy.get_node_or_null(^"Brain") as CombatBrain
 		if enemy.is_alive() and brain != null:
 			brain.alerted = true
+
+
+## Whether an enemy has loosed a bolt at a party member since the room began: a hint about archers
+## can ask it (`Hints`).
+func has_shot_at_party() -> bool:
+	return _shot_at_party
+
+
+func _on_shot(_bolt: Bolt, target: Unit) -> void:
+	if _party != null and _party.members.has(target):
+		_shot_at_party = true
 
 
 ## The first blow of the fight, on an enemy or a party member, starts the count to `ALERT_TIME`.
