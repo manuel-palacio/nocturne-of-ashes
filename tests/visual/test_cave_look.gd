@@ -130,7 +130,10 @@ func _stand_point(node: Node3D) -> Vector3:
 	return node.global_position
 
 
+## Boots the story in `room_id` with `state`, the conversations of arriving there taken as heard (their
+## scenes shift the view, `CaveWay.quiet()`), the brains off.
 func _story_in(room_id: StringName, state: GameState = PageBoot.haven_finished()) -> void:
+	CaveWay.quiet(state)
 	state.set_flag(&"vault_cleared")
 	state.room = room_id
 	state.entry = Room.START
