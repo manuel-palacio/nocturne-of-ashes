@@ -248,15 +248,28 @@ func _turn_next(lock: WheelLock) -> void:
 
 
 
-## A click on the ground towards `point`, at most `STRIDE` from Álvar.
+## A click on the ground towards `point`, at most `STRIDE` from Álvar, along the floor one can walk (as a
+## person clicks round a fallen arch or the water's edge, not into it).
 func _walk_towards(point: Vector3) -> void:
 	var from: Vector3 = main.player.global_position
-	var way: Vector3 = point - from
+	var to: Vector3 = point
+	var map: RID = main.get_world_3d().navigation_map
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(map, from, point, true)
+	if path.size() >= 2:
+		to = path[path.size() - 1]
+		var left: float = STRIDE
+		for index: int in range(1, path.size()):
+			var leg: float = path[index - 1].distance_to(path[index])
+			if leg >= left:
+				to = path[index - 1].lerp(path[index], left / leg)
+				break
+			left -= leg
+	var way: Vector3 = to - from
 	way.y = 0.0
 	if way.length() > STRIDE:
 		way = way.normalized() * STRIDE
 	var camera: Camera3D = _settled_camera()
-	main.input.click_at(camera.unproject_position(from + way))
+	main.input.click_at(camera.unproject_position(Vector3(from.x + way.x, to.y, from.z + way.z)))
 
 
 ## A click on `thing` where a click reaches it, else on the ground towards it.
