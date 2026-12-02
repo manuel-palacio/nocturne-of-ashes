@@ -17,8 +17,9 @@ extends RefCounted
 const ORDER: Array[StringName] = [&"goth", &"moor", &"castile"]
 const STEP: float = 0.1
 const BASE_TICKS: int = 60
-## A ground click lands at most this far from Álvar, so it lands on screen.
-const STRIDE: float = 6.0
+## The strides tried, in order, for a click on bare ground (`_walk_towards()`), in metres: at most 6 m
+## from Álvar, so a click lands on screen.
+const STRIDES: Array[float] = [6.0, 4.5, 3.0, 2.0, 5.2]
 ## An enemy awake this near Álvar, flat, or a fight on anywhere, is a fight to be fought.
 const FIGHT_NEAR: float = 14.0
 ## Each scripted fight's enemies, by room: when the first of them wakes the party's Blood is noted.
@@ -249,28 +250,41 @@ func _turn_next(lock: WheelLock) -> void:
 
 
 
-## A click on the ground towards `point`, at most `STRIDE` from Álvar, along the floor one can walk (as a
-## person clicks round a fallen arch or the water's edge, not into it).
+## A click on the ground towards `point`, a stride of `STRIDES` from Álvar, along the floor one can walk (as a
+## person clicks round a fallen arch or the water's edge, not into it), and on bare ground: a stride
+## whose spot a body or a thing covers (the fallen on the walk) is clicked shorter, or longer.
 func _walk_towards(point: Vector3) -> void:
 	var from: Vector3 = main.player.global_position
-	var to: Vector3 = point
 	var map: RID = main.get_world_3d().navigation_map
 	var path: PackedVector3Array = NavigationServer3D.map_get_path(map, from, point, true)
-	if path.size() >= 2:
-		to = path[path.size() - 1]
-		var left: float = STRIDE
-		for index: int in range(1, path.size()):
-			var leg: float = path[index - 1].distance_to(path[index])
-			if leg >= left:
-				to = path[index - 1].lerp(path[index], left / leg)
-				break
-			left -= leg
-	var way: Vector3 = to - from
-	way.y = 0.0
-	if way.length() > STRIDE:
-		way = way.normalized() * STRIDE
 	var camera: Camera3D = _settled_camera()
-	main.input.click_at(camera.unproject_position(Vector3(from.x + way.x, to.y, from.z + way.z)))
+	var first: Vector2 = Vector2.INF
+	for stride: float in STRIDES:
+		var to: Vector3 = _along(path, from, point, stride)
+		var way: Vector3 = to - from
+		way.y = 0.0
+		if way.length() > stride:
+			way = way.normalized() * stride
+		var at: Vector2 = camera.unproject_position(Vector3(from.x + way.x, to.y, from.z + way.z))
+		if first == Vector2.INF:
+			first = at
+		if Picker.unit_at(camera, at) == null and Picker.interactable_at(camera, at) == null:
+			main.input.click_at(at)
+			return
+	main.input.click_at(first)
+
+
+## The point `stride` along `path` (from `from` to `point`), or `point` when the path is shorter or none.
+static func _along(path: PackedVector3Array, from: Vector3, point: Vector3, stride: float) -> Vector3:
+	if path.size() < 2:
+		return point
+	var left: float = stride
+	for index: int in range(1, path.size()):
+		var leg: float = path[index - 1].distance_to(path[index])
+		if leg >= left:
+			return path[index - 1].lerp(path[index], left / leg)
+		left -= leg
+	return path[path.size() - 1]
 
 
 ## A click on `thing` where a click reaches it, else on the ground towards it.
