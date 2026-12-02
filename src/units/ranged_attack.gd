@@ -15,8 +15,9 @@ signal hit(target: Unit, amount: int)
 
 ## Bolts fly and look at this height over the feet, in metres: a man's chest.
 const AIM_HEIGHT: float = 1.3
-## The layers that stop a bolt and hide a target: the world's walls and floors (layer 1).
-const SIGHT_MASK: int = 0b001
+## The layers that stop a bolt and hide a target: the world's walls and floors (layer 1), and the
+## interact layer (4), where of all things only a shut door (`Door.blocks_sight()`) does.
+const SIGHT_MASK: int = 0b1001
 
 @export var damage: int = 22
 ## How far it shoots, flat, in metres.
@@ -55,12 +56,29 @@ func in_range(target: Unit) -> bool:
 	return Vector2(offset.x, offset.z).length() <= attack_range
 
 
-## True when nothing on `SIGHT_MASK` stands between the unit's chest and `target`'s.
+## True when nothing stands between the unit's chest and `target`'s (`obstacle()`).
 func has_line(target: Unit) -> bool:
 	var from: Vector3 = _unit.global_position + Vector3.UP * AIM_HEIGHT
 	var to: Vector3 = target.global_position + Vector3.UP * AIM_HEIGHT
+	return obstacle(_unit.get_world_3d().direct_space_state, from, to).is_empty()
+
+
+## The first thing between `from` and `to` that hides one from the other and stops a bolt, as
+## `intersect_ray()` gives it: a wall or floor (layer 1), or a shut door; empty for none. Anything else
+## on the interact layer (an open door, a person to talk to, a wheel) is seen past.
+static func obstacle(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(from, to, SIGHT_MASK)
-	return _unit.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+	for attempt: int in 8:
+		var hit: Dictionary = space.intersect_ray(query)
+		if hit.is_empty():
+			return hit
+		var thing := hit.collider as Interactable
+		if thing == null or (thing is Door and (thing as Door).blocks_sight()):
+			return hit
+		var past: Array[RID] = query.exclude
+		past.append(hit.rid)
+		query.exclude = past
+	return {}
 
 
 ## Whether it is shooting at someone: its brain is dealing with a living foe, or a bolt was loosed at

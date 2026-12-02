@@ -138,8 +138,7 @@ func _place_with_a_line(foe: Unit, weapon: RangedAttack) -> Variant:
 			var spot: Vector3 = NavigationServer3D.map_get_closest_point(map, wanted)
 			if _flat(spot, wanted) > 0.5 or _flat(spot, foe.global_position) > weapon.attack_range:
 				continue
-			var query := PhysicsRayQueryParameters3D.create(spot + lift, foe.global_position + lift, RangedAttack.SIGHT_MASK)
-			if not space.intersect_ray(query).is_empty():
+			if not RangedAttack.obstacle(space, spot + lift, foe.global_position + lift).is_empty():
 				continue
 			var path: PackedVector3Array = NavigationServer3D.map_get_path(map, here, spot, true)
 			if path.is_empty() or path[path.size() - 1].distance_to(spot) > 0.5:

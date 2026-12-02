@@ -1,10 +1,11 @@
 class_name Bolt
 extends Node3D
-## A crossbow bolt in flight, loosed by a `RangedAttack`: it flies straight and level at its speed from
-## where it was loosed towards where its target stood, and on past it, and hurts the first living foe
-## of its shooter's side whose body it passes through (within `HIT_RADIUS` of the line, flat), on the
-## fighters' layer (a figure standing as scenery, or a follower, is not hit). A wall (layer 1) stops it;
-## so does its length of flight. Either way it is gone. It is a thin pale shaft, drawn with the marks'
+## A crossbow bolt in flight, loosed by a `RangedAttack`: it flies straight at its speed along the line
+## from the shooter's chest to where its target's chest was, and on past it, and hurts the first living
+## foe of its shooter's side whose body it passes through (within `HIT_RADIUS` of its line, flat, at a
+## height between his feet and `BODY_HEIGHT` over them), on the fighters' layer (a figure standing as
+## scenery, or a follower, is not hit). A wall or a shut door (`RangedAttack.obstacle()`) stops it; so
+## does its length of flight. Either way it is gone. It is a thin pale shaft, drawn with the marks'
 ## material (`FloorRing.marks_material()`: no new shader), seen coming from the game's camera; the
 ## fight's marks draw a streak over it as well (`FightMarks`). It moves in the physics step of the node
 ## it was added under, the room's units: while the world is held, it hangs where it is. It is never
@@ -30,7 +31,7 @@ static var _shaft: ArrayMesh
 var shooter: Unit
 var damage: int = 0
 var speed: float = 14.0
-## The flat unit direction it flies in.
+## The unit direction it flies in, in 3D.
 var direction: Vector3 = Vector3.FORWARD
 ## How far it flies before it falls, and how far it has flown.
 var reach: float = 14.0
@@ -38,15 +39,15 @@ var flown: float = 0.0
 var _faction: StringName = &""
 
 
-## Sets the bolt flying from `from` towards `toward` (level, at `from`'s height), for `shooter`.
+## Sets the bolt flying from `from` towards `toward`, along the line between them, for `shooter`.
 func loose(by: Unit, from: Vector3, toward: Vector3, metres_per_second: float, distance: float, amount: int) -> void:
 	shooter = by
 	_faction = by.faction
 	damage = amount
 	speed = metres_per_second
 	reach = distance
-	var flat := Vector3(toward.x - from.x, 0.0, toward.z - from.z)
-	direction = flat.normalized() if flat.length() > 0.01 else -by.global_transform.basis.z
+	var line: Vector3 = toward - from
+	direction = line.normalized() if line.length() > 0.01 else -by.global_transform.basis.z
 	position = from
 
 
@@ -65,8 +66,7 @@ func _physics_process(delta: float) -> void:
 	var from: Vector3 = global_position
 	var step: float = minf(speed * delta, reach - flown)
 	var to: Vector3 = from + direction * step
-	var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(
-			PhysicsRayQueryParameters3D.create(from, to, RangedAttack.SIGHT_MASK))
+	var wall: Dictionary = RangedAttack.obstacle(get_world_3d().direct_space_state, from, to)
 	if not wall.is_empty():
 		to = wall.position
 	var struck: Unit = _first_in_the_way(from, to)
@@ -83,7 +83,8 @@ func _physics_process(delta: float) -> void:
 
 
 ## The living foe of its side, on the fighters' layer, nearest along the stretch from `from` to `to`
-## whose body the stretch passes within `HIT_RADIUS` of; null for none.
+## whose body the stretch passes within `HIT_RADIUS` of, flat, at a height within his body; null for
+## none.
 func _first_in_the_way(from: Vector3, to: Vector3) -> Unit:
 	var a := Vector2(from.x, from.z)
 	var b := Vector2(to.x, to.z)
@@ -94,11 +95,13 @@ func _first_in_the_way(from: Vector3, to: Vector3) -> Unit:
 		if unit == null or not unit.is_alive() or unit.faction == _faction or unit.collision_layer == 0:
 			continue
 		var feet: Vector3 = unit.global_position
-		if from.y < feet.y or from.y > feet.y + BODY_HEIGHT:
-			continue
 		var at := Vector2(feet.x, feet.z)
 		var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(at, a, b)
 		if nearest.distance_to(at) > HIT_RADIUS:
+			continue
+		var span: float = a.distance_to(b)
+		var height: float = lerpf(from.y, to.y, a.distance_to(nearest) / span) if span > 0.001 else from.y
+		if height < feet.y or height > feet.y + BODY_HEIGHT:
 			continue
 		var along: float = a.distance_to(nearest)
 		if along < best_along:

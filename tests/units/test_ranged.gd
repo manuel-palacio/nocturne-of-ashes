@@ -244,3 +244,63 @@ func test_he_walks_towards_a_foe_out_of_range() -> void:
 	var before: float = Arena.flat(archer.global_position, alvar.global_position)
 	await wait_seconds(2.0)
 	assert_lt(Arena.flat(archer.global_position, alvar.global_position), before - 2.0)
+
+
+## A block 1.5 m high, on the walls' layer, for an archer to stand on.
+func _ledge(at: Vector3) -> void:
+	var block := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(2, 1.5, 2)
+	shape.shape = box
+	block.add_child(shape)
+	room.add_child(block)
+	block.global_position = at + Vector3(0, 0.75, 0)
+
+
+func test_from_a_ledge_a_bolt_flies_down_the_line_and_hits() -> void:
+	_ledge(Vector3(10, 0, 4))
+	var archer: Unit = _spawn(CROSSBOWMAN, Vector3(10, 1.6, 4))
+	var alvar: Unit = _spawn(ALVAR, Vector3(3, 0, 4))
+	await wait_physics_frames(10)
+	assert_gt(archer.global_position.y, 1.3, "on the ledge")
+	var health: int = alvar.stats.health
+	assert_true(_ranged(archer).try_shoot(alvar))
+	await wait_seconds(1.2)
+	assert_eq(alvar.stats.health, health - _ranged(archer).damage, "hit from above")
+
+
+func test_from_a_ledge_a_bolt_misses_one_who_stepped_aside() -> void:
+	_ledge(Vector3(10, 0, 4))
+	var archer: Unit = _spawn(CROSSBOWMAN, Vector3(10, 1.6, 4))
+	var alvar: Unit = _spawn(ALVAR, Vector3(3, 0, 4))
+	await wait_physics_frames(10)
+	var health: int = alvar.stats.health
+	assert_true(_ranged(archer).try_shoot(alvar))
+	await wait_physics_frames(6)
+	alvar.global_position = Vector3(3, 0, 6)
+	await wait_seconds(1.5)
+	assert_eq(alvar.stats.health, health)
+
+
+## A door that shows its leaf (shut) blocks sight and bolts; one without (open) does not.
+func test_a_shut_door_blocks_sight_and_bolts_and_an_open_one_does_not() -> void:
+	var door: Door = (load("res://scenes/rooms/door.tscn") as PackedScene).instantiate()
+	room.add_child(door)
+	door.global_position = Vector3(8, 0, 2)
+	door.rotation.y = PI / 2
+	var archer: Unit = _spawn(CROSSBOWMAN, Vector3(12, 0, 2))
+	var alvar: Unit = _spawn(ALVAR, Vector3(4, 0, 2))
+	await wait_physics_frames(3)
+	assert_false(_ranged(archer).has_line(alvar), "shut")
+	var bolt := Bolt.new()
+	bolt.loose(archer, Vector3(12, 1.3, 2), Vector3(4, 1.3, 2), 14.0, 18.0, 20)
+	room.add_child(bolt)
+	var health: int = alvar.stats.health
+	await wait_seconds(1.0)
+	assert_eq(alvar.stats.health, health, "the shut door stopped it")
+	door.shows_leaf = false
+	assert_true(_ranged(archer).has_line(alvar), "open")
+	assert_true(_ranged(archer).try_shoot(alvar))
+	await wait_seconds(1.0)
+	assert_lt(alvar.stats.health, health, "through the open door")

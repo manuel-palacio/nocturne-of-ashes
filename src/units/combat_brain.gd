@@ -315,9 +315,7 @@ func _covered(point: Vector3, shooters: Array[Unit]) -> bool:
 		if _flat(point, shooter.global_position) > weapon.attack_range:
 			continue
 		var lift := Vector3.UP * RangedAttack.AIM_HEIGHT
-		var query := PhysicsRayQueryParameters3D.create(shooter.global_position + lift, point + lift,
-				RangedAttack.SIGHT_MASK)
-		if space.intersect_ray(query).is_empty():
+		if RangedAttack.obstacle(space, shooter.global_position + lift, point + lift).is_empty():
 			return false
 	return true
 

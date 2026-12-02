@@ -90,6 +90,12 @@ func offers_use_to(unit: Unit) -> bool:
 	return can_be_used_by(unit) and use_allowed.is_valid()
 
 
+## Whether it hides what is beyond it and stops a bolt: while it shows a shut leaf (`shows_leaf`); a
+## doorway without one is open.
+func blocks_sight() -> bool:
+	return shows_leaf
+
+
 ## Only Álvar opens doors.
 func can_be_used_by(unit: Unit) -> bool:
 	return unit != null and unit.member_id == GameState.LEADER
