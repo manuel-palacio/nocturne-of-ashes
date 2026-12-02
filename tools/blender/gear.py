@@ -483,14 +483,14 @@ def warden_cuff(side: int) -> Piece:
 
 def splint() -> Piece:
     """The wounded sergeant's splint: two laths along the shin, outside and in front, bound with three
-    bands of linen."""
+    broad bands of linen, wide enough to read from above."""
     p = Piece("splint", "DEF-shin.L", False)
     top = BONES["DEF-shin.L"]
     for offset in ((-0.065, 0.0), (0.0, -0.065)):  # outside (-x on the left leg), in front (-z)
         p.box(add(top, (offset[0], -0.2, offset[1])), (0.022 if offset[0] else 0.05, 0.4, 0.05 if offset[0] else 0.022),
               PALE_WOOD)
-    for depth in (0.06, 0.2, 0.34):
-        p.box(add(top, (-0.005, -depth, -0.005)), (0.15, 0.035, 0.15), LINEN)
+    for depth in (0.07, 0.2, 0.33):
+        p.box(add(top, (-0.005, -depth, -0.005)), (0.17, 0.08, 0.17), LINEN)
     return p
 
 
