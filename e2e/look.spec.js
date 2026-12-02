@@ -2,7 +2,7 @@
 // The browser budget: frame rate with everyone on screen, the time a first load takes, and the frames
 // the owner is shown (build/e2e/look-<frame>-<browser>.png, 1280 × 720 at twice the pixel density).
 const { test, expect } = require('@playwright/test');
-const { state, open, until, talkThrough, use, fightAsThePlayer, playTheNight } = require('./helpers');
+const { state, open, until, talkThrough, use, fightAsThePlayer, playTheNight, playTheDescent } = require('./helpers');
 const fs = require('fs');
 
 // Where a frame for the owner is saved, by the browser that drew it.
@@ -373,6 +373,44 @@ test.describe('the frames for the owner', () => {
     await page.screenshot({ path: frame('closing') });
     expect(errors).toEqual([]);
     expect(below).toEqual([]);
+  });
+
+  // The descent below the first hall, played from the foot of the stair at a clicking pace with the
+  // real fights and the first answer at each choice (no test aid): a frame at each of its moments
+  // (look-cave-<moment>-<browser>.png), each taken once, as its line shows or as it comes.
+  test('the descent: the stair, the archers, the candle, the sergeant, the doorway, the wheels, the wardens, Gonzalo, the door', async ({ page }) => {
+    test.setTimeout(900000);
+    const errors = await open(page, 'probe=1&fresh=1&at=flooded_gallery');
+    const taken = [];
+    const take = async (name, settle) => {
+      if (taken.includes(name)) return;
+      taken.push(name);
+      await page.waitForTimeout(settle);
+      await page.screenshot({ path: frame(`cave-${name}`) });
+    };
+    const lines = {
+      'I came down this stair once, long ago. As far as the water, and no further.': 'stair',
+      'A candle, burned down to its dish. The wax is still soft.': 'candle',
+      'Well, friar? I cannot run, and I am too tired to beg.': 'sergeant',
+      'Álvar. Before we came down, Malakor spoke to me alone.': 'gonzalo',
+      '...Álvar?': 'door',
+    };
+    await playTheDescent(page, 'clicking', {}, [], async (s) => {
+      if (s.talking) {
+        if (lines[s.line]) await take(lines[s.line], 600);
+        return;
+      }
+      const lock = (s.wheels || {}).hall_of_locks_wheels;
+      const woken = s.flags.includes('hall_of_locks_wardens_woken');
+      if (s.room === 'flooded_gallery' && s.foes.length > 0 && (s.bolts > 0 || s.pos[0] > -6)) await take('archers', 300);
+      else if (s.room === 'hall_of_locks' && s.foes.length > 0 && !woken) await take('doorway', 1000);
+      else if (lock && lock.turned.length > 0 && !lock.open) await take('wheels', 300);
+      else if (s.room === 'hall_of_locks' && s.foes.length > 0 && woken) await take('wardens', 1500);
+    });
+    await take('card', 500);
+    expect((await state(page)).closing).toBe(true);
+    expect(taken.sort()).toEqual(['archers', 'candle', 'card', 'door', 'doorway', 'gonzalo', 'sergeant', 'stair', 'wardens', 'wheels']);
+    expect(errors).toEqual([]);
   });
 
   test('the crush: all nine close together mid-fight, the pointer on a sergeant', async ({ page }) => {
