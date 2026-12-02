@@ -438,6 +438,40 @@ func test_the_hints_below_come_once_each_and_in_order() -> void:
 			"none again after a reload: %s" % [shown])
 
 
+## Stone, said once: the first plain blow a warden turns brings the hint; a Rite's wound and a blow
+## with Iron Sinew, taken whole, do not.
+func test_the_first_plain_blow_a_warden_turns_says_what_stone_is() -> void:
+	main = Story.boot(self, CaveWay.below(&"hall_of_locks"))
+	await wait_physics_frames(5)
+	for id: StringName in Hints.ORDER:
+		if id != &"stone":
+			main.state.set_flag(Hints.flag(id))
+	main.player.health_floor = 1
+	await CaveWay.fell_the_awake(self, main)
+	await wait_process_frames(3)
+	await CaveWay.open_the_lock(self, main)
+	var warden: Unit = _encounter().enemy_named(CaveDescent.WARDENS[0])
+	assert_false(_encounter().is_staged(warden), "awake")
+	# The companions held, so no blow but the test's lands on a warden.
+	for member: Unit in main.party:
+		if member != main.player:
+			member.process_mode = Node.PROCESS_MODE_DISABLED
+	assert_false(_encounter().has_turned_a_blow(), "nothing turned yet")
+	warden.take_hit(10, main.party[2], true)
+	assert_false(_encounter().has_turned_a_blow(), "a Rite cuts through: nothing turned")
+	var sinew := StatusEffect.new()
+	sinew.id = &"iron_sinew"
+	sinew.duration = 5.0
+	main.player.add_effect(sinew)
+	warden.take_hit(10, main.player)
+	assert_false(_encounter().has_turned_a_blow(), "nor a blow with Iron Sinew")
+	main.player.remove_effect(&"iron_sinew")
+	warden.take_hit(10, main.player)
+	assert_true(_encounter().has_turned_a_blow(), "a plain blow is turned")
+	await wait_until(func() -> bool: return main.state.has_flag(Hints.flag(&"stone")), 10.0)
+	assert_eq(main.hud.notice(), "Stone turns a plain blow. A Rite cuts through.")
+
+
 ## A save at the old closing card goes down the stair and on to the last door.
 func test_a_save_at_the_old_closing_card_goes_on_to_the_last_door() -> void:
 	await _boot(_fixture("at_the_closing_card.json"))

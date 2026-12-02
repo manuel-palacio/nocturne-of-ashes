@@ -10,6 +10,8 @@ signal died(unit: Unit)
 signal arrived
 signal attack_ended
 signal was_hit(amount: int, source: Unit)
+## A plain blow from `source` was turned by this unit's stone (`blow_share`): it took only a share.
+signal blow_turned(source: Unit)
 signal effects_changed
 signal revived(unit: Unit)
 ## A feed completed: `target` died of it and this unit gained Blood.
@@ -346,7 +348,9 @@ func take_hit(amount: int, source: Unit = null, rite: bool = false) -> int:
 		return 0
 	var health_before: int = stats.health
 	var share: float = 1.0
-	if blow_share < 1.0 and not rite and (source == null or cut_through_by.is_empty() or not source.has_effect(cut_through_by)):
+	var turned: bool = blow_share < 1.0 and not rite and (source == null or cut_through_by.is_empty()
+			or not source.has_effect(cut_through_by))
+	if turned:
 		share = blow_share
 	var dealt: int = maxi(roundi(amount * share * damage_taken_multiplier()), 1)
 	if health_floor > 0:
@@ -358,6 +362,8 @@ func take_hit(amount: int, source: Unit = null, rite: bool = false) -> int:
 	_taking_hit = false
 	var removed: int = health_before - stats.health
 	was_hit.emit(removed, source)
+	if turned:
+		blow_turned.emit(source)
 	if not is_alive():
 		_fall()
 	return removed

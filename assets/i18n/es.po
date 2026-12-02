@@ -112,11 +112,14 @@ msgstr "Las barras están corridas. El último candado aguanta."
 msgid "Crossbowmen shoot slowly, and hard. Still one with Baleful Eye, or close in on them: wading is slow."
 msgstr "Los ballesteros disparan despacio, pero fuerte. Paraliza a uno con el Ojo Funesto, o llega hasta ellos: vadear es lento."
 
-msgid "In a doorway only the one in front can be reached. Put Gonzalo there: Tab to him, then click the doorway."
-msgstr "En un paso estrecho solo se alcanza al que va delante. Pon ahí a Gonzalo: Tab hasta él y clic en el paso."
+msgid "A doorway lets few through at once. Put Gonzalo in it: Tab to him, click the doorway, Tab back."
+msgstr "Un paso estrecho deja pasar a pocos a la vez. Pon ahí a Gonzalo: elígelo con Tab, haz clic en el paso y vuelve con Tab."
+
+msgid "Stone turns a plain blow. A Rite cuts through."
+msgstr "La piedra desvía un golpe corriente. Un Rito la atraviesa."
 
 msgid "Below the first hall a feed gives less Blood. Spend it where it counts."
-msgstr "Bajo la primera sala, beber da menos Sangre. Gástala donde cuente."
+msgstr "Bajo la primera sala, beber da menos Sangre. Gástala con cabeza."
 
 # The way down from the first hall, and the rooms below it
 msgid "The stair down"

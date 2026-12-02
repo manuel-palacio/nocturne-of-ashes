@@ -79,6 +79,9 @@ var _since_first_blow: float = -1.0
 var _staged: Dictionary = {}  # StringName -> Unit
 ## Whether a bolt has been loosed at a party member in this room since it began (`has_shot_at_party()`).
 var _shot_at_party: bool = false
+## Whether an enemy's stone has turned a party member's plain blow since the room began
+## (`has_turned_a_blow()`).
+var _turned_a_blow: bool = false
 ## The enemies of the scripted fight under way, and its seconds left; empty and negative when none.
 var _scripted: Array[Unit] = []
 var _scripted_left: float = -1.0
@@ -105,6 +108,7 @@ func begin(room: Room, state: GameState, parent: Node) -> void:
 	_scripted.clear()
 	_scripted_left = -1.0
 	_shot_at_party = false
+	_turned_a_blow = false
 	_cleared_flag = StringName("%s_cleared" % room.room_id)
 	_room_id = room.room_id
 	_remembers = room.remembers_fallen
@@ -132,6 +136,7 @@ func begin(room: Room, state: GameState, parent: Node) -> void:
 		parent.add_child(enemy)
 		enemy.global_transform = marker.global_transform
 		enemy.was_hit.connect(_on_blow)
+		enemy.blow_turned.connect(_on_blow_turned)
 		var weapon := enemy.get_node_or_null(^"Ranged") as RangedAttack
 		if weapon != null:
 			weapon.shot.connect(_on_shot)
@@ -472,6 +477,17 @@ func _alert() -> void:
 ## can ask it (`Hints`).
 func has_shot_at_party() -> bool:
 	return _shot_at_party
+
+
+## Whether an enemy's stone has turned a party member's plain blow since the room began: the hint on
+## stone can ask it (`Hints`).
+func has_turned_a_blow() -> bool:
+	return _turned_a_blow
+
+
+func _on_blow_turned(source: Unit) -> void:
+	if _party != null and _party.members.has(source):
+		_turned_a_blow = true
 
 
 func _on_shot(_bolt: Bolt, target: Unit) -> void:
