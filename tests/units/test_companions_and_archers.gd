@@ -15,7 +15,13 @@ var alvar: Unit
 var zahra: Unit
 
 
+func after_each() -> void:
+	VaultFight.slow_down()
+
+
 func before_each() -> void:
+	# On game time, faster than the clock: every wait here is of game seconds (`VaultFight.speed_up()`).
+	VaultFight.speed_up()
 	room = await CaveBench.add_to(self)
 	alvar = _spawn(ALVAR, Vector3(-8, 0, -2), false)
 	zahra = _spawn(ZAHRA, Vector3(-9, 0, 0), true)

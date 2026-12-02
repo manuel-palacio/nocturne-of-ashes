@@ -12,7 +12,13 @@ const EYE: Gift = preload("res://resources/gifts/baleful_eye.tres")
 var room: Room
 
 
+func after_each() -> void:
+	VaultFight.slow_down()
+
+
 func before_each() -> void:
+	# On game time, faster than the clock: every wait here is of game seconds (`VaultFight.speed_up()`).
+	VaultFight.speed_up()
 	room = await CaveBench.add_to(self)
 
 
@@ -82,7 +88,7 @@ func test_a_bolt_is_seen_in_flight_for_about_a_second_at_range_and_hits_who_stan
 	var loosed: int = Engine.get_physics_frames()
 	var flight: Array[float] = [-1.0]
 	bolt.landed.connect(func(_on: Unit, _amount: int) -> void:
-		flight[0] = float(Engine.get_physics_frames() - loosed) / Engine.physics_ticks_per_second)
+		flight[0] = float(Engine.get_physics_frames() - loosed) / VaultFight.BASE_TICKS)
 	await wait_seconds(2.0)
 	assert_between(flight[0], 0.8, 1.2, "13 m in about a second")
 	assert_eq(alvar.stats.health, health - weapon.damage, "it hit him for its damage")
