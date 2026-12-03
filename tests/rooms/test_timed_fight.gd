@@ -92,6 +92,19 @@ func test_the_clock_stops_while_alvar_is_down() -> void:
 	assert_eq(encounter.clock_progress(), at)
 
 
+## The clock runs through a member's Fury: the fight is live, nothing holds the world.
+func test_the_clock_runs_through_a_members_fury() -> void:
+	await _boot()
+	encounter.wake(NAMES)
+	_hold_them_off()
+	var zahra: Unit = main.party[1]
+	zahra.stats.spend_blood(zahra.stats.blood - 2)
+	assert_true(zahra.is_in_fury(), "Zahra in the Fury")
+	var before: float = encounter.clock_progress()
+	await wait_seconds(1.0)
+	assert_gt(encounter.clock_progress(), before + 0.2, "the clock ran on")
+
+
 func test_a_clock_run_out_wins_the_fight_with_enemies_standing() -> void:
 	await _boot()
 	watch_signals(encounter)

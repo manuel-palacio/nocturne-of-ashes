@@ -60,7 +60,7 @@ func test_a_piece_falls_onto_its_landing_with_dust_and_blocks_nobody() -> void:
 	await _boot()
 	var body := _block() as StaticBody3D
 	var from: Vector3 = _block().global_position
-	var started: int = Time.get_ticks_msec()
+	var started: float = runner._clock
 	runner.drop("Fall_Block1", "Landing_Block1", 1.0)
 	await wait_physics_frames(2)
 	assert_eq(body.collision_layer, 0, "it stops nobody from the moment it falls")
@@ -69,7 +69,7 @@ func test_a_piece_falls_onto_its_landing_with_dust_and_blocks_nobody() -> void:
 	assert_between(_block().global_position.y, _landing().y, from.y, "on its way down")
 	await wait_until(func() -> bool: return not runner.is_dropping(_block()), 2.0)
 	assert_lt(_block().global_position.distance_to(_landing()), 0.05, "at its landing")
-	assert_gte(Time.get_ticks_msec() - started, 900, "in its time")
+	assert_gte(runner._clock - started, 0.95, "in its time, on the runner's game time")
 	assert_eq(_dust().size(), 1, "a puff of dust where it lands")
 	assert_lt((_dust()[0] as Node3D).global_position.distance_to(_landing()), 0.6)
 	await wait_seconds(DustPuff.LIFETIME + 0.8)
@@ -87,13 +87,14 @@ func test_a_piece_drops_once() -> void:
 	assert_eq(_dust().size(), 1)
 
 
-func test_a_piece_dropped_over_a_figure_is_warned_of() -> void:
+## A piece dropped where a figure stands is an error: a scene that drops stone on someone fails its test.
+func test_a_piece_dropped_over_a_figure_is_an_error() -> void:
 	await _boot()
 	main.player.global_position = Vector3(_landing().x, 0, _landing().z)
 	await wait_physics_frames(2)
 	await runner.drop("Fall_Block1", "Landing_Block1", 0.2)
 	await wait_physics_frames(1)
-	assert_push_warning("stands under")
+	assert_push_error("stands under")
 
 
 func test_a_drop_of_nothing_is_an_error() -> void:
