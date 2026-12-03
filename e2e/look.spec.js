@@ -2,7 +2,7 @@
 // The browser budget: frame rate with everyone on screen, the time a first load takes, and the frames
 // the owner is shown (build/e2e/look-<frame>-<browser>.png, 1280 × 720 at twice the pixel density).
 const { test, expect } = require('@playwright/test');
-const { state, open, until, talkThrough, use, fightAsThePlayer, playTheNight, playTheDescent } = require('./helpers');
+const { state, open, until, talkThrough, use, fightAsThePlayer, playTheNight, playTheDescent, savedText } = require('./helpers');
 const fs = require('fs');
 
 // Where a frame for the owner is saved, by the browser that drew it.
@@ -184,6 +184,28 @@ test('New game pressed as soon as the title answers reaches the burning quarter 
   }).toString(), 30000);
   console.log(`title answers at ${(answered / 1000).toFixed(1)} s; the burning quarter at ${(quarter / 1000).toFixed(1)} s`);
   expect(quarter).toBeLessThan(15000);
+});
+
+// A returning player resting at the last door presses Continue as soon as the title answers: the hall is
+// drawn first by the warm-up, then entered (the first lock, warmed last, does not delay it).
+test('Continue pressed as soon as the title answers enters the hall of the locks', { tag: '@alone' }, async ({ page }) => {
+  test.setTimeout(150000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/?probe=1&fresh=1&at=last_door');
+  await expect.poll(async () => {
+    const text = await savedText(page);
+    return text && JSON.parse(text).room;
+  }, { timeout: 60000 }).toBe('hall_of_locks');
+  await page.goto('/?probe=1&title=1');
+  const answered = await pageTimeWhen(page, answers.toString(), 60000);
+  await page.keyboard.press('Enter');
+  const hall = await pageTimeWhen(page, (() => {
+    window.nocturneProbe();
+    const s = window.nocturneState;
+    return !s.title && s.room === 'hall_of_locks';
+  }).toString(), 60000);
+  console.log(`title answers at ${(answered / 1000).toFixed(1)} s; Continue into the hall at ${(hall / 1000).toFixed(1)} s`);
+  expect(hall).toBeLessThan(25000);
 });
 
 // Once the title's warm-up is over, the street a new game begins in compiles nothing on first sight:
