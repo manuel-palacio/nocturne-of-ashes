@@ -1,7 +1,7 @@
 // e2e/cave.spec.js
 // The descent below the first hall, played in the browser at a person's pace, with the real fights (no
 // test aids: the enemies move, shoot and strike): from the foot of the stair (`at=flooded_gallery`) to
-// the closing card at the last door. Each line is read at about 230 words a minute (or a third of a
+// the voice behind the last door. Each line is read at about 230 words a minute (or a third of a
 // second, at a clicking pace); the fights are fought as `fightAsThePlayer` fights; between them Álvar
 // walks on. The answers' Alma and flags at the door, the wall read, the wheels open, Elena's voice
 // heard; each play's time is printed.
@@ -79,7 +79,7 @@ function framer(page, prefix = '') {
     if (lock && !lock.open && /wheel|rueda/i.test(s.hover || '')) await take('13b-pointer');
     if (s.room === 'hall_of_locks' && (s.foe_details || []).some((f) => f.winding)) await take('16b-windup');
     if (s.room === 'hall_of_locks' && s.foes.length > 0 && s.flags.includes('hall_of_locks_wardens_woken')) await take('16-wardens');
-    if (s.closing) await take('21-card');
+    if (s.flags.includes('last_door_heard')) await take('21-door');
   };
 }
 
@@ -94,7 +94,7 @@ test('the descent from the stair to the last door, at a reading pace', async ({ 
   console.log(`[${test.info().project.name}] the descent at a reading pace: ${minutes.toFixed(1)} min, ${seen.lines.length} lines, falls ${seen.fell}`);
   const s = await state(page);
   expect(s.room).toBe('hall_of_locks');
-  expect(s.closing).toBe(true);
+  expect(s.closing).toBe(false);
   expect(seen.rooms).toEqual(['flooded_gallery', 'hall_of_locks']);
   expect(s.conscience).toBe(7);
   expect(s.flags).toEqual(expect.arrayContaining(['cave_wall_read', 'sergeant_fed', 'gonzalo_told_to_choose',
@@ -115,7 +115,7 @@ test('the descent at a clicking pace, the sergeant left, two wrong orders at the
   const minutes = (Date.now() - begun) / 60000;
   console.log(`[${test.info().project.name}] the descent at a clicking pace: ${minutes.toFixed(1)} min, falls ${seen.fell}`);
   const s = await state(page);
-  expect(s.closing).toBe(true);
+  expect(s.closing).toBe(false);
   expect(s.conscience).toBe(8);
   expect(s.flags).toEqual(expect.arrayContaining(['sergeant_left', 'zahra_said_the_order', 'last_door_heard']));
   expect(s.flags).not.toContain('gonzalo_told_to_choose');
@@ -133,7 +133,7 @@ test('the descent in Spanish, at a clicking pace, the sergeant drained', async (
     [['moor'], ['castile']], frames);
   await frames(await state(page));
   const s = await state(page);
-  expect(s.closing).toBe(true);
+  expect(s.closing).toBe(false);
   expect(s.flags).toEqual(expect.arrayContaining(['sergeant_drained', 'gonzalo_told_to_choose', 'last_door_heard']));
   expect(seen.lines).toContain('Elena sí sabría.');
   expect(seen.lines).toContain('¿...Álvar?');

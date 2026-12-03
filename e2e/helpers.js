@@ -168,8 +168,8 @@ function nextGoal(s) {
   return null;
 }
 
-// The descent below the first hall, as a person plays it, from the gallery to the closing card at the
-// last door, at `pace` ('reading' or 'clicking'), taking `answers` (by the line before the choice: the
+// The descent below the first hall, as a person plays it, from the gallery to the voice behind the
+// last door (after which the door opens from within and the story goes on into the first lock), at `pace` ('reading' or 'clicking'), taking `answers` (by the line before the choice: the
 // first unless named) and turning the wheels in each order of `wrongOrders` (wheel ids, to its first
 // wrong wheel) before the kings' order. A fight is fought as `fightAsThePlayer` fights, a round at a
 // time; between fights Álvar walks on: along the gallery to its east end and the way on, into the hall
@@ -202,7 +202,7 @@ async function playTheDescent(page, pace, answers = {}, wrongOrders = [], each =
         + `party ${s.party.map((m) => `${m.name} ${m.health}${m.fury ? ' fury' : ''}`).join(', ')}, flags ${s.flags.filter((f) => !f.includes('fallen')).slice(-4).join(' ')}`);
     }
     if (each) await each(s);
-    if (s.closing) { log('the closing card'); return seen; }
+    if (s.flags.includes('last_door_heard')) { log('the voice behind the last door'); return seen; }
     if (seen.rooms[seen.rooms.length - 1] !== s.room) { seen.rooms.push(s.room); log(`in ${s.room}`); }
     if (s.fallen) {
       log(`Álvar fell in ${s.room}`);

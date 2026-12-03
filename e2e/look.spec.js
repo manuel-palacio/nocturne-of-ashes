@@ -390,7 +390,7 @@ test.describe('the frames for the owner', () => {
     expect(errors).toEqual([]);
   });
 
-  test('the vault at spawn, the last lock, the gallery below, and the closing card at the last door', async ({ page }) => {
+  test('the vault at spawn, the last lock, the gallery below, and the last door opening', async ({ page }) => {
     test.setTimeout(300000);
     const errors = await open(page, 'probe=1&fresh=1&at=vault&calm=1');
     await page.waitForTimeout(1000);
@@ -410,12 +410,15 @@ test.describe('the frames for the owner', () => {
     await page.waitForTimeout(800);
     await page.screenshot({ path: frame('gallery') });
     expect((await state(page)).closing).toBe(false);
-    // At the last door, its fight over and its wheels open (`at=last_door`): the closing card.
+    // At the last door, its fight over and its wheels open (`at=last_door`): no card now; the door opens
+    // from within, its first line on show.
     const below = await open(page, 'probe=1&fresh=1&at=last_door&calm=1');
-    await until(page, () => { window.nocturneProbe(); return window.nocturneState.closing_ready; });
+    await until(page, () => { window.nocturneProbe(); const t = window.nocturneState; return t.talking && t.line !== ''; });
     await page.waitForTimeout(500);
-    expect((await state(page)).room).toBe('hall_of_locks');
-    await page.screenshot({ path: frame('closing') });
+    const door = await state(page);
+    expect(door.room).toBe('hall_of_locks');
+    expect(door.closing).toBe(false);
+    await page.screenshot({ path: frame('door') });
     expect(errors).toEqual([]);
     expect(below).toEqual([]);
   });

@@ -181,18 +181,18 @@ test.describe('the frames in Spanish', () => {
     }
     console.log(`hints seen: ${[...seen].join(', ')}`);
     expect((await state(page)).cleared).toBe(true);
-    // Down the stair the west door is now, to the gallery below; the closing card is at the last door.
+    // Down the stair the west door is now, to the gallery below; at the last door, the door opening.
     await use(page, 'WestDoor', (t) => t.room === 'flooded_gallery');
     await page.waitForTimeout(800);
     await shot('gallery');
     const below = await open(page, 'probe=1&fresh=1&at=last_door&lang=es');
-    await until(page, () => { window.nocturneProbe(); return window.nocturneState.closing_ready; });
+    await until(page, () => { window.nocturneProbe(); const t = window.nocturneState; return t.talking && t.line !== ''; });
     await page.waitForTimeout(500);
-    await shot('closing');
+    expect((await state(page)).closing).toBe(false);
+    await shot('door');
     await size(800, 500);
-    await shot('closing-800x500');
+    await shot('door-800x500');
     await size(1280, 720);
-    await page.keyboard.press('Enter');
 
     // The title again, with the save: Continue, and New game's question.
     await open(page, 'probe=1&title=1&lang=es');
