@@ -285,6 +285,32 @@ func test_the_water_lies_where_the_map_says_and_joins_the_floor() -> void:
 	assert_eq(hall.find_children("*", "Water", true, false).size(), 0, "no water in the hall")
 
 
+## Every way between the gallery's dry floor and its water, walked by a real body both ways, as a click
+## sends one (`WaterCheck.walk_problems()`): down each step of the walk's flight and of the ledge's,
+## up and down the open ends of both flights from the water beside them, and between the walk's
+## flight's top by the east end and the east end's floor (no lip to stall on there: the way goes by
+## the walk), the two spots where the browser runs found a companion stuck included.
+func test_a_body_walks_every_join_of_the_water_and_the_floor_both_ways() -> void:
+	var room: Room = await _room(&"flooded_gallery")
+	var joins: Array = []
+	for x: float in [-5.0, -3.0, -1.0, 1.0, 2.0, 3.0, 5.0, 7.0]:
+		joins.append([Vector3(x, 0, 2.8), Vector3(x, -0.55, 0.7)])
+	for x: float in [-1.0, 1.0, 3.0, 5.0]:
+		joins.append([Vector3(x, 0, -2.8), Vector3(x, -0.55, -0.7)])
+	# The flights' open ends, from the water beside them.
+	joins.append([Vector3(-2.0, 0, -2.8), Vector3(-2.6, -0.55, -1.2)])
+	joins.append([Vector3(6.0, 0, -2.8), Vector3(6.6, -0.55, -1.2)])
+	joins.append([Vector3(6.0, 0, -2.8), Vector3(6.24, -0.55, -1.1)])
+	joins.append([Vector3(-6.0, 0, 2.8), Vector3(-6.6, -0.55, 1.2)])
+	# The walk's flight's top by the east end, and the east end's floor beyond it.
+	joins.append([Vector3(9.0, 0, 1.0), Vector3(7.74, -0.11, 1.71)])
+	joins.append([Vector3(9.0, 0, -1.0), Vector3(7.0, -0.3, 1.5)])
+	VaultFight.speed_up()
+	var found: PackedStringArray = await WaterCheck.walk_problems(self, room, joins)
+	VaultFight.slow_down()
+	assert_eq(found, PackedStringArray(), "a body walks every join both ways")
+
+
 ## The hall's doorway: 2 m wide and 3 m deep, room on the gallery's side for three in a line and on
 ## the hall's for five to press.
 func test_the_doorway_is_two_metres_wide_and_three_deep() -> void:

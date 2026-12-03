@@ -30,15 +30,24 @@
 [ext_resource type="LightmapGIData" path="res://scenes/rooms/flooded_gallery.lmbake" id="e28"]
 
 [sub_resource type="NavigationMesh" id="s1"]
-vertices = PackedVector3Array(8, 0.5, -2.2000008, 8, 0.5, -3.3999977, -11.4, 0.5, -3.3999977, -11.4, 0.5, -2.2000008, 8.400002, 0.5, 1.6000023, 8, 0.5, 1.6000023, 8, 0.5, 2, 10.400002, 0.5, 5.6000023, 8.400002, 0.5, -2, 15.600002, 0.5, -3.3999977, 5.6000023, 0.5, 3.6000023, 4.200001, 0.5, 3.7999992, 4.200001, 0.5, 5.6000023, 5.6000023, 0.5, 2, 10.600002, 0.5, 9.600002, 13.600002, 0.5, 9.600002, 13.600002, 0.5, 5.799999, 15.600002, 0.5, 5.6000023, -4.3999977, 1.25, 2, -4.3999977, 1.25, 2.7999992, -3.3999977, 1.25, 2.7999992, -3.3999977, 1.25, 2, -2.3999977, 0.5, 3.6000023, -3.7999992, 0.5, 3.7999992, -3.7999992, 0.5, 5.6000023, 2.6000023, 0.5, 3.6000023, 2.6000023, 0.5, 2, -2.3999977, 0.5, 2, 3.6000023, 1.25, 2, 3.6000023, 1.25, 2.7999992, 4.6000023, 1.25, 2.7999992, 4.6000023, 1.25, 2, -5.200001, 0.5, 3.7999992, -15.4, 0.5, 2.7999992, -15.6, 0.5, 3.6000023, -15.4, 0.5, 5.6000023, -5.3999977, 0.5, 2.6000023)
-polygons = [PackedInt32Array(3, 2, 0), PackedInt32Array(0, 2, 1), PackedInt32Array(5, 4, 6), PackedInt32Array(6, 4, 7), PackedInt32Array(0, 1, 8), PackedInt32Array(8, 1, 9), PackedInt32Array(12, 11, 10), PackedInt32Array(10, 13, 6), PackedInt32Array(15, 14, 16), PackedInt32Array(16, 14, 7), PackedInt32Array(16, 7, 17), PackedInt32Array(17, 7, 4), PackedInt32Array(17, 4, 8), PackedInt32Array(17, 8, 9), PackedInt32Array(10, 6, 12), PackedInt32Array(12, 6, 7), PackedInt32Array(23, 22, 24), PackedInt32Array(24, 22, 25), PackedInt32Array(24, 25, 11), PackedInt32Array(24, 11, 12), PackedInt32Array(22, 27, 25), PackedInt32Array(25, 27, 26), PackedInt32Array(32, 23, 24), PackedInt32Array(34, 33, 35), PackedInt32Array(35, 33, 32), PackedInt32Array(35, 32, 24), PackedInt32Array(33, 36, 32)]
+vertices = PackedVector3Array(7.799999, 0.5, -2.5999985, 8.200001, 0.5, -2.2000008, 8.200001, 0.5, -3.3999977, 5.799999, 0.5, -2.5999985, -1.7999992, 0.5, -2.5999985, -1.5999985, 0.5, -2, 5.6000023, 0.5, -2, -11.4, 0.5, -3.3999977, -11.4, 0.5, -2.2000008, -4, 0.5, -2.2000008, -3.7999992, 0.5, -2.5999985, 8.400002, 0.5, 2.2000008, 8, 0.5, 2.4000015, 8, 0.5, 5.6000023, 10.600002, 0.5, 5.799999, 10.600002, 0.5, 9.600002, 13.600002, 0.5, 9.600002, 13.600002, 0.5, 5.799999, 15.600002, 0.5, 5.6000023, 15.799999, 0.5, -0.5999985, 15.600002, 0.5, -3.3999977, -4.3999977, 1.25, 2, -4.3999977, 1.25, 2.7999992, -3.3999977, 1.25, 2.7999992, -3.3999977, 1.25, 2, 7.4000015, 0.5, 2, 5.6000023, 0.5, 2, 5.4000015, 0.5, 3.7999992, -2.3999977, 0.5, 3.6000023, -3.7999992, 0.5, 3.7999992, -3.7999992, 0.5, 5.6000023, 2.7999992, 0.5, 3.7999992, 2.6000023, 0.5, 2, -2.3999977, 0.5, 2, 3.6000023, 1.25, 2, 3.6000023, 1.25, 2.7999992, 4.6000023, 1.25, 2.7999992, 4.6000023, 1.25, 2, -5.200001, 0.5, 3.7999992, -15.4, 0.5, 2.7999992, -15.6, 0.5, 3.6000023, -15.4, 0.5, 5.6000023, -5.3999977, 0.5, 2.6000023)
+polygons = [PackedInt32Array(2, 1, 0), PackedInt32Array(2, 0, 3), PackedInt32Array(6, 5, 3), PackedInt32Array(3, 5, 4), PackedInt32Array(9, 8, 10), PackedInt32Array(10, 8, 7), PackedInt32Array(4, 10, 7), PackedInt32Array(3, 4, 2), PackedInt32Array(2, 4, 7), PackedInt32Array(12, 11, 13), PackedInt32Array(13, 11, 14), PackedInt32Array(11, 1, 2), PackedInt32Array(17, 16, 14), PackedInt32Array(14, 16, 15), PackedInt32Array(14, 11, 18), PackedInt32Array(18, 11, 19), PackedInt32Array(19, 11, 20), PackedInt32Array(20, 11, 2), PackedInt32Array(18, 17, 14), PackedInt32Array(25, 12, 26), PackedInt32Array(26, 12, 27), PackedInt32Array(27, 12, 13), PackedInt32Array(29, 28, 30), PackedInt32Array(30, 28, 31), PackedInt32Array(30, 31, 13), PackedInt32Array(33, 32, 28), PackedInt32Array(28, 32, 31), PackedInt32Array(31, 27, 13), PackedInt32Array(38, 29, 30), PackedInt32Array(40, 39, 41), PackedInt32Array(41, 39, 38), PackedInt32Array(41, 38, 30), PackedInt32Array(39, 42, 38)]
 geometry_parsed_geometry_type = 1
 geometry_collision_mask = 5
 cell_size = 0.2
 agent_radius = 0.4
 filter_baking_aabb = AABB(-40, -1, -40, 80, 3, 80)
 
-[sub_resource type="StandardMaterial3D" id="s2"]
+[sub_resource type="ConvexPolygonShape3D" id="s2"]
+points = PackedVector3Array(-2, 0, -2, -2, -0.55, -1, -3.2, -0.55, -2, -2, -0.65, -2, -2, -0.65, -1, -3.2, -0.65, -2)
+
+[sub_resource type="ConvexPolygonShape3D" id="s3"]
+points = PackedVector3Array(6, 0, -2, 6, -0.55, -1, 7.2, -0.55, -2, 6, -0.65, -2, 6, -0.65, -1, 7.2, -0.65, -2)
+
+[sub_resource type="ConvexPolygonShape3D" id="s4"]
+points = PackedVector3Array(-6, 0, 2, -6, -0.55, 1, -7.2, -0.55, 2, -6, -0.65, 2, -6, -0.65, 1, -7.2, -0.65, 2)
+
+[sub_resource type="StandardMaterial3D" id="s5"]
 albedo_color = Color(1, 0.55, 0.2, 1)
 roughness = 0.95
 emission_enabled = true
@@ -47,12 +56,12 @@ emission_energy_multiplier = 3.0
 texture_filter = 0
 texture_repeat = false
 
-[sub_resource type="SphereMesh" id="s3"]
-material = SubResource("s2")
+[sub_resource type="SphereMesh" id="s6"]
+material = SubResource("s5")
 radius = 0.08
 height = 0.16
 
-[sub_resource type="Animation" id="s4"]
+[sub_resource type="Animation" id="s7"]
 length = 1.3
 loop_mode = 1
 tracks/0/type = "value"
@@ -68,23 +77,23 @@ tracks/0/keys = {
 "values": [2.2, 2.4640000000000004, 1.9800000000000002, 2.3760000000000003, 1.8920000000000001, 2.2]
 }
 
-[sub_resource type="AnimationLibrary" id="s5"]
+[sub_resource type="AnimationLibrary" id="s8"]
 _data = {
-&"flicker": SubResource("s4")
+&"flicker": SubResource("s7")
 }
 
-[sub_resource type="SphereMesh" id="s6"]
-material = SubResource("s2")
+[sub_resource type="SphereMesh" id="s9"]
+material = SubResource("s5")
 radius = 0.025
 height = 0.05
 radial_segments = 4
 rings = 2
 
-[sub_resource type="Curve" id="s7"]
+[sub_resource type="Curve" id="s10"]
 _data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(0.15, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
 point_count = 3
 
-[sub_resource type="Animation" id="s8"]
+[sub_resource type="Animation" id="s11"]
 length = 1.2
 loop_mode = 1
 tracks/0/type = "value"
@@ -100,12 +109,12 @@ tracks/0/keys = {
 "values": [2.2, 2.4640000000000004, 1.9800000000000002, 2.3760000000000003, 1.8920000000000001, 2.2]
 }
 
-[sub_resource type="AnimationLibrary" id="s9"]
+[sub_resource type="AnimationLibrary" id="s12"]
 _data = {
-&"flicker": SubResource("s8")
+&"flicker": SubResource("s11")
 }
 
-[sub_resource type="Animation" id="s10"]
+[sub_resource type="Animation" id="s13"]
 length = 1.4
 loop_mode = 1
 tracks/0/type = "value"
@@ -121,12 +130,12 @@ tracks/0/keys = {
 "values": [2.2, 2.4640000000000004, 1.9800000000000002, 2.3760000000000003, 1.8920000000000001, 2.2]
 }
 
-[sub_resource type="AnimationLibrary" id="s11"]
+[sub_resource type="AnimationLibrary" id="s14"]
 _data = {
-&"flicker": SubResource("s10")
+&"flicker": SubResource("s13")
 }
 
-[sub_resource type="Animation" id="s12"]
+[sub_resource type="Animation" id="s15"]
 length = 1.15
 loop_mode = 1
 tracks/0/type = "value"
@@ -142,12 +151,12 @@ tracks/0/keys = {
 "values": [2.2, 2.4640000000000004, 1.9800000000000002, 2.3760000000000003, 1.8920000000000001, 2.2]
 }
 
-[sub_resource type="AnimationLibrary" id="s13"]
+[sub_resource type="AnimationLibrary" id="s16"]
 _data = {
-&"flicker": SubResource("s12")
+&"flicker": SubResource("s15")
 }
 
-[sub_resource type="Animation" id="s14"]
+[sub_resource type="Animation" id="s17"]
 length = 1.1
 loop_mode = 1
 tracks/0/type = "value"
@@ -163,36 +172,10 @@ tracks/0/keys = {
 "values": [2.2, 2.4640000000000004, 1.9800000000000002, 2.3760000000000003, 1.8920000000000001, 2.2]
 }
 
-[sub_resource type="AnimationLibrary" id="s15"]
+[sub_resource type="AnimationLibrary" id="s18"]
 _data = {
-&"flicker": SubResource("s14")
+&"flicker": SubResource("s17")
 }
-
-[sub_resource type="Animation" id="s16"]
-length = 0.9
-loop_mode = 1
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath(".:light_energy")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.18, 0.405, 0.54, 0.72, 0.9),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [1.1, 1.2320000000000002, 0.9900000000000001, 1.1880000000000002, 0.9460000000000001, 1.1]
-}
-
-[sub_resource type="AnimationLibrary" id="s17"]
-_data = {
-&"flicker": SubResource("s16")
-}
-
-[sub_resource type="SphereMesh" id="s18"]
-material = SubResource("s2")
-radius = 0.025
-height = 0.06
 
 [sub_resource type="Animation" id="s19"]
 length = 0.9
@@ -216,13 +199,39 @@ _data = {
 }
 
 [sub_resource type="SphereMesh" id="s21"]
-material = SubResource("s2")
+material = SubResource("s5")
 radius = 0.025
 height = 0.06
 
-[sub_resource type="NavigationMesh" id="s22"]
-vertices = PackedVector3Array(-3.7999997, 0.14999998, 1.2, -3.3999996, 0.39999998, 2, -3.3999996, -0.100000024, 1, 10, 0.39999998, 2, 10, 0.39999998, 1.3999999, 9.6, 0.14999998, 1.3999999, -4.9999995, -0.100000024, 0.79999995, -7, -0.100000024, 1.2, 1.000001, -0.100000024, 0.79999995, -0.39999962, -0.100000024, 1, -0.39999962, 0.39999998, 2, 4.6000004, 0.39999998, 2, 4.6000004, -0.100000024, 1, 3.000001, -0.100000024, 0.79999995, 9, -0.100000024, 0.79999995, 7.6000004, -0.100000024, 1, 7.6000004, 0.39999998, 2, 0.8000002, -0.100000024, -1.0000001, 3.2000008, -0.100000024, -1.0000001, 7.800001, 0.14999998, -1.4000001, 7.6000004, 0.39999998, -2, 0.40000057, 0.39999998, -2, 0.20000076, 0.14999998, -1.4000001, -7.2, -0.100000024, -1.4000001, -7.2, -0.100000024, -1.0000001, -4.7999997, -0.100000024, -1.0000001, 8.800001, -0.100000024, -1.0000001, 9.6, -0.100000024, -1.4000001, -7.2, -0.100000024, 1, -9, -0.100000024, -0.8000001, -9.599999, -0.100000024, -1.4000001, -9.599999, -0.100000024, 1.2, -9, -0.100000024, 0.79999995, -8.2, 1.4, -0.20000005, -8.2, 1.4, 0.20000005, -7.799999, 1.4, 0.20000005, -7.799999, 1.4, -0.20000005, -4.1999993, 1.4, -0.20000005, -4.1999993, 1.4, 0.20000005, -3.7999997, 1.4, 0.20000005, -3.7999997, 1.4, -0.20000005, -2.5999994, 1.4, -0.20000005, -2.5999994, 1.4, 2, -1.3999996, 1.4, 2, -1.3999996, 1.4, -0.20000005, -0.19999981, 1.4, -0.20000005, -0.19999981, 1.4, 0.20000005, 0.20000076, 1.4, 0.20000005, 0.20000076, 1.4, -0.20000005, 3.8000002, 1.4, -0.20000005, 3.8000002, 1.4, 0.20000005, 4.200001, 1.4, 0.20000005, 4.200001, 1.4, -0.20000005, 5.4000006, 1.4, -0.20000005, 5.4000006, 1.4, 2, 6.6000004, 1.4, 2, 6.6000004, 1.4, -0.20000005, 7.800001, 1.4, -0.20000005, 7.800001, 1.4, 0.20000005, 8.200001, 1.4, 0.20000005, 8.200001, 1.4, -0.20000005)
-polygons = [PackedInt32Array(2, 1, 0), PackedInt32Array(5, 4, 3), PackedInt32Array(2, 0, 6), PackedInt32Array(6, 0, 7), PackedInt32Array(9, 8, 10), PackedInt32Array(10, 8, 13), PackedInt32Array(10, 13, 12), PackedInt32Array(10, 12, 11), PackedInt32Array(5, 3, 14), PackedInt32Array(14, 3, 15), PackedInt32Array(15, 3, 16), PackedInt32Array(13, 8, 18), PackedInt32Array(18, 8, 17), PackedInt32Array(22, 21, 17), PackedInt32Array(17, 21, 18), PackedInt32Array(18, 21, 20), PackedInt32Array(18, 20, 19), PackedInt32Array(24, 23, 7), PackedInt32Array(7, 23, 6), PackedInt32Array(6, 23, 25), PackedInt32Array(27, 26, 19), PackedInt32Array(19, 26, 18), PackedInt32Array(24, 7, 28), PackedInt32Array(26, 27, 14), PackedInt32Array(14, 27, 5), PackedInt32Array(17, 25, 22), PackedInt32Array(22, 25, 23), PackedInt32Array(24, 29, 23), PackedInt32Array(23, 29, 30), PackedInt32Array(32, 31, 29), PackedInt32Array(29, 31, 30), PackedInt32Array(28, 7, 32), PackedInt32Array(32, 7, 31)]
+[sub_resource type="Animation" id="s22"]
+length = 0.9
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:light_energy")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.405, 0.54, 0.72, 0.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.1, 1.2320000000000002, 0.9900000000000001, 1.1880000000000002, 0.9460000000000001, 1.1]
+}
+
+[sub_resource type="AnimationLibrary" id="s23"]
+_data = {
+&"flicker": SubResource("s22")
+}
+
+[sub_resource type="SphereMesh" id="s24"]
+material = SubResource("s5")
+radius = 0.025
+height = 0.06
+
+[sub_resource type="NavigationMesh" id="s25"]
+vertices = PackedVector3Array(-3.7999997, 0.14999998, 1.2, -3.3999996, 0.39999998, 2, -3.3999996, -0.100000024, 1, -4.9999995, -0.100000024, 0.79999995, -7, -0.100000024, 1.2, 1.000001, -0.100000024, 0.79999995, -0.39999962, -0.100000024, 1, -0.39999962, 0.39999998, 2, 4.6000004, 0.39999998, 2, 4.6000004, -0.100000024, 1, 3.000001, -0.100000024, 0.79999995, 9, -0.100000024, 0.79999995, 7.6000004, -0.100000024, 1, 7.6000004, 0.39999998, 2, 9.400002, 0.39999998, 2, 0.8000002, -0.100000024, -1.0000001, 3.2000008, -0.100000024, -1.0000001, 0.40000057, 0.39999998, -2, 0.20000076, 0.14999998, -1.4000001, 7.800001, 0.14999998, -1.4000001, 7.6000004, 0.39999998, -2, 8.800001, -0.100000024, -1.0000001, 9.6, -0.100000024, -1.4000001, -7.2, -0.100000024, -1.0000001, -7.2, -0.100000024, 1, 9.466667, -0.100000024, 0.86666656, -4.7999997, -0.100000024, -1.0000001, -7.2, -0.100000024, -1.4000001, -9, -0.100000024, -0.8000001, -9.599999, -0.100000024, -1.4000001, -9.599999, -0.100000024, 1.2, -9, -0.100000024, 0.79999995, -8.2, 1.4, -0.20000005, -8.2, 1.4, 0.20000005, -7.799999, 1.4, 0.20000005, -7.799999, 1.4, -0.20000005, -4.1999993, 1.4, -0.20000005, -4.1999993, 1.4, 0.20000005, -3.7999997, 1.4, 0.20000005, -3.7999997, 1.4, -0.20000005, -2.5999994, 1.4, -0.20000005, -2.5999994, 1.4, 2, -1.3999996, 1.4, 2, -1.3999996, 1.4, -0.20000005, -0.19999981, 1.4, -0.20000005, -0.19999981, 1.4, 0.20000005, 0.20000076, 1.4, 0.20000005, 0.20000076, 1.4, -0.20000005, 3.8000002, 1.4, -0.20000005, 3.8000002, 1.4, 0.20000005, 4.200001, 1.4, 0.20000005, 4.200001, 1.4, -0.20000005, 5.4000006, 1.4, -0.20000005, 5.4000006, 1.4, 2, 6.6000004, 1.4, 2, 6.6000004, 1.4, -0.20000005, 7.800001, 1.4, -0.20000005, 7.800001, 1.4, 0.20000005, 8.200001, 1.4, 0.20000005, 8.200001, 1.4, -0.20000005)
+polygons = [PackedInt32Array(2, 1, 0), PackedInt32Array(2, 0, 3), PackedInt32Array(3, 0, 4), PackedInt32Array(6, 5, 7), PackedInt32Array(7, 5, 10), PackedInt32Array(7, 10, 9), PackedInt32Array(7, 9, 8), PackedInt32Array(12, 11, 13), PackedInt32Array(13, 11, 14), PackedInt32Array(10, 5, 16), PackedInt32Array(16, 5, 15), PackedInt32Array(18, 17, 15), PackedInt32Array(15, 17, 16), PackedInt32Array(16, 17, 20), PackedInt32Array(16, 20, 19), PackedInt32Array(22, 21, 19), PackedInt32Array(19, 21, 16), PackedInt32Array(23, 4, 24), PackedInt32Array(14, 11, 25), PackedInt32Array(25, 11, 21), PackedInt32Array(25, 21, 22), PackedInt32Array(15, 26, 18), PackedInt32Array(18, 26, 27), PackedInt32Array(23, 27, 4), PackedInt32Array(4, 27, 3), PackedInt32Array(3, 27, 26), PackedInt32Array(23, 28, 27), PackedInt32Array(27, 28, 29), PackedInt32Array(31, 30, 28), PackedInt32Array(28, 30, 29), PackedInt32Array(24, 4, 31), PackedInt32Array(31, 4, 30)]
 geometry_parsed_geometry_type = 1
 geometry_collision_mask = 5
 cell_size = 0.2
@@ -557,6 +566,24 @@ transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 8, 0
 [node name="EndEdge12" type="Node3D" parent="NavigationRegion3D/WaterEdges" unique_id=1339083977 instance=ExtResource("e3")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 8, 0, 1)
 
+[node name="LedgeCheekWest" type="StaticBody3D" parent="NavigationRegion3D/WaterEdges" unique_id=1951376638]
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/WaterEdges/LedgeCheekWest" unique_id=159631614]
+shape = SubResource("s2")
+
+[node name="LedgeCheekEast" type="StaticBody3D" parent="NavigationRegion3D/WaterEdges" unique_id=1950725416]
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/WaterEdges/LedgeCheekEast" unique_id=6858920]
+shape = SubResource("s3")
+
+[node name="WalkCheekWest" type="StaticBody3D" parent="NavigationRegion3D/WaterEdges" unique_id=1946189292]
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/WaterEdges/WalkCheekWest" unique_id=1239779436]
+shape = SubResource("s4")
+
 [node name="Cistern" type="Node3D" parent="NavigationRegion3D" unique_id=467884760]
 
 [node name="Pier1" type="Node3D" parent="NavigationRegion3D/Cistern" unique_id=1294814792 instance=ExtResource("e5")]
@@ -591,7 +618,7 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2, 0
 [node name="Flame" type="MeshInstance3D" parent="NavigationRegion3D/Cistern/TorchWalkSconce" unique_id=1693625573]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0.12)
 cast_shadow = 0
-mesh = SubResource("s3")
+mesh = SubResource("s6")
 
 [node name="Walls" type="Node3D" parent="NavigationRegion3D" unique_id=311346755]
 
@@ -653,7 +680,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3.8)
 [node name="Flame" type="MeshInstance3D" parent="NavigationRegion3D/Walls/North/TorchLedgeSconce" unique_id=1172623068]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0.12)
 cast_shadow = 0
-mesh = SubResource("s3")
+mesh = SubResource("s6")
 
 [node name="TorchWaterSconce" type="Node3D" parent="NavigationRegion3D/Walls/North" unique_id=426253866 instance=ExtResource("e8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -3.8)
@@ -661,7 +688,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -3.8)
 [node name="Flame" type="MeshInstance3D" parent="NavigationRegion3D/Walls/North/TorchWaterSconce" unique_id=708235710]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0.12)
 cast_shadow = 0
-mesh = SubResource("s3")
+mesh = SubResource("s6")
 
 [node name="West" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=1523544341]
 script = ExtResource("e9")
@@ -703,7 +730,7 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -15.
 [node name="Flame" type="MeshInstance3D" parent="NavigationRegion3D/Walls/West/TorchStairSconce" unique_id=1126176182]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0.12)
 cast_shadow = 0
-mesh = SubResource("s3")
+mesh = SubResource("s6")
 
 [node name="South" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=308464197]
 script = ExtResource("e9")
@@ -799,7 +826,7 @@ transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 15.8
 [node name="Flame" type="MeshInstance3D" parent="NavigationRegion3D/Walls/East/TorchEndSconce" unique_id=1206680852]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0.12)
 cast_shadow = 0
-mesh = SubResource("s3")
+mesh = SubResource("s6")
 
 [node name="Screen" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=1575028690]
 script = ExtResource("e9")
@@ -843,7 +870,7 @@ omni_range = 6.5
 omni_attenuation = 1.5
 
 [node name="Flicker" type="AnimationPlayer" parent="Lights/TorchStair" unique_id=695348530]
-libraries/ = SubResource("s5")
+libraries/ = SubResource("s8")
 autoplay = &"flicker"
 
 [node name="Embers" type="CPUParticles3D" parent="Lights/TorchStair" unique_id=516338576]
@@ -851,7 +878,7 @@ cast_shadow = 0
 amount = 10
 lifetime = 1.8
 randomness = 0.5
-mesh = SubResource("s6")
+mesh = SubResource("s9")
 emission_shape = 3
 emission_box_extents = Vector3(0.05, 0.03, 0.05)
 direction = Vector3(0, 1, 0)
@@ -867,7 +894,7 @@ damping_min = 0.2
 damping_max = 0.4
 scale_amount_min = 0.5
 scale_amount_max = 1.2
-scale_amount_curve = SubResource("s7")
+scale_amount_curve = SubResource("s10")
 
 [node name="TorchLedge" type="OmniLight3D" parent="Lights" unique_id=229107041]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, -3.68)
@@ -880,7 +907,7 @@ omni_range = 6.5
 omni_attenuation = 1.5
 
 [node name="Flicker" type="AnimationPlayer" parent="Lights/TorchLedge" unique_id=880494192]
-libraries/ = SubResource("s9")
+libraries/ = SubResource("s12")
 autoplay = &"flicker"
 
 [node name="Embers" type="CPUParticles3D" parent="Lights/TorchLedge" unique_id=461342990]
@@ -888,7 +915,7 @@ cast_shadow = 0
 amount = 10
 lifetime = 1.8
 randomness = 0.5
-mesh = SubResource("s6")
+mesh = SubResource("s9")
 emission_shape = 3
 emission_box_extents = Vector3(0.05, 0.03, 0.05)
 direction = Vector3(0, 1, 0)
@@ -904,7 +931,7 @@ damping_min = 0.2
 damping_max = 0.4
 scale_amount_min = 0.5
 scale_amount_max = 1.2
-scale_amount_curve = SubResource("s7")
+scale_amount_curve = SubResource("s10")
 
 [node name="TorchWalk" type="OmniLight3D" parent="Lights" unique_id=527935951]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 2.7, -0.72)
@@ -917,7 +944,7 @@ omni_range = 6.5
 omni_attenuation = 1.5
 
 [node name="Flicker" type="AnimationPlayer" parent="Lights/TorchWalk" unique_id=182218974]
-libraries/ = SubResource("s11")
+libraries/ = SubResource("s14")
 autoplay = &"flicker"
 
 [node name="Embers" type="CPUParticles3D" parent="Lights/TorchWalk" unique_id=431244732]
@@ -925,7 +952,7 @@ cast_shadow = 0
 amount = 10
 lifetime = 1.8
 randomness = 0.5
-mesh = SubResource("s6")
+mesh = SubResource("s9")
 emission_shape = 3
 emission_box_extents = Vector3(0.05, 0.03, 0.05)
 direction = Vector3(0, 1, 0)
@@ -941,7 +968,7 @@ damping_min = 0.2
 damping_max = 0.4
 scale_amount_min = 0.5
 scale_amount_max = 1.2
-scale_amount_curve = SubResource("s7")
+scale_amount_curve = SubResource("s10")
 
 [node name="TorchWater" type="OmniLight3D" parent="Lights" unique_id=242025795]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 2.7, -3.68)
@@ -953,7 +980,7 @@ omni_range = 6.5
 omni_attenuation = 1.5
 
 [node name="Flicker" type="AnimationPlayer" parent="Lights/TorchWater" unique_id=298526802]
-libraries/ = SubResource("s13")
+libraries/ = SubResource("s16")
 autoplay = &"flicker"
 
 [node name="Embers" type="CPUParticles3D" parent="Lights/TorchWater" unique_id=5513904]
@@ -961,7 +988,7 @@ cast_shadow = 0
 amount = 10
 lifetime = 1.8
 randomness = 0.5
-mesh = SubResource("s6")
+mesh = SubResource("s9")
 emission_shape = 3
 emission_box_extents = Vector3(0.05, 0.03, 0.05)
 direction = Vector3(0, 1, 0)
@@ -977,7 +1004,7 @@ damping_min = 0.2
 damping_max = 0.4
 scale_amount_min = 0.5
 scale_amount_max = 1.2
-scale_amount_curve = SubResource("s7")
+scale_amount_curve = SubResource("s10")
 
 [node name="TorchEnd" type="OmniLight3D" parent="Lights" unique_id=1399892503]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.68, 2.7, -3)
@@ -989,7 +1016,7 @@ omni_range = 6.5
 omni_attenuation = 1.5
 
 [node name="Flicker" type="AnimationPlayer" parent="Lights/TorchEnd" unique_id=798253350]
-libraries/ = SubResource("s15")
+libraries/ = SubResource("s18")
 autoplay = &"flicker"
 
 [node name="Embers" type="CPUParticles3D" parent="Lights/TorchEnd" unique_id=649607428]
@@ -997,7 +1024,7 @@ cast_shadow = 0
 amount = 10
 lifetime = 1.8
 randomness = 0.5
-mesh = SubResource("s6")
+mesh = SubResource("s9")
 emission_shape = 3
 emission_box_extents = Vector3(0.05, 0.03, 0.05)
 direction = Vector3(0, 1, 0)
@@ -1013,7 +1040,7 @@ damping_min = 0.2
 damping_max = 0.4
 scale_amount_min = 0.5
 scale_amount_max = 1.2
-scale_amount_curve = SubResource("s7")
+scale_amount_curve = SubResource("s10")
 
 [node name="Candle" type="OmniLight3D" parent="Lights" unique_id=216352807]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.65, 1.17, -4.08)
@@ -1025,12 +1052,12 @@ omni_range = 2.6
 omni_attenuation = 1.8
 
 [node name="Flicker" type="AnimationPlayer" parent="Lights/Candle" unique_id=1694792502]
-libraries/ = SubResource("s17")
+libraries/ = SubResource("s20")
 autoplay = &"flicker"
 
 [node name="Flame" type="MeshInstance3D" parent="Lights/Candle" unique_id=779928955]
 cast_shadow = 0
-mesh = SubResource("s18")
+mesh = SubResource("s21")
 
 [node name="SergeantsLight" type="OmniLight3D" parent="Lights" unique_id=987137572]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.4, 0.35, 7.95)
@@ -1042,13 +1069,13 @@ omni_range = 3.2
 omni_attenuation = 1.8
 
 [node name="Flicker" type="AnimationPlayer" parent="Lights/SergeantsLight" unique_id=823392819]
-libraries/ = SubResource("s20")
+libraries/ = SubResource("s23")
 autoplay = &"flicker"
 
 [node name="Flame" type="MeshInstance3D" parent="Lights/SergeantsLight" unique_id=16108856]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.13500023, -0.26999998, 0)
 cast_shadow = 0
-mesh = SubResource("s21")
+mesh = SubResource("s24")
 
 [node name="FillWest" type="OmniLight3D" parent="Lights" unique_id=63589482]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.6, 0)
@@ -1082,7 +1109,7 @@ material = ExtResource("e19")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0)
 script = ExtResource("e20")
 size = Vector3(20, 0.6, 4)
-navigation_mesh = SubResource("s22")
+navigation_mesh = SubResource("s25")
 
 [node name="Surface1" type="Node3D" parent="Water" unique_id=380756786 instance=ExtResource("e21")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, -0.3, 0)

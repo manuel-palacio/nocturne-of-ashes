@@ -36,6 +36,9 @@ const PLINTH_RADIUS := 0.75
 const CAVE_FEED := 10
 
 var _out_dir: String = ""
+## The room being built's banks: the bare drops beside the open ends of its water's steps (`_bank()`),
+## kept out of both bakes (`Water.add_banks()`).
+var _banks: Array[PackedVector3Array] = []
 
 
 func _process(_delta: float) -> bool:
@@ -169,7 +172,7 @@ func _bake_and_report() -> void:
 	var waters: Array[Node] = room.find_children("*", "", false, false).filter(
 			func(node: Node) -> bool: return node.get_script() == load(WATER_SCRIPT))
 	for water: Node in waters:
-		var mesh: NavigationMesh = water.call(&"bake", room, 5)
+		var mesh: NavigationMesh = water.call(&"bake", room, 5, _banks)
 		if mesh == null:
 			push_error("build_cave: %s did not bake" % water.name)
 			continue
@@ -180,6 +183,7 @@ func _bake_and_report() -> void:
 	NavigationServer3D.parse_source_geometry_data(nav, data, region)
 	for water: Node in waters:
 		water.call(&"carve", data)
+	Water.add_banks(data, _banks)
 	# The wheels stand outside the region the bake reads: their plinths are left out of the floor one
 	# walks, with the units' radius round them, so nobody paths into a plinth and sticks there.
 	var lock := room.get_node_or_null("Wheels") as Node3D
@@ -196,6 +200,14 @@ func _bake_and_report() -> void:
 	# doorway's blocks, cut off where it stops looking (`filter_baking_aabb`).
 	Water.drop_high_ground(nav)
 	print("%s: navmesh %d vertices, %d polygons" % [room.name, nav.get_vertices().size(), nav.get_polygon_count()])
+
+
+## A flight of water steps' cheek (`_cheek()`) reaches this far past its open end, flat, down to the bed:
+## its slope under 36 degrees. A bank (`_bank()`) runs along a drop from a flight's top corner as far as
+## the cheek and a little, and is this wide either side of the drop.
+const CHEEK: float = 1.2
+const BANK_LENGTH: float = 1.6
+const BANK_HALF_WIDTH: float = 0.1
 
 
 ## How far in front of the last door's face its bars lie (`LAST_DOOR_BAR_OUT` in `tools/blender/kit.py`).
@@ -222,6 +234,43 @@ func _save_cave(scene_path: String) -> void:
 	print("saved ", target, " ", ResourceSaver.save(packed, target))
 	_normalise(target)
 	room.queue_free()
+	_banks = []
+
+
+## A cheek at the open end of a flight of water steps standing in the water: a sloped body from the
+## flight's side down to the bed, `CHEEK` beyond it, so a unit in the water beside the flight walks up
+## onto it from there and finds no side face to stall on (the kit's steps' body is a ramp with upright
+## sides, and a flight's pieces stand side by side). `top` is the flight's top corner at the end, on the
+## floor's edge; `down` the flat way its steps go down (a step's depth, 1 m, to the bed); `out` the
+## flat way out from the flight's end. It lies in the water, below its face where seen: no mesh.
+func _cheek(parent: Node, node_name: String, top: Vector3, down: Vector3, out: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.collision_mask = 0
+	_own(body, parent)
+	var shape := CollisionShape3D.new()
+	shape.name = "Shape"
+	var hull := ConvexPolygonShape3D.new()
+	var corners: Array[Vector3] = [top, top + down + Vector3(0, BED, 0), top + out * CHEEK + Vector3(0, BED, 0)]
+	var points := PackedVector3Array()
+	for corner: Vector3 in corners:
+		points.append(corner)
+	for corner: Vector3 in corners:
+		points.append(Vector3(corner.x, BED - 0.1, corner.z))
+	hull.points = points
+	shape.shape = hull
+	_own(shape, body)
+
+
+## A bank: where a flight of water steps ends against a bare drop, the floor's edge from the flight's
+## top corner `corner` along the drop toward `along` (flat), as far as the step's cheek reaches and the
+## agents' margin beyond. A unit on the flight's top or its cheek stands lower than the floor there, by
+## a lip it cannot climb, so neither bake joins across it.
+func _bank(corner: Vector3, along: Vector3) -> void:
+	var length: float = BANK_LENGTH
+	var across := Vector3(-along.z, 0.0, along.x) * BANK_HALF_WIDTH
+	var far: Vector3 = corner + along * length
+	_banks.append(PackedVector3Array([corner - across, far - across, far + across, corner + across]))
 
 
 # ---- the flooded gallery -------------------------------------------------------------------------
@@ -287,6 +336,16 @@ func _gallery() -> void:
 	for z: float in [-1.0, 1.0]:
 		_piece(edges, "ledge", "EndEdge%d" % n, Vector3(8.0, 0, z), -90.0)
 		n += 1
+	# Each flight's open ends: the ledge's flight between its bare edges, the walk's from behind the
+	# stair's screen to the east end's drop, which turns south there. A cheek where the water lies
+	# beside the end (not at the east end: its floor stands there); a bank along each drop.
+	_cheek(edges, "LedgeCheekWest", Vector3(-2.0, 0, -2.0), Vector3.BACK, Vector3.LEFT)
+	_cheek(edges, "LedgeCheekEast", Vector3(6.0, 0, -2.0), Vector3.BACK, Vector3.RIGHT)
+	_cheek(edges, "WalkCheekWest", Vector3(-6.0, 0, 2.0), Vector3.FORWARD, Vector3.LEFT)
+	_bank(Vector3(-2.0, 0, -2.0), Vector3.LEFT)
+	_bank(Vector3(6.0, 0, -2.0), Vector3.RIGHT)
+	_bank(Vector3(-6.0, 0, 2.0), Vector3.LEFT)
+	_bank(Vector3(8.0, 0, 2.0), Vector3.FORWARD)
 	var water := _water("Water", Rect2(-12, -2, 20, 4))
 	for k: int in 5:
 		_piece(water, "water_surface", "Surface%d" % (k + 1), Vector3(-8.0 + 4.0 * k, WATER_LEVEL, 0.0))

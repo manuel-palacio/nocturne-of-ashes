@@ -117,8 +117,11 @@ static func path_wades(unit: Unit, to: Vector3) -> bool:
 ## of `collision_mask`, clipped to the box grown by `AGENT_RADIUS` across, so that after the margin the
 ## agents keep from anything standing in the water the walkable edge lies on the box's own edges where
 ## the floor runs on beyond them. Puts it in the region too, if made. Returns it; null, with an error
-## and nothing baked, for a box it cannot bake true (`bake_problem()`).
-func bake(source: Node, collision_mask: int = 1) -> NavigationMesh:
+## and nothing baked, for a box it cannot bake true (`bake_problem()`). `banks` are the outlines (flat,
+## in world space) of the bare drops beside the open ends of its steps, where the floor meets a step's
+## side lower than itself: kept out of the walkable with the agents' margin round them (`add_banks()`),
+## so that the region never joins over a lip a body cannot climb.
+func bake(source: Node, collision_mask: int = 1, banks: Array[PackedVector3Array] = []) -> NavigationMesh:
 	var problem: String = bake_problem()
 	if not problem.is_empty():
 		push_error("Water %s cannot be baked: %s" % [get_path() if is_inside_tree() else NodePath(name), problem])
@@ -134,6 +137,7 @@ func bake(source: Node, collision_mask: int = 1) -> NavigationMesh:
 			box.size + Vector3(AGENT_RADIUS * 2.0, 0.0, AGENT_RADIUS * 2.0))
 	var data := NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(mesh, data, source)
+	add_banks(data, banks)
 	NavigationServer3D.bake_from_source_geometry_data(mesh, data)
 	var to_local: Transform3D = global_transform.affine_inverse()
 	var vertices: PackedVector3Array = mesh.get_vertices()
@@ -145,6 +149,14 @@ func bake(source: Node, collision_mask: int = 1) -> NavigationMesh:
 	if _region != null:
 		_region.navigation_mesh = mesh
 	return mesh
+
+
+## Adds each outline of `banks` (flat, in world space) to `data` as an obstruction from below the bed
+## to above the floor, with the agents' margin round it (not carved): nothing is walkable on it or
+## within the margin, so no navmesh joins across it.
+static func add_banks(data: NavigationMeshSourceGeometryData3D, banks: Array[PackedVector3Array]) -> void:
+	for bank: PackedVector3Array in banks:
+		data.add_projected_obstruction(bank, -1.5, 3.0, false)
 
 
 ## Takes out of `mesh` every polygon lying wholly above `HIGHEST_WALK` (over the water's origin, or a

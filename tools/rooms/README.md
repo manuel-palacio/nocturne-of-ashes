@@ -40,7 +40,12 @@ geometry clipped to the box, and the room's navmesh with every water's box carve
 join along the box's edges where steps go down into it. Neither navmesh keeps ground standing more
 than 0.75 m up: the bakes look only a metre or two high and would leave the tops of the fallen arches
 and the doorway's blocks walkable. The kit's tall pieces wider than a unit have their bodies cut in two
-at 0.9 m for the same reason (`stacked()` in `tools/blender/kit.py`).
+at 0.9 m for the same reason (`stacked()` in `tools/blender/kit.py`). Where a flight of steps ends
+in open water the script lays a sloped cheek from its side down to the bed (`_cheek()`), so a body in
+the water beside it walks up onto it; and along each bare drop beside a flight's top corner a bank
+(`_bank()`), kept out of both bakes with the agents' margin, so neither navmesh joins over the lip
+there, lower than the floor, that a body cannot climb. `WaterCheck.walk_problems()` walks a real body
+over every join both ways.
 
 To look at the rooms from the game's camera, `cave_frames.gd` writes frames into `build/shots/`
 (it draws, so it needs a window):

@@ -7,6 +7,8 @@ extends RefCounted
 ## edge, is found and ends where it was aimed; and no point of `obstacles` (things standing in the
 ## water, such as piers, by their middles) is walkable; a walk over an edge crosses it rather than going
 ## round the room. `problems()` gives the same checks as lines, for a test that a broken water fails.
+## `walk_problems()` walks a real body over the joins a room's test lists, both ways: a path the
+## navmesh offers over a lip the body cannot climb stalls it there.
 ## The room must be in the tree, its navigation map synced.
 
 ## How far inside an edge a point is looked at, and how far outside it the dry ground is: beyond the
@@ -17,6 +19,13 @@ const OUTSIDE: float = 0.6
 const CROSSING: float = 2.0
 ## A walk ends where it was aimed when its last point is this near, in metres.
 const ARRIVED: float = 0.3
+## The body walked over the joins (`walk_problems()`): Álvar's, his brain taken out.
+const BODY: PackedScene = preload("res://scenes/units/alvar.tscn")
+## A body walked over a join has arrived this near the point it was sent to, flat, in metres (its
+## agent's `target_desired_distance` and a little).
+const WALKED: float = 0.45
+## Physics ticks a walk over a join may take (at 60 a second: 20 s of game time, the water's pace).
+const WALK_TICKS: int = 1200
 
 
 ## Runs the checks on every water of `room` with `test`'s asserts; `obstacles` in world space.
@@ -59,6 +68,41 @@ static func problems(room: Node3D, obstacles: Array[Vector3] = [], sealed: Array
 			var on_mesh: Vector3 = NavigationServer3D.map_get_closest_point(map, obstacle)
 			if Vector2(on_mesh.x - obstacle.x, on_mesh.z - obstacle.z).length() <= 0.5:
 				found.append("%s: something walks through what stands in it at %s" % [water.name, obstacle])
+	return found
+
+
+## Walks a real body (`BODY`, a plain walk as a click orders it) over each join of `joins`, each a pair
+## [dry, wet] of points in world space, from the dry point to the wet one and back: what went wrong,
+## one line each (a walk that stopped short, or took too long); empty when every walk arrived. `room`
+## must be in the tree, its navigation map synced. Each walk starts with the body set down at its
+## first point, on the navmesh, and landed.
+static func walk_problems(test: GutTest, room: Node3D, joins: Array) -> PackedStringArray:
+	var found := PackedStringArray()
+	var map: RID = room.get_world_3d().navigation_map
+	var unit: Unit = BODY.instantiate()
+	var brain: Node = unit.get_node_or_null(^"Brain")
+	if brain != null:
+		unit.remove_child(brain)
+		brain.free()
+	room.add_child(unit)
+	for join: Array in joins:
+		for leg: Array in [[join[0], join[1], "dry to wet"], [join[1], join[0], "wet to dry"]]:
+			var from: Vector3 = NavigationServer3D.map_get_closest_point(map, leg[0])
+			var to: Vector3 = NavigationServer3D.map_get_closest_point(map, leg[1])
+			unit.stop()
+			unit.velocity = Vector3.ZERO
+			unit.global_position = from
+			await test.wait_physics_frames(6)
+			unit.order_move(to, Unit.Issuer.PLAYER)
+			var ticks: int = 0
+			while unit.current_order() == Unit.Order.MOVE and ticks < WALK_TICKS:
+				await test.wait_physics_frames(1)
+				ticks += 1
+			var gap: float = Vector2(unit.global_position.x - to.x, unit.global_position.z - to.z).length()
+			if gap > WALKED:
+				found.append("%s from %s to %s: %s at %s" % [leg[2], from.snapped(Vector3.ONE * 0.01), to.snapped(Vector3.ONE * 0.01),
+						"stopped" if ticks < WALK_TICKS else "still walking", unit.global_position.snapped(Vector3.ONE * 0.01)])
+	unit.queue_free()
 	return found
 
 
