@@ -149,7 +149,13 @@ func _left_fraction() -> float:
 	return clampf(1.0 - panel_reserve_px / half_width, 0.0, side_fraction)
 
 
+## Whether a scene holds the camera at its turn (`SceneRunner.turn_view()`): turning does nothing.
+var turn_held: bool = false
+
+
 func rotate_by(radians: float) -> void:
+	if turn_held:
+		return
 	rotation.y += radians
 
 

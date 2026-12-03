@@ -396,6 +396,13 @@ func close_view(metres: float) -> void:
 	_scene.close_view(metres)
 
 
+## Holds the camera at turn `turn` of its four (0 the default) while the scene lasts: `do turn_view(0)`.
+func turn_view(turn: int) -> void:
+	if not _stages():
+		return
+	_scene.turn_view(turn)
+
+
 ## `figure` puts its weapon away while the scene lasts: `do sheathe("alvar")`.
 func sheathe(figure: String) -> void:
 	if not _stages():

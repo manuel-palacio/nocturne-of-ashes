@@ -814,6 +814,33 @@ func test_close_view_brings_the_camera_nearer_until_the_scene_is_over() -> void:
 		await wait_physics_frames(2)
 
 
+## A scene can hold the camera at one of its four turns while it lasts (the collapse staged at the default
+## turn, whatever turn the player had): the camera turns there and stays, the player's turning keys
+## do nothing, and the turn the player had is given back when the conversation ends, and on a reload.
+func test_turn_view_holds_the_camera_at_a_turn_until_the_scene_is_over() -> void:
+	for how: String in ["end", "reload"]:
+		await _boot()
+		main.rig.rotate_by(PI / 2.0)
+		var before: float = main.rig.rotation.y
+		await _talk("turn_view")
+		await wait_physics_frames(2)
+		assert_almost_eq(main.rig.rotation.y, 0.0, 0.001, "%s: turned to the default turn" % how)
+		main.rig.rotate_by(0.5)
+		assert_almost_eq(main.rig.rotation.y, 0.0, 0.001, "%s: held there" % how)
+		if how == "end":
+			await _advance()
+		else:
+			main.reload_checkpoint()
+		await wait_physics_frames(3)
+		assert_false(main.is_talking())
+		assert_almost_eq(main.rig.rotation.y, before, 0.001, "%s: the player's turn given back" % how)
+		main.rig.rotate_by(0.5)
+		assert_almost_eq(main.rig.rotation.y, before + 0.5, 0.001, "%s: free to turn again" % how)
+		Story.finish(main)
+		main.queue_free()
+		await wait_physics_frames(2)
+
+
 ## A reload or a new game in the middle of a shifted scene leaves the view unshifted.
 func test_a_reload_or_a_new_game_puts_the_view_back() -> void:
 	for how: String in ["reload", "new game"]:

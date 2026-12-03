@@ -337,3 +337,8 @@ Smith: Over there.
 do close_view(20)
 Smith: Closer.
 => END
+
+~ turn_view
+do turn_view(0)
+Smith: Look there.
+=> END

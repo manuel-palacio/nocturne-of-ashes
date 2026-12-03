@@ -103,6 +103,8 @@ var _resets: int = 0
 var _walking: Dictionary = {}  # Unit -> bool
 ## The camera's distance before a scene brought it closer (`close_view()`), or -1.
 var _distance_before: float = -1.0
+## The camera's turn before a scene held it at another (`turn_view()`); NAN when none is held.
+var _turn_before: float = NAN
 ## The figures whose weapons the scene put away (`sheathe()`).
 var _sheathed: Dictionary = {}  # UnitVisual -> true
 ## What the conversation running asked for at its end: the fight (its enemies' names, and for a
@@ -620,6 +622,22 @@ func close_view(metres: float) -> void:
 	if _distance_before < 0.0:
 		_distance_before = rig.distance
 	rig.distance = clampf(metres, rig.min_distance, rig.max_distance)
+	rig.snap_to_target()
+
+
+## Turns the camera to turn `turn` of its four (0 the default, looking north; each next a quarter turn
+## as the player's turning key gives) and holds it there while the scene lasts, as a scene that must be
+## seen from one side (the first lock's collapse, at the default turn); the turn the player had is given
+## back, and turning freed, when the scene is over (`_release_all()`) and on a reload or a new game.
+func turn_view(turn: int) -> void:
+	if rig == null:
+		push_error("A conversation asked to turn the view, and there is no camera")
+		return
+	if is_nan(_turn_before):
+		_turn_before = rig.rotation.y
+	rig.turn_held = false
+	rig.rotation.y = posmod(turn, 4) * PI / 2.0
+	rig.turn_held = true
 	rig.snap_to_target()
 
 
@@ -1380,6 +1398,11 @@ func _release_all() -> void:
 			# The camera itself is placed only when its distance is set through the rig.
 			rig.zoom_by(0)
 	_distance_before = -1.0
+	if rig != null and not is_nan(_turn_before):
+		rig.turn_held = false
+		rig.rotation.y = _turn_before
+		rig.snap_to_target()
+	_turn_before = NAN
 	for unit: Variant in _walking.keys():
 		_release(unit)
 	_walking.clear()
