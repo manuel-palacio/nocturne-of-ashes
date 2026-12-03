@@ -159,6 +159,8 @@ func test_enter_begins_at_once_before_the_prologue_is_finished() -> void:
 func test_with_a_save_enter_still_continues() -> void:
 	await _boot_with_title(GameState.skirmish(), true)
 	await _tap(&"confirm")
+	# Continue enters once the save's room is warm (`Main._continue()`).
+	await wait_until(func() -> bool: return main.room != null, 10.0)
 	assert_eq(main.room.room_id, &"vault")
 
 

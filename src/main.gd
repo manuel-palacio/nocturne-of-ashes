@@ -131,6 +131,8 @@ var show_title: bool = true
 var opening_enabled: bool = true
 
 var _paused: bool = false
+## The save's room a Continue waits for the warm-up to draw (a scene or its path); null when none does.
+var _continue_into: Variant = null
 ## The state at the last checkpoint, as `GameState.to_dict()`, for a reload when the store has none.
 var _last_checkpoint: Dictionary = {}
 ## Whether the closing card is due, waiting for the pause, a conversation or the controls card to end.
@@ -265,6 +267,11 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	# Continue waits for the save's room to be drawn by the warm-up (`_continue()`).
+	if _continue_into != null and not (_warmup.is_warming() and _warmup.is_cold(_continue_into)):
+		_continue_into = null
+		_title.hold_for_continue(false)
+		reload_checkpoint()
 	if _closing_due:
 		_open_closing_when_free()
 	# While talking, the dialogue box has the keys; while a card is open, the card has them.
@@ -691,11 +698,9 @@ func _continue() -> void:
 	if scene != null and _warmup.is_warming() and _warmup.is_cold(scene):
 		_title.hold_for_continue(true)
 		_warmup.first(scene)
-		while is_inside_tree() and _warmup.is_warming() and _warmup.is_cold(scene):
-			await get_tree().process_frame
-		if not is_inside_tree():
-			return
-		_title.hold_for_continue(false)
+		# Played once the room is drawn (`_process()`): no wait outlives the game.
+		_continue_into = scene
+		return
 	reload_checkpoint()
 
 
