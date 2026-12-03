@@ -85,7 +85,7 @@ function framer(page, prefix = '') {
 
 test('the descent from the stair to the last door, at a reading pace', async ({ page }) => {
   test.setTimeout(1500000);
-  const errors = await open(page, 'probe=1&fresh=1&at=flooded_gallery');
+  const errors = await open(page, 'probe=1&fresh=1&wade=1&at=flooded_gallery');
   const frames = test.info().project.name === 'chromium' ? framer(page) : null;
   const begun = Date.now();
   const seen = await playTheDescent(page, 'reading', { [SERGEANT]: 0, [GONZALO]: 0 }, [], frames);
@@ -108,7 +108,7 @@ test('the descent from the stair to the last door, at a reading pace', async ({ 
 test('the descent at a clicking pace, the sergeant left, two wrong orders at the wheels', async ({ page }) => {
   test.skip(test.info().project.name !== 'chromium', 'timed once, in Chromium');
   test.setTimeout(1500000);
-  const errors = await open(page, 'probe=1&fresh=1&at=flooded_gallery');
+  const errors = await open(page, 'probe=1&fresh=1&wade=1&at=flooded_gallery');
   const begun = Date.now();
   const frames = framer(page, 'click-');
   const seen = await playTheDescent(page, 'clicking', { [SERGEANT]: 2, [GONZALO]: 1 }, [['moor'], ['castile']], frames);
@@ -127,7 +127,7 @@ test('the descent at a clicking pace, the sergeant left, two wrong orders at the
 test('the descent in Spanish, at a clicking pace, the sergeant drained', async ({ page }) => {
   test.skip(test.info().project.name !== 'chromium', 'once, in Chromium');
   test.setTimeout(1500000);
-  const errors = await open(page, 'probe=1&fresh=1&at=flooded_gallery&lang=es');
+  const errors = await open(page, 'probe=1&fresh=1&wade=1&at=flooded_gallery&lang=es');
   const frames = framer(page, 'es-');
   const seen = await playTheDescent(page, 'clicking', { '¿Y bien, fraile? No puedo correr y estoy demasiado cansado para suplicar.': 1 },
     [['moor'], ['castile']], frames);

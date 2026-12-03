@@ -7,16 +7,25 @@ extends Node
 ## every room start, so a test can walk without being attacked; with `frail=1` Álvar's health is set
 ## to 1 whenever a room with enemies starts, after that room entry's checkpoint, so that save keeps his
 ## real health; a later checkpoint in the room (the end of a conversation, a cleared room) can save his
-## low health. Elsewhere `watch()` does nothing.
+## low health; with `wade=1` the companions are left in the flooded gallery's water when its fight is
+## won (`WADE_SPOTS`), standing there until a conversation walks them, and set there again after each
+## of its conversations until the sergeant has his answer: each of the gallery's staged walks starts
+## in the water, as it does after a fight fought wading. Elsewhere `watch()` does nothing.
 
 ## How high up a character or door its screen point is taken, in metres.
 const PERSON_HEIGHT: float = 0.9
 ## How high up an enemy's head is, in metres: in a crowd seen from above, the part least often covered.
 const HEAD_HEIGHT: float = 1.6
 
+## Where `wade=1` leaves the companions in the flooded gallery: where browser runs found them stuck
+## when a conversation walked them out of the water (by the ledge's steps; on the walk's steps by the
+## east end).
+const WADE_SPOTS: Dictionary = {&"zahra": Vector3(6.24, -0.55, -1.1), &"gonzalo": Vector3(7.74, -0.11, 1.71)}
+
 var _main: Main
 var _calm: bool = false
 var _frail: bool = false
+var _wade: bool = false
 ## Held so the JavaScript callback stays alive.
 var _probe_callback: JavaScriptObject
 
@@ -28,10 +37,15 @@ func watch(main: Main) -> void:
 	_main = main
 	_calm = PageParams.is_on("calm")
 	_frail = PageParams.is_on("frail")
+	_wade = PageParams.is_on("wade")
 	_probe_callback = JavaScriptBridge.create_callback(_write_state)
 	JavaScriptBridge.get_interface("window").nocturneProbe = _probe_callback
 	_main.room_started.connect(_on_room_started)
 	_main.ready.connect(_on_main_ready, CONNECT_ONE_SHOT)
+	if _wade:
+		_main.room_cleared.connect(_into_the_water)
+		_main.ready.connect(func() -> void:
+				(_main.get_node(^"Conversation") as Conversation).ended.connect(_into_the_water), CONNECT_ONE_SHOT)
 
 
 func _on_main_ready() -> void:
@@ -49,6 +63,24 @@ func _on_room_started() -> void:
 			if child is CombatBrain:
 				enemy.remove_child(child)
 				child.queue_free()
+
+
+## `wade=1`: in the flooded gallery, its fight won and the sergeant not yet answered, the companions
+## are set down in the water and stand there (their brains off) until a conversation walks them; past
+## the sergeant's answer they follow again.
+func _into_the_water() -> void:
+	if _main.room == null or _main.room.room_id != CaveDescent.FLOODED_GALLERY or not _main.is_cleared():
+		return
+	var done: bool = _main.state.has_flag(CaveDescent.SERGEANT_ANSWERED)
+	for member: Unit in _main.party:
+		if not WADE_SPOTS.has(member.member_id) or not member.is_alive():
+			continue
+		var brain := member.get_node_or_null(^"Brain") as CombatBrain
+		if brain != null:
+			brain.enabled = done
+		if not done:
+			member.stop()
+			member.global_position = WADE_SPOTS[member.member_id]
 
 
 func _make_frail() -> void:
