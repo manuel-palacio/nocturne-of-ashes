@@ -35,8 +35,9 @@ async function rates(page, seconds, primitives = []) {
 
 // The regression ceiling on the primitives drawn in a frame (every pass counted, the two shadow-casting
 // lights' included), for the busiest frames below the first hall: the gallery's fight and the hall with
-// its four wardens woken. Measured at about 196,000 and 217,000-242,000 when the ceiling was set; the
-// budget proper is the frame rate.
+// its four wardens woken. Measured with the mesh LOD threshold at 2 pixels, in one-second samples: the
+// gallery's fight 99,000-128,000 in Chromium and 104,000-120,000 in Firefox; the wardens 82,000-84,000
+// and 69,000-70,000 (at 1 pixel: up to 200,000 and 125,000). The budget proper is the frame rate.
 const PRIMITIVES_CEILING = 250000;
 
 test.describe('the frame rate with everyone on screen', () => {
