@@ -87,6 +87,7 @@ const BOUNDS: Dictionary = {
 	"seal_stone": [Vector3(-0.36, -0.04, -0.36), Vector3(0.36, 0.025, 0.36)],
 	"seal_stone_open": [Vector3(-0.36, -0.04, -0.36), Vector3(0.36, 0.025, 0.36)],
 	"seal_glow": [Vector3(-0.21, 0, -0.21), Vector3(0.21, 0, 0.21)],
+	"casket_open": [Vector3(-0.105, 0, -0.125), Vector3(0.105, 0.245, 0.07)],
 	"conduit_mouth": [Vector3(-1.79, -0.1, -0.25), Vector3(1.79, 3, 0.3)],
 	"arch_stone": [Vector3(-0.34, -0.21, -0.25), Vector3(0.34, 0.12, 0.29)],
 	"passage": [Vector3(-1.65, 0, -1), Vector3(1.65, 3, 1)],
@@ -94,8 +95,8 @@ const BOUNDS: Dictionary = {
 	"passage_floor": [Vector3(-1.25, -0.1, -1), Vector3(1.25, 0, 1)],
 }
 ## Pieces that block nothing (in the first lock: its ribs and loose blocks are overhead and fall, the
-## rubble is a hand high, and the well's shaft, the seals and the arch's stones stand where no one
-## walks): the vault and the eaves are overhead, the sconce, the seal and a burning
+## rubble is a hand high, and the well's shaft, the seals, the arch's stones and the open casket on the
+## kerb stand where no one walks): the vault and the eaves are overhead, the sconce, the seal and a burning
 ## window's glow lie flat on a wall, the embers lie in the forge's pan, and a door's own body
 ## (`scenes/rooms/door.tscn`) does the door's blocking. In the Cave: the arch between cistern piers is
 ## overhead, the water's face and the ledge's edge are drawn over what blocks (the bed, the floor), a
@@ -104,7 +105,7 @@ const BOUNDS: Dictionary = {
 const OPEN: Array[String] = ["vault_barrel", "door_leaf", "sconce", "lock_seal", "embers", "eave", "window_glow",
 	"cistern_arch", "water_surface", "ledge", "wheel_goth", "wheel_moor", "wheel_castile", "wheel_glow", "door_bar", "door_bar_iron",
 	"hung_locks_west", "hung_locks_east", "candle", "lamp", "fallen_block", "stepping_stone", "flotsam", "water_ring",
-	"vault_rib", "vault_block", "rubble", "well_shaft", "seal_stone", "seal_stone_open", "seal_glow", "arch_stone"]
+	"vault_rib", "vault_block", "rubble", "well_shaft", "seal_stone", "seal_stone_open", "seal_glow", "arch_stone", "casket_open"]
 ## Blocking pieces a click passes through, to whatever lies beyond: the wall nearest the camera is
 ## not drawn, a grille is seen through, and a click on the stairwell means the floor. The others stop a
 ## click where they stand.
