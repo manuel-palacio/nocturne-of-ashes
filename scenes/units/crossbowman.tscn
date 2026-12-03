@@ -25,8 +25,8 @@ cooldown = 2.0
 
 [node name="Ranged" type="Node" parent="."]
 script = ExtResource("4_ranged")
-damage = 50
-cooldown = 4.0
+damage = 55
+cooldown = 3.0
 aim_time = 1.5
 volley_stagger = 1.0
 

@@ -145,6 +145,14 @@ func _ready() -> void:
 		_visual.show_selected_mark(_selected_mark)
 
 
+## Gives the unit `health` as its tuned maximum health in place of its kind's (`Room.spawn_health`),
+## before it enters the tree; a later `tire()` scales from it.
+func toughen(health: int) -> void:
+	stats = stats.duplicate()
+	stats.max_health = maxi(health, 1)
+	_tuned_max_health = stats.max_health
+
+
 ## Weakens this unit, before it enters the tree, to `share` of its tuned strength, as a guard tired by
 ## Álvar's falls (`Encounter.guard_strength`): its maximum health and its melee blow are both scaled by
 ## `share`, rounded and never under 1. The scene's numbers are left as they are. Each call derives from

@@ -131,6 +131,8 @@ func begin(room: Room, state: GameState, parent: Node) -> void:
 	for marker: Marker3D in markers:
 		var enemy: Unit = _make_enemy(room, StringName(marker.name))
 		enemy.set_meta(&"marker", StringName(marker.name))
+		if room.spawn_health.has(StringName(marker.name)):
+			enemy.toughen(int(room.spawn_health[StringName(marker.name)]))
 		if guard_strength < 1.0:
 			enemy.tire(guard_strength)
 		parent.add_child(enemy)

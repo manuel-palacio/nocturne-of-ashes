@@ -22,6 +22,10 @@ const BESIDE_NPC: float = 2.0
 ## Who stands at an enemy marker, by marker name: a kind of `Encounter.KINDS` (`&"crusader"`,
 ## `&"sergeant"`…); a marker not named here holds a crusader, or a sergeant when in `sergeant_spawns`.
 @export var spawn_kinds: Dictionary = {}  # StringName marker -> StringName kind
+## The health the enemy at a marker has in place of its kind's own, by marker name: a kind made
+## sturdier where a room's fight asks it (the gallery's men-at-arms, under the crossbows). A tired guard
+## tires from it (`Unit.tire()`).
+@export var spawn_health: Dictionary = {}  # StringName marker -> int
 ## What the enemy at a marker wears in place of its kind's own dress, by marker name.
 @export var spawn_dresses: Dictionary = {}  # StringName marker -> Dress
 ## The enemy markers whose enemies wait for the story to start their fight (`Encounter.wake()`), by

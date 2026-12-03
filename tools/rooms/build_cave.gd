@@ -32,6 +32,8 @@ const WALL_HALF := 0.25
 const APOTHEM := 7.0
 ## How far a wheel's plinth reaches from its middle, flat, in metres (its stepped base).
 const PLINTH_RADIUS := 0.75
+## The health of the gallery's men-at-arms (a crusader has 120): see `_gallery()`.
+const MEN_HEALTH: int = 170
 ## The Blood a feed on anyone below the first hall gives (`Room.enemy_feed_value`).
 const CAVE_FEED := 10
 
@@ -302,6 +304,9 @@ func _gallery() -> void:
 	# The sergeant waits in his bay for the story (a choice, not a fight); the rest fight when they see
 	# the party.
 	room.set("staged_spawns", [&"EnemySpawnSergeantWounded"] as Array[StringName])
+	# The men-at-arms on the walk are sturdier than the kind (`MEN_HEALTH`): a party that fights them
+	# where it meets them, and lets the crossbows be, stands under the bolts longer.
+	room.set("spawn_health", {&"EnemySpawnMan1": MEN_HEALTH, &"EnemySpawnMan2": MEN_HEALTH, &"EnemySpawnMan3": MEN_HEALTH})
 	room.set("spawn_kinds", {&"EnemySpawnArcher1": &"crossbowman", &"EnemySpawnArcher2": &"crossbowman",
 			&"EnemySpawnMan1": &"crusader", &"EnemySpawnMan2": &"crusader", &"EnemySpawnMan3": &"crusader",
 			&"EnemySpawnSergeantWounded": &"sergeant_wounded"})
@@ -473,9 +478,9 @@ func _gallery() -> void:
 	# screen; the men-at-arms on the walk beyond the second fallen arch.
 	_facing_marker("EnemySpawnArcher1", Vector3(3.0, 0, -3.0), Vector3(0, 0, 1))
 	_facing_marker("EnemySpawnArcher2", Vector3(6.4, 0, -3.2), Vector3(0, 0, 1))
-	_facing_marker("EnemySpawnMan1", Vector3(5.6, 0, 4.4), Vector3(-1, 0, 0))
-	_facing_marker("EnemySpawnMan2", Vector3(6.8, 0, 5.2), Vector3(-1, 0, 0))
-	_facing_marker("EnemySpawnMan3", Vector3(7.2, 0, 3.8), Vector3(-1, 0, 0))
+	_facing_marker("EnemySpawnMan1", Vector3(2.6, 0, 4.4), Vector3(-1, 0, 0))
+	_facing_marker("EnemySpawnMan2", Vector3(3.8, 0, 5.2), Vector3(-1, 0, 0))
+	_facing_marker("EnemySpawnMan3", Vector3(4.2, 0, 3.8), Vector3(-1, 0, 0))
 	# The wounded sergeant sits on the fallen block against the bay's west wall, facing across it.
 	_facing_marker("EnemySpawnSergeantWounded", SERGEANT_SEAT + Vector3(SERGEANT_SEAT_OUT, 0, 0), Vector3(1, 0, 0))
 	_marker(room, "Mark_Stair", Vector3(-13.6, 0, 4.0))

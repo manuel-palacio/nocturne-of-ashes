@@ -204,7 +204,7 @@ func _boot_with_archers() -> Main:
 
 
 ## Two archers seeing Álvar take aim before the first bolt (`RangedAttack.aim_time`), the second a
-## second after the first (`RangedAttack.volley_stagger`); their bolts of 50 come every 4 s, and the
+## second after the first (`RangedAttack.volley_stagger`); their bolts of 55 come every 3 s, and the
 ## first volley leaves him standing from full.
 func test_two_archers_take_aim_one_after_the_other_and_their_volley_does_not_kill() -> void:
 	var game: Main = await _boot_with_archers()
@@ -216,8 +216,8 @@ func test_two_archers_take_aim_one_after_the_other_and_their_volley_does_not_kil
 	var clock: Array[float] = [0.0]
 	for enemy: Unit in game.enemies:
 		var weapon: RangedAttack = _ranged(enemy)
-		assert_eq(weapon.damage, 50, "a bolt of 50")
-		assert_almost_eq(weapon.cooldown, 4.0, 0.001, "every 4 s")
+		assert_eq(weapon.damage, 55, "a bolt of 55")
+		assert_almost_eq(weapon.cooldown, 3.0, 0.001, "every 3 s")
 		weapon.shot.connect(func(_b: Bolt, _t: Unit) -> void: shots.append(clock[0]))
 	var taken: Array[int] = []
 	game.player.was_hit.connect(func(amount: int, _source: Unit) -> void: taken.append(amount))
@@ -230,7 +230,7 @@ func test_two_archers_take_aim_one_after_the_other_and_their_volley_does_not_kil
 	assert_gte(shots[0], 1.3, "the first after taking aim")
 	assert_gte(shots[1] - shots[0], 0.9, "the second a second later")
 	assert_true(game.player.is_alive(), "the volley leaves him standing")
-	assert_eq(taken, [50, 50] as Array[int], "both bolts landed on him")
+	assert_eq(taken, [55, 55] as Array[int], "both bolts landed on him")
 	Story.finish(game)
 
 

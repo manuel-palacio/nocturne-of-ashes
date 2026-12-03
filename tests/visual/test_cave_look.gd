@@ -746,3 +746,17 @@ func test_the_stepping_stones_make_a_line_from_steps_to_steps() -> void:
 			assert_between(stones[k - 1].position.z - stones[k].position.z, 0.3, 0.6, "a stride apart")
 	assert_between(stones[0].position.z, 0.6, 1.0, "the first by the walk's steps")
 	assert_between(stones[-1].position.z, -1.0, -0.6, "the last by the ledge's steps")
+
+
+## The gallery's men-at-arms are sturdier than the kind (170 health, a crusader's 120), and a tired
+## guard tires from that.
+func test_the_gallerys_men_are_sturdier_and_tire_from_it() -> void:
+	var room: Room = await _room(&"flooded_gallery")
+	for marker: StringName in [&"EnemySpawnMan1", &"EnemySpawnMan2", &"EnemySpawnMan3"]:
+		assert_eq(int(room.spawn_health.get(marker, 0)), 170, "%s at 170" % marker)
+	var man: Unit = (Encounter.kind_scene(&"crusader")).instantiate()
+	man.toughen(170)
+	man.tire(0.5)
+	assert_eq(man.stats.max_health, 85, "tired from 170")
+	man.free()
+	room.free()
