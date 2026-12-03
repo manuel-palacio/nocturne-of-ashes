@@ -201,6 +201,8 @@ func _first_lock() -> void:
 	_piece(well, "well_shaft", "Shaft", Vector3.ZERO)
 	for k: int in 8:
 		_piece(well, "kerb_stone", "Kerb%d" % (k + 1), Vector3.ZERO, 22.5 + 45.0 * k)
+		# Each cracks with the next (`SceneRunner.crack()`): two stones at once, which reads from above.
+		well.get_node("Kerb%d" % (k + 1)).set_meta(&"cracks_with", StringName("Kerb%d" % ((k + 1) % 8 + 1)))
 		var cracked := _piece(well, "kerb_stone_cracked", "Kerb%dCracked" % (k + 1), Vector3.ZERO, 22.5 + 45.0 * k)
 		cracked.visible = false
 	# The nine seals round it; the ninth, at the south, open, its sign unlit until the clock runs.

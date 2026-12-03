@@ -660,6 +660,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -24.5)
 
 [node name="Kerb1" type="Node3D" parent="Well" unique_id=584986270 instance=ExtResource("e17")]
 transform = Transform3D(0.9238795, 0, 0.38268346, 0, 1, 0, -0.38268346, 0, 0.9238795, 0, 0, 0)
+metadata/cracks_with = &"Kerb2"
 
 [node name="Kerb1Cracked" type="Node3D" parent="Well" unique_id=1815830827 instance=ExtResource("e18")]
 transform = Transform3D(0.9238795, 0, 0.38268346, 0, 1, 0, -0.38268346, 0, 0.9238795, 0, 0, 0)
@@ -667,6 +668,7 @@ visible = false
 
 [node name="Kerb2" type="Node3D" parent="Well" unique_id=584986271 instance=ExtResource("e17")]
 transform = Transform3D(0.38268343, 0, 0.9238795, 0, 1, 0, -0.9238795, 0, 0.38268343, 0, 0, 0)
+metadata/cracks_with = &"Kerb3"
 
 [node name="Kerb2Cracked" type="Node3D" parent="Well" unique_id=1484600844 instance=ExtResource("e18")]
 transform = Transform3D(0.38268343, 0, 0.9238795, 0, 1, 0, -0.9238795, 0, 0.38268343, 0, 0, 0)
@@ -674,6 +676,7 @@ visible = false
 
 [node name="Kerb3" type="Node3D" parent="Well" unique_id=584986272 instance=ExtResource("e17")]
 transform = Transform3D(-0.3826834, 0, 0.92387956, 0, 1, 0, -0.92387956, 0, -0.3826834, 0, 0, 0)
+metadata/cracks_with = &"Kerb4"
 
 [node name="Kerb3Cracked" type="Node3D" parent="Well" unique_id=1153370861 instance=ExtResource("e18")]
 transform = Transform3D(-0.3826834, 0, 0.92387956, 0, 1, 0, -0.92387956, 0, -0.3826834, 0, 0, 0)
@@ -681,6 +684,7 @@ visible = false
 
 [node name="Kerb4" type="Node3D" parent="Well" unique_id=584986273 instance=ExtResource("e17")]
 transform = Transform3D(-0.9238795, 0, 0.3826835, 0, 1, 0, -0.3826835, 0, -0.9238795, 0, 0, 0)
+metadata/cracks_with = &"Kerb5"
 
 [node name="Kerb4Cracked" type="Node3D" parent="Well" unique_id=822140878 instance=ExtResource("e18")]
 transform = Transform3D(-0.9238795, 0, 0.3826835, 0, 1, 0, -0.3826835, 0, -0.9238795, 0, 0, 0)
@@ -688,6 +692,7 @@ visible = false
 
 [node name="Kerb5" type="Node3D" parent="Well" unique_id=584986274 instance=ExtResource("e17")]
 transform = Transform3D(-0.9238795, 0, -0.38268343, 0, 1, 0, 0.38268343, 0, -0.9238795, 0, 0, 0)
+metadata/cracks_with = &"Kerb6"
 
 [node name="Kerb5Cracked" type="Node3D" parent="Well" unique_id=490910895 instance=ExtResource("e18")]
 transform = Transform3D(-0.9238795, 0, -0.38268343, 0, 1, 0, 0.38268343, 0, -0.9238795, 0, 0, 0)
@@ -695,6 +700,7 @@ visible = false
 
 [node name="Kerb6" type="Node3D" parent="Well" unique_id=584986275 instance=ExtResource("e17")]
 transform = Transform3D(-0.38268358, 0, -0.9238795, 0, 1, 0, 0.9238795, 0, -0.38268358, 0, 0, 0)
+metadata/cracks_with = &"Kerb7"
 
 [node name="Kerb6Cracked" type="Node3D" parent="Well" unique_id=159680912 instance=ExtResource("e18")]
 transform = Transform3D(-0.38268358, 0, -0.9238795, 0, 1, 0, 0.9238795, 0, -0.38268358, 0, 0, 0)
@@ -702,6 +708,7 @@ visible = false
 
 [node name="Kerb7" type="Node3D" parent="Well" unique_id=584986276 instance=ExtResource("e17")]
 transform = Transform3D(0.3826836, 0, -0.92387944, 0, 1, 0, 0.92387944, 0, 0.3826836, 0, 0, 0)
+metadata/cracks_with = &"Kerb8"
 
 [node name="Kerb7Cracked" type="Node3D" parent="Well" unique_id=123418225 instance=ExtResource("e18")]
 transform = Transform3D(0.3826836, 0, -0.92387944, 0, 1, 0, 0.92387944, 0, 0.3826836, 0, 0, 0)
@@ -709,6 +716,7 @@ visible = false
 
 [node name="Kerb8" type="Node3D" parent="Well" unique_id=584986277 instance=ExtResource("e17")]
 transform = Transform3D(0.92387956, 0, -0.38268343, 0, 1, 0, 0.38268343, 0, 0.92387956, 0, 0, 0)
+metadata/cracks_with = &"Kerb1"
 
 [node name="Kerb8Cracked" type="Node3D" parent="Well" unique_id=1792188242 instance=ExtResource("e18")]
 transform = Transform3D(0.92387956, 0, -0.38268343, 0, 1, 0, 0.38268343, 0, 0.92387956, 0, 0, 0)

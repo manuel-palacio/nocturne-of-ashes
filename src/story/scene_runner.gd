@@ -24,6 +24,9 @@ extends Node
 ## again from its start on entering the room (`GameState.replay`), until its sequel has run. So nothing
 ## can be reloaded into the middle of a scripted fight, and its sequel runs once.
 
+## The meta a room's piece names a neighbour by, which cracks with it (`crack()`): the first lock's kerb
+## stones, each the next.
+const CRACKS_WITH: StringName = &"cracks_with"
 ## Seconds the screen takes to clear when a conversation ends faded.
 const LIFT_TIME: float = 0.4
 ## On a screen faded to black a walk sets the figure down at once. Otherwise a walk is given this many
@@ -990,7 +993,8 @@ func drop(piece_name: String, landing_name: String, seconds: float) -> void:
 
 ## Cracks the room's piece `piece_name`: it is hidden and its cracked twin, the room's node
 ## `<piece_name>Cracked` standing in its place hidden, is shown, in a puff of dust (the well's kerb as the
-## ninth seal closes). Once; a piece with no twin is an error. What blocks is unchanged: the twin is the
+## ninth seal closes); a piece naming a neighbour (`CRACKS_WITH`) cracks with it, the two under one large
+## puff. Once; a piece with no twin is an error. What blocks is unchanged: the twin is the
 ## same stone, broken.
 func crack(piece_name: String) -> void:
 	var piece: Node3D = mark(piece_name)
@@ -1001,9 +1005,20 @@ func crack(piece_name: String) -> void:
 		return
 	if twin.visible:
 		return
+	var twins: Array[Node3D] = [twin]
 	piece.visible = false
 	twin.visible = true
-	DustPuff.burst(_room.call(), _middle_of(twin) + Vector3.UP * 0.2)
+	var with: String = String(piece.get_meta(CRACKS_WITH, &""))
+	var other: Node3D = mark(with) if not with.is_empty() else null
+	var other_twin: Node3D = mark(with + "Cracked") if other != null else null
+	if other_twin != null and not other_twin.visible:
+		other.visible = false
+		other_twin.visible = true
+		twins.append(other_twin)
+	var middle := Vector3.ZERO
+	for each: Node3D in twins:
+		middle += _middle_of(each) / twins.size()
+	DustPuff.burst(_room.call(), middle + Vector3.UP * 0.2, true)
 
 
 ## The middle of what `node` draws, in the world (its own place when it draws nothing): a kit piece's

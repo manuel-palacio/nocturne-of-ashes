@@ -164,6 +164,8 @@ func test_every_marker_and_named_piece_is_there() -> void:
 	for k: int in KERB_STONES:
 		assert_true((room.find_child("Kerb%d" % (k + 1), true, false) as Node3D).visible, "kerb %d whole" % (k + 1))
 		assert_false((room.find_child("Kerb%dCracked" % (k + 1), true, false) as Node3D).visible, "its crack hidden")
+		assert_eq((room.find_child("Kerb%d" % (k + 1), true, false) as Node3D).get_meta(SceneRunner.CRACKS_WITH, &""),
+				StringName("Kerb%d" % (k % KERB_STONES + 2 if k + 1 < KERB_STONES else 1)), "kerb %d cracks with the next" % (k + 1))
 	assert_eq(room.find_children("*", "InviolablePlace", true, false).size(), 1, "one inviolable place")
 	assert_eq(room.fight_clock, 90.0, "the fight's clock")
 	assert_eq(room.fight_centre, &"EnemySpawnSancha", "its centre")

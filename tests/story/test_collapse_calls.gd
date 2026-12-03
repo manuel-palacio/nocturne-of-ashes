@@ -218,6 +218,34 @@ func test_a_piece_cracks_into_its_twin_with_dust() -> void:
 	assert_push_error("no cracked twin")
 
 
+## A piece that names a neighbour (`SceneRunner.CRACKS_WITH`, as each of the first lock's kerb stones
+## names the next) cracks with it, the two at once, under one puff of dust, larger and longer than a
+## landing's: `CRACK_DUST` motes as many, lasting longer.
+func test_a_piece_cracks_with_its_neighbour_under_one_large_puff() -> void:
+	await _boot()
+	var whole: Node3D = _kerb()
+	var other := Node3D.new()
+	other.name = "Kerb2"
+	var other_cracked := Node3D.new()
+	other_cracked.name = "Kerb2Cracked"
+	other_cracked.visible = false
+	main.room.add_child(other)
+	main.room.add_child(other_cracked)
+	other.global_position = Vector3(4, 0, 3)
+	other_cracked.global_position = Vector3(4, 0, 3)
+	whole.set_meta(SceneRunner.CRACKS_WITH, &"Kerb2")
+	runner.crack("Kerb1")
+	await wait_physics_frames(1)
+	assert_false(whole.visible)
+	assert_false(other.visible, "its neighbour cracks with it")
+	assert_true(other_cracked.visible)
+	assert_eq(_dust().size(), 1, "under one puff")
+	var puff := _dust()[0] as DustPuff
+	assert_lt(puff.global_position.distance_to(Vector3(3.5, 0.2, 3)), 0.05, "between the two")
+	assert_gte(puff.amount, DustPuff.AMOUNT * 2, "larger")
+	assert_gt(puff.lifetime, DustPuff.LIFETIME, "and longer")
+
+
 ## Dust at a named mark of the room, alone: `do dust("Dust_Vault")`.
 func test_dust_rises_at_a_mark() -> void:
 	await _boot()

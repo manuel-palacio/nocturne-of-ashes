@@ -1,6 +1,6 @@
 class_name DustPuff
 extends CPUParticles3D
-## A puff of dust where a stone lands (`SceneRunner.drop()`): one burst of small grey motes that rise a
+## A puff of dust where a stone lands (`SceneRunner.drop()`) or stones crack (`crack()`, larger): one burst of small grey motes that rise a
 ## little, spread and settle, then the puff frees itself. Made as the rooms' embers are (CPU particles,
 ## a small sphere with the embers' kind of material: the same features, other colours), so it compiles
 ## no shader the embers have not.
@@ -8,6 +8,11 @@ extends CPUParticles3D
 ## Seconds a mote lives.
 const LIFETIME: float = 1.4
 const AMOUNT: int = 36
+## A large puff (two stones cracking, `SceneRunner.crack()`): this many times the motes, living this
+## long, from a wider sphere, rising faster.
+const LARGE_AMOUNT: int = 2
+const LARGE_LIFETIME: float = 2.6
+const LARGE_RADIUS: float = 0.75
 ## The dust's colour, and its faint glow, so it reads in the vault's dark.
 const COLOUR: Color = Color(0.52, 0.47, 0.4, 1.0)
 const GLOW: Color = Color(0.55, 0.5, 0.42, 1.0)
@@ -16,10 +21,16 @@ static var _mesh: SphereMesh
 static var _fade: Curve
 
 
-## A puff begun at `at` under `parent`, which frees itself once it has settled.
-static func burst(parent: Node, at: Vector3) -> DustPuff:
+## A puff begun at `at` under `parent`, which frees itself once it has settled; `large` for stone
+## breaking (more motes, longer, wider).
+static func burst(parent: Node, at: Vector3, large: bool = false) -> DustPuff:
 	var puff := DustPuff.new()
 	puff.name = "Dust"
+	if large:
+		puff.amount = AMOUNT * LARGE_AMOUNT
+		puff.lifetime = LARGE_LIFETIME
+		puff.emission_sphere_radius = LARGE_RADIUS
+		puff.initial_velocity_max = 2.0
 	parent.add_child(puff)
 	puff.global_position = at
 	puff.emitting = true
