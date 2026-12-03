@@ -473,46 +473,58 @@ func test_a_plain_clicker_wins_the_way_to_the_gate_the_second_fight_closer() -> 
 #
 #   row  bar (of 10)                              measured, seeds 1000 / 1010      target
 #   C1a  answerer clears >= 9                     10 / 10                          >= 7
-#   C1b  clicker clears >= 3 fewer than C1a       7 / 7 (gaps 3 / 3)               3 fewer
-#   C2a  holder clears >= 7                       9 / 10 (8 / 10 before *)         >= 7
-#   C2b  clicker clears >= 7 fewer than C2a       0 / 0 (0 / 1 before *; gaps 9 / 10)  3 fewer
+#   C1b  clicker clears >= 6 fewer than C1a       2 / 3 (gaps 8 / 7)               3 fewer
+#   C2a  holder clears >= 7 (**)                  9 / 10                           >= 7
+#   C2b  clicker clears >= 7 fewer than C2a       0 / 0 (gaps 9 / 10)              3 fewer
 #   C3a  drank (60), careful clears >= 9          10 / 10                          >= 7
-#   C3c  clicker at 60 clears >= 3 fewer than C3a 6 / 4 (gaps 4 / 6)               3 fewer
-#   C3d  no Blood, kept moving clears >= 6        8 / 7                            >= 3
-#   C1t  clicker at the floor clears >= 8         9 / 8                            >= 8
+#   C3c  clicker at 60 clears >= 4 fewer than C3a 5 / 4 (gaps 5 / 6)               3 fewer
+#   C3d  no Blood, kept moving clears >= 5        6 / 9                            >= 3
+#   C1t  clicker at the floor clears >= 9         10 / 10                          >= 8
 #   C2t  clicker at the floor clears >= 9         10 / 10                          >= 8
 #   C3t  clicker at the floor clears >= 9         10 / 10                          >= 8
 #   F1-3 clicker wins within 3 falls >= 9         10, 10, 10 / 10, 10, 10          >= 9
 #
-# (*) Both passes played again whole once three of the Cave's conversations were restaged (the party
-# walks before Zahra's lines: the dialogue file changed, nothing the fights use): every row as before,
-# to the run, but the doorway's two, which moved by one run each (C2a 8 -> 9 at seeds 1000, C2b 1 -> 0
-# at 1010). Played alone they give the same again, twice; with the dialogue file put back as it was,
-# C2a gives 10 at 1000, a third figure: the doorway's rows are that sensitive to what is loaded with
-# the room. Their bars were not touched and hold.
-# The tired rows C1t-C3t, whose guard is now set to the floor directly, measured as before (9 / 8,
-# 10 / 10, 10 / 10).
+# (**) C2a's bar is kept one looser than the rule would now give (8): the doorway's rows moved by a run
+# with what is loaded with the room before (Task 5), and its target is 7.
+#
+# The final fix wave changed the fights' ground and the archers' fight, so every Cave row was measured
+# again, whole file, both seed sets. The gallery's water steps got sloped cheeks at their open ends and
+# the navmesh keeps off the lips beside them: a party wading no longer stalls against a step's side,
+# and the plain clicker, whose three losses in ten had come from that stall, then won all ten (C1b 10 /
+# 10 against C1a's 10 / 10, below its floor). The archers' fight was retuned in the order ruled: the
+# crossbow every 3 s (was 4) for 55 a bolt (was 50: two still leave Álvar's 120 standing), the aim and
+# the stagger as before, which moved nothing (the clicker 5 of 5 in quick looks); the men-at-arms on the
+# walk sturdier, 170 health against the crusader's 120 (`Room.spawn_health`), which alone moved little
+# (5 of 5 at 160 and 200); and the men standing 3 m further west on the walk (x 2.6-4.2, the stair's
+# foot still out of the fight), so that the party meets them in the archers' line, not behind the pier
+# at x = 2. The answerer, who stills an archer, sends a companion to the ledge and takes the walk behind
+# cover, wins all twenty, sooner than before (about 21 s, was 38); the plain clicker wins 2 and 3 of 10
+# and through within three falls every time once the guard tires (F1: 1 1 1 1 1 2 0 2 0 1 / 1 1 0 1 1 1
+# 0 0 1 1). The rig now holds the world from the first tick of each fight (`_cave_fight()`,
+# `_falls_until_won()`), so no enemy sights the party against a half-synced map: alone it moves no C1
+# row (C1b 10 with and without it on the new gallery, 7 with and without it on the old). The other
+# rows by the file's rule: C1t 10 / 10 (bar 9, no longer on its floor), C3c gaps 5 / 6 (bar 4), C3d
+# 6 / 9 (bar 5); C2a, C2b, C2t, C3a, C3t as before. Falls until a win, F2: 2 2 2 2 2 2 2 2 1 1 / 2 1 2
+# 2 2 1 2 3 2 2; F3: 2 2 0 2 2 0 0 0 0 2 / 2 0 0 2 2 2 2 0 0 2. In the same passes the vault's and the
+# night's rows measured as their tables above, to the run.
 #
 # Measured by this whole file at ten runs (`FIGHT_RUNS=10`, `FIGHT_SEED` 1000 and 1010), its own row
-# order, with the gallery's crossbows at 50 a bolt every 4 s, taking aim 1.5 s from first sight (a
-# second archer a second after the first); the wardens at 120 health taking half of a plain blow (a
-# Rite, or a blow with Iron Sinew, whole), 16 a blow every 3.4 s wound up for 1.1 s; a feed below the
-# first hall worth 10 Blood; the party whole on entering the hall and as the lock opens. In the same
-# passes the vault's and the night's rows measured as their tables above, to the run. A row run alone
-# measures differently (the first fight loads the rooms below and their kinds mid-row): measure the
-# file whole. Rows C1a, C1b and C2a play the full ten in the suite, as row B does: five seeds are too
-# few to tell a gap of 3 from 2, or 7 of 10 from 6 (C2a's first five seeds of 1000 clear 3). Falls until a win (F1 / F2 / F3), seeds 1000: 1 0 0 0 0 0 1 1 0 0 /
-# 2 3 2 2 2 2 2 2 1 1 / 2 2 0 2 2 0 0 0 0 0; seeds 1010: 1 0 0 0 0 1 0 2 0 0 / 2 1 2 2 2 1 2 3 2 2 /
-# 2 0 0 2 2 2 2 0 0 2. The plain clicker wins the doorway in the open once in 20: "not never" holds
-# there through the tiring guard, within three falls. At 20 Blood the careful person cannot pay for
-# Iron Sinew above the Fury's line, and the companions at 20 for none of their Rites: a row for the
-# careful person at 20 (C3b, measured 8 / 7, bar 6) played the same fight as C3d but for the Blood, and
-# measured alike, so it was dropped; C3d stands for both.
+# order, alone, on a quiet machine (11.5 min a pass); the wardens at 120 health taking half of a plain
+# blow (a Rite, or a blow with Iron Sinew, whole), 16 a blow every 3.4 s wound up for 1.1 s; a feed below
+# the first hall worth 10 Blood; the party whole on entering the hall and as the lock opens. A row run
+# alone measures differently (the first fight loads the rooms below and their kinds mid-row): measure
+# the file whole. Rows C1a, C1b and C2a play the full ten in the suite, as row B does: five seeds are
+# too few to tell a gap from one smaller by a run, or 7 of 10 from 6. The plain clicker wins the doorway
+# in the open once in 20 or less: "not never" holds there through the tiring guard, within three
+# falls. At 20 Blood the careful person cannot pay for Iron Sinew above the Fury's line, and the
+# companions at 20 for none of their Rites: a row for the careful person at 20 (C3b, measured 8 / 7,
+# bar 6) played the same fight as C3d but for the Blood, and measured alike, so it was dropped; C3d
+# stands for both.
 
 ## Each Cave row's bar: the share of runs it must clear at least.
-const CAVE_BARS: Dictionary = {"C1a": 0.9, "C2a": 0.7, "C3a": 0.9, "C3d": 0.6, "C1t": 0.8, "C2t": 0.9, "C3t": 0.9}
+const CAVE_BARS: Dictionary = {"C1a": 0.9, "C2a": 0.7, "C3a": 0.9, "C3d": 0.5, "C1t": 0.9, "C2t": 0.9, "C3t": 0.9}
 ## Each clicker's row clears at least this share fewer than its fight's careful player's.
-const CAVE_FEWER: Dictionary = {"C1b": 0.3, "C2b": 0.7, "C3c": 0.3}
+const CAVE_FEWER: Dictionary = {"C1b": 0.6, "C2b": 0.7, "C3c": 0.4}
 ## Álvar's Blood as the wardens wake for the party that gave the sergeant a drink (the scripted descents
 ## leave about 60; about 20 for one that left him, which row C3d's dry party stands for), and the
 ## companions'.
@@ -595,6 +607,9 @@ func _cave_fight(make: Callable, kind: VaultFight.Kind, rules: Callable, seed_va
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	main = Story.boot(self, make.call())
+	# Held from the first tick (`VaultFight.settle()` lets go once the navigation map has synced): no
+	# enemy sights the party and plans against a half-synced map in ticks whose number depends on load.
+	main.set_paused(true)
 	await wait_physics_frames(3)
 	if tired:
 		# The guard at the tiring floor without playing the falls (the rows F1-F3 play them): the room's
@@ -750,6 +765,8 @@ func _falls_until_won(make: Callable, seed_value: int, at_the_waking: bool) -> D
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	main = Story.boot(self, make.call())
+	# Held from the first tick, as `_cave_fight()` holds it, and again after each fall's reload.
+	main.set_paused(true)
 	await wait_physics_frames(3)
 	if at_the_waking:
 		_to_the_waking()
@@ -768,6 +785,7 @@ func _falls_until_won(make: Callable, seed_value: int, at_the_waking: bool) -> D
 			return {"outcome": result.outcome, "falls": falls, "time": time}
 		falls += 1
 		main.reload_checkpoint()
+		main.set_paused(true)
 		await wait_physics_frames(3)
 	return {}
 
