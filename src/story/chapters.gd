@@ -31,7 +31,7 @@ const SCRIPTS: Dictionary = {
 ## seen; `warmed_rooms()` puts the chapters in their order, so the room a new game begins in comes first.
 const WARMS: Dictionary = {
 	QUARTER: [&"quarter_street", &"gate_way"],
-	FRAGUA: [&"haven", &"vault", &"flooded_gallery", &"hall_of_locks"],
+	FRAGUA: [&"haven", &"vault", &"flooded_gallery", &"hall_of_locks", &"first_lock"],
 }
 
 

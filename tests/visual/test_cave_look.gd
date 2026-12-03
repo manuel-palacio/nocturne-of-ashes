@@ -157,7 +157,10 @@ func test_both_rooms_are_registered_by_path_and_warm_after_the_four() -> void:
 		assert_eq(room.room_id, room_id)
 		room.free()
 	var warmed: Array[StringName] = Chapters.warmed_rooms()
-	assert_eq(warmed.slice(warmed.size() - 2), [&"flooded_gallery", &"hall_of_locks"] as Array[StringName], "warmed last")
+	# Warmed last but for the first lock beyond the hall's last door, which comes after them.
+	assert_eq(warmed.slice(warmed.find(&"flooded_gallery"), warmed.find(&"flooded_gallery") + 2), [&"flooded_gallery", &"hall_of_locks"] as Array[StringName],
+			"warmed after the four")
+	assert_eq(warmed[-1], &"first_lock")
 	for room_id: StringName in [&"quarter_street", &"gate_way", &"haven", &"vault"]:
 		assert_lt(warmed.find(room_id), warmed.find(&"flooded_gallery"), "%s before the rooms below" % room_id)
 

@@ -117,7 +117,7 @@ func test_each_chapter_names_its_script_and_the_rooms_it_warms() -> void:
 	var fragua: ChapterScript = Chapters.script_for(Chapters.FRAGUA)
 	assert_true(fragua is CaveDescent, "the Fragua's, for the rooms below the first hall")
 	fragua.free()
-	assert_eq(Chapters.warmed_rooms(), [&"quarter_street", &"gate_way", &"haven", &"vault", &"flooded_gallery", &"hall_of_locks"] as Array[StringName])
+	assert_eq(Chapters.warmed_rooms(), [&"quarter_street", &"gate_way", &"haven", &"vault", &"flooded_gallery", &"hall_of_locks", &"first_lock"] as Array[StringName])
 	for room_id: StringName in Chapters.warmed_rooms():
 		assert_true(Main.ROOMS.has(room_id), "%s is a room" % room_id)
 

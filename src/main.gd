@@ -54,6 +54,7 @@ const ROOMS: Dictionary = {
 	&"gate_way": preload("res://scenes/rooms/gate_way.tscn"),
 	&"flooded_gallery": "res://scenes/rooms/flooded_gallery.tscn",
 	&"hall_of_locks": "res://scenes/rooms/hall_of_locks.tscn",
+	&"first_lock": "res://scenes/rooms/first_lock.tscn",
 }
 
 ## The first hall, whose guard closing ranks has a line of its own (`REGROUPED_NOTICE`).

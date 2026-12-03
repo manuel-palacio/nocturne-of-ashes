@@ -660,6 +660,8 @@ func _hall() -> void:
 	# Where people come and stand.
 	_entry("start", Vector3(0, 0, 11.2), Vector3(-0.9, 0, 12.2), Vector3(0.9, 0, 12.2), Vector3(0, 0, 12.6))
 	_entry("from_gallery", Vector3(0, 0, 11.2), Vector3(-0.9, 0, 12.2), Vector3(0.9, 0, 12.2), Vector3(0, 0, 12.6))
+	# Back from the first lock, before the last door, between the wheels and the door.
+	_entry("from_lock", Vector3(0, 0, -6.0), Vector3(-1.6, 0, -6.1), Vector3(1.6, 0, -6.1), Vector3(-2.5, 0, -6.2))
 	_facing_marker("EnemySpawnCaptain", Vector3(0, 0, 4.6), Vector3(0, 0, 1))
 	_facing_marker("EnemySpawnMan1", Vector3(-1.6, 0, 5.2), Vector3(0, 0, 1))
 	_facing_marker("EnemySpawnMan2", Vector3(1.6, 0, 5.2), Vector3(0, 0, 1))

@@ -140,7 +140,7 @@ func test_a_new_game_keeps_warming_the_other_rooms_while_the_world_is_held() -> 
 	await wait_until(func() -> bool: return not warmup.is_warming(), 5.0)
 	assert_false(warmup.is_warming(), "the rest are warmed while the card is up")
 	assert_true(main.hud.is_story_card_open(), "before it is dismissed")
-	assert_eq(drawn, [&"gate_way", &"haven", &"vault", &"flooded_gallery", &"hall_of_locks"] as Array[StringName],
+	assert_eq(drawn, [&"gate_way", &"haven", &"vault", &"flooded_gallery", &"hall_of_locks", &"first_lock"] as Array[StringName],
 			"all but the street the game draws")
 	assert_eq(drawn_free, [] as Array[StringName], "nothing drawn while the player has control")
 	assert_null(warmup.view())
@@ -189,13 +189,13 @@ func test_the_title_warms_the_street_first_then_the_others_the_rooms_below_last(
 			if order.is_empty() or order.back() != id:
 				order.append(id))
 	await wait_until(func() -> bool: return not warmup.is_warming(), 8.0)
-	assert_eq(order, [&"quarter_street", &"gate_way", &"haven", &"vault", &"flooded_gallery", &"hall_of_locks"] as Array[StringName])
+	assert_eq(order, [&"quarter_street", &"gate_way", &"haven", &"vault", &"flooded_gallery", &"hall_of_locks", &"first_lock"] as Array[StringName])
 
 
 ## The rooms below the first hall are given by path and loaded only when the warm-up reaches them (or
 ## the party enters one): nothing of them is loaded while the title first answers.
 func test_the_rooms_below_load_only_when_the_warm_up_reaches_them() -> void:
-	for room_id: StringName in [&"flooded_gallery", &"hall_of_locks"]:
+	for room_id: StringName in [&"flooded_gallery", &"hall_of_locks", &"first_lock"]:
 		assert_true(Main.ROOMS[room_id] is String, "%s by path" % room_id)
 	for room_id: StringName in [&"quarter_street", &"gate_way", &"haven", &"vault"]:
 		assert_true(Main.ROOMS[room_id] is PackedScene, "%s with the game" % room_id)
@@ -207,7 +207,7 @@ func test_the_rooms_below_load_only_when_the_warm_up_reaches_them() -> void:
 	add_child_autofree(main)
 	var warmup := main.find_child("ShaderWarmup") as ShaderWarmup
 	await wait_process_frames(2)
-	for path: String in [Main.ROOMS[&"flooded_gallery"], Main.ROOMS[&"hall_of_locks"]]:
+	for path: String in [Main.ROOMS[&"flooded_gallery"], Main.ROOMS[&"hall_of_locks"], Main.ROOMS[&"first_lock"]]:
 		assert_false(ResourceLoader.has_cached(path), "%s not loaded while the title answers" % path)
 		assert_true(warmup._waiting.has(path), "waiting, as a path")
 
@@ -258,7 +258,7 @@ func test_a_warmed_room_below_stays_loaded_for_its_door() -> void:
 	var warmup := main.find_child("ShaderWarmup") as ShaderWarmup
 	await wait_until(func() -> bool: return not warmup.is_warming(), 8.0)
 	await wait_process_frames(3)
-	for room_id: StringName in [&"flooded_gallery", &"hall_of_locks"]:
+	for room_id: StringName in [&"flooded_gallery", &"hall_of_locks", &"first_lock"]:
 		var path: String = Main.ROOMS[room_id]
 		assert_true(ResourceLoader.has_cached(path), "%s kept after the warm-up drew it" % room_id)
 		assert_true(Main.has_loaded_room(room_id), "%s kept by the game" % room_id)

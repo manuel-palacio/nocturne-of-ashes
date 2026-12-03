@@ -652,6 +652,18 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0, 1)
 [node name="Follower" type="Marker3D" parent="Entry_from_gallery" unique_id=696099507]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.4000006)
 
+[node name="Entry_from_lock" type="Marker3D" parent="." unique_id=1771162608]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -6)
+
+[node name="Companion1" type="Marker3D" parent="Entry_from_lock" unique_id=179891191]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, -0.099999905)
+
+[node name="Companion2" type="Marker3D" parent="Entry_from_lock" unique_id=179891192]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0, -0.099999905)
+
+[node name="Follower" type="Marker3D" parent="Entry_from_lock" unique_id=1184977644]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0, -0.19999981)
+
 [node name="EnemySpawnCaptain" type="Marker3D" parent="." unique_id=661315914]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 0, 0.3, 4.6)
 

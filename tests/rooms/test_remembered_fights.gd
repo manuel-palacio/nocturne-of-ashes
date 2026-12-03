@@ -54,12 +54,13 @@ func test_only_the_caves_rooms_remember_who_fell() -> void:
 		room.free()
 
 
-## The Cave's guards tire from Álvar's first fall there (`Room.tires_from_fall`); every other room keeps
-## the game's own rule, from the second (`Main.TIRING_FROM_FALL`).
+## The guards below the first hall (the Cave's and the first lock's) tire from Álvar's first fall there
+## (`Room.tires_from_fall`); every other room keeps the game's own rule, from the second
+## (`Main.TIRING_FROM_FALL`).
 func test_only_the_caves_guards_tire_from_the_first_fall() -> void:
 	for room_id: StringName in Main.ROOMS:
 		var room: Room = Main.room_scene(room_id).instantiate()
-		assert_eq(room.tires_from_fall, 1 if room_id in [&"flooded_gallery", &"hall_of_locks"] else 0, String(room_id))
+		assert_eq(room.tires_from_fall, 1 if room_id in [&"flooded_gallery", &"hall_of_locks", &"first_lock"] else 0, String(room_id))
 		room.free()
 
 
