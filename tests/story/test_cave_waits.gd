@@ -2,7 +2,8 @@
 extends GutTest
 ## What the Cave's moments wait for: no line by place and no staged conversation while a member of the
 ## party is in the Fury (a conversation would walk a raging member, whose walk becomes an attack on a
-## companion); nobody struck during a conversation.
+## companion); nobody struck during a conversation. The wall and the sergeant wait for the gallery's fight
+## to be won.
 
 const HALL: StringName = &"hall_of_locks"
 
@@ -99,3 +100,41 @@ func test_the_halls_last_words_wait_for_the_fury_to_pass() -> void:
 	assert_true(main.state.has_flag(CaveDescent.GONZALO_SPOKE), "and Gonzalo's word")
 	assert_eq(said_in_fury, [] as Array[String], "nothing said while anyone raged")
 	assert_eq(struck_talking, [] as Array[String], "nobody struck during a conversation")
+
+
+## The gallery with its stair's word said, its enemies' brains out (they stand where they are, nobody
+## engaged), and the men-at-arms on the walk felled: the archers alive on the ledge.
+func _gallery_with_the_archers_standing() -> void:
+	await _boot(CaveWay.below(CaveDescent.FLOODED_GALLERY))
+	await CaveWay.talk_through(self, main)
+	for enemy: Unit in main.enemies:
+		var brain: Node = enemy.get_node_or_null(^"Brain")
+		if brain != null:
+			enemy.remove_child(brain)
+			brain.free()
+	for marker: StringName in [&"EnemySpawnMan1", &"EnemySpawnMan2", &"EnemySpawnMan3"]:
+		_encounter().enemy_named(marker).take_hit(Arena.LETHAL)
+	main.state.set_flag(CaveDescent.FAITH_ASKED)
+	await wait_physics_frames(3)
+
+
+## The wall and the sergeant wait for the gallery's fight to be won: the men down and the archers alive
+## on the ledge, Álvar in the sergeant's bay says nothing; the archers down, the wall is read and the
+## sergeant met.
+func test_the_wall_and_the_sergeant_wait_for_the_archers() -> void:
+	await _gallery_with_the_archers_standing()
+	# Deep in the bay, beyond the quiet's reach of the archers on the ledge.
+	main.player.global_position = Vector3(13.0, 0, 9.0)
+	await wait_physics_frames(60)
+	assert_false(main.is_talking(), "nothing is said with the archers alive")
+	assert_false(main.state.has_flag(CaveDescent.WALL_READ), "the wall waits")
+	assert_false(main.state.has_flag(CaveDescent.SERGEANT_ANSWERED), "the sergeant waits")
+	for marker: StringName in CaveDescent.ARCHERS:
+		_encounter().enemy_named(marker).take_hit(Arena.LETHAL)
+	await wait_physics_frames(3)
+	main.player.global_position = _mark("Mark_Sergeant") + Vector3(-0.8, 0, 0)
+	VaultFight.speed_up()
+	await CaveWay.talk_through(self, main)
+	assert_true(main.state.has_flag(CaveDescent.WALL_READ), "the wall read once the archers are down")
+	assert_true(main.state.has_flag(CaveDescent.SERGEANT_ANSWERED), "and the sergeant met")
+

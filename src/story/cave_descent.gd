@@ -10,8 +10,9 @@ extends ChapterScript
 ## The gallery: Gonzalo's word at the foot of the stair on arriving (`STAIR_SPOKEN`), the party's breath
 ## caught on the way down (`_catch_breath()`); the archers' fight
 ## is the room's own (its enemies awake from the start). Past it, east of `Mark_Talk2`, Zahra on Álvar's
-## faith (`FAITH_ASKED`); once the leader is east of `Mark_Talk3` with the world quiet, the wall and its
-## candle (`WALL_READ`), then the wounded sergeant's choice (`SERGEANT_ANSWERED`): lines across the way
+## faith (`FAITH_ASKED`); once the leader is east of `Mark_Talk3` with the world quiet and the gallery's
+## fight won, the wall and its candle (`WALL_READ`), then the wounded sergeant's choice
+## (`SERGEANT_ANSWERED`): lines across the way
 ## (`PlaceLine.past`), so no route misses them; the way on to the hall waits for that answer (its door's
 ## `needs_flags`). Coming north out of the sergeant's bay, Zahra asks Gonzalo how long he has served
 ## (`GONZALO_ASKED`).
@@ -84,12 +85,16 @@ func _init() -> void:
 	# The gallery's east end, past its fight: the wall first, then the sergeant; across the way, so no
 	# route misses them, and only with the world quiet (the candle's niche is also on the dry way round
 	# to the archers).
+	# Both wait for the gallery's fight to be won, as faith does: not with the archers alive on the
+	# ledge, out of the quiet's reach of the bay.
 	var wall := PlaceLine.at(FLOODED_GALLERY, "Mark_Talk3", DIALOGUE, "candle", WALL_READ)
 	wall.past = Vector3.RIGHT
+	wall.needs_down = GALLERY_FIGHT
 	place_lines.append(wall)
 	var sergeant := PlaceLine.at(FLOODED_GALLERY, "Mark_Talk3", DIALOGUE, "sergeant", SERGEANT_ANSWERED)
 	sergeant.past = Vector3.RIGHT
 	sergeant.needs_flags = [WALL_READ]
+	sergeant.needs_down = GALLERY_FIGHT
 	place_lines.append(sergeant)
 	# Out of the sergeant's bay (south of the walk's middle) toward the way on: Zahra asks Gonzalo.
 	var asked := PlaceLine.at(FLOODED_GALLERY, "Mark_Talk2", DIALOGUE, "served", GONZALO_ASKED)
