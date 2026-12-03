@@ -176,6 +176,7 @@ func test_a_reload_brings_him_back_in_the_fight() -> void:
 ## Gonzalo walks out by the mark and leaves the party.
 func _gonzalo_leaves() -> void:
 	await runner.walk_out("gonzalo", "Mark_Withdraw")
+	await wait_physics_frames(1)
 	main.state.leave(&"gonzalo")
 	await wait_physics_frames(3)
 

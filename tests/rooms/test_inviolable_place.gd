@@ -44,6 +44,8 @@ func _flat(a: Vector3, b: Vector3) -> float:
 ## Sets her at the seal, kneeling.
 func _kneel() -> void:
 	await runner.keep_in_place("elena", "Place_Seal", "sit")
+	# Off the runner's own tick before anything else.
+	await wait_physics_frames(1)
 
 
 func test_the_scene_sets_her_at_her_task_inside_and_she_stays() -> void:

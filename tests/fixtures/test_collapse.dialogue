@@ -1,0 +1,16 @@
+~ collapse
+Smith: It gives.
+do shake(0.4, 4.0)
+do drop("Fall_Block1", "Landing_Block1", 1.5)
+do set_flag("dropped")
+do pose("alvar", "stagger")
+do fade_out(1.0)
+do set_flag("dark")
+Smith: Then nothing.
+=> END
+
+~ shaking
+Smith: It shakes.
+do shake(0.4, 6.0)
+Smith: Still.
+=> END

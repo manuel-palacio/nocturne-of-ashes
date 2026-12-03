@@ -70,6 +70,10 @@ const BESIDE: float = 1.5
 const WAY_STEP: float = 0.5
 ## A figure walked to another figure (`walk("EnemySpawnMalakor", "alvar")`) stops this far short of it.
 const WALK_BESIDE: float = 1.2
+## A figure this near a dropped piece's landing, flat, in metres, stands under it (`drop()`).
+const DROP_CLEAR: float = 1.2
+## How far a dropped piece turns as it falls, in radians.
+const DROP_TURN: float = 0.5
 
 ## A scripted fight ended and the conversation that follows it has been asked for.
 signal scene_resumed
@@ -130,6 +134,12 @@ var _run_ons_failed: Dictionary = {}  # Unit -> int
 ## The figures a scene keeps at a task in an inviolable place (`keep_in_place()`), each with its place
 ## and whether its brain was on: kept through the conversations' ends, until `release_place()` or a reset.
 var _kept: Dictionary = {}  # Unit -> [InviolablePlace, bool]
+## Counts the shakes begun: a shake gives way to any begun after it, and to the scene's end.
+var _shake_token: int = 0
+## The pieces of the room dropped (`drop()`), each with whether it is still falling.
+var _dropped: Dictionary = {}  # Node3D -> bool
+## The landing of each piece still falling, where a reset sets it down.
+var _landings: Dictionary = {}  # Node3D -> Transform3D
 ## Game time in seconds, counted by physics ticks: the waits are measured by it, not by the clock, so a
 ## long gap with no frames (a browser tab hidden, then shown again) is not counted as time waited.
 var _clock: float = 0.0
@@ -155,6 +165,7 @@ func reset() -> void:
 	_resets += 1
 	_release_all()
 	_release_kept()
+	_land_all()
 	_leaving.clear()
 	_running_on.clear()
 	_run_ons_failed.clear()
@@ -787,6 +798,106 @@ func _let_go_kept(unit: Unit, out: bool) -> void:
 		place.keeper = null
 
 
+## Shakes the camera for `seconds` of game time, at most `strength` metres off its place, less and less
+## until it rests: the ground giving way. The conversation does not wait for it; the scene's end, a
+## later shake or a reset stops it at once, the camera back in its place.
+func shake(strength: float, seconds: float) -> void:
+	if rig == null:
+		push_error("A conversation asked to shake the view, and there is no camera")
+		return
+	_shake_token += 1
+	var token: int = _shake_token
+	var generation: int = _generation
+	var start: float = _clock
+	var span: float = maxf(seconds, 0.01)
+	# The same shake each time: a scene plays the same however often it is seen.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1212
+	while token == _shake_token and generation == _generation:
+		var done: float = (_clock - start) / span
+		if done >= 1.0:
+			break
+		var amount: float = strength * (1.0 - done)
+		rig.shake_offset = Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.5, 0.5),
+				rng.randf_range(-1.0, 1.0)) * amount
+		await _drawn
+	if token == _shake_token:
+		_still()
+
+
+## Puts the camera back in its place and ends any shake.
+func _still() -> void:
+	_shake_token += 1
+	if rig != null:
+		rig.shake_offset = Vector3.ZERO
+
+
+## Drops the room's piece `piece_name` (any node of the room: a stone of the kit) onto the room's node
+## `landing_name` over `seconds`, falling ever faster and turning a little, and returns once it has
+## landed, in a puff of dust (`DustPuff`). A piece drops once. From the moment it begins to fall it
+## stops nothing (its bodies leave every physics layer), and the floor one walks is the room's baked
+## navigation, which it never changes: nobody is trapped or boxed in by it. A figure standing within
+## `DROP_CLEAR` of the landing is warned of, for the scene drops stones only where nobody stands, or
+## after they have gone. A reset sets a falling piece down at its landing at once: nothing is left
+## falling (and a reload brings the room back whole).
+func drop(piece_name: String, landing_name: String, seconds: float) -> void:
+	var piece: Node3D = mark(piece_name)
+	var landing: Node3D = mark(landing_name)
+	if piece == null or landing == null:
+		push_error("A conversation asked to drop %s onto %s: %s" % [piece_name, landing_name,
+				"there is no such piece" if piece == null else "there is no such landing"])
+		return
+	if _dropped.has(piece):
+		return
+	for unit: Node in get_tree().get_nodes_in_group(&"units") + _party.followers:
+		if unit is Unit and flat((unit as Unit).global_position, landing.global_position) <= DROP_CLEAR:
+			push_warning("%s stands under %s's landing" % [unit.name, piece_name])
+	_dropped[piece] = true
+	_unblock(piece)
+	var from: Transform3D = piece.global_transform
+	var axis: Vector3 = Vector3(1.0, 0.0, 0.6).normalized()
+	var to := Transform3D(from.basis.rotated(axis, DROP_TURN), landing.global_position)
+	_landings[piece] = to
+	var generation: int = _generation
+	var start: float = _clock
+	var span: float = maxf(seconds, 0.01)
+	while generation == _generation and is_instance_valid(piece):
+		var done: float = clampf((_clock - start) / span, 0.0, 1.0)
+		var fallen: float = done * done
+		piece.global_transform = Transform3D(from.basis.slerp(to.basis, fallen),
+				from.origin.lerp(to.origin, fallen))
+		if done >= 1.0:
+			break
+		await _ticked
+	if generation != _generation or not is_instance_valid(piece):
+		return
+	_landings.erase(piece)
+	DustPuff.burst(_room.call(), landing.global_position + Vector3.UP * 0.2)
+
+
+## Whether the room's piece `piece` is falling now.
+func is_dropping(piece: Node3D) -> bool:
+	return _landings.has(piece)
+
+
+## Every physics body of `piece` leaves every layer: it stops nothing, and nothing hits it.
+static func _unblock(piece: Node) -> void:
+	if piece is CollisionObject3D:
+		(piece as CollisionObject3D).collision_layer = 0
+		(piece as CollisionObject3D).collision_mask = 0
+	for child: Node in piece.get_children():
+		_unblock(child)
+
+
+## Sets every piece still falling down at its landing at once.
+func _land_all() -> void:
+	for piece: Variant in _landings.keys():
+		if is_instance_valid(piece):
+			(piece as Node3D).global_transform = _landings[piece]
+	_landings.clear()
+	_dropped.clear()
+
+
 ## Lets the figure `figure_name` go from its pose.
 func release(figure_name: String) -> void:
 	var unit: Unit = figure(figure_name)
@@ -1144,6 +1255,7 @@ func _release(unit: Unit) -> void:
 
 
 func _release_all() -> void:
+	_still()
 	if rig != null:
 		rig.focus_shift = Vector3.ZERO
 		if _distance_before >= 0.0:

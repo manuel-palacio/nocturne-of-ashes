@@ -8,7 +8,7 @@ extends RefCounted
 ##
 ## The staging calls take time, and the conversation waits for each before its next line, its box
 ## hidden meanwhile: `walk`, `linger`, `fade_out`, `fade_in`, `card`, `bring`, `swing`, `slide`,
-## `run_off`, `walk_out`, `step_away`, `keep_in_place`; `leave` and `withdraw_remaining` send figures away without waiting for
+## `run_off`, `walk_out`, `step_away`, `keep_in_place`, `drop`; `shake`, `leave` and `withdraw_remaining` send figures away without waiting for
 ## them, and `pose`, `release`, `release_place`, `face`, `fall`, `fell_remaining`, `disarm`, `sheathe`, `shift_view`, `close_view` and `end_scene` act at once. While one runs the hooks
 ## are busy (`is_busy()`), and the runner's watchdog waits with them. If the conversation is stopped
 ## or goes wrong meanwhile, the call returns at once and nothing it began is left (`SceneRunner`).
@@ -315,6 +315,24 @@ func stand_in(member: String) -> void:
 	if not _stages():
 		return
 	_scene.stand_out(member, false)
+
+
+## Shakes the view for `seconds`, at most `strength` metres, easing to rest; the conversation goes on
+## meanwhile: `do shake(0.3, 2.5)`.
+func shake(strength: float, seconds: float) -> void:
+	if not _stages():
+		return
+	_scene.shake(strength, seconds)
+
+
+## Drops the room's piece `piece` onto the room's node `landing` over `seconds`, in a puff of dust, and
+## waits until it has landed: `do drop("Arch_Stone2", "Landing_Arch2", 1.2)`.
+func drop(piece: String, landing: String, seconds: float) -> void:
+	if not _stages():
+		return
+	_begin()
+	await _scene.drop(piece, landing, seconds)
+	_end()
 
 
 ## Sets `figure` at a task in the room's inviolable place `place`, holding `clip`, and waits until she is

@@ -39,6 +39,13 @@ var look_ahead: float = 0.0
 ## bottom), turned with the camera; set by a scene (`SceneRunner.shift_view()`) and put back to nothing
 ## when the scene is over.
 var focus_shift: Vector3 = Vector3.ZERO
+## How far the camera is thrown off its place this frame, in the rig's own axes, as the ground shakes
+## (`SceneRunner.shake()`); zero at rest. The camera keeps looking the way it looked.
+var shake_offset: Vector3 = Vector3.ZERO:
+	set(value):
+		shake_offset = value
+		if is_node_ready():
+			_place_camera()
 var target: Node3D
 ## The distance the camera was set up with, which a room without a distance of its own returns it to.
 var _base_distance: float = 0.0
@@ -166,4 +173,4 @@ func camera() -> Camera3D:
 func _place_camera() -> void:
 	var pitch: float = deg_to_rad(pitch_degrees)
 	var offset := Vector3(0.0, sin(pitch), cos(pitch)) * distance
-	camera().transform = Transform3D(Basis.looking_at(-offset, Vector3.UP), offset)
+	camera().transform = Transform3D(Basis.looking_at(-offset, Vector3.UP), offset + shake_offset)

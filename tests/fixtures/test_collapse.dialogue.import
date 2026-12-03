@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dpwdjndlfu3wy"
+path="res://.godot/imported/test_collapse.dialogue-9a0d56562e89f969f2df751e33e697c5.tres"
+
+[deps]
+
+source_file="res://tests/fixtures/test_collapse.dialogue"
+dest_files=["res://.godot/imported/test_collapse.dialogue-9a0d56562e89f969f2df751e33e697c5.tres"]
+
+[params]
+
+defaults=true
