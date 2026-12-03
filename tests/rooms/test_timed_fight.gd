@@ -185,6 +185,34 @@ func test_the_rooms_stone_glows_with_the_clock() -> void:
 	assert_true(material.emission_enabled, "the kit's own emission, no other shader")
 
 
+## Won by its centre's fall before the clock ran out, the stone's glow fills to full; a reload of the won
+## room shows it full at once.
+func test_a_win_completes_the_stones_glow_and_a_won_room_shows_it_full() -> void:
+	await _boot()
+	var glow: FightClockGlow = main.room.find_child("SealGlow")
+	encounter.wake(NAMES)
+	_hold_them_off()
+	await wait_seconds(0.6)
+	assert_lt(glow.shown_progress(), 0.5, "part-filled")
+	encounter.enemy_named(&"EnemySpawnCentre").take_hit(Arena.LETHAL)
+	await wait_seconds(glow.fill_time + 0.3)
+	assert_eq(glow.shown_progress(), 1.0, "filled at the win")
+	main.reload_checkpoint()
+	await wait_process_frames(3)
+	glow = main.room.find_child("SealGlow")
+	assert_eq(glow.shown_progress(), 1.0, "a won room shows it full")
+
+
+## A clock fight won says no quiet line of its own (the scene speaks).
+func test_a_clock_win_shows_no_quiet_line() -> void:
+	await _boot()
+	encounter.wake(NAMES)
+	_hold_them_off()
+	await wait_seconds(3.3)
+	assert_true(encounter.is_won())
+	assert_false((main.hud.find_child("ClearedLabel", true, false) as Control).visible, "no quiet line")
+
+
 func test_the_clock_is_saved_nowhere_and_a_reload_restarts_it() -> void:
 	await _boot(true)
 	_hold_them_off()

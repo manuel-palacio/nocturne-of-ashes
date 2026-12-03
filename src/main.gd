@@ -216,8 +216,11 @@ func _ready() -> void:
 	hud.story_card_toggled.connect(_on_story_card_toggled)
 	selection_changed.connect(hud.show_selected)
 	pause_changed.connect(hud.set_paused)
+	# A fight won by its clock or its centre's fall says no quiet line of its own: the scene that follows
+	# speaks.
 	room_cleared.connect(func() -> void:
-		hud.show_cleared(room.cleared_notice if not room.cleared_notice.is_empty() else Hud.VAULT_QUIET))
+		if not _encounter.is_won():
+			hud.show_cleared(room.cleared_notice if not room.cleared_notice.is_empty() else Hud.VAULT_QUIET))
 	# A cleared room stays cleared even if Álvar falls right after.
 	room_cleared.connect(checkpoint)
 	room_cleared.connect(_on_room_cleared)

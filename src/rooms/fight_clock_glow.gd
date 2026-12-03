@@ -5,16 +5,22 @@ extends Node
 ## seal-stone fills while its seal is closed. It only reads the fight, and writes only its own copy of
 ## the mesh's material: the kit's own, whose emission must already be on (so no other shader is ever
 ## compiled for it); a material without emission is left as it is, with a warning.
+## Once the fight is won (`Encounter.is_won()`: its clock run out or its centre fallen) the glow is shown
+## full: filled over `fill_time` from where it stood, or at once in a room begun already won.
 
 ## The mesh that glows.
 @export var mesh: NodePath
 ## The emission energy at a clock run out.
 @export var energy: float = 3.0
+## Seconds a fight won before its clock ran out (its centre fallen) takes to fill the rest of the glow.
+@export var fill_time: float = 1.2
 
 var _material: StandardMaterial3D
 var _encounter: Encounter
 ## The share last shown.
 var _shown: float = 0.0
+## Whether the fight has been seen not yet won: a room begun won shows its glow full at once.
+var _seen_live: bool = false
 
 
 func _ready() -> void:
@@ -31,12 +37,24 @@ func _ready() -> void:
 	_show(0.0)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _material == null:
 		return
 	if not is_instance_valid(_encounter):
 		_encounter = get_tree().get_first_node_in_group(&"encounter") as Encounter
-	_show(_encounter.clock_progress() if _encounter != null else 0.0)
+	if _encounter == null:
+		_show(0.0)
+		return
+	if not _encounter.is_won():
+		_seen_live = true
+		_show(_encounter.clock_progress())
+		return
+	# Won: the glow is completed, whether the clock ran out or the centre fell first; filled over
+	# `fill_time` when the win is seen, at once in a room begun already won.
+	if not _seen_live or fill_time <= 0.0:
+		_show(1.0)
+	else:
+		_show(move_toward(_shown, 1.0, delta / fill_time))
 
 
 ## The share of the clock shown now.
