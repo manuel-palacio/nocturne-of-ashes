@@ -485,7 +485,9 @@ func test_a_plain_clicker_wins_the_way_to_the_gate_the_second_fight_closer() -> 
 #   F1-3 clicker wins within 3 falls >= 9         10, 10, 10 / 10, 10, 10          >= 9
 #
 # (**) C2a's bar is kept one looser than the rule would now give (8): the doorway's rows moved by a run
-# with what is loaded with the room before (Task 5), and its target is 7.
+# with what is loaded with the room before (Task 5), and its target is 7. C2b's bar (7 fewer) is kept
+# one looser than the rule gives too (8, from the worse gap of 9). At the suite's five runs the tired
+# rows C1t, C2t and C3t need 5 of 5 (a bar of 9 in 10 rounded up).
 #
 # The final fix wave changed the fights' ground and the archers' fight, so every Cave row was measured
 # again, whole file, both seed sets. The gallery's water steps got sloped cheeks at their open ends and
@@ -513,7 +515,8 @@ func test_a_plain_clicker_wins_the_way_to_the_gate_the_second_fight_closer() -> 
 # blow (a Rite, or a blow with Iron Sinew, whole), 16 a blow every 3.4 s wound up for 1.1 s; a feed below
 # the first hall worth 10 Blood; the party whole on entering the hall and as the lock opens. A row run
 # alone measures differently (the first fight loads the rooms below and their kinds mid-row): measure
-# the file whole. Rows C1a, C1b and C2a play the full ten in the suite, as row B does: five seeds are
+# the file whole. Rows C1a, C1b, C2a and C3d play the full ten in the suite, as row B does (C3d's first
+# five seeds of 1000 clear 3, against its bar of 3 in 5): five seeds are
 # too few to tell a gap from one smaller by a run, or 7 of 10 from 6. The plain clicker wins the doorway
 # in the open once in 20 or less: "not never" holds there through the tiring guard, within three
 # falls. At 20 Blood the careful person cannot pay for Iron Sinew above the Fury's line, and the
@@ -729,7 +732,7 @@ func test_c3_a_plain_clicker_wins_against_the_wardens_clearly_less() -> void:
 
 func test_c3_with_no_blood_at_all_keeping_moving_still_wins() -> void:
 	var runs: Array[Dictionary] = await _cave_row("C3d wardens, no Blood, kept moving", _cave_c3_dry,
-			VaultFight.Kind.PLAYER, _kept_moving, _clears_at_least("C3d"), false, true)
+			VaultFight.Kind.PLAYER, _kept_moving, _clears_at_least("C3d"), false, true, PLAYER_RUNS)
 	assert_eq(_clears_at_least("C3d").call(runs), [] as Array[String])
 
 
