@@ -187,7 +187,8 @@ test('New game pressed as soon as the title answers reaches the burning quarter 
 });
 
 // A returning player resting at the last door presses Continue as soon as the title answers: the hall is
-// drawn first by the warm-up, then entered (the first lock, warmed last, does not delay it).
+// drawn first by the warm-up, then entered (the first lock, warmed last, does not delay it). Measured at
+// about 17 s in Firefox on the development machine; 20 s leaves an honest margin.
 test('Continue pressed as soon as the title answers enters the hall of the locks', { tag: '@alone' }, async ({ page }) => {
   test.setTimeout(150000);
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -205,7 +206,7 @@ test('Continue pressed as soon as the title answers enters the hall of the locks
     return !s.title && s.room === 'hall_of_locks';
   }).toString(), 60000);
   console.log(`title answers at ${(answered / 1000).toFixed(1)} s; Continue into the hall at ${(hall / 1000).toFixed(1)} s`);
-  expect(hall).toBeLessThan(25000);
+  expect(hall).toBeLessThan(20000);
 });
 
 // Once the title's warm-up is over, the street a new game begins in compiles nothing on first sight:
