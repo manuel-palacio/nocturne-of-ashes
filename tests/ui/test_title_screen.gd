@@ -45,7 +45,8 @@ func test_continue_restores_the_save() -> void:
 	await _boot_with_title(saved)
 	assert_true(_title().find_child("ContinueButton").visible)
 	_title().continue_chosen.emit()
-	await wait_physics_frames(3)
+	# Continue enters once the save's room is warm (`Main._continue()`).
+	await wait_until(func() -> bool: return main.room != null, 10.0)
 	assert_eq(main.room.room_id, &"vault")
 	assert_eq(main.state.conscience, 3)
 	assert_eq(main.party.size(), 3)
@@ -56,7 +57,7 @@ func test_enter_continues_when_it_can_and_starts_anew_when_it_cannot() -> void:
 	Input.action_press("confirm")
 	await wait_physics_frames(2)
 	Input.action_release("confirm")
-	await wait_physics_frames(3)
+	await wait_until(func() -> bool: return main.room != null, 10.0)
 	assert_eq(main.room.room_id, &"vault")
 
 func test_an_unusable_save_offers_only_new_game() -> void:

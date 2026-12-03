@@ -262,3 +262,44 @@ func test_a_warmed_room_below_stays_loaded_for_its_door() -> void:
 		var path: String = Main.ROOMS[room_id]
 		assert_true(ResourceLoader.has_cached(path), "%s kept after the warm-up drew it" % room_id)
 		assert_true(Main.has_loaded_room(room_id), "%s kept by the game" % room_id)
+
+
+## Continue pressed at once, before the warm-up has drawn the save's room: that room is drawn next,
+## the title stays up saying the rooms are being prepared, and the game enters the room only once it
+## has been drawn whole; the other rooms are left to follow behind the game as before.
+func test_a_continue_at_once_warms_the_saves_room_first_and_enters_it_warm() -> void:
+	var saved: GameState = CaveWay.below(&"flooded_gallery")
+	var store := SaveStore.new()
+	store.path = "user://test_warmup_%d.json" % randi()
+	store.clear()
+	store.save(saved)
+	main = GAME.instantiate()
+	main.store = store
+	main.opening_enabled = false
+	add_child_autofree(main)
+	var warmup := main.find_child("ShaderWarmup") as ShaderWarmup
+	var title := main.find_child("TitleScreen") as TitleScreen
+	var order: Array[StringName] = []
+	var gallery_steps: Array[int] = [0]
+	var entered_after: Array[int] = [-1]
+	warmup.stepped.connect(func(_done: int, _total: int) -> void:
+		var view: SubViewport = warmup.view()
+		if view == null:
+			return
+		var id: StringName = (view.get_child(0) as Room).room_id
+		if order.is_empty() or order.back() != id:
+			order.append(id)
+		if id == &"flooded_gallery":
+			gallery_steps[0] += 1)
+	main.room_started.connect(func() -> void: entered_after[0] = gallery_steps[0], CONNECT_ONE_SHOT)
+	title.continue_chosen.emit()
+	await wait_process_frames(2)
+	assert_true(title.is_open(), "the title stays up while the save's room is drawn")
+	assert_true(title.is_preparing_shown(), "saying the rooms are being prepared")
+	await wait_until(func() -> bool: return main.room != null, 10.0)
+	assert_eq(main.room.room_id, &"flooded_gallery", "continued into the gallery")
+	assert_eq(entered_after[0], ShaderWarmup.STEPS_PER_ROOM, "entered once the gallery was drawn whole")
+	assert_lte(order.find(&"flooded_gallery"), 1, "the gallery drawn first, or second after the room begun before")
+	assert_false(title.is_open())
+	assert_true(warmup.is_warming(), "the other rooms are still to come, behind the game")
+	store.clear()

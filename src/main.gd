@@ -660,7 +660,7 @@ func _spawn_party(entry_name: StringName) -> StringName:
 ## past the Turning.
 ## Called once, at boot.
 func _open_title() -> void:
-	_title.continue_chosen.connect(reload_checkpoint)
+	_title.continue_chosen.connect(_continue)
 	_title.new_game_chosen.connect(new_game.bind(Chapters.first()))
 	_title.beginning_chosen.connect(new_game)
 	_world_hold.set_held(&"title", true)
@@ -678,6 +678,24 @@ func _open_title() -> void:
 		warmed.append(ROOMS[room_id])
 	_warmup.start(warmed)
 	_warmup.load_scene = Main._scene_of
+
+
+## Continue, from the title. When the warm-up behind the title has not yet drawn the save's room, that
+## room is drawn next, the title held meanwhile with its line saying the rooms are being prepared, and
+## the game enters it once it is drawn whole: entered cold, a room's first frame compiles its shaders
+## all at once and holds Firefox for seconds. The other rooms follow behind the game as on any start.
+func _continue() -> void:
+	var saved: GameState = store.load_state() if store != null and store.has_save() else null
+	var scene: Variant = ROOMS.get(saved.room) if saved != null else null
+	if scene != null and _warmup.is_warming() and _warmup.is_cold(scene):
+		_title.hold_for_continue(true)
+		_warmup.first(scene)
+		while is_inside_tree() and _warmup.is_warming() and _warmup.is_cold(scene):
+			await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		_title.hold_for_continue(false)
+	reload_checkpoint()
 
 
 ## The rooms given by path loaded so far, by path, kept for the game's whole run: the warm-up loads one

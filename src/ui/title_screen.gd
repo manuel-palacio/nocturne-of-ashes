@@ -40,6 +40,8 @@ var _has_save: bool = false
 var _offers_beginnings: bool = false
 ## Seconds until the answers take a press.
 var _answer_wait: float = 0.0
+## True while Continue waits for the save's room to be prepared (`hold_for_continue()`).
+var _holding: bool = false
 ## The preparing steps done, of the total; none counted yet while the total is 0.
 var _preparing_done: int = 0
 var _preparing_total: int = 0
@@ -97,6 +99,20 @@ func is_preparing_shown() -> bool:
 	return _preparing.visible
 
 
+## Holds the title after Continue while the save's room is still being prepared (`Main`): the line
+## saying so shows, and no button or key does anything until it is let go.
+func hold_for_continue(on: bool) -> void:
+	_holding = on
+	if on:
+		show_preparing(true)
+	for button: Button in [_continue_button, _new_game_button, _controls_button]:
+		button.disabled = on
+
+
+func is_held_for_continue() -> bool:
+	return _holding
+
+
 ## Shows or hides the line saying this browser is not keeping saves.
 func show_storage_warning(on: bool) -> void:
 	_storage.visible = on
@@ -122,6 +138,7 @@ func new_game_point() -> Vector2:
 
 
 func close() -> void:
+	hold_for_continue(false)
 	_take_back()
 	_controls_card.close()
 	visible = false
@@ -138,7 +155,7 @@ func _process(delta: float) -> void:
 			for button: Button in _answers():
 				button.disabled = false
 	# The card, a child, reads Escape itself after this.
-	if not visible or _controls_card.is_open():
+	if not visible or _controls_card.is_open() or _holding:
 		return
 	# Polled rather than read from events, so presses made with Input.action_press count too.
 	if Input.is_action_just_pressed(&"cancel"):

@@ -49,6 +49,8 @@ var load_scene: Callable = Callable()
 
 ## The rooms still to be drawn: scenes, or scenes' paths, loaded only when their turn comes.
 var _waiting: Array = []
+## The path of the room being drawn now; "" with none.
+var _drawing: String = ""
 var _title_frames: int = 0
 var _warming: bool = false
 ## Steps drawn so far, of `_total`.
@@ -117,6 +119,28 @@ func drop(room: Variant) -> void:
 			return
 
 
+## Draws `room` (a scene or its path) next, before the other rooms still to be drawn: a Continue into
+## it waits for it (`Main`). Nothing changes for a room not waiting.
+func first(room: Variant) -> void:
+	var path: String = _path_of(room)
+	for waiting: Variant in _waiting:
+		if _path_of(waiting) == path:
+			_waiting.erase(waiting)
+			_waiting.push_front(waiting)
+			return
+
+
+## Whether `room` (a scene or its path) is still to be drawn whole: waiting, or being drawn now.
+func is_cold(room: Variant) -> bool:
+	var path: String = _path_of(room)
+	if _drawing == path:
+		return true
+	for waiting: Variant in _waiting:
+		if _path_of(waiting) == path:
+			return true
+	return false
+
+
 ## The path of `room`, a scene or a path.
 static func _path_of(room: Variant) -> String:
 	return room if room is String else (room as PackedScene).resource_path
@@ -139,6 +163,7 @@ func _process(_delta: float) -> void:
 		_count_step()
 		return
 	_free_view()
+	_drawing = ""
 	if _waiting.is_empty():
 		_halt()
 		finished.emit()
@@ -148,6 +173,7 @@ func _process(_delta: float) -> void:
 	add_child(_view)
 	# In the tree first, so that the room's people have dressed by the time they are sorted.
 	var next: Variant = _waiting.pop_front()
+	_drawing = _path_of(next)
 	var scene: PackedScene
 	if next is String:
 		scene = load_scene.call(next) if load_scene.is_valid() else load(next) as PackedScene
@@ -303,6 +329,7 @@ static func _normal_mapped(thing: GeometryInstance3D) -> bool:
 func _halt() -> void:
 	only_while = Callable()
 	_waiting.clear()
+	_drawing = ""
 	_free_view()
 	_warming = false
 	set_process(false)
