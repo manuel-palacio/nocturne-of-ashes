@@ -196,7 +196,8 @@ async function playTheDescent(page, pace, answers = {}, wrongOrders = [], each =
     const s = await state(page);
     // A minute with nothing new: say where things stand, so a run that times out shows what held it.
     if (Date.now() - logged > 60000) {
-      log(`nothing new for a minute: in ${s.room} at ${(s.pos || []).map((v) => v.toFixed(1))}, enemies ${s.enemies}, `
+      log(`nothing new for a minute: in ${s.room}, Álvar at ${((s.party[0] || {}).pos || []).map((v) => v.toFixed(1))}, `
+        + `selected ${s.selected} (${(s.party[s.selected] || {}).name}), enemies ${s.enemies}, `
         + `foes on screen ${s.foes.length}, cleared ${s.cleared}, talking ${s.talking}, card ${s.card}, `
         + `party ${s.party.map((m) => `${m.name} ${m.health}${m.fury ? ' fury' : ''}`).join(', ')}, flags ${s.flags.filter((f) => !f.includes('fallen')).slice(-4).join(' ')}`);
     }
@@ -237,8 +238,17 @@ async function playTheDescent(page, pace, answers = {}, wrongOrders = [], each =
       await page.waitForTimeout(1200);
       continue;
     }
+    // Walking on is Álvar's: a click on a companion selects that one, and the clicks after it would walk
+    // whoever is selected. Álvar is selected again first (Tab), as a player does who sees the wrong ring.
+    if (s.selected !== 0 && s.party.length > 1) {
+      log(`selected ${s.selected} (${(s.party[s.selected] || {}).name}), not Álvar: Tab`);
+      await page.keyboard.press('Tab');
+      await page.waitForTimeout(250);
+      continue;
+    }
+    const leader = (s.party[0] || {}).pos || s.pos;
     const lock = (s.wheels || {}).hall_of_locks_wheels;
-    if (lock && !lock.open && s.room === 'hall_of_locks' && s.pos[1] < 1.5) {
+    if (lock && !lock.open && s.room === 'hall_of_locks' && leader[1] < 1.5) {
       if (!turning) {
         turning = orders.length > 0 ? { wheels: orders.shift(), wrong: true } : { wheels: KINGS.slice(), wrong: false };
         wrongBefore = lock.wrong;
@@ -250,12 +260,13 @@ async function playTheDescent(page, pace, answers = {}, wrongOrders = [], each =
       await turnWheel(page, turning.wheels[0], seen);
       continue;
     }
-    let goal = descentGoal(s);
+    let goal = descentGoal(s, leader);
     // A click that sent him nowhere (it fell on something that cannot be used, as a turned wheel in the
-    // way): the next goes round it, to one side, as a person clicks again beside it.
-    const stood = lastPos && Math.hypot(s.pos[0] - lastPos[0], s.pos[1] - lastPos[1]) < 0.05;
+    // way): the next goes round it, to one side, as a person clicks again beside it. Álvar's own place,
+    // whoever is selected.
+    const stood = lastPos && Math.hypot(leader[0] - lastPos[0], leader[1] - lastPos[1]) < 0.05;
     stuck = goal && stood ? stuck + 1 : 0;
-    lastPos = s.pos;
+    lastPos = leader;
     if (goal && stuck >= 2) {
       // A shorter step, a little to one side, short of whatever took the click.
       const cx = s.view[0] / 2, cy = s.view[1] / 2;
@@ -339,13 +350,13 @@ async function turnWheel(page, id, seen) {
 }
 
 // Where Álvar walks on to below the first hall, out of a fight.
-function descentGoal(s) {
+function descentGoal(s, leader = s.pos) {
   if (s.room === 'flooded_gallery') {
     if (!s.flags.includes('sergeant_answered')) return (s.marks.Mark_Candle || {}).at;
     return s.people.OnDoor;
   }
   if (s.room === 'hall_of_locks') {
-    if (s.pos[1] > 1.5) return (s.marks.Mark_Wheels || {}).at;
+    if (leader[1] > 1.5) return (s.marks.Mark_Wheels || {}).at;
     return s.people.LastDoor;
   }
   return null;
