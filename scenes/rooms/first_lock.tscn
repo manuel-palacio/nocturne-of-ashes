@@ -716,17 +716,17 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 0)
 transform = Transform3D(0.7755658, 0, -0.6312667, 0, 1, 0, 0.6312667, 0, 0.7755658, -5.5109107e-16, 0, -3)
 
 [node name="Glow" type="Node3D" parent="Seals/Seal9" unique_id=1383426163 instance=ExtResource("e19")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.11, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 0)
 
 [node name="Seal9Fill" type="Node" parent="." unique_id=1309464584]
 script = ExtResource("e21")
 mesh = NodePath("../Seals/Seal9/Glow/seal_glow")
-energy = 1.25
+energy = 1.5
 
 [node name="Place_Seal" type="Marker3D" parent="." unique_id=1147559660]
 script = ExtResource("e22")
 radius = 3.4
-seat = Vector3(0, 0, -2.3)
+seat = Vector3(-0.8, 0, -2.45)
 
 [node name="Rubble" type="Node3D" parent="." unique_id=1644609727]
 
@@ -761,7 +761,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0, 0.9000001)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.2999997)
 
 [node name="Mark_Elena" type="Marker3D" parent="." unique_id=1062674354]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -2.3)
+transform = Transform3D(0.5665288, 0, -0.82404196, 0, 1, 0, 0.82404196, 0, 0.5665288, -0.8, 0.3, -2.45)
 
 [node name="Mark_Casket" type="Marker3D" parent="." unique_id=617699464]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.525, 0.62, -0.9093266)

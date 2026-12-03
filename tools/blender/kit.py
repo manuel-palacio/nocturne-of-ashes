@@ -67,7 +67,7 @@ for the camera to see from above; the vault is drawn only from below, so the cam
 | rubble | 1.3 x 0.8, 0.18 | a low spill of broken stone | nothing |
 | well_shaft | 1.7 x 1.7, 1.6 below the floor | the well's lined shaft, dark water far down | nothing |
 | kerb_stone, kerb_stone_cracked | 1 x 0.4, 0.62 | one of the well's eight kerb stones, origin at the well's middle; cracked, in two | world |
-| seal_stone, seal_stone_open | 0.72 x 0.72, 0.025 | a seal set in the floor: closed, or open round a dark socket | nothing |
+| seal_stone, seal_stone_open | 0.72 x 0.72, 0.025 | a seal set in the floor: closed, pale; or open, its face dark | nothing |
 | seal_glow | 0.42 x 0.42, flat | a seal's sign, which glows (the seal material) | nothing |
 | conduit_mouth | 3.58 x 0.5, 3 | a side of the vault pierced by the conduit's low arched mouth, its ring left for its stones | walls |
 | arch_stone | 0.45 x 0.53, 0.35 | a pale voussoir of the conduit's arch; its origin its middle, so it can fall | nothing |
@@ -2035,12 +2035,12 @@ def seal_stone() -> Piece:
 
 
 def seal_stone_open() -> Piece:
-    """The ninth seal, open: the rim of a seal-stone round a dark socket a hand deep, where its sign lies
-    unlit (`seal_glow`, laid at the socket's floor, -0.11). It blocks nothing."""
+    """The ninth seal, open: the rim of a seal-stone round a dark face, iron-black where the others are
+    pale, its sign lying on it unlit (`seal_glow`, at 0.012) until the seal is closed. It blocks
+    nothing."""
     p = Piece("seal_stone_open")
     seal_rim(p)
-    p.lathe([(-0.12, 0.27), (0.01, 0.27)], 12, "stone", inward=True)
-    p.face([(0.27 * math.cos(2 * math.pi * i / 12), -0.12, 0.27 * math.sin(2 * math.pi * i / 12)) for i in range(12)], (0, 1, 0), "iron")
+    p.face([(0.27 * math.cos(2 * math.pi * i / 12), 0.008, 0.27 * math.sin(2 * math.pi * i / 12)) for i in range(12)], (0, 1, 0), "iron")
     return p
 
 

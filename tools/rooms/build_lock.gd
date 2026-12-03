@@ -35,7 +35,7 @@ const PLACE_RADIUS: float = 3.4
 const PLACE_HOLE: float = 3.5
 ## The glow of the eight closed seals is the seal material's own (energy 1); the ninth's fills from
 ## nothing to this, a little beyond the others, as the fight's clock runs (`FightClockGlow`).
-const NINTH_GLOW: float = 1.25
+const NINTH_GLOW: float = 1.5
 ## The conduit runs north from its mouth this many 2 m lengths, dark, to where those who go by it are
 ## out of every view (`Mark_Out`); its first length is walkable.
 const CONDUIT_LENGTHS: int = 8
@@ -44,6 +44,9 @@ const STAIR_LENGTHS: int = 3
 ## The fight's clock, in seconds (the plan's 90; Task 4 tunes it between 75 and 105).
 const FIGHT_CLOCK: float = 90.0
 const SEAL_COLOUR := Color(1.0, 0.82, 0.5)
+## Where Elena kneels at the ninth seal, inside the ring: beside it, to its west, so the camera from the
+## south sees the seal's sign fill past her, not behind her.
+const ELENA := Vector3(-0.8, 0, -2.45)
 
 
 func _process(_delta: float) -> bool:
@@ -92,7 +95,7 @@ func _bake_and_report() -> void:
 ##                          N: the conduit's mouth under its low arch (z = -9),
 ##                             the dark conduit beyond, to Mark_Out (z = -24)
 ##               the ribs and blocks that fall: the four corners round the arch
-##                       the ninth seal, open (0, -3); Elena kneels inside it (0, -2.3)
+##                       the ninth seal, open (0, -3); Elena kneels inside it, beside it (-0.8, -2.45)
 ##          W            the well and its kerb at the middle; the nine seals round it at 3 m          E
 ##                       the inviolable place: the ring, r 3.4 (the navmesh's hole, r 3.9)
 ##                       the fight's ground: the band from the ring to the walls, 5 m wide
@@ -189,7 +192,7 @@ func _first_lock() -> void:
 		var at: Vector3 = _seal_at(k)
 		var open: bool = k == 8
 		var seal := _place(seals, "seal_stone_open" if open else "seal_stone", "Seal%d" % (k + 1), at, rad_to_deg(0.7 * k))
-		_place(seal, "seal_glow", "Glow", Vector3(0, -0.11 if open else 0.012, 0))
+		_place(seal, "seal_glow", "Glow", Vector3(0, 0.012, 0))
 	var glow_mesh: Node = room.get_node("Seals/Seal9/Glow").find_children("*", "MeshInstance3D", true, false)[0]
 	var fill := Node.new()
 	fill.set_script(load(GLOW_SCRIPT))
@@ -202,7 +205,7 @@ func _first_lock() -> void:
 	place.name = "Place_Seal"
 	place.set("radius", PLACE_RADIUS)
 	# Elena is set at her task at the ninth seal, not at the well in the place's middle.
-	place.set("seat", Vector3(0, 0, -2.3))
+	place.set("seat", ELENA)
 	_own(place, room)
 
 	# Rubble spilled at the walls' feet, here and there, a hand high: it blocks nothing.
@@ -262,7 +265,7 @@ func _first_lock() -> void:
 	# Where people come and stand.
 	_entry("start", Vector3(0, 0, 7.4), Vector3(-0.9, 0, 8.3), Vector3(0.9, 0, 8.3), Vector3(0, 0, 8.7))
 	# Elena kneels inside the ring at the ninth seal, facing it; the casket on the kerb beside her.
-	_facing_marker("Mark_Elena", Vector3(0, 0, -2.3), Vector3(0, 0, -1))
+	_facing_marker("Mark_Elena", ELENA, _seal_at(8) - ELENA)
 	var casket := Marker3D.new()
 	casket.name = "Mark_Casket"
 	casket.position = Vector3(sin(deg_to_rad(150.0)), 0, cos(deg_to_rad(150.0))) * 1.05 + Vector3(0, 0.62, 0)

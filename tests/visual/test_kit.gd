@@ -82,7 +82,7 @@ const BOUNDS: Dictionary = {
 	"kerb_stone": [Vector3(-0.46, 0, 0.79), Vector3(0.46, 0.62, 1.24)],
 	"kerb_stone_cracked": [Vector3(-0.46, 0, 0.79), Vector3(0.49, 0.62, 1.5)],
 	"seal_stone": [Vector3(-0.36, -0.04, -0.36), Vector3(0.36, 0.025, 0.36)],
-	"seal_stone_open": [Vector3(-0.36, -0.12, -0.36), Vector3(0.36, 0.025, 0.36)],
+	"seal_stone_open": [Vector3(-0.36, -0.04, -0.36), Vector3(0.36, 0.025, 0.36)],
 	"seal_glow": [Vector3(-0.21, 0, -0.21), Vector3(0.21, 0, 0.21)],
 	"conduit_mouth": [Vector3(-1.79, -0.1, -0.25), Vector3(1.79, 3, 0.3)],
 	"arch_stone": [Vector3(-0.34, -0.21, -0.25), Vector3(0.34, 0.12, 0.29)],
