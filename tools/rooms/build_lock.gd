@@ -125,7 +125,8 @@ func _first_lock() -> void:
 	_piece(floor_node, "vault_floor", "Vault", Vector3.ZERO)
 
 	# The sixteen sides, each cut with its own outward, with the piers at their corners and the ribs
-	# springing from them; the ways out of it go with their side.
+	# springing from them (those nearest the arch fall in the collapse, cut with their side as the rest);
+	# the ways out of it go with their side, their floors stay.
 	var walls := _group(region, "Walls")
 	var sides: Array[Node3D] = []
 	var falling: Array[Node3D] = []
@@ -143,7 +144,7 @@ func _first_lock() -> void:
 		var corner: Vector3 = _outward(k).rotated(Vector3.UP, -deg_to_rad(11.25))
 		var pier_turn: float = _facing(-corner)
 		_piece(group, "vault_pier", "Pier", corner * 9.3, pier_turn)
-		var rib := _piece(group if not FALLING_RIBS.has(k) else room, "vault_rib",
+		var rib := _piece(group, "vault_rib",
 				"Rib%d" % (k + 1) if not FALLING_RIBS.has(k) else "Fall%d" % (FALLING_RIBS.find(k) + 1),
 				corner * 8.25 + Vector3(0, 3.1, 0), pier_turn)
 		if FALLING_RIBS.has(k):
@@ -151,21 +152,28 @@ func _first_lock() -> void:
 	# The stair's passage south, its far end the way back up.
 	var stair: Node3D = sides[ENTRY_SIDE]
 	for i: int in STAIR_LENGTHS:
-		_piece(stair, "passage", "Stair%d" % (i + 1), Vector3(0, 0, WALL_LINE + 0.25 + 1.0 + 2.0 * i), 180.0)
+		var along := Vector3(0, 0, WALL_LINE + 0.25 + 1.0 + 2.0 * i)
+		_piece(stair, "passage", "Stair%d" % (i + 1), along, 180.0)
+		_piece(floor_node, "passage_floor", "Stair%d" % (i + 1), along, 180.0)
 	var stair_end: float = WALL_LINE + 0.25 + 2.0 * STAIR_LENGTHS
 	var back_frame := _piece(stair, "vault_door", "StairTop", Vector3(0, 0, stair_end + WALL_HALF), 180.0)
 	# The recess off the south-west side, where a companion who stands out of the fight waits.
 	var aside: Vector3 = _outward(ASIDE_SIDE)
 	_piece(sides[ASIDE_SIDE], "passage_end", "Recess", aside * (WALL_LINE + 0.25 + 1.0), _facing(-aside))
+	_piece(floor_node, "passage_floor", "Recess", aside * (WALL_LINE + 0.25 + 1.0), _facing(-aside))
 	# The conduit north: its first length walkable, under the arch's stones' landings; the rest dark,
 	# off the floor one walks, cut with the north side.
 	_piece(sides[CONDUIT_SIDE], "passage", "Conduit1", Vector3(0, 0, -(WALL_LINE + 0.25 + 1.0)))
+	_piece(floor_node, "passage_floor", "Conduit1", Vector3(0, 0, -(WALL_LINE + 0.25 + 1.0)))
 	var conduit := _group(room, "Conduit", Vector3(0, 0, -1))
+	var conduit_floor := _group(room, "ConduitFloor")
 	for i: int in range(1, CONDUIT_LENGTHS):
-		_piece(conduit, "passage", "Conduit%d" % (i + 1), Vector3(0, 0, -(WALL_LINE + 0.25 + 1.0 + 2.0 * i)))
+		var along := Vector3(0, 0, -(WALL_LINE + 0.25 + 1.0 + 2.0 * i))
+		_piece(conduit, "passage", "Conduit%d" % (i + 1), along)
+		_piece(conduit_floor, "passage_floor", "Conduit%d" % (i + 1), along)
 
-	# The arch over the conduit's mouth, stone by stone, so each can fall.
-	var arch := _group(room, "Arch")
+	# The arch over the conduit's mouth, stone by stone, so each can fall; cut with its side.
+	var arch := _group(sides[CONDUIT_SIDE], "Arch")
 	arch.position = Vector3(0, 0, -WALL_LINE)
 	var mid_r: float = (0.8 + 1.15) / 2.0
 	for k: int in 5:
@@ -175,7 +183,7 @@ func _first_lock() -> void:
 		stone.rotation.z = angle - PI / 2.0
 	# Loose blocks of the vault's web on the walls' tops either side of the arch.
 	for k: int in [CONDUIT_SIDE - 1, CONDUIT_SIDE + 1]:
-		var block := _piece(room, "vault_block", "Fall%d" % (5 + (0 if k < CONDUIT_SIDE else 1)),
+		var block := _piece(sides[k], "vault_block", "Fall%d" % (5 + (0 if k < CONDUIT_SIDE else 1)),
 				_outward(k) * WALL_LINE + Vector3(0, 3.17, 0), _facing(-_outward(k)) + 12.0)
 		falling.append(block)
 

@@ -89,8 +89,9 @@ const BOUNDS: Dictionary = {
 	"seal_glow": [Vector3(-0.21, 0, -0.21), Vector3(0.21, 0, 0.21)],
 	"conduit_mouth": [Vector3(-1.79, -0.1, -0.25), Vector3(1.79, 3, 0.3)],
 	"arch_stone": [Vector3(-0.34, -0.21, -0.25), Vector3(0.34, 0.12, 0.29)],
-	"passage": [Vector3(-1.65, -0.1, -1), Vector3(1.65, 3, 1)],
-	"passage_end": [Vector3(-1.65, -0.1, -1.4), Vector3(1.65, 3, 1)],
+	"passage": [Vector3(-1.65, 0, -1), Vector3(1.65, 3, 1)],
+	"passage_end": [Vector3(-1.65, 0, -1.4), Vector3(1.65, 3, 1)],
+	"passage_floor": [Vector3(-1.25, -0.1, -1), Vector3(1.25, 0, 1)],
 }
 ## Pieces that block nothing (in the first lock: its ribs and loose blocks are overhead and fall, the
 ## rubble is a hand high, and the well's shaft, the seals and the arch's stones stand where no one

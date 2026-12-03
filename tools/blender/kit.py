@@ -72,7 +72,8 @@ for the camera to see from above; the vault is drawn only from below, so the cam
 | seal_glow | 0.42 x 0.42, flat | a seal's sign, which glows (the seal material) | nothing |
 | conduit_mouth | 3.58 x 0.5, 3 | a side of the vault pierced by the conduit's low arched mouth, its ring left for its stones | walls |
 | arch_stone | 0.45 x 0.53, 0.35 | a pale voussoir of the conduit's arch; its origin its middle, so it can fall | nothing |
-| passage, passage_end | 3.3 x 2, 3 | two metres of a 2.5 m passage of undressed stone; the end's closed at -z | walls (its floor too) |
+| passage, passage_end | 3.3 x 2, 3 | the sides of two metres of a 2.5 m passage of undressed stone; the end's closed at -z | walls |
+| passage_floor | 2.5 x 2, 0.1 below the floor | two metres of a passage's floor | world |
 
 The arch bays carry their own jambs (half a pier each side, with the pillar's plinth and impost), so a
 row of bays is an arcade whose neighbouring jambs make the piers; the impost is at 2 m, as on the
@@ -2148,13 +2149,11 @@ def arch_stone() -> Piece:
 
 def passage(name: str = "passage", closed: bool = False) -> Piece:
     """Two metres of a narrow passage of undressed stone leading out of the vault along z (+z toward the
-    vault): its floor, 2.5 m wide (two abreast, past the agents' margin), and its rough sides, `VAULT_WALL` high; `closed` ends it at -z with a
-    rough wall (a recess)."""
+    vault): its rough sides, `VAULT_WALL` high, 2.5 m apart (two abreast, past the agents' margin); its
+    floor is a piece of its own (`passage_floor`), so the sides are cut with their wall and the floor
+    stays; `closed` ends it at -z with a rough wall (a recess)."""
     p = Piece(name)
     hw, t, top = PASSAGE_HALF, PASSAGE_WALL, VAULT_WALL
-    p.box((-hw, -0.1, -1), (hw, 0, 1), "stone", skip=("-y",), scale=ROUGH)
-    # On the walls' layer, as its sides are: cut with them, a click passes to the floor's plane.
-    p.collider((-hw, -0.1, -1), (hw, 0, 1), "walls")
     for sign in (-1, 1):
         x_in, x_out = sign * hw, sign * (hw + t)
         p.face([(x_in, 0, -1), (x_in, 0, 1), (x_in, top, 1), (x_in, top, -1)], (-sign, 0, 0), "stone", scale=ROUGH)
@@ -2169,9 +2168,18 @@ def passage(name: str = "passage", closed: bool = False) -> Piece:
     return p
 
 
+def passage_floor() -> Piece:
+    """Two metres of a passage's floor, as wide as it is between its sides, of the vault's worn flags."""
+    p = Piece("passage_floor")
+    hw = PASSAGE_HALF
+    p.box((-hw, -0.1, -1), (hw, 0, 1), "stone", skip=("-y",), scale=ROUGH)
+    p.collider((-hw, -0.1, -1), (hw, 0, 1))
+    return p
+
+
 FIRST_LOCK_PIECES = [vault_floor, vault_wall, vault_door, vault_pier, vault_rib, vault_block, rubble, well_shaft, kerb_stone,
                      kerb_stone_cracked, seal_stone, seal_stone_open, seal_glow, conduit_mouth, arch_stone, passage,
-                     lambda: passage("passage_end", True)]
+                     lambda: passage("passage_end", True), passage_floor]
 
 
 CAVE_PIECES = [cistern_pier, cistern_arch, collapsed_arch, water_surface, water_steps, ledge, lock_plinth, wheel_goth, wheel_moor,
