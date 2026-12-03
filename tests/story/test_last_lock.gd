@@ -334,6 +334,29 @@ func test_a_save_resting_at_the_last_door_goes_on_through_it_to_the_end() -> voi
 		await wait_process_frames(2)
 
 
+## Come down to the well hurt (as the wardens leave a party that came down in one go), the party has
+## caught its breath by the time Sancha's fight begins: everyone whole, their Blood as it was, as a save
+## resting at the last door (whose hall catches it on arriving) already brings them.
+func test_the_party_catches_its_breath_at_the_well_and_keeps_its_blood() -> void:
+	await _boot(LockWay.at_the_door({"gonzalo": "choose", "letter": "kept"}))
+	VaultFight.speed_up()
+	var way := LockWay.new(main, LockWay.End.NONE)
+	var hurt: Array[bool] = [false]
+	way.each_step = func(w: LockWay) -> void:
+		if not hurt[0] and w.main.room.room_id == LastLock.FIRST_LOCK:
+			hurt[0] = true
+			for member: Unit in w.main.party:
+				member.stats.health = 9
+				member.stats.blood = 10
+	await way.play(self, 200.0, func(w: LockWay) -> bool: return (w.main.state.has_flag(LastLock.SANCHA_SPOKE)
+			and not w.main.is_talking() and w._encounter().enemies_awake() > 0))
+	VaultFight.slow_down()
+	assert_true(hurt[0], "came into the first lock")
+	for member: Unit in main.party:
+		assert_gt(member.stats.health, member.stats.max_health - 15, "%s whole as the fight begins (but its first blow)" % member.name)
+		assert_eq(member.stats.blood, 10, "%s keeps the Blood he came with" % member.name)
+
+
 ## A player coming fresh from Gonzalo's word: the voice, then straight on, the bar drawn within and the
 ## door open, with no card between; the leaves stand open and Elena, seen in the doorway, follows.
 func test_a_fresh_descent_hears_the_voice_and_the_door_opens_straight_on() -> void:

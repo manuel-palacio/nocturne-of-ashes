@@ -15,7 +15,8 @@ extends CaveDescent
 ## branch comes from what the player chose before. Elena's at the well (`WELL_SPOKEN`, only with her
 ## following: a test room without her has no moment); then Sancha's entrance, the order, Álvar's refusal,
 ## Gonzalo's word and Zahra's reason (`SANCHA_SPOKE`), which ends in the fight with Elena kneeling at the
-## ninth seal and Gonzalo, if he obeys, standing aside. Until her entrance Sancha and the Blood-Forged
+## ninth seal and Gonzalo, if he obeys, standing aside; the party has caught its breath as her talk begins
+## (`CaveDescent._catch_breath()`: whole, its Blood as it is). Until her entrance Sancha and the Blood-Forged
 ## wait in the stair's passage undrawn (`_keep_the_stair_unseen()`): no idle enemy stands in view while
 ## Elena speaks, at any turn of the camera or width of the window. Once the fight is won (by the clock or
 ## Sancha's fall) those still standing go back up the stair, Gonzalo, if he stood aside, follows them
@@ -131,6 +132,10 @@ func _first_lock(state: GameState) -> void:
 		_talk.call(lock_dialogue(), "well")
 		return
 	if not state.has_flag(SANCHA_SPOKE):
+		# Elena's talk was their rest: the party meets Sancha whole, with the Blood it came down with (as
+		# a save resting at the last door brings it, its hall catching the breath on arriving), and the
+		# fight's checkpoint, at the end of her talk, keeps it so.
+		_catch_breath()
 		_entering = [SANCHA]
 		_entering.append_array(FORGED.slice(0, FORGED_WITH_THE_LETTER_KEPT if state.has_flag(KEPT_LETTER) else FORGED.size()))
 		_talk.call(lock_dialogue(), "sancha")
