@@ -66,7 +66,7 @@ const TEXTS: Dictionary = {
 	&"door": "The west door is a way out. The guard will close ranks again.",
 	&"move": "Click the ground to walk. Click a foe to strike.",
 	&"breath": "Step back from a fight to catch your breath.",
-	&"archers": "Crossbowmen shoot slowly, and hard. Still one with Baleful Eye, or close in on them: wading is slow.",
+	&"archers": "Crossbowmen hit hard from across the water. Still one with Baleful Eye, or close in on them: wading is slow.",
 	&"doorway": "A doorway lets few through at once. Put Gonzalo in it: Tab to him, click the doorway, Tab back.",
 	&"stone": "Stone turns a plain blow. A Rite cuts through.",
 	&"scarce": "Below the first hall a feed gives less Blood. Spend it where it counts.",

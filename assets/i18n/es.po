@@ -115,8 +115,8 @@ msgstr "Aún no. Alguien en el recodo sigue esperándote."
 msgid "The bars are drawn. The door does not open."
 msgstr "Las barras están descorridas. La puerta no se abre."
 
-msgid "Crossbowmen shoot slowly, and hard. Still one with Baleful Eye, or close in on them: wading is slow."
-msgstr "Los ballesteros disparan despacio, pero fuerte. Paraliza a uno con el Ojo Funesto, o llega hasta ellos: vadear es lento."
+msgid "Crossbowmen hit hard from across the water. Still one with Baleful Eye, or close in on them: wading is slow."
+msgstr "Los ballesteros golpean fuerte desde el otro lado del agua. Paraliza a uno con el Ojo Funesto, o llega hasta ellos: vadear es lento."
 
 msgid "A doorway lets few through at once. Put Gonzalo in it: Tab to him, click the doorway, Tab back."
 msgstr "Un paso estrecho deja pasar a pocos a la vez. Pon ahí a Gonzalo: elígelo con Tab, haz clic en el paso y vuelve con Tab."
@@ -173,8 +173,8 @@ msgstr "La escalera"
 msgid "The west door"
 msgstr "La puerta oeste"
 
-msgid "The last lock"
-msgstr "El último candado"
+msgid "The old lock"
+msgstr "El viejo candado"
 
 msgid "The School's side door"
 msgstr "La puerta lateral de la Escuela"
