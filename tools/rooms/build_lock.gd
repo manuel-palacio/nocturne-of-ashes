@@ -121,6 +121,8 @@ func _first_lock() -> void:
 	room.set("remembers_fallen", false)
 	room.set("fight_clock", FIGHT_CLOCK)
 	room.set("fight_centre", &"EnemySpawnSancha")
+	# A companion standing out of the fight stands in the recess off the south-west, again after a fall.
+	room.set("aside_mark", &"Mark_GonzaloAside")
 	var staged: Array[StringName] = [&"EnemySpawnSancha", &"EnemySpawnForged1", &"EnemySpawnForged2", &"EnemySpawnForged3",
 			&"EnemySpawnForged4"]
 	room.set("staged_spawns", staged)

@@ -130,6 +130,7 @@ tires_from_fall = 1
 enemy_feed_value = 10
 fight_clock = 90.0
 fight_centre = &"EnemySpawnSancha"
+aside_mark = &"Mark_GonzaloAside"
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=838552302]
 navigation_mesh = SubResource("s1")

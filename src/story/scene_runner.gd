@@ -755,7 +755,13 @@ func stand_out(figure_name: String, on: bool) -> void:
 	_party.stand_out(unit, on)
 	var state: GameState = _state()
 	if state != null:
-		state.set_flag(GameState.aside_flag(unit.member_id), on)
+		state.set_flag(GameState.aside_flag(unit.member_id, _room_id()), on)
+
+
+## The id of the room the scene plays in; empty with none.
+func _room_id() -> StringName:
+	var room: Room = _room.call() if _room.is_valid() else null
+	return room.room_id if room != null else &""
 
 
 ## The story's state, as `state_of` gives it; null when none is wired.
@@ -768,17 +774,30 @@ func _state() -> GameState:
 ## (`keep_in_place()`), set down there at once. A flag naming a figure or a place the room does not
 ## have is left as it is.
 func restore(state: GameState) -> void:
-	for member: Unit in _party.members:
-		if member != _party.leader and state.has_flag(GameState.aside_flag(member.member_id)):
-			_party.stand_out(member, true)
+	var room: Room = _room.call() if _room.is_valid() else null
+	if room == null or _encounter == null or _encounter.is_won() or _encounter.enemies_awake() == 0:
+		return
+	var here: String = String(room.room_id)
+	for key: StringName in state.flags_with_prefix(GameState.ASIDE_PREFIX):
+		var parts: PackedStringArray = String(key).trim_prefix(GameState.ASIDE_PREFIX).split(":")
+		if parts.size() != 2 or parts[0] != here:
+			continue
+		var member: Unit = figure(parts[1])
+		if member == null or not _party.members.has(member) or member == _party.leader:
+			continue
+		var aside := mark(String(room.aside_mark)) if not room.aside_mark.is_empty() else null
+		if aside != null:
+			member.global_position = aside.global_position
+			member.rotation.y = aside.global_rotation.y
+		_party.stand_out(member, true)
 	for key: StringName in state.flags_with_prefix(GameState.KEPT_PREFIX):
 		var parts: PackedStringArray = String(key).trim_prefix(GameState.KEPT_PREFIX).split(":")
-		if parts.size() != 3:
+		if parts.size() != 4 or parts[0] != here:
 			continue
-		var unit: Unit = figure(parts[0])
-		var place := mark(parts[1]) as InviolablePlace
+		var unit: Unit = figure(parts[1])
+		var place := mark(parts[2]) as InviolablePlace
 		var visual: UnitVisual = unit.get_node_or_null(^"Visual") as UnitVisual if unit != null else null
-		if place == null or visual == null or not visual.has_clip(StringName(parts[2])):
+		if place == null or visual == null or not visual.has_clip(StringName(parts[3])):
 			continue
 		var brain := unit.get_node_or_null(^"Brain") as CombatBrain
 		_kept[unit] = [place, brain != null and brain.enabled]
@@ -787,7 +806,7 @@ func restore(state: GameState) -> void:
 		unit.global_position = place.seat_point()
 		place.keeper = unit
 		unit.stop()
-		visual.posed = StringName(parts[2])
+		visual.posed = StringName(parts[3])
 
 
 ## Sets the figure `figure_name` at a task in the room's inviolable place `place_name` (an
@@ -811,7 +830,7 @@ func keep_in_place(figure_name: String, place_name: String, clip_name: String) -
 	_forget_kept_in_state(unit)
 	var state: GameState = _state()
 	if state != null:
-		state.set_flag(GameState.kept_flag(StringName(figure_name), StringName(place_name), StringName(clip_name)))
+		state.set_flag(GameState.kept_flag(StringName(figure_name), _room_id(), StringName(place_name), StringName(clip_name)))
 	if brain != null:
 		brain.enabled = false
 	if _hud.fade() >= 0.99:
@@ -849,7 +868,7 @@ func _forget_kept_in_state(unit: Unit) -> void:
 	if state == null:
 		return
 	for key: StringName in state.flags_with_prefix(GameState.KEPT_PREFIX):
-		var who: String = String(key).trim_prefix(GameState.KEPT_PREFIX).get_slice(":", 0)
+		var who: String = String(key).trim_prefix(GameState.KEPT_PREFIX).get_slice(":", 1)
 		if figure(who) == unit:
 			state.set_flag(key, false)
 

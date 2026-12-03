@@ -146,16 +146,18 @@ func flags_with_prefix(prefix: String) -> Array[StringName]:
 	return found
 
 
-## The flag a member's standing out of a fight is kept by (`SceneRunner.stand_out()`): set while he
-## stands aside, so a fall or a reload finds him aside again; cleared when he stands in or leaves.
-static func aside_flag(member: StringName) -> StringName:
-	return StringName(ASIDE_PREFIX + String(member))
+## The flag a member's standing out of the fight of `room` is kept by (`SceneRunner.stand_out()`):
+## `stands_aside_<room>:<member>`, set while he stands aside, so a fall or a reload in that room, while
+## its fight is woken and not won, finds him aside again; cleared when he stands in or leaves.
+static func aside_flag(member: StringName, room: StringName) -> StringName:
+	return StringName("%s%s:%s" % [ASIDE_PREFIX, room, member])
 
 
-## The flag a figure kept at a task in an inviolable place is kept by (`SceneRunner.keep_in_place()`):
-## `kept:<figure>:<place>:<clip>`, so a fall or a reload sets her there again; cleared when she is let go.
-static func kept_flag(figure: StringName, place: StringName, clip: StringName) -> StringName:
-	return StringName("%s%s:%s:%s" % [KEPT_PREFIX, figure, place, clip])
+## The flag a figure kept at a task in an inviolable place of `room` is kept by
+## (`SceneRunner.keep_in_place()`): `kept:<room>:<figure>:<place>:<clip>`, so a fall or a reload in that
+## room, while its fight is woken and not won, sets her there again; cleared when she is let go.
+static func kept_flag(figure: StringName, room: StringName, place: StringName, clip: StringName) -> StringName:
+	return StringName("%s%s:%s:%s:%s" % [KEPT_PREFIX, room, figure, place, clip])
 
 
 func has_flag(key: StringName) -> bool:
@@ -176,7 +178,9 @@ func leave(member: StringName) -> void:
 		return
 	_joined.erase(member)
 	_vitals.erase(member)
-	set_flag(aside_flag(member), false)
+	for key: StringName in flags_with_prefix(ASIDE_PREFIX):
+		if String(key).get_slice(":", 1) == String(member):
+			set_flag(key, false)
 	member_left.emit(member)
 
 

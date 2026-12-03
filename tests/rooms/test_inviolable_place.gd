@@ -112,6 +112,21 @@ func test_a_fall_mid_fight_restarts_with_her_kneeling_in_the_place() -> void:
 	assert_lt(_flat(_elena().global_position, place.global_position), 0.3, "and stays")
 
 
+## What the state keeps of her at her task belongs to the room of the place: in another room she follows
+## as ever, posed in nothing.
+func test_her_task_is_kept_only_in_its_room() -> void:
+	var state := GameState.fragua_beginning()
+	state.join(&"zahra")
+	state.follow(&"elena")
+	state.set_flag(GameState.kept_flag(&"elena", &"lock_test", &"Place_Seal", &"sit"))
+	main = Story.boot(self, state)
+	await wait_physics_frames(5)
+	assert_eq(main.followers().size(), 1)
+	var elena: Follower = _elena()
+	assert_eq((elena.get_node("Visual") as UnitVisual).posed, &"", "she kneels at nothing here")
+	assert_true((elena.get_node("Brain") as CombatBrain).enabled, "she follows")
+
+
 ## Let go, nothing is kept for a reload.
 func test_a_reload_after_she_is_let_go_keeps_nothing() -> void:
 	await _boot()

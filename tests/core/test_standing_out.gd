@@ -196,6 +196,8 @@ func test_a_fall_mid_fight_restarts_with_him_still_aside() -> void:
 	await wait_physics_frames(4)
 	var gonzalo: Unit = _member(&"gonzalo")
 	assert_true(gonzalo.standing_out, "aside again after the fall")
+	var aside: Vector3 = (main.room.find_child("Mark_Aside") as Node3D).global_position
+	assert_lt(Arena.flat(gonzalo.global_position, aside), 0.3, "at the room's aside mark, not where the entry put him")
 	assert_false(_brain(gonzalo).enabled, "no brain")
 	main.select(gonzalo)
 	assert_eq(main.selected, main.player, "not selectable")
@@ -214,7 +216,34 @@ func test_standing_in_clears_it_for_a_reload() -> void:
 	main.reload_checkpoint()
 	await wait_physics_frames(4)
 	assert_false(_member(&"gonzalo").standing_out)
-	assert_false(main.state.has_flag(GameState.aside_flag(&"gonzalo")))
+	assert_false(main.state.has_flag(GameState.aside_flag(&"gonzalo", &"lock_test")))
+
+
+## What the state keeps of him standing aside belongs to the room he stood aside in, and to its fight while
+## it is woken and not won: in another room he is himself; in that room before its fight is woken, or
+## once it is won, he is in the party as ever.
+func test_standing_aside_is_kept_only_in_its_room_while_its_fight_is_on() -> void:
+	for case: String in ["another room", "not woken", "won"]:
+		var state := GameState.fragua_beginning()
+		state.join(&"zahra")
+		state.join(&"gonzalo")
+		state.set_flag(GameState.aside_flag(&"gonzalo", &"lock_test"))
+		state.room = &"haven" if case == "another room" else &"lock_test"
+		if case != "not woken":
+			for marker: StringName in NAMES:
+				state.set_flag(Encounter.woken_flag(&"lock_test", marker))
+		if case == "won":
+			state.set_flag(Encounter.won_flag(&"lock_test"))
+		main = Story.boot(self, state, false, {&"lock_test": ROOM})
+		await wait_physics_frames(5)
+		var gonzalo: Unit = _member(&"gonzalo")
+		assert_false(gonzalo.standing_out, "%s: himself" % case)
+		main.select(gonzalo)
+		assert_eq(main.selected, gonzalo, "%s: selectable" % case)
+		Story.finish(main)
+		main.queue_free()
+		main = null
+		await wait_physics_frames(2)
 
 
 # --- Leaving ---

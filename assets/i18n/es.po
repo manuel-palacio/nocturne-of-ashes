@@ -201,6 +201,9 @@ msgstr "Forjado en Sangre"
 msgid "Doña Sancha"
 msgstr "Doña Sancha"
 
+msgid "Not now: the vault must be held."
+msgstr "Ahora no: hay que defender la bóveda."
+
 msgid "Boy"
 msgstr "Muchacho"
 

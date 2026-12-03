@@ -51,6 +51,7 @@ staged_spawns = Array[StringName]([&"EnemySpawnCentre", &"EnemySpawnGuard"])
 floor_rect = Rect2(-9, -9, 18, 18)
 fight_clock = 3.0
 fight_centre = &"EnemySpawnCentre"
+aside_mark = &"Mark_Aside"
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
 navigation_mesh = SubResource("NavigationMesh_ring")
@@ -111,3 +112,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -2)
 
 [node name="Mark_Withdraw" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -9)
+
+[node name="Mark_Aside" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.3, 8)

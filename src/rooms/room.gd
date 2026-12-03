@@ -93,6 +93,9 @@ const BESIDE_NPC: float = 2.0
 ## The enemy marker of the fight's centre, whose fall wins the fight at once, whatever stands besides
 ## (`Encounter`); empty for none.
 @export var fight_centre: StringName = &""
+## The marker where a party member standing out of the room's fight stands (`SceneRunner.stand_out()`):
+## a fall or a reload mid-fight sets him there again, aside; empty for where the entry puts him.
+@export var aside_mark: StringName = &""
 ## What the HUD says once the room's fight is over; empty for the game's own ("The vault is quiet",
 ## `Hud.VAULT_QUIET`). English source text, translated when shown.
 @export var cleared_notice: String = ""

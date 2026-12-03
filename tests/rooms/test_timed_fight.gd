@@ -299,3 +299,37 @@ func test_a_reload_after_a_win_finds_the_fight_won_and_asks_the_script_for_what_
 			main.queue_free()
 			main = null
 			await wait_physics_frames(3)
+
+
+## While a fight with a clock is on (woken and not won), no door leads away: the first lock's stair is
+## refused with a notice, in both languages; once the fight is won, it leads up again.
+func test_the_way_out_is_refused_while_the_clock_fight_is_on() -> void:
+	var state := CaveWay.quiet(PageBoot.haven_finished())
+	state.set_flag(&"vault_cleared")
+	state.room = &"first_lock"
+	state.entry = Room.START
+	for marker: StringName in [&"EnemySpawnSancha", &"EnemySpawnForged1", &"EnemySpawnForged2", &"EnemySpawnForged3",
+			&"EnemySpawnForged4"]:
+		state.set_flag(Encounter.woken_flag(&"first_lock", marker))
+	main = Story.boot(self, state)
+	await wait_physics_frames(5)
+	encounter = main.find_child("Encounter") as Encounter
+	for enemy: Unit in encounter.enemies:
+		(enemy.get_node("Brain") as CombatBrain).enabled = false
+		enemy.global_position = Vector3(6, 0, -4)
+	var door := main.room.find_child("BackDoor", true, false) as Door
+	main.player.global_position = door.global_position + Vector3(0, 0, -1.0)
+	await wait_physics_frames(2)
+	door.use(main.player)
+	await wait_physics_frames(3)
+	assert_eq(main.hud.notice(), Travel.CLOCK_TEXT)
+	assert_eq(main.room.room_id, &"first_lock", "the party stays")
+	TranslationServer.set_locale("es")
+	assert_eq(TranslationServer.translate(Travel.CLOCK_TEXT), "Ahora no: hay que defender la bóveda.")
+	TranslationServer.set_locale("en")
+	encounter._clock_run = encounter.room_clock()
+	await wait_physics_frames(3)
+	assert_true(encounter.is_won())
+	door.use(main.player)
+	await wait_physics_frames(6)
+	assert_eq(main.room.room_id, &"hall_of_locks", "up the stair once it is won")

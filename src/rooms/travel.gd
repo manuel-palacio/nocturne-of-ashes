@@ -5,7 +5,8 @@ extends Node
 ## feeds or walks to a feed shows a notice (in the Fury with no enemy standing, as in the Fragua, one
 ## naming the Fury); a use of a barred door shows its `Door.locked_text_for()` the state; any other use
 ## takes the whole party through, wherever its members stand, a fight under way included: the party can
-## always break away once nobody is upon Álvar. A companion's feed does not hold the party: it is called
+## always break away once nobody is upon Álvar, but for a fight with a clock (`CLOCK_TEXT`), held until
+## it is won. A companion's feed does not hold the party: it is called
 ## off as they go. Doors are his alone, so the distance is his, whoever is selected.
 ##
 ## Doors are used from a unit's physics step, and changing room removes every unit and the room at once,
@@ -27,6 +28,9 @@ const BITE_TEXT: String = "The lock bites. Every wheel turns back."
 const BREAK_AWAY: float = 3.0
 ## In the Fury where no enemy lives, as in the Fragua, nobody is upon him: the Fury is named.
 const FURY_TEXT: String = "Not while the Fury has you."
+## While a fight with a clock is on (`Encounter.has_clock()`, woken, not won), no door leads away: the
+## room is held until the clock runs out or its centre falls.
+const CLOCK_TEXT: String = "Not now: the vault must be held."
 ## In a scripted fight no door opens: the scene plays to its end.
 const NO_WAY_TEXT: String = "There is no way past them."
 
@@ -82,6 +86,8 @@ func _take(door: Door) -> void:
 func _refusal(door: Door) -> String:
 	if _encounter.is_scripted_fight_on():
 		return NO_WAY_TEXT
+	if _encounter.has_clock() and not _encounter.is_won() and _encounter.enemies_awake() > 0:
+		return CLOCK_TEXT
 	if _encounter.enemy_within(_party.leader.global_position, BREAK_AWAY):
 		return FIGHT_TEXT
 	if _party.leader_in_fury() and _encounter.enemies_alive() == 0:
