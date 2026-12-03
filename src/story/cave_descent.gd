@@ -141,7 +141,10 @@ func _init() -> void:
 ## has drawn them.
 func begin_room(room: Room, state: GameState) -> void:
 	super(room, state)
-	_declare_hints()
+	# The Cave's own hints, in the Cave's two rooms only: a room this script comes to own after them
+	# declares its own.
+	if BELOW.has(room.room_id):
+		_declare_hints()
 	if room.room_id != HALL_OF_LOCKS:
 		return
 	# Arriving in the hall, by its door or by a reload, the party has caught its breath: the arrival's

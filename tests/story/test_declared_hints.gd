@@ -97,3 +97,16 @@ func test_the_caves_hints_are_declared_below_and_nowhere_else() -> void:
 			[&"sergeant", &"archers", &"doorway", &"stone"] as Array[StringName], "where they always stood")
 	assert_eq(order.find(&"scarce"), order.find(&"fury") - 1)
 	assert_eq(_hints().text_of(&"scarce"), "Below the first hall a feed gives less Blood. Spend it where it counts.")
+
+
+## A room the Cave's script comes to own beyond its two (the last lock's) inherits none of their hints.
+func test_the_caves_hints_stay_in_the_caves_two_rooms() -> void:
+	var state: GameState = CaveWay.below(&"flooded_gallery")
+	main = Story.boot(self, state, false, {&"lock_test": load("res://tests/fixtures/lock_room.tscn")})
+	await wait_physics_frames(3)
+	var cave: ChapterScript = main._scripts[Chapters.FRAGUA]
+	cave.rooms.append(&"lock_test")
+	main.enter_room(&"lock_test")
+	await wait_physics_frames(3)
+	for id: StringName in [&"archers", &"doorway", &"scarce"]:
+		assert_false(_hints().order().has(id), "%s not declared in another room" % id)
