@@ -78,16 +78,18 @@ func test_a_room_is_warmed_with_the_party_and_its_kinds_standing_in_its_light() 
 	var shown_at_people_step: Array[bool] = []
 	var record := func() -> void:
 		var view: SubViewport = warmup.view()
-		if view == null or not dresses.is_empty():
+		if view == null:
 			return
 		for figure: Node in view.get_child(0).find_children("*", "UnitVisual", true, false):
-			dresses.append((figure as UnitVisual).dress.resource_path.get_file().get_basename())
+			var dress: String = (figure as UnitVisual).dress.resource_path.get_file().get_basename()
+			if not dresses.has(dress):
+				dresses.append(dress)
 	get_tree().process_frame.connect(record)
 	await wait_until(func() -> bool: return not warmup.is_warming(), 3.0)
 	get_tree().process_frame.disconnect(record)
 	dresses.sort()
-	assert_eq(dresses, ["alvar", "captain", "crusader", "gonzalo", "warden", "zahra"] as Array[String],
-			"the party, and the hall's captain, men-at-arms and wardens")
+	assert_eq(dresses, ["alvar", "captain", "crusader", "elena", "gonzalo", "warden", "zahra"] as Array[String],
+			"the party, the hall's captain, men-at-arms and wardens, and Elena in its last door")
 
 
 func test_stop_frees_the_room_being_drawn() -> void:

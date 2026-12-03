@@ -276,15 +276,20 @@ const PARTY_DRESSES: Array[Dress] = [preload("res://resources/dress/alvar.tres")
 const STAND_IN_GAP: float = 0.9
 
 
-## A room with no people of its own (the vault, the rooms below) gets the figures that will be drawn in
+## A room with no people of its own (the vault, the rooms below; one shown only at a story's moment does
+## not count) gets the figures that will be drawn in
 ## it standing in its middle, under its own lights, for its people's step: the party and one of each
 ## kind its markers put on its floor (`Room.spawn_kinds`; a sergeant for `Room.sergeant_spawns`; else a
 ## crusader), dressed as its scene dresses it. A figure lit by a kind of light it has not been drawn
 ## under before (the hall's shaft, the game's only spot light) links a program of its own, which held
 ## Firefox's page for about 0.6 s on first sight of the hall.
 func _stand_in(room: Room) -> void:
-	if not room.find_children("*", "UnitVisual", true, false).is_empty():
-		return
+	for visual: Node in room.find_children("*", "UnitVisual", true, false):
+		# Someone the story shows only at a moment (Elena in the hall's last door) is not the room's own
+		# people: the party and its kinds are still to be drawn there.
+		var npc := visual.get_parent() as Npc
+		if npc == null or npc.shown_if.is_empty():
+			return
 	var dresses: Array[Dress] = PARTY_DRESSES.duplicate()
 	var kinds: Array[StringName] = []
 	for marker: Node in room.find_children("EnemySpawn*", "Node3D", true, false):

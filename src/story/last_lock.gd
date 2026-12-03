@@ -113,7 +113,9 @@ func _at_the_open_door(state: GameState) -> void:
 
 
 func _first_lock(state: GameState) -> void:
-	if state.has_flag(COLLAPSED) or not _free.call():
+	# Every moment here is Elena's: a room entered without her following (a test of the room alone) has
+	# none.
+	if state.has_flag(COLLAPSED) or not _free.call() or _party.follower(&"elena") == null:
 		return
 	if _encounter.is_won():
 		var gonzalo_here: bool = _party.members.any(func(member: Unit) -> bool: return member.member_id == &"gonzalo")
@@ -123,7 +125,7 @@ func _first_lock(state: GameState) -> void:
 		_clear_the_landings()
 		_talk.call(lock_dialogue(), "collapse")
 		return
-	if _encounter.enemies_awake() > 0 or _party.follower(&"elena") == null:
+	if _encounter.enemies_awake() > 0:
 		return
 	if not state.has_flag(WELL_SPOKEN):
 		_talk.call(lock_dialogue(), "well")
