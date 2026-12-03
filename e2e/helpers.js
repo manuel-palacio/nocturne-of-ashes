@@ -190,9 +190,16 @@ async function playTheDescent(page, pace, answers = {}, wrongOrders = [], each =
   // What happened when, in seconds since the descent began, printed as it comes: where a run that
   // times out spent its time.
   const begun = Date.now();
-  const log = (what) => console.log(`[descent ${((Date.now() - begun) / 1000).toFixed(0)} s] ${what}`);
+  let logged = Date.now();
+  const log = (what) => { logged = Date.now(); console.log(`[descent ${((Date.now() - begun) / 1000).toFixed(0)} s] ${what}`); };
   for (let round = 0; round < 3000; round++) {
     const s = await state(page);
+    // A minute with nothing new: say where things stand, so a run that times out shows what held it.
+    if (Date.now() - logged > 60000) {
+      log(`nothing new for a minute: in ${s.room} at ${(s.pos || []).map((v) => v.toFixed(1))}, enemies ${s.enemies}, `
+        + `foes on screen ${s.foes.length}, cleared ${s.cleared}, talking ${s.talking}, card ${s.card}, `
+        + `party ${s.party.map((m) => `${m.name} ${m.health}${m.fury ? ' fury' : ''}`).join(', ')}, flags ${s.flags.filter((f) => !f.includes('fallen')).slice(-4).join(' ')}`);
+    }
     if (each) await each(s);
     if (s.closing) { log('the closing card'); return seen; }
     if (seen.rooms[seen.rooms.length - 1] !== s.room) { seen.rooms.push(s.room); log(`in ${s.room}`); }
