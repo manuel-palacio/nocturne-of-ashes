@@ -5,6 +5,8 @@ extends Node
 ## seal-stone fills while its seal is closed. It only reads the fight, and writes only its own copy of
 ## the mesh's material: the kit's own, whose emission must already be on (so no other shader is ever
 ## compiled for it); a material without emission is left as it is, with a warning.
+## It may also drive a light (`light`), whose energy follows the same share up to `light_energy`: the
+## pool of light a seal throws round it as it fills.
 ## Once the fight is won (`Encounter.is_won()`: its clock run out or its centre fallen) the glow is shown
 ## full: filled over `fill_time` from where it stood, or at once in a room begun already won.
 
@@ -12,10 +14,14 @@ extends Node
 @export var mesh: NodePath
 ## The emission energy at a clock run out.
 @export var energy: float = 3.0
+## A light that brightens with it, from none to `light_energy`; empty for none.
+@export var light: NodePath
+@export var light_energy: float = 1.0
 ## Seconds a fight won before its clock ran out (its centre fallen) takes to fill the rest of the glow.
 @export var fill_time: float = 1.2
 
 var _material: StandardMaterial3D
+var _light: Light3D
 var _encounter: Encounter
 ## The share last shown.
 var _shown: float = 0.0
@@ -24,6 +30,10 @@ var _seen_live: bool = false
 
 
 func _ready() -> void:
+	if not light.is_empty():
+		_light = get_node_or_null(light) as Light3D
+		if _light == null:
+			push_warning("%s has no light to drive at %s" % [name, light])
 	var instance := get_node_or_null(mesh) as MeshInstance3D
 	if instance == null:
 		push_warning("%s has no mesh to glow at %s" % [name, mesh])
@@ -65,3 +75,6 @@ func shown_progress() -> float:
 func _show(progress: float) -> void:
 	_shown = progress
 	_material.emission_energy_multiplier = energy * progress
+	if _light != null:
+		_light.light_energy = light_energy * progress
+		_light.visible = progress > 0.0

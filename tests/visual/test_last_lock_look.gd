@@ -38,6 +38,8 @@ const FALLS: int = 6
 const ARCH_STONES: int = 5
 const KERB_STONES: int = 8
 const DUST: Array[String] = ["Dust_Kerb", "Dust_Vault", "Dust_Arch"]
+## How far to either side of the open seal, on the fight's south band, it stays on screen.
+const SIDEWAYS_SEEN: float = 4.2
 
 var main: Main
 
@@ -361,8 +363,8 @@ func test_it_is_drawn_with_kit_pieces_only_and_its_light_is_baked_for_browsers()
 
 
 ## The seals: the eight closed glow with the seal material at its own low energy; the ninth's sign is
-## driven by the fight's clock (`FightClockGlow`, from dark to a little beyond the others), with the kit's
-## emission, no other shader.
+## driven by the fight's clock (`FightClockGlow`, from dark to plainly gold, beyond the others, with a
+## light of its own that pools as theirs do), with the kit's emission, no other shader.
 func test_eight_seals_glow_low_and_the_ninth_fills_with_the_clock() -> void:
 	var room: Node = autofree(Main.room_scene(&"first_lock").instantiate())
 	var seal := load("res://resources/materials/seal.tres") as StandardMaterial3D
@@ -375,8 +377,62 @@ func test_eight_seals_glow_low_and_the_ninth_fills_with_the_clock() -> void:
 	assert_not_null(ninth, "the ninth's fill drives its sign")
 	if ninth != null:
 		assert_true(ninth.get_parent().get_parent().name == "Seal9", "the ninth's own sign")
-	assert_between(fill.energy, seal.emission_energy_multiplier, seal.emission_energy_multiplier * 1.5,
-			"filled, a little beyond the others")
+	assert_between(fill.energy, seal.emission_energy_multiplier * 2.0, seal.emission_energy_multiplier * 4.0,
+			"filled, plainly gold, beyond the others")
+	# Its own light, which pools on the floor round it as the eight closed seals' baked lights do, brightening
+	# as it fills: real-time (the clock drives it), no shadow, about the others' reach.
+	var light := fill.get_node_or_null(fill.light) as OmniLight3D
+	assert_not_null(light, "the ninth's glow drives a light")
+	if light != null:
+		var pool := room.find_child("Seal1Light", true, false) as OmniLight3D
+		assert_ne(light.light_bake_mode, Light3D.BAKE_STATIC, "drawn, not baked")
+		assert_false(light.shadow_enabled)
+		assert_between(light.omni_range, 1.5, 2.2)
+		assert_lt(_flat(light.position).distance_to(_flat((room.find_child("Seal9", true, false) as Node3D).position)), 0.1)
+		assert_gt(fill.light_energy, pool.light_energy, "full, a little beyond the others' pools")
+		assert_lt(fill.light_energy, pool.light_energy * 1.6)
+	# Open, the stone is a seal unlit, not a hole: its face pale stone, its rim pale, as the others'.
+	var open_stone := room.find_child("Seal9", true, false) as Node3D
+	for mesh: Node in open_stone.find_children("*", "MeshInstance3D", true, false):
+		if open_stone.is_ancestor_of(mesh) and mesh.get_parent().get_parent().name == "Seal9" and mesh.get_parent().name != "Glow":
+			for surface: int in (mesh as MeshInstance3D).mesh.get_surface_count():
+				var material := (mesh as MeshInstance3D).get_active_material(surface)
+				assert_ne(material.resource_path, "res://resources/materials/iron.tres", "no dark iron face")
+
+
+## The open seal lies at the ring's south, the camera's side at the default turn, with Elena's place beside
+## it and the casket's mark on the kerb near her: at the default turn it sits mid-frame seen from the
+## fight's south band, and stays on screen from anywhere on that band within `SIDEWAYS_SEEN` of it to
+## either side. (The view at the game's camera is about 9.5 m wide: from the band's far east and west
+## ends, 5 to 7 m to its side, nothing in the ring's south is on screen; no place on the ring is.)
+func test_the_open_seal_is_seen_from_the_south_band_at_the_default_turn() -> void:
+	await _story_in()
+	var room: Room = main.room
+	var ninth: Vector3 = (room.find_child("Seal9", true, false) as Node3D).global_position
+	assert_gt(ninth.z, 2.5, "at the ring's south")
+	assert_lt(absf(ninth.x), 0.5)
+	var elena: Vector3 = (room.find_child("Mark_Elena", true, false) as Node3D).global_position
+	assert_lt(_flat(elena).distance_to(_flat(ninth)), 1.2, "Elena beside it")
+	assert_lt(elena.z, ninth.z, "north of it, not between it and the camera")
+	var casket: Vector3 = (room.find_child("Mark_Casket", true, false) as Node3D).global_position
+	assert_lt(_flat(casket).distance_to(_flat(elena)), 1.7, "the casket on the kerb near her")
+	var view := Rect2(Vector2.ZERO, main.get_viewport().get_visible_rect().size)
+	main.player.global_position = (room.find_child("Mark_Talk3", true, false) as Node3D).global_position
+	main.rig.snap_to_target()
+	await wait_physics_frames(1)
+	var middle := Rect2(view.size * 0.25, view.size * 0.5)
+	assert_true(middle.has_point(main.rig.camera().unproject_position(ninth)), "mid-frame from the south")
+	var seen_from: int = 0
+	for r: float in [HOLE + 0.4, HOLE + BAND / 2.0, HOLE + BAND - 0.2]:
+		for degrees: float in range(30, 151, 15):
+			if absf(_band(r, degrees).x - ninth.x) > SIDEWAYS_SEEN:
+				continue
+			seen_from += 1
+			main.player.global_position = _band(r, degrees)
+			main.rig.snap_to_target()
+			await wait_physics_frames(1)
+			assert_true(_on_screen(ninth), "seen from the band at r %.1f, %d°" % [r, degrees])
+	assert_gt(seen_from, 18, "most of the south band")
 
 
 ## What draws in the room draws with shaders the warm-up has compiled before the party gets there.
@@ -455,15 +511,16 @@ func _seals(room: Room) -> Array:
 	return found
 
 
-## Those meant to be unseen are: from where Elena is spoken to, the staged Sancha and the Blood-Forged in
+## Those meant to be unseen are: from the north of the ring, the staged Sancha and the Blood-Forged in
 ## the stair's passage; from the arch, the conduit's far end; from the way in, the stair's top. At every
-## turn.
+## turn. (Elena kneels at the ninth seal, at the ring's south, the stair's side: from there the passage
+## is in view at three turns, so the staged figures are to be hidden while staged, Task 4's.)
 func test_those_meant_to_be_unseen_are_out_of_view_at_every_turn() -> void:
 	await _story_in()
 	var room: Room = main.room
 	var at := func(path: String) -> Vector3: return (room.find_child(path, true, false) as Node3D).global_position
 	var checks: Array = []
-	for talk: String in ["Mark_Talk1", "Mark_Talk2", "Mark_Elena"]:
+	for talk: String in ["Mark_Talk1", "Mark_Talk2"]:
 		checks.append([at.call(talk), ENEMIES])
 	checks.append([at.call("Mark_Arch"), ["Mark_Out"]])
 	checks.append([at.call("Mark_Conduit"), ["Mark_Out"]])

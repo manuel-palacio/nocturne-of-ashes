@@ -444,7 +444,7 @@ omni_range = 10.5
 omni_attenuation = 0.9
 
 [node name="Seal1Light" type="OmniLight3D" parent="Lights" unique_id=14970350]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9283628, 0.35, -2.2981334)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9283628, 0.35, 2.2981334)
 light_color = Color(1, 0.82, 0.5, 1)
 light_energy = 0.7
 light_bake_mode = 1
@@ -452,7 +452,7 @@ omni_range = 1.8
 omni_attenuation = 1.4
 
 [node name="Seal2Light" type="OmniLight3D" parent="Lights" unique_id=54105743]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9544232, 0.35, -0.52094454)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9544232, 0.35, 0.52094454)
 light_color = Color(1, 0.82, 0.5, 1)
 light_energy = 0.7
 light_bake_mode = 1
@@ -460,7 +460,7 @@ omni_range = 1.8
 omni_attenuation = 1.4
 
 [node name="Seal3Light" type="OmniLight3D" parent="Lights" unique_id=93241136]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.598076, 0.35, 1.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.598076, 0.35, -1.5)
 light_color = Color(1, 0.82, 0.5, 1)
 light_energy = 0.7
 light_bake_mode = 1
@@ -468,7 +468,7 @@ omni_range = 1.8
 omni_attenuation = 1.4
 
 [node name="Seal4Light" type="OmniLight3D" parent="Lights" unique_id=132376529]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0260605, 0.35, 2.819078)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0260605, 0.35, -2.819078)
 light_color = Color(1, 0.82, 0.5, 1)
 light_energy = 0.7
 light_bake_mode = 1
@@ -476,7 +476,7 @@ omni_range = 1.8
 omni_attenuation = 1.4
 
 [node name="Seal5Light" type="OmniLight3D" parent="Lights" unique_id=171511922]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0260605, 0.35, 2.819078)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0260605, 0.35, -2.819078)
 light_color = Color(1, 0.82, 0.5, 1)
 light_energy = 0.7
 light_bake_mode = 1
@@ -484,7 +484,7 @@ omni_range = 1.8
 omni_attenuation = 1.4
 
 [node name="Seal6Light" type="OmniLight3D" parent="Lights" unique_id=210647315]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.598076, 0.35, 1.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.598076, 0.35, -1.5)
 light_color = Color(1, 0.82, 0.5, 1)
 light_energy = 0.7
 light_bake_mode = 1
@@ -492,7 +492,7 @@ omni_range = 1.8
 omni_attenuation = 1.4
 
 [node name="Seal7Light" type="OmniLight3D" parent="Lights" unique_id=249782708]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9544232, 0.35, -0.52094454)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9544232, 0.35, 0.52094454)
 light_color = Color(1, 0.82, 0.5, 1)
 light_energy = 0.7
 light_bake_mode = 1
@@ -500,10 +500,20 @@ omni_range = 1.8
 omni_attenuation = 1.4
 
 [node name="Seal8Light" type="OmniLight3D" parent="Lights" unique_id=288918101]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9283628, 0.35, -2.2981334)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9283628, 0.35, 2.2981334)
 light_color = Color(1, 0.82, 0.5, 1)
 light_energy = 0.7
 light_bake_mode = 1
+omni_range = 1.8
+omni_attenuation = 1.4
+
+[node name="Seal9Light" type="OmniLight3D" parent="Lights" unique_id=328053494]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.18485e-16, 0.35, 3)
+visible = false
+light_color = Color(1, 0.82, 0.5, 1)
+light_energy = 0.0
+light_bake_mode = 0
+shadow_opacity = 0.6
 omni_range = 1.8
 omni_attenuation = 1.4
 
@@ -706,55 +716,55 @@ visible = false
 [node name="Seals" type="Node3D" parent="." unique_id=1282407611]
 
 [node name="Seal1" type="Node3D" parent="Seals" unique_id=545102179 instance=ExtResource("e19")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9283628, 0, -2.2981334)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9283628, 0, 2.2981334)
 
 [node name="Glow" type="Node3D" parent="Seals/Seal1" unique_id=1070343019 instance=ExtResource("e20")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 0)
 
 [node name="Seal2" type="Node3D" parent="Seals" unique_id=545102180 instance=ExtResource("e19")]
-transform = Transform3D(0.7648422, 0, 0.64421767, 0, 1, 0, -0.64421767, 0, 0.7648422, 2.9544232, 0, -0.52094454)
+transform = Transform3D(0.7648422, 0, 0.64421767, 0, 1, 0, -0.64421767, 0, 0.7648422, -2.9544232, 0, 0.52094454)
 
 [node name="Glow" type="Node3D" parent="Seals/Seal2" unique_id=1109478412 instance=ExtResource("e20")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 0)
 
 [node name="Seal3" type="Node3D" parent="Seals" unique_id=545102181 instance=ExtResource("e19")]
-transform = Transform3D(0.16996716, 0, 0.98544973, 0, 1, 0, -0.98544973, 0, 0.16996716, 2.598076, 0, 1.5)
+transform = Transform3D(0.16996716, 0, 0.98544973, 0, 1, 0, -0.98544973, 0, 0.16996716, -2.598076, 0, -1.5)
 
 [node name="Glow" type="Node3D" parent="Seals/Seal3" unique_id=1148613805 instance=ExtResource("e20")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 0)
 
 [node name="Seal4" type="Node3D" parent="Seals" unique_id=545102182 instance=ExtResource("e19")]
-transform = Transform3D(-0.50484604, 0, 0.8632094, 0, 1, 0, -0.8632094, 0, -0.50484604, 1.0260605, 0, 2.819078)
+transform = Transform3D(-0.50484604, 0, 0.8632094, 0, 1, 0, -0.8632094, 0, -0.50484604, -1.0260605, 0, -2.819078)
 
 [node name="Glow" type="Node3D" parent="Seals/Seal4" unique_id=1187749198 instance=ExtResource("e20")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 0)
 
 [node name="Seal5" type="Node3D" parent="Seals" unique_id=545102183 instance=ExtResource("e19")]
-transform = Transform3D(-0.9422223, 0, 0.3349882, 0, 1, 0, -0.3349882, 0, -0.9422223, -1.0260605, 0, 2.819078)
+transform = Transform3D(-0.9422223, 0, 0.3349882, 0, 1, 0, -0.3349882, 0, -0.9422223, 1.0260605, 0, -2.819078)
 
 [node name="Glow" type="Node3D" parent="Seals/Seal5" unique_id=1226884591 instance=ExtResource("e20")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 0)
 
 [node name="Seal6" type="Node3D" parent="Seals" unique_id=545102184 instance=ExtResource("e19")]
-transform = Transform3D(-0.9364567, 0, -0.35078323, 0, 1, 0, 0.35078323, 0, -0.9364567, -2.598076, 0, 1.5)
+transform = Transform3D(-0.9364567, 0, -0.35078323, 0, 1, 0, 0.35078323, 0, -0.9364567, 2.598076, 0, -1.5)
 
 [node name="Glow" type="Node3D" parent="Seals/Seal6" unique_id=1266019984 instance=ExtResource("e20")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 0)
 
 [node name="Seal7" type="Node3D" parent="Seals" unique_id=545102185 instance=ExtResource("e19")]
-transform = Transform3D(-0.490261, 0, -0.87157565, 0, 1, 0, 0.87157565, 0, -0.490261, -2.9544232, 0, -0.52094454)
+transform = Transform3D(-0.490261, 0, -0.87157565, 0, 1, 0, 0.87157565, 0, -0.490261, 2.9544232, 0, 0.52094454)
 
 [node name="Glow" type="Node3D" parent="Seals/Seal7" unique_id=1305155377 instance=ExtResource("e20")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 0)
 
 [node name="Seal8" type="Node3D" parent="Seals" unique_id=545102186 instance=ExtResource("e19")]
-transform = Transform3D(0.18651247, 0, -0.9824526, 0, 1, 0, 0.9824526, 0, 0.18651247, -1.9283628, 0, -2.2981334)
+transform = Transform3D(0.18651247, 0, -0.9824526, 0, 1, 0, 0.9824526, 0, 0.18651247, 1.9283628, 0, 2.2981334)
 
 [node name="Glow" type="Node3D" parent="Seals/Seal8" unique_id=1344290770 instance=ExtResource("e20")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 0)
 
 [node name="Seal9" type="Node3D" parent="Seals" unique_id=545102187 instance=ExtResource("e21")]
-transform = Transform3D(0.7755658, 0, -0.6312667, 0, 1, 0, 0.6312667, 0, 0.7755658, -5.5109107e-16, 0, -3)
+transform = Transform3D(0.7755658, 0, -0.6312667, 0, 1, 0, 0.6312667, 0, 0.7755658, 9.18485e-16, 0, 3)
 
 [node name="Glow" type="Node3D" parent="Seals/Seal9" unique_id=1383426163 instance=ExtResource("e20")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 0)
@@ -762,12 +772,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 0)
 [node name="Seal9Fill" type="Node" parent="." unique_id=1309464584]
 script = ExtResource("e22")
 mesh = NodePath("../Seals/Seal9/Glow/seal_glow")
-energy = 1.5
+light = NodePath("../Lights/Seal9Light")
+light_energy = 0.9
 
 [node name="Place_Seal" type="Marker3D" parent="." unique_id=1147559660]
 script = ExtResource("e23")
 radius = 3.4
-seat = Vector3(-0.8, 0, -2.45)
+seat = Vector3(-0.8, 0, 2.45)
 
 [node name="Rubble" type="Node3D" parent="." unique_id=1644609727]
 
@@ -802,13 +813,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0, 0.9000001)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.2999997)
 
 [node name="Mark_Elena" type="Marker3D" parent="." unique_id=1062674354]
-transform = Transform3D(0.5665288, 0, -0.82404196, 0, 1, 0, 0.82404196, 0, 0.5665288, -0.8, 0.3, -2.45)
+transform = Transform3D(-0.56652874, 0, -0.824042, 0, 1, 0, 0.824042, 0, -0.56652874, -0.8, 0.3, 2.45)
 
 [node name="Mark_Casket" type="Marker3D" parent="." unique_id=617699464]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.525, 0.62, -0.9093266)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.32592183, 0.62, 0.9981357)
 
 [node name="CasketOpen" type="Node3D" parent="." unique_id=342950768]
-transform = Transform3D(-0.75818, 0, -0.65204525, 0, 1, 0, 0.65204525, 0, -0.75818, 0.525, 0.62, -0.9093266)
+transform = Transform3D(0.95060545, 0, -0.3104018, 0, 1, 0, 0.3104018, 0, 0.95060545, -0.32592183, 0.62, 0.9981357)
 visible = false
 script = ExtResource("e25")
 place = NodePath("../Place_Seal")

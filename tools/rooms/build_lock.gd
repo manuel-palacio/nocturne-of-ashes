@@ -28,15 +28,22 @@ const ASIDE_SIDE: int = 6
 const CONDUIT_SIDE: int = 12
 ## The corners whose ribs fall in the collapse (nearest the conduit's arch), by the side they follow.
 const FALLING_RIBS: Array[int] = [10, 11, 12, 13]
-## The seals' ring: nine seal-stones this far from the well's middle; the ninth, open, at the north.
+## The seals' ring: nine seal-stones this far from the well's middle; the ninth, open, at the south, on
+## the camera's side at the default turn: it sits mid-frame seen from the fight's south band and stays on
+## screen from anywhere on it (at the west or the east it falls off the frame's side from the band's far
+## end: the view is about 16 m wide).
 const SEAL_RING: float = 3.0
 ## The inviolable place: the ring and its seals; the navmesh's hole a little wider still (the bake adds
 ## the agents' margin to it), so a path's end at its edge stands outside the place.
 const PLACE_RADIUS: float = 3.4
 const PLACE_HOLE: float = 3.5
 ## The glow of the eight closed seals is the seal material's own (energy 1); the ninth's fills from
-## nothing to this, a little beyond the others, as the fight's clock runs (`FightClockGlow`).
-const NINTH_GLOW: float = 1.5
+## nothing to this, plainly gold, beyond the others, as the fight's clock runs (`FightClockGlow`), and
+## drives a light of its own that pools round it as the eight's baked lights do (`SEAL_POOL`), to a
+## little beyond theirs.
+const NINTH_GLOW: float = 3.0
+const SEAL_POOL: float = 0.7
+const NINTH_POOL: float = 0.9
 ## The conduit runs north from its mouth this many 2 m lengths, dark, to where those who go by it are
 ## out of every view (`Mark_Out`); its first length is walkable.
 const CONDUIT_LENGTHS: int = 8
@@ -45,9 +52,9 @@ const STAIR_LENGTHS: int = 3
 ## The fight's clock, in seconds (the plan's 90; Task 4 tunes it between 75 and 105).
 const FIGHT_CLOCK: float = 90.0
 const SEAL_COLOUR := Color(1.0, 0.82, 0.5)
-## Where Elena kneels at the ninth seal, inside the ring: beside it, to its west, so the camera from the
-## south sees the seal's sign fill past her, not behind her.
-const ELENA := Vector3(-0.8, 0, -2.45)
+## Where Elena kneels at the ninth seal, inside the ring: beside it, to its north-west, so the camera
+## from the south sees the seal's sign fill in front of her, not hidden by her, and her face as she works.
+const ELENA := Vector3(-0.8, 0, 2.45)
 
 
 func _process(_delta: float) -> bool:
@@ -194,7 +201,7 @@ func _first_lock() -> void:
 		_piece(well, "kerb_stone", "Kerb%d" % (k + 1), Vector3.ZERO, 22.5 + 45.0 * k)
 		var cracked := _piece(well, "kerb_stone_cracked", "Kerb%dCracked" % (k + 1), Vector3.ZERO, 22.5 + 45.0 * k)
 		cracked.visible = false
-	# The nine seals round it; the ninth, at the north, open, its sign unlit until the clock runs.
+	# The nine seals round it; the ninth, at the south, open, its sign unlit until the clock runs.
 	var seals := _group(room, "Seals")
 	for k: int in 9:
 		var at: Vector3 = _seal_at(k)
@@ -206,6 +213,8 @@ func _first_lock() -> void:
 	fill.set_script(load(GLOW_SCRIPT))
 	fill.name = "Seal9Fill"
 	fill.set("energy", NINTH_GLOW)
+	fill.set("light", NodePath("../Lights/Seal9Light"))
+	fill.set("light_energy", NINTH_POOL)
 	fill.set("mesh", NodePath("../Seals/Seal9/Glow/" + String(glow_mesh.name)))
 	_own(fill, room)
 	var place := Marker3D.new()
@@ -255,10 +264,21 @@ func _first_lock() -> void:
 		low.position = _seal_at(k) + Vector3(0, 0.35, 0)
 		low.light_bake_mode = Light3D.BAKE_STATIC
 		low.light_color = SEAL_COLOUR
-		low.light_energy = 0.7
+		low.light_energy = SEAL_POOL
 		low.omni_range = 1.8
 		low.omni_attenuation = 1.4
 		_own(low, _lights)
+	# The ninth's pool, drawn (its glow drives it), dark until the clock runs; no shadow.
+	var ninth := OmniLight3D.new()
+	ninth.name = "Seal9Light"
+	ninth.position = _seal_at(8) + Vector3(0, 0.35, 0)
+	ninth.light_bake_mode = Light3D.BAKE_DISABLED
+	ninth.light_color = SEAL_COLOUR
+	ninth.light_energy = 0.0
+	ninth.omni_range = 1.8
+	ninth.omni_attenuation = 1.4
+	ninth.visible = false
+	_own(ninth, _lights)
 	var arch_side: int = CONDUIT_SIDE - 1
 	_torch(sides[arch_side], "TorchArch", _outward(arch_side) * VAULT_APOTHEM, _facing(-_outward(arch_side)), 1.3)
 	(_lights.get_node("TorchArch") as OmniLight3D).shadow_enabled = true
@@ -276,7 +296,7 @@ func _first_lock() -> void:
 	_facing_marker("Mark_Elena", ELENA, _seal_at(8) - ELENA)
 	var casket := Marker3D.new()
 	casket.name = "Mark_Casket"
-	casket.position = Vector3(sin(deg_to_rad(150.0)), 0, cos(deg_to_rad(150.0))) * 1.05 + Vector3(0, 0.62, 0)
+	casket.position = Vector3(ELENA.x, 0, ELENA.z).normalized() * 1.05 + Vector3(0, 0.62, 0)
 	_own(casket, room)
 	# The casket set down open on the kerb, the ninth seal in it, its front toward her: shown only while
 	# she kneels at her task (`ShownWhileKept`, which also keeps it out of the light's bake).
@@ -336,7 +356,7 @@ func _first_lock() -> void:
 	_save_cave(path)
 
 
-## Where seal `k` (0 to 8) lies: the ninth at the north, the eight others 40 degrees apart round the ring.
+## Where seal `k` (0 to 8) lies: the ninth at the south, the eight others 40 degrees apart round the ring.
 static func _seal_at(k: int) -> Vector3:
-	var angle: float = deg_to_rad(-90.0 + 40.0 * (k + 1))
+	var angle: float = deg_to_rad(90.0 + 40.0 * (k + 1))
 	return Vector3(cos(angle), 0, sin(angle)) * SEAL_RING

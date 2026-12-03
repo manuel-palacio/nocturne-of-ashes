@@ -68,7 +68,7 @@ for the camera to see from above; the vault is drawn only from below, so the cam
 | rubble | 1.3 x 0.8, 0.18 | a low spill of broken stone | nothing |
 | well_shaft | 1.7 x 1.7, 1.6 below the floor | the well's lined shaft, dark water far down | nothing |
 | kerb_stone, kerb_stone_cracked | 1 x 0.4, 0.62 | one of the well's eight kerb stones, origin at the well's middle; cracked, in two | world |
-| seal_stone, seal_stone_open | 0.72 x 0.72, 0.025 | a seal set in the floor: closed, pale; or open, its face dark | nothing |
+| seal_stone, seal_stone_open | 0.72 x 0.72, 0.025 | a seal set in the floor: closed; or open, its face a little lower, its sign unlit | nothing |
 | casket_open | 0.21 x 0.14, 0.11 (its lid to 0.24) | Elena's lead casket set down open, the ninth seal lying in it | nothing |
 | seal_glow | 0.42 x 0.42, flat | a seal's sign, which glows (the seal material) | nothing |
 | conduit_mouth | 3.58 x 0.5, 3 | a side of the vault pierced by the conduit's low arched mouth, its ring left for its stones | walls |
@@ -2060,12 +2060,12 @@ def seal_stone() -> Piece:
 
 
 def seal_stone_open() -> Piece:
-    """The ninth seal, open: the rim of a seal-stone round a dark face, iron-black where the others are
-    pale, its sign lying on it unlit (`seal_glow`, at 0.012) until the seal is closed. It blocks
-    nothing."""
+    """The ninth seal, open: a seal-stone as the others are, its pale rim round a pale stone face sunk a
+    little lower, its sign lying on it unlit (`seal_glow`, at 0.012), dark bronze, until the seal is
+    closed: a seal not yet lit, not a hole. It blocks nothing."""
     p = Piece("seal_stone_open")
     seal_rim(p)
-    p.face([(0.27 * math.cos(2 * math.pi * i / 12), 0.008, 0.27 * math.sin(2 * math.pi * i / 12)) for i in range(12)], (0, 1, 0), "iron")
+    p.face([(0.27 * math.cos(2 * math.pi * i / 12), 0.008, 0.27 * math.sin(2 * math.pi * i / 12)) for i in range(12)], (0, 1, 0), "stone")
     return p
 
 
