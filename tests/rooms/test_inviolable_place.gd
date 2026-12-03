@@ -154,6 +154,10 @@ func test_no_enemy_is_pushed_or_set_into_it() -> void:
 
 
 ## A wall standing tangent to the place, on its east side, as a room's wall may stand.
+## How far the floor of a navmesh keeps from a wall: the agents' radius.
+const WALL_MARGIN: float = 0.4
+
+
 func _tangent_wall() -> StaticBody3D:
 	var wall := StaticBody3D.new()
 	wall.collision_layer = 0b100
@@ -164,6 +168,17 @@ func _tangent_wall() -> StaticBody3D:
 	wall.add_child(shape)
 	main.room.add_child(wall)
 	wall.global_position = place.global_position + Vector3(place.radius + 0.3, 1.0, 0)
+	# Baked into the room's navmesh as a room's walls are: the floor east of the hole starts clear of it,
+	# by an agent's margin (the fixture's mesh is drawn by hand: its east column moves east).
+	var region := main.room.find_child("NavigationRegion3D", true, false) as NavigationRegion3D
+	var mesh := region.navigation_mesh.duplicate() as NavigationMesh
+	var vertices: PackedVector3Array = mesh.get_vertices()
+	var clear_x: float = wall.global_position.x + box.size.x / 2.0 + WALL_MARGIN
+	for i: int in vertices.size():
+		if is_equal_approx(vertices[i].x, place.global_position.x + 1.75):
+			vertices[i].x = clear_x
+	mesh.set_vertices(vertices)
+	region.navigation_mesh = mesh
 	return wall
 
 
@@ -211,6 +226,12 @@ func test_a_unit_set_inside_beside_a_wall_is_put_on_the_floor_not_in_it() -> voi
 	var map: RID = main.get_world_3d().navigation_map
 	assert_lt(_flat(NavigationServer3D.map_get_closest_point(map, guard.global_position), guard.global_position), 0.1,
 			"on the room's floor")
+	assert_false(_in_wall(guard.global_position), "not in the wall")
+	# Set there by keep_out itself, before any physics step could push the body out of the wall.
+	guard.global_position = place.global_position + Vector3(place.radius - 0.15, 0, 0.05)
+	InviolablePlace.keep_out(guard)
+	assert_false(place.has_point(guard.global_position), "put out at once")
+	assert_false(_in_wall(guard.global_position), "and not into the wall")
 
 
 func test_no_enemy_targets_her() -> void:
