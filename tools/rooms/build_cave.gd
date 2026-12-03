@@ -607,20 +607,32 @@ func _hall() -> void:
 	_place(ante_south, "wall_corner", "CornerWest", Vector3(-3.25, 0, 13.25))
 	_place(ante_south, "wall_corner", "CornerEast", Vector3(3.25, 0, 13.25))
 
-	# The last door: its frame and shut leaves (above), its three bars and the kings' locks on it, and
-	# the door to use in front of it, which leads nowhere yet.
+	# The last door: its frame (above), its three bars, its two leaves with the kings' locks on them, and
+	# the door to use in front of it, which leads on only once the story has opened it.
 	var face_z: float = -APOTHEM - 0.45 + 0.1
 	var bars := _group(room, "LastDoorBars")
 	for k: int in 3:
 		# The wheels' two in brass, the third, a hand's, plain iron.
 		_piece(bars, "door_bar" if k < 2 else "door_bar_iron", "Bar%d" % (k + 1), Vector3(0, [1.0, 1.8, 2.6][k], -APOTHEM + BAR_OUT))
-	var locks := _piece(room, "hung_locks", "HungLocks", Vector3(0, 0, face_z + 0.005))
+	# Its two leaves, hung by their hinges at the reveal's back so they swing open, away from the hall
+	# (`CaveDescent.LEAVES_OPEN`), each with the kings' locks hung on it.
+	var leaves: Array[Node3D] = []
+	for spec: Array in [["LastDoorLeafWest", "last_door_leaf", "hung_locks_west", "LocksWest", -1.5],
+			["LastDoorLeafEast", "last_door_leaf_east", "hung_locks_east", "LocksEast", 1.5]]:
+		var leaf := _piece(sides["North"], spec[1], spec[0], Vector3(spec[4], 0, face_z))
+		_place(leaf, spec[2], spec[3], Vector3(-spec[4], 0, 0.005))
+		leaves.append(leaf)
 	var door := _door("LastDoor", Vector3(0, 0, -APOTHEM + 0.1), door_piece, "The last door")
 	door.locked_text = "Barred, and hung with the locks of the kings who came after Roderic, and one older than all of them."
 	door.later_flag = &"last_door_heard"
 	door.later_text = "The bars are drawn. The door does not open."
 	door.shows_leaf = false
-	door.drawn_also = [bars, locks] as Array[Node3D]
+	door.drawn_also = [bars, leaves[0], leaves[1]] as Array[Node3D]
+	# Through it, once the story has opened it (Task 4's scene), to the first lock; until then it stays
+	# shut and says what it said.
+	door.to_room = &"first_lock"
+	door.to_entry = &"start"
+	door.needs_flags = [&"last_door_open"] as Array[StringName]
 
 	# The three wheels on their plinths before the door, in no order a glance gives away.
 	var lock := Node3D.new()

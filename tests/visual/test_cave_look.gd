@@ -452,13 +452,19 @@ func test_the_doors_lead_where_the_way_goes() -> void:
 	var back := hall.get_node("BackDoor") as Door
 	assert_eq([back.to_room, back.to_entry], [&"flooded_gallery", &"from_hall"], "back to the gallery")
 	var last := hall.get_node("LastDoor") as Door
-	assert_eq(last.to_room, &"", "the last door leads nowhere yet")
+	assert_eq([last.to_room, last.to_entry], [&"first_lock", &"start"], "the last door leads on to the first lock")
+	assert_eq(last.needs_flags, [CaveDescent.LAST_DOOR_OPEN] as Array[StringName], "once the story has opened it")
 	assert_ne(last.locked_text, "")
-	assert_false(last.shows_leaf, "its leaves are the frame's own")
+	assert_false(last.shows_leaf, "its leaves are its own pieces")
 	for k: int in 3:
 		assert_not_null(hall.get_node_or_null("LastDoorBars/Bar%d" % (k + 1)), "bar %d, to be drawn back" % (k + 1))
 	assert_true(last.drawn_also.has(hall.get_node("LastDoorBars")), "the bars are cut with the door")
-	assert_true(last.drawn_also.has(hall.get_node("HungLocks")), "and the locks hung on it")
+	for leaf: String in ["LastDoorLeafWest", "LastDoorLeafEast"]:
+		var node := hall.find_child(leaf, true, false) as Node3D
+		assert_true(last.drawn_also.has(node), "%s is cut with the door" % leaf)
+		assert_eq(node.rotation.y, 0.0, "%s shut" % leaf)
+	assert_not_null(hall.find_child("LocksWest", true, false), "the locks hung on the west leaf")
+	assert_not_null(hall.find_child("LocksEast", true, false), "and on the east")
 
 
 ## The door's bars read against its dark leaves: the two the wheels draw in brass, brighter than the

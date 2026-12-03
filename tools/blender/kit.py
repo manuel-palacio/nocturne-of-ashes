@@ -50,9 +50,10 @@ for the camera to see from above; the vault is drawn only from below, so the cam
 | lock_plinth | 0.9 x 0.9, 1 | the plinth a lock wheel turns on: a stepped base, a drum, a round seat | walls |
 | wheel_goth, wheel_moor, wheel_castile | 1 x 1, from 0 to 0.4 | a lock wheel lying flat, its grip upright at +x: round with a cross; an eight-pointed star; round and crenellated with a castle | nothing |
 | wheel_glow | 0.84 x 0.84, at 0.01 | a ring of glowing coals under a wheel, shown once it is turned | nothing |
-| last_door | 6 x 0.9, 4.6 | the last door: a great frame of dressed stone, two shut leaves of iron-banded oak, staples for three bars | walls |
+| last_door | 6 x 0.9, 4.6 | the last door's frame of dressed stone round a 3 x 3.6 doorway in a deep reveal | walls |
+| last_door_leaf, _east | 1.49 x 0.1, 3.6 | a leaf of the last door, iron-banded oak with the bars' staples; its origin its hinge, so it swings | walls |
 | door_bar, _iron | 3.4 x 0.14, from -0.07 to 0.07 | a bar across the last door, set in its staples: brass-sheathed, or plain iron | nothing |
-| hung_locks | 3 x 0.2, from 0.4 to 3.4 | the locks of the kings, hung on the last door: many, of every size and age | nothing |
+| hung_locks_west, _east | 1.5 x 0.2, from 0.4 to 3.4 | the locks of the kings hung on one leaf of the last door: many, of every size and age | nothing |
 | niche | 2 x 1, 4 | a wall bay with a round-headed niche 1.3 wide, 2.6 high and 0.7 deep, for a figure standing in it | walls (its floor too) |
 | inscribed_wall | 2 x 0.5, 4 | a wall bay with a little niche at hand height and, above it, three bands of carved marks in three scripts | walls |
 | candle | 0.16 x 0.16, 0.12 | a candle burned to a stub on an iron dish, its wax run down | nothing |
@@ -1469,10 +1470,10 @@ LAST_DOOR_BAR_OUT = 0.16  # how far in front of the door's face its bars lie, at
 
 
 def last_door() -> Piece:
-    """The last door, 6 m of wall: dressed stone jambs a metre and a half wide and a lintel over a doorway
-    3 m wide and 3.6 m high, filled by two shut leaves of dark oak, iron-banded and studded, standing in
-    a deep reveal; on the leaves, iron staples for three bars (`LAST_DOOR_BARS`). Nothing opens: a `Door`
-    with no leaf of its own stands in front of it."""
+    """The last door's frame, 6 m of wall: dressed stone jambs a metre and a half wide and a lintel over a
+    doorway 3 m wide and 3.6 m high, standing in a deep reveal. Its two leaves are pieces of their own
+    (`last_door_leaf`, `last_door_leaf_east`), hung at the reveal's back by their hinges, so they swing;
+    shut, they fill the doorway; open, the dark beyond it shows. A `Door` stands in front of it."""
     p = Piece("last_door")
     z = LAST_DOOR_FACE
     hw, h, top = 1.5, 3.6, 4.6
@@ -1486,24 +1487,43 @@ def last_door() -> Piece:
     p.box((-hw - 0.5, h, z), (hw + 0.5, h + 0.6, z + 0.08), "stone", skip=("-z", "-y"))
     for sign in (-1, 1):
         jamb_stones(p, sign * hw, sign, h, z, 0.08)
-    # The reveal and the leaves, set 0.35 back.
-    back = z - 0.35
+    # The reveal, 0.35 deep, open at its back where the leaves hang.
     recess(p, -hw, hw, 0, h, z, 0.35, "stone", None)
-    for x0, x1 in ((-hw, -0.01), (0.01, hw)):
-        p.face([(x0, 0, back), (x1, 0, back), (x1, h, back), (x0, h, back)], (0, 0, 1), "wood", scale=(2.0, 2.0))
-        for y in (0.35, 1.4, 2.2, 3.2):
-            p.box((x0 + 0.04, y - 0.05, back), (x1 - 0.04, y + 0.05, back + 0.02), "iron", skip=("-z",))
-            for k in range(4):
-                stud(p, x0 + 0.17 + k * (x1 - x0 - 0.34) / 3, y, back + 0.02, size=0.025, height=0.02)
-    # Staples for the bars, at the leaves' edges and their meeting, standing out of the reveal so the
-    # bars lie in front of the door's face, clear of the jamb stones (`LAST_DOOR_BAR_OUT`).
-    out = z + LAST_DOOR_BAR_OUT + 0.09
+    p.collider((-3, 0, -0.45), (-hw, top, z), "walls")
+    p.collider((hw, 0, -0.45), (3, top, z), "walls")
+    p.collider((-hw, h, -0.45), (hw, top, z), "walls")
+    return p
+
+
+LAST_DOOR_LEAF = 0.08  # a leaf's thickness, behind the reveal's back
+
+
+def last_door_leaf(name: str = "last_door_leaf", side: int = -1) -> Piece:
+    """One leaf of the last door, 1.49 m wide and 3.6 m high, of dark oak, iron-banded and studded, with
+    the iron staples for the bars (`LAST_DOOR_BARS`) at its edges: the west leaf (`side` -1) carries the
+    staples at the leaves' meeting too. Its origin is its hinge, at the reveal's back (z = 0 is the
+    leaf's face, the door's face `LAST_DOOR_FACE - 0.35` in front of the frame's); it reaches along +x
+    (west) or -x (east), so it swings about its hinge (shut at 0, open toward -z at +-90 degrees). It
+    blocks units while it stands."""
+    p = Piece(name)
+    h = 3.6
+    width = 1.49
+    x0, x1 = (0.0, width) if side < 0 else (-width, 0.0)
+    p.box((x0, 0, -LAST_DOOR_LEAF), (x1, h, 0), "wood", skip=("-y",), scale=(2.0, 2.0))
+    for y in (0.35, 1.4, 2.2, 3.2):
+        p.box((x0 + 0.04, y - 0.05, 0), (x1 - 0.04, y + 0.05, 0.02), "iron", skip=("-z",))
+        p.box((x0 + 0.04, y - 0.05, -LAST_DOOR_LEAF - 0.02), (x1 - 0.04, y + 0.05, -LAST_DOOR_LEAF), "iron", skip=("+z",))
+        for k in range(4):
+            stud(p, x0 + 0.17 + k * (x1 - x0 - 0.34) / 3, y, 0.02, size=0.025, height=0.02)
+    # Staples for the bars, standing out of the leaf so the bars lie in front of the door's face.
+    out = 0.35 + LAST_DOOR_BAR_OUT + 0.09
+    staples = (0.25, 1.5) if side < 0 else (-0.25,)
     for y in LAST_DOOR_BARS:
-        for x in (-1.25, 0.0, 1.25):
-            p.box((x - 0.06, y - 0.12, back), (x + 0.06, y - 0.08, out), "iron", skip=("-z",))
-            p.box((x - 0.06, y + 0.08, back), (x + 0.06, y + 0.12, out), "iron", skip=("-z",))
+        for x in staples:
+            p.box((x - 0.06, y - 0.12, 0), (x + 0.06, y - 0.08, out), "iron", skip=("-z",))
+            p.box((x - 0.06, y + 0.08, 0), (x + 0.06, y + 0.12, out), "iron", skip=("-z",))
             p.box((x - 0.06, y - 0.12, out - 0.04), (x + 0.06, y + 0.12, out), "iron", skip=("-z",))
-    p.collider((-3, 0, -0.45), (3, top, z), "walls")
+    p.collider((x0, 0, -LAST_DOOR_LEAF), (x1, h, 0), "walls")
     return p
 
 
@@ -1534,20 +1554,23 @@ def padlock(p: Piece, x: float, y: float, z: float, size: float, kind: int, lean
             (cx + size * 0.08, cy + size * 0.1, front + 0.003), (cx - size * 0.08, cy + size * 0.1, front + 0.003)], (0, 0, 1), "plaster")
 
 
-def hung_locks() -> Piece:
-    """The locks of every king who held Toledo, hung on the last door across its leaves (origin at the
-    leaves' foot, in the middle, on their face): twenty-four of them, large and small, square, long and
-    long, some swung aside, on a chain at each of four heights."""
-    p = Piece("hung_locks")
+def hung_locks(name: str = "hung_locks", side: int = -1) -> Piece:
+    """The locks of every king who held Toledo, hung on the last door across one leaf (`side` -1 the
+    west's, 1 the east's; origin at the leaves' foot, in the middle of the door, on their face): twelve
+    of them on each, large and small, square, long and long, some swung aside, on a chain at each of four
+    heights. Hung on its leaf, it swings with it."""
+    p = Piece(name)
     k = 0
     for row, y in enumerate((3.35, 2.45, 1.6, 0.75)):
-        p.box((-1.45, y - 0.02, 0.0), (1.45, y + 0.02, 0.03), "iron", skip=("-z",))  # the chain
+        a, b = (-1.45, -0.02) if side < 0 else (0.02, 1.45)
+        p.box((a, y - 0.02, 0.0), (b, y + 0.02, 0.03), "iron", skip=("-z",))  # the chain
         for i in range(6):
             x = -1.25 + 0.5 * i + 0.08 * ((row % 2) * 2 - 1)
             size = 0.12 + 0.05 * ((k * 7) % 4)
             kind = 1 + (k * 5 + row) % 2
             lean = 0.1 * (((k * 3) % 5) - 2)
-            padlock(p, x, y, 0.03, size, kind, lean)
+            if (x < 0) == (side < 0):
+                padlock(p, x, y, 0.03, size, kind, lean)
             k += 1
     return p
 
@@ -2152,7 +2175,8 @@ FIRST_LOCK_PIECES = [vault_floor, vault_wall, vault_door, vault_pier, vault_rib,
 
 
 CAVE_PIECES = [cistern_pier, cistern_arch, collapsed_arch, water_surface, water_steps, ledge, lock_plinth, wheel_goth, wheel_moor,
-               wheel_castile, wheel_glow, last_door, door_bar, lambda: door_bar("door_bar_iron", "iron"), hung_locks, niche, inscribed_wall, candle, lamp, hall_floor, doorway_block,
+               wheel_castile, wheel_glow, last_door, last_door_leaf, lambda: last_door_leaf("last_door_leaf_east", 1), door_bar,
+               lambda: door_bar("door_bar_iron", "iron"), lambda: hung_locks("hung_locks_west", -1), lambda: hung_locks("hung_locks_east", 1), niche, inscribed_wall, candle, lamp, hall_floor, doorway_block,
                fallen_block, stepping_stone, flotsam, water_ring, screen_wall]
 
 

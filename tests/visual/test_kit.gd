@@ -56,10 +56,13 @@ const BOUNDS: Dictionary = {
 	"wheel_moor": [Vector3(-0.48, 0, -0.48), Vector3(0.48, 0.36, 0.48)],
 	"wheel_castile": [Vector3(-0.45, 0, -0.45), Vector3(0.46, 0.38, 0.45)],
 	"wheel_glow": [Vector3(-0.42, 0.01, -0.42), Vector3(0.42, 0.01, 0.42)],
-	"last_door": [Vector3(-3, 0, -0.45), Vector3(3, 4.6, 0.7)],
+	"last_door": [Vector3(-3, 0, -0.45), Vector3(3, 4.6, 0.53)],
+	"last_door_leaf": [Vector3(0, 0, -0.1), Vector3(1.56, 3.6, 0.6)],
+	"last_door_leaf_east": [Vector3(-1.49, 0, -0.1), Vector3(0, 3.6, 0.6)],
 	"door_bar": [Vector3(-1.7, -0.07, -0.07), Vector3(1.7, 0.07, 0.07)],
 	"door_bar_iron": [Vector3(-1.7, -0.07, -0.07), Vector3(1.7, 0.07, 0.07)],
-	"hung_locks": [Vector3(-1.45, 0.31, 0), Vector3(1.48, 3.37, 0.14)],
+	"hung_locks_west": [Vector3(-1.45, 0.31, 0), Vector3(-0.02, 3.37, 0.12)],
+	"hung_locks_east": [Vector3(0.02, 0.31, 0), Vector3(1.48, 3.37, 0.14)],
 	"niche": [Vector3(-1, 0, -0.75), Vector3(1, 4, 0.28)],
 	"inscribed_wall": [Vector3(-1, 0, -0.25), Vector3(1, 4, 0.26)],
 	"candle": [Vector3(-0.08, 0, -0.08), Vector3(0.08, 0.12, 0.08)],
@@ -99,7 +102,7 @@ const BOUNDS: Dictionary = {
 ## candle and the lamp lie on what holds them.
 const OPEN: Array[String] = ["vault_barrel", "door_leaf", "sconce", "lock_seal", "embers", "eave", "window_glow",
 	"cistern_arch", "water_surface", "ledge", "wheel_goth", "wheel_moor", "wheel_castile", "wheel_glow", "door_bar", "door_bar_iron",
-	"hung_locks", "candle", "lamp", "fallen_block", "stepping_stone", "flotsam", "water_ring",
+	"hung_locks_west", "hung_locks_east", "candle", "lamp", "fallen_block", "stepping_stone", "flotsam", "water_ring",
 	"vault_rib", "vault_block", "rubble", "well_shaft", "seal_stone", "seal_stone_open", "seal_glow", "arch_stone"]
 ## Blocking pieces a click passes through, to whatever lies beyond: the wall nearest the camera is
 ## not drawn, a grille is seen through, and a click on the stairwell means the floor. The others stop a
@@ -109,7 +112,7 @@ const OPEN: Array[String] = ["vault_barrel", "door_leaf", "sconce", "lock_seal",
 ## In the Cave the walls are the niche's, the inscription's, the last door's and the deep doorway's
 ## blocks, cut like walls; a click on a lock's plinth reaches its wheel.
 const CLICK_THROUGH: Array[String] = ["wall", "wall_brick", "wall_corner", "door_frame", "bars", "stair_down",
-	"house_front", "house_front_b", "school_door", "river_wall", "gate_arch", "gate_leaf", "lock_plinth", "last_door",
+	"house_front", "house_front_b", "school_door", "river_wall", "gate_arch", "gate_leaf", "lock_plinth", "last_door", "last_door_leaf", "last_door_leaf_east",
 	"niche", "inscribed_wall", "doorway_block", "vault_wall", "vault_door", "vault_pier", "conduit_mouth", "passage", "passage_end"]
 ## The click ray tests only this layer (`Picker`).
 const WORLD_LAYER: int = 0b001
@@ -318,15 +321,21 @@ func test_a_unit_walks_through_the_openings_and_not_through_walls_piers_bars_or_
 func test_the_caves_pieces_stop_a_unit_where_they_stand() -> void:
 	var pieces: Dictionary = {}
 	var slot: int = 0
-	for piece_name: String in ["cistern_pier", "collapsed_arch", "last_door", "niche", "doorway_block", "water_steps"]:
+	for piece_name: String in ["cistern_pier", "collapsed_arch", "last_door", "niche", "doorway_block", "water_steps",
+			"last_door_leaf", "last_door_leaf_east"]:
 		pieces[piece_name] = _placed(piece_name, slot)
 		slot += 1
 	await wait_physics_frames(1)
 	assert_true(_walk_blocked(pieces["cistern_pier"], Vector3(-2, 0, 0), Vector3(2, 0, 0)), "not through a pier")
 	for z: float in [-1.5, 0.0, 1.5]:
 		assert_true(_walk_blocked(pieces["collapsed_arch"], Vector3(-3, 0, z), Vector3(3, 0, z)), "not through the fallen arch at z = %.1f" % z)
-	for x: float in [-2.5, 0.0, 2.5]:
-		assert_true(_walk_blocked(pieces["last_door"], Vector3(x, 0, 2), Vector3(x, 0, -2)), "not through the last door at x = %.1f" % x)
+	for x: float in [-2.5, 2.5]:
+		assert_true(_walk_blocked(pieces["last_door"], Vector3(x, 0, 2), Vector3(x, 0, -2)), "not through the last door's jambs at x = %.1f" % x)
+	# Its doorway is open in the frame: its leaves, hung by their hinges, shut it (and swing open).
+	assert_false(_walk_blocked(pieces["last_door"], Vector3(0, 0, 2), Vector3(0, 0, -2)), "through the frame's doorway")
+	for x: float in [0.3, 1.2]:
+		assert_true(_walk_blocked(pieces["last_door_leaf"], Vector3(x, 0, 1), Vector3(x, 0, -1)), "not through the west leaf at %.1f" % x)
+		assert_true(_walk_blocked(pieces["last_door_leaf_east"], Vector3(-x, 0, 1), Vector3(-x, 0, -1)), "nor the east leaf")
 	assert_true(_walk_blocked(pieces["niche"], Vector3(0, 0, 2), Vector3(0, 0, -2)), "not through the niche's back")
 	assert_false(_unit_blocked(pieces["niche"], Vector3(0, 0, -0.05)), "a figure stands in the niche")
 	assert_true(_walk_blocked(pieces["doorway_block"], Vector3(-3, 0, 0), Vector3(3, 0, 0)), "not through the doorway's block")

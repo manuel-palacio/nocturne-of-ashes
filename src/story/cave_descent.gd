@@ -75,6 +75,12 @@ const WARDENS_WOKEN: StringName = &"hall_of_locks_wardens_woken"
 const NOTHING_BLED: StringName = &"nothing_bled_spoken"
 const GONZALO_SPOKE: StringName = &"gonzalo_spoke"
 const DOOR_HEARD: StringName = &"last_door_heard"
+## Set by the story once the last door is opened from within (Task 4's scene): its leaves stand open and
+## it leads on to the first lock (`Door.needs_flags` in the hall). Until then it stays shut.
+const LAST_DOOR_OPEN: StringName = &"last_door_open"
+## The last door's leaves by their nodes' names, and how far each stands turned about its hinge, in
+## degrees, once open: away from the hall, into the dark beyond.
+const LEAVES_OPEN: Dictionary = {&"LastDoorLeafWest": 95.0, &"LastDoorLeafEast": -95.0}
 ## The rooms' own hints (`_declare_hints()`): their texts, English source texts.
 const ARCHERS_HINT: String = "Crossbowmen hit hard from across the water. Still one with Baleful Eye, or close in on them: wading is slow."
 const DOORWAY_HINT: String = "A doorway lets few through at once. Put Gonzalo in it: Tab to him, click the doorway, Tab back."
@@ -154,6 +160,11 @@ func begin_room(room: Room, state: GameState) -> void:
 	for bar: StringName in BARS_BY_WHEELS:
 		_draw_bar(room, bar, state.has_flag(WARDENS_WOKEN))
 	_draw_bar(room, LAST_BAR, state.has_flag(DOOR_HEARD))
+	if state.has_flag(LAST_DOOR_OPEN):
+		for leaf_name: StringName in LEAVES_OPEN:
+			var leaf := room.find_child(String(leaf_name), true, false) as Node3D
+			if leaf != null:
+				leaf.rotation_degrees.y = LEAVES_OPEN[leaf_name]
 
 
 ## Declares the hints of the rooms below (`CaveDescent`), most urgent first: the archers and the doorway
