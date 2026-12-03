@@ -144,6 +144,12 @@ func begin(room: Room, state: GameState, parent: Node) -> void:
 	_room_id = room.room_id
 	_remembers = room.remembers_fallen
 	var was_cleared: bool = state.has_flag(_cleared_flag)
+	# A fight won by its clock or its centre's fall stays won: nobody stands there again, and what follows
+	# the win is the chapter script's to play again (`ChapterScript.room_begins_won()`).
+	if state.has_flag(won_flag(room.room_id)):
+		_won = true
+		_cleared = true
+		return
 	var markers: Array[Marker3D] = []
 	markers.assign(room.enemy_markers().filter(func(marker: Marker3D) -> bool:
 		var marker_name := StringName(marker.name)
@@ -395,6 +401,11 @@ func clock_progress() -> float:
 	return clampf(_clock_run / _clock_length, 0.0, 1.0)
 
 
+## The state flag a room's fight with a clock or a centre is kept won by (`<room>_won`).
+static func won_flag(room_id: StringName) -> StringName:
+	return StringName("%s_won" % room_id)
+
+
 ## Whether the fight with a clock or a centre has been won.
 func is_won() -> bool:
 	return _won
@@ -552,9 +563,11 @@ func _run_clock(delta: float) -> StringName:
 	return &""
 
 
-## The fight is won: every enemy still standing stands down where it is.
+## The fight is won: every enemy still standing stands down where it is, and the state keeps the win
+## (`won_flag()`), so a reload or a page closed after it does not bring the fight back.
 func _win(reason: StringName) -> StringName:
 	_won = true
+	_state.set_flag(won_flag(_room_id))
 	for enemy: Unit in remaining():
 		var brain := enemy.get_node_or_null(^"Brain") as CombatBrain
 		if brain != null:

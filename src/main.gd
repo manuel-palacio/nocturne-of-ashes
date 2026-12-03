@@ -704,6 +704,9 @@ func _enter(room_id: StringName, entry_name: StringName, through_door: bool = fa
 	# her task.
 	_scene.restore(state)
 	room_started.emit()
+	# A fight won by its clock or its centre stays won; what follows the win is the chapter script's.
+	if script != null and script.owns(room.room_id) and _encounter.is_won() and not state.after_the_end:
+		script.room_begins_won(room, state)
 
 
 func _clear_units() -> void:

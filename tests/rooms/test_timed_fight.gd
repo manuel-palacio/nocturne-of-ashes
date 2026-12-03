@@ -14,6 +14,14 @@ var main: Main
 var encounter: Encounter
 
 
+## A chapter script owning the test room that notes each room begun already won.
+class WonListener extends ChapterScript:
+	var begun_won: int = 0
+
+	func room_begins_won(_room_entered: Room, _state_now: GameState) -> void:
+		begun_won += 1
+
+
 func after_each() -> void:
 	Story.finish(main)
 
@@ -197,3 +205,54 @@ func test_a_room_without_a_clock_has_none() -> void:
 	await wait_physics_frames(3)
 	assert_false(encounter.has_clock())
 	assert_eq(encounter.clock_progress(), 0.0)
+
+
+## The test room, remembering who fell or not.
+func _room_that_remembers(remembers: bool) -> PackedScene:
+	var room: Room = ROOM.instantiate()
+	room.remembers_fallen = remembers
+	var scene := PackedScene.new()
+	scene.pack(room)
+	room.free()
+	return scene
+
+
+## A fight won, then a reload (a page closed after the win): the room begins won, nobody stands in it,
+## its clock shows run out, and the chapter script is asked to play what follows the win; by the clock
+## and by the centre's fall, in a room that remembers who fell and in one that does not.
+func test_a_reload_after_a_win_finds_the_fight_won_and_asks_the_script_for_what_follows() -> void:
+	for remembers: bool in [false, true]:
+		for by_centre: bool in [false, true]:
+			var state := GameState.fragua_beginning()
+			state.join(&"zahra")
+			state.room = &"lock_test"
+			main = Story.boot(self, state, false, {&"lock_test": _room_that_remembers(remembers)})
+			await wait_physics_frames(5)
+			encounter = main.find_child("Encounter") as Encounter
+			var listener: WonListener = autofree(WonListener.new())
+			listener.chapter = Chapters.FRAGUA
+			listener.rooms = [&"lock_test"] as Array[StringName]
+			var kept: ChapterScript = main._scripts[Chapters.FRAGUA]
+			main._scripts[Chapters.FRAGUA] = listener
+			encounter.wake(NAMES)
+			main.checkpoint()
+			_hold_them_off()
+			if by_centre:
+				encounter.centre().take_hit(99999, main.player, true)
+			else:
+				encounter._clock_run = encounter.room_clock() - 0.05
+			await wait_seconds(0.4)
+			var what: String = "%s, %s" % ["remembering" if remembers else "forgetting", "centre" if by_centre else "clock"]
+			assert_true(encounter.is_won(), "%s: won" % what)
+			assert_true(main.state.has_flag(Encounter.won_flag(&"lock_test")), "%s: the win kept" % what)
+			main.reload_checkpoint()
+			await wait_physics_frames(5)
+			assert_true(encounter.is_won(), "%s: won after the reload" % what)
+			assert_eq(encounter.enemies.size(), 0, "%s: nobody stands there again" % what)
+			assert_false(main.fight_is_on(), "%s: no fight" % what)
+			assert_eq(listener.begun_won, 1, "%s: the script asked for what follows, once" % what)
+			main._scripts[Chapters.FRAGUA] = kept
+			Story.finish(main)
+			main.queue_free()
+			main = null
+			await wait_physics_frames(3)
