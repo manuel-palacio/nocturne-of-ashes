@@ -198,6 +198,9 @@ msgstr "Capitán"
 msgid "Blood-Forged"
 msgstr "Forjado en Sangre"
 
+msgid "Doña Sancha"
+msgstr "Doña Sancha"
+
 msgid "Boy"
 msgstr "Muchacho"
 

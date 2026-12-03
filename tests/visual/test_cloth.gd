@@ -13,6 +13,7 @@ const TABLES: Dictionary = {
 	"apron": [["fore"], true, false],
 	"mantle": [["aft"], false, true],
 	"mantle_rank": [["aft"], false, true],
+	"mantle_lined": [["aft"], false, true],
 	"skirt_long": [["fore", "aft", "left", "right"], true, true],
 	"skirt_short": [["fore", "aft", "left", "right"], true, true],
 }
@@ -34,7 +35,7 @@ func test_the_stretching_pieces_are_those_of_the_table() -> void:
 		if piece != null and piece.shape != null:
 			found.append(file.get_basename())
 	found.sort()
-	assert_eq(found, ["apron", "mantle", "mantle_rank", "skirt_long", "skirt_short"] as Array[String])
+	assert_eq(found, ["apron", "mantle", "mantle_lined", "mantle_rank", "skirt_long", "skirt_short"] as Array[String])
 
 
 func test_the_apron_table_fits_its_piece() -> void:
@@ -50,6 +51,12 @@ func test_the_captains_cloak_table_fits_its_piece() -> void:
 	_check_table("mantle_rank")
 	assert_eq(_piece("mantle_rank").scene, _piece("mantle").scene, "the mantle itself")
 	assert_eq(_piece("mantle_rank").region, Dress.Region.TRIM)
+
+
+## Sancha's mantle: the mantle's cut, longer, its lining of its own square.
+func test_the_lined_mantle_table_fits_its_piece() -> void:
+	_check_table("mantle_lined")
+	assert_true(_piece("mantle_lined").own_squares)
 
 
 func test_the_long_skirt_table_fits_its_piece() -> void:
@@ -189,7 +196,7 @@ func _weight_after_fit(fit: ClothFit, skirt: MeshInstance3D, index: int) -> floa
 const BENT_CLIPS: Array[StringName] = [&"attack", &"cast", &"feed", &"sit", &"death", &"run"]
 const LEG_SAMPLES: int = 5
 const SKIRTED: Array[String] = ["alvar", "zahra", "malakor", "crusader", "sergeant", "elena", "blood_forged",
-		"blood_forged_shorn", "boy", "man_at_arms", "crossbowman", "sergeant_wounded", "captain", "warden"]
+		"blood_forged_shorn", "boy", "man_at_arms", "crossbowman", "sergeant_wounded", "captain", "warden", "sancha"]
 ## Each leg's bones as the joints that bound them, hip to toe, and each part's name.
 const LEGS: Array[Array] = [
 	[&"DEF-thigh.L", &"DEF-shin.L", &"DEF-foot.L", &"DEF-toe.L"], [&"DEF-thigh.R", &"DEF-shin.R", &"DEF-foot.R", &"DEF-toe.R"],

@@ -29,6 +29,8 @@ characters scale the whole model, gear and all.
 | skirt_long | DEF-hips | the wearer's palette, its own squares (`skirt`; `hose` front and back) |
 | skirt_short, apron | DEF-hips | the wearer's palette (`skirt`) |
 | mantle | DEF-spine.003 | the wearer's palette (`tunic`) |
+| mantle_lined | DEF-spine.003 | the wearer's palette, its own squares (`tunic`; the lining `stubble`) |
+| circlet | DEF-head | own (steel) |
 
 `resources/gear/<piece>.tres` holds that table for the game.
 
@@ -67,7 +69,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
-from make_character import HOSE, REGION_NAMES, SKIRT  # noqa: E402
+from make_character import HOSE, REGION_NAMES, SKIRT, STUBBLE, TUNIC  # noqa: E402
 from wearable import KEY_DIRECTIONS, Piece, add, cross, dot, export, mul, require_blender, sub, unit  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / "assets/gear"
@@ -110,7 +112,7 @@ STEEL, DARK_STEEL, MAIL, WOOD, PALE_WOOD, LEATHER, LINEN, BRONZE = range(8)
 CLOTH_UV = (0.5 / len(REGION_NAMES), 0.5)  # the middle of a character palette's first square
 # Cloth whose faces point at the true squares of the wearer's palette, as the garments' do
 # (`garments.py`), so it can be two colours and is drawn with the body's own material.
-OWN_SQUARES = {"skirt_long"}
+OWN_SQUARES = {"skirt_long", "mantle_lined"}
 # How far a stretching key takes cloth at most: this share of its hem's reach further out that way.
 # The mantle hangs from the shoulders, so a crouch already swings it back: it gives less.
 SPREAD, MANTLE_SPREAD = 0.4, 0.25
@@ -351,6 +353,58 @@ def mantle() -> Piece:
     return p
 
 
+# Sancha's long mantle: the mantle's cut, to her ankles, its lining (the stubble square, which no
+# woman's head paints) turned out over her shoulders as a broad collar down to `LINING_TURNED`, so it
+# shows from above, and inside all the way down, so it shows where the mantle parts.
+LINING_TURNED = 1.3
+
+
+def mantle_lined() -> Piece:
+    p = Piece("mantle_lined", "DEF-spine.003", True)
+    arc, collar = 104, 150  # the collar comes round over the shoulders to the front
+    rings = [(1.52, 0.2, 0.15, 0.02, collar), (1.45, 0.28, 0.2, 0.02, collar), (1.3, 0.34, 0.245, 0.03, 124),
+             (1.25, 0.35, 0.25, 0.03, arc), (0.95, 0.4, 0.29, 0.03, arc), (0.65, 0.42, 0.33, 0.03, arc),
+             (0.38, 0.44, 0.36, 0.03, arc), (0.16, 0.45, 0.37, 0.03, arc)]
+    p.lathe(rings, 14, closed=False, keys={"aft": (MANTLE_SPREAD, 0.0, 1.25, 0.38)})
+    p.keys["hang"] = []
+    for x, y, z in p.verts:
+        share = min(max((rings[1][0] - y) / (rings[1][0] - rings[-1][0]), 0.0), 1.0)
+        p.keys["hang"].append((-x * (1 - MANTLE_HUG[0]) * share, 0.0,
+                               -max(z - MANTLE_BACK, 0.0) * (1 - MANTLE_HUG[1]) * share))
+    for i, face in enumerate(p.faces):
+        top = max(p.verts[v][1] for v in face)
+        p.colours[i] = STUBBLE if top > LINING_TURNED else TUNIC
+    outside = len(p.faces)
+    p.two_sided()
+    for i in range(outside, len(p.faces)):
+        p.colours[i] = STUBBLE  # the lining, inside
+    return p
+
+
+def circlet() -> Piece:
+    """A plain steel circlet round the head over the hair, above the brow: a band with its top and its
+    inside, so it catches the light from above."""
+    p = Piece("circlet", "DEF-head", False)
+    sides, low, high = 16, 1.772, 1.797
+    outer, inner = (0.08, 0.108), (0.073, 0.101)
+    cz = -0.003
+    rings = {}
+    for name, (y, (rx, rz)) in (("out_low", (low, outer)), ("out_high", (high, outer)), ("in_high", (high, inner)),
+                                ("in_low", (low, inner))):
+        rings[name] = [p.vertex((rx * math.sin(2 * math.pi * i / sides), y, cz + rz * math.cos(2 * math.pi * i / sides)))
+                       for i in range(sides)]
+    for i in range(sides):
+        j = (i + 1) % sides
+        a = 2 * math.pi * (i + 0.5) / sides
+        out = (math.sin(a), 0.0, math.cos(a))
+        p.face([rings["out_low"][i], rings["out_low"][j], rings["out_high"][j], rings["out_high"][i]], out, STEEL)
+        p.face([rings["out_high"][i], rings["out_high"][j], rings["in_high"][j], rings["in_high"][i]], (0, 1, 0), STEEL)
+        p.face([rings["in_high"][i], rings["in_high"][j], rings["in_low"][j], rings["in_low"][i]], mul(out, -1), DARK_STEEL)
+    # A small square boss at the brow.
+    p.box((0.0, (low + high) / 2, cz - outer[1] - 0.004), (0.026, 0.03, 0.01), STEEL)
+    return p
+
+
 def kettle_hat() -> Piece:
     """The crossbowman's kettle hat: a round steel crown and a wide brim sloping down all round, the
     hat's shape from above."""
@@ -498,7 +552,7 @@ def splint() -> Piece:
 PIECES = [sword, hammer, staff, lambda: shield("shield", 0.85, 0.5), lambda: shield("shield_large", 1.05, 0.58),
           helmet, mail_coif, veil, skirt_long, skirt_short, apron, mantle, lambda: wrap("toca", TOCA_RINGS),
           lambda: wrap("hood", HOOD_RINGS), casket, kettle_hat, crossbow, crossbow_slung, warden_bar, warden_helm,
-          lambda: warden_cuff(-1), lambda: warden_cuff(1), splint]
+          lambda: warden_cuff(-1), lambda: warden_cuff(1), splint, mantle_lined, circlet]
 
 
 # ---- writing them ------------------------------------------------------------------------------

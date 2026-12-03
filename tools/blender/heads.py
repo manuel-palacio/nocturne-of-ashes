@@ -98,6 +98,7 @@ class Head:
     bandage: tuple = ()                 # a linen band round the head between these heights, in the eye white's square
     blank: bool = False                 # a made thing's face: no eyes, nose, mouth or ears, only a brow line
     covered_above: float = 0.0          # under a helm worn over it: the skull's faces above this height are left out
+    knot: tuple = ()                    # hair bound back in a knot at the back of the head: (height, half-width, depth)
 
 
 HEADS = {
@@ -172,6 +173,13 @@ HEADS = {
     "captain": Head(width=0.082, jaw=0.074, cheek=0.005, chin=0.108, square=2.9, brow=0.009,
                     nose=(0.026, 0.017, 1.654), brows=(0.009, -0.003), hair="cropped", hair_thick=0.003,
                     hairline=(1.772, 1.705, 1.6), beard="full", moustache=True),
+    # Doña Sancha: older than Elena, long-faced and hard, the cheeks a little fallen, lines from nose to
+    # mouth, the mouth thin and set, straight level brows; pale ash hair going grey, drawn back from the
+    # brow and bound in a knot at the back of the head (under her circlet).
+    "sancha": Head(width=0.073, jaw=0.054, cheek=0.008, hollow=0.005, chin=0.097, chin_y=1.582, face=0.11, back=0.104,
+                   brow=0.005, square=2.2, nose=(0.023, 0.011, 1.652), mouth=(0.019, 0.0040, 1.623),
+                   eye=(0.0158, 0.0074), iris=0.0064, brows=(0.006, 0.003), hair="short", hair_thick=0.009,
+                   hairline=(1.785, 1.682, 1.58), ears=False, knot=(1.745, 0.046, 0.062)),
     # The wardens: a helm-like head of bronze with no face, its planes squared, the crown a darker
     # cap; a hard brow line across where the eyes would be (`blank`).
     "warden": Head(width=0.08, jaw=0.07, cheek=0.0, chin=0.106, face=0.112, back=0.108, brow=0.012, square=3.4,
@@ -517,6 +525,33 @@ def long_hair(h: Head) -> Piece:
     return sheet
 
 
+def knot(h: Head) -> Piece:
+    """Hair bound in a knot at the back of the head: a squat, rounded lump on the skull behind."""
+    lump = Piece("knot", BONE, False)
+    y, half, depth = h.knot
+    behind = CZ + h.back + h.hair_thick - 0.012  # sunk a little into the hair it is made of
+    rings = [(-1.0, 0.45), (-0.6, 0.9), (0.0, 1.0), (0.6, 0.9), (1.0, 0.45)]  # (height, share of the size)
+    sides = 8
+    grid = []
+    for k, (up, share) in enumerate(rings):
+        ring = []
+        for i in range(sides):
+            a = 2 * math.pi * i / sides
+            ring.append(lump.vertex((half * share * math.cos(a), y + half * 0.8 * up,
+                                     behind + depth * 0.5 + depth * 0.5 * share * math.sin(a))))
+        grid.append(ring)
+    centre = (0.0, y, behind + depth * 0.5)
+    for lower, upper in zip(grid, grid[1:]):
+        for i in range(sides):
+            j = (i + 1) % sides
+            quad = [lower[i], lower[j], upper[j], upper[i]]
+            middle = mul(tuple(map(sum, zip(*[lump.verts[v] for v in quad]))), 0.25)
+            lump.face(quad, sub(middle, centre), HAIR)
+    for ring, way in ((grid[0], (0, -1, 0)), (grid[-1], (0, 1, 0))):
+        lump.face(ring, way, HAIR)
+    return lump
+
+
 def head(name: str, h: Head) -> Piece:
     p = Piece(f"head_{name}", BONE, False)
     skull = Skull(p, h)
@@ -527,6 +562,8 @@ def head(name: str, h: Head) -> Piece:
         face_features(skull)
     if h.long_hair:
         p.take(long_hair(h))
+    if h.knot:
+        p.take(knot(h))
     return p
 
 

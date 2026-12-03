@@ -1,0 +1,118 @@
+# tests/visual/test_lock_cast.gd
+extends GutTest
+## Who stands at the well of the first lock: Doña Sancha, the first Malakor forged, of the Blood-Forged
+## and above them (their near-black, a long mantle lined in a cold silver-grey that no one else wears,
+## pale hair under a steel circlet, a head of her own), fighting with Task 1's Rite brain.
+
+const DRESSES: String = "res://resources/dress/"
+const SANCHA: String = "res://scenes/units/sancha.tscn"
+## The square of her palette that lines her mantle, and the squares of every dress that colour cloth.
+const LINING: Dress.Region = Dress.Region.STUBBLE
+const CLOTH_SQUARES: Array[Dress.Region] = [Dress.Region.TUNIC, Dress.Region.SLEEVES, Dress.Region.SKIRT,
+		Dress.Region.HOSE, Dress.Region.TRIM, Dress.Region.HAIR]
+## Her lining against every other figure's cloth: at least this far apart in colour (RGB distance), and a
+## cold colour (more blue than red) and pale (at least this luminance).
+const LINING_APART: float = 0.12
+const LINING_PALE: float = 0.55
+## Her near-black: the Blood-Forged's, within this of their surcoat's luminance.
+const NEAR_BLACK: float = 0.04
+
+var main: Main
+
+
+func after_each() -> void:
+	if main != null:
+		Story.finish(main)
+		main = null
+
+
+func _visual(unit: Node) -> UnitVisual:
+	return unit.get_node(^"Visual") as UnitVisual
+
+
+func _square(dress: Dress, region: Dress.Region) -> Color:
+	var image: Image = dress.palette.get_image()
+	if image.is_compressed():
+		image.decompress()
+	return image.get_pixel(region * image.get_width() / Dress.Region.size(), 0)
+
+
+func _files(dress: Dress) -> Array:
+	return dress.gear.map(func(piece: GearPiece) -> String: return piece.scene.resource_path.get_file())
+
+
+func test_her_kind_is_registered_and_fights_with_the_rite_brain() -> void:
+	assert_true(Encounter.KINDS.has(&"sancha"))
+	var scene: PackedScene = Encounter.kind_scene(&"sancha")
+	assert_not_null(scene)
+	if scene == null:
+		return
+	assert_eq(scene.resource_path, SANCHA)
+	var her: Unit = autofree(scene.instantiate())
+	assert_eq(her.display_name, "Doña Sancha")
+	assert_true(her.named, "the fight's centre")
+	assert_eq(her.faction, &"crusader", "she fights the party")
+	assert_true(her.get_node(^"Brain") is RiteBrain)
+	var gifts := her.get_node(^"Gifts") as GiftUser
+	assert_false(gifts.pays_blood)
+	var ids: Array = gifts.gifts.map(func(gift: Gift) -> StringName: return gift.id)
+	assert_eq(ids, [&"baleful_eye", &"iron_sinew"])
+	assert_true(gifts.gifts[0] is BalefulEye and gifts.gifts[1] is IronSinew)
+	assert_gt((her.get_node(^"Melee") as MeleeAttack).windup, 0.0, "her heavy blow is wound up")
+	assert_eq(_visual(her).dress.resource_path, DRESSES + "sancha.tres")
+	var forged: Unit = autofree(Encounter.kind_scene(&"blood_forged").instantiate())
+	assert_gt(her.move_speed, forged.move_speed, "fast, faster than the Blood-Forged")
+
+
+func test_the_first_lock_spawns_her_at_her_marker() -> void:
+	var room: Room = autofree(Main.room_scene(&"first_lock").instantiate())
+	assert_eq(room.spawn_kinds[&"EnemySpawnSancha"], &"sancha")
+	assert_eq(room.fight_centre, &"EnemySpawnSancha")
+	for k: int in 4:
+		assert_eq(room.spawn_kinds[StringName("EnemySpawnForged%d" % (k + 1))], &"blood_forged", "the four with her")
+
+
+## She wears a head of her own, the Blood-Forged's near-black, and marks that no one else wears: the
+## lined mantle and the circlet; the lining is pale and cold and unlike any other figure's cloth.
+func test_her_dress_is_theirs_with_a_mark_no_one_else_wears() -> void:
+	var dress: Dress = load(DRESSES + "sancha.tres")
+	assert_eq(dress.head.scene.resource_path.get_file(), "head_sancha.glb")
+	var files: Array = _files(dress)
+	for piece: String in ["mantle_lined.glb", "circlet.glb", "sword.glb"]:
+		assert_has(files, piece)
+	var forged: Dress = load(DRESSES + "blood_forged.tres")
+	assert_almost_eq(_square(dress, Dress.Region.TUNIC).get_luminance(), _square(forged, Dress.Region.TUNIC).get_luminance(),
+			NEAR_BLACK, "their near-black")
+	var lining: Color = _square(dress, LINING)
+	assert_gt(lining.get_luminance(), LINING_PALE, "pale")
+	assert_gt(lining.b, lining.r, "cold")
+	for file: String in ResourceLoader.list_directory(DRESSES):
+		if not file.ends_with(".tres") or file == "sancha.tres":
+			continue
+		var other: Dress = load(DRESSES + file)
+		for piece: String in ["mantle_lined.glb", "circlet.glb"]:
+			assert_does_not_have(_files(other), piece, "%s wears no %s" % [file, piece])
+		for region: Dress.Region in CLOTH_SQUARES:
+			var theirs: Color = _square(other, region)
+			var apart: float = Vector3(lining.r - theirs.r, lining.g - theirs.g, lining.b - theirs.b).length()
+			assert_gt(apart, LINING_APART, "her lining and %s's %s" % [file, Dress.Region.keys()[region]])
+
+
+## Her mantle shows its lining from above: faces looking up (over her shoulders) are of the lining's square.
+func test_her_mantles_lining_shows_from_above() -> void:
+	var piece: GearPiece = load("res://resources/gear/mantle_lined.tres")
+	assert_true(piece.cloth and piece.own_squares)
+	var worn: Node = autofree(piece.scene.instantiate())
+	var mesh := worn.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var arrays: Array = mesh.mesh.surface_get_arrays(0)
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var up_lining: int = 0
+	var up_other: int = 0
+	for i: int in normals.size():
+		if normals[i].y > 0.5:
+			if int(uvs[i].x * UnitVisual.PALETTE_SQUARES) == LINING:
+				up_lining += 1
+			else:
+				up_other += 1
+	assert_gt(up_lining, up_other, "seen from above it is the lining")

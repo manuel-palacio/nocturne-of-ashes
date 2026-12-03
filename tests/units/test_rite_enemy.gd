@@ -20,11 +20,11 @@ func before_each() -> void:
 
 ## Álvar at the origin, Zahra beside him unless `with_zahra` is false, and her `at` from them, her brain
 ## on and alerted.
-func _set_up(with_zahra: bool = true, at: Vector3 = Vector3(0, 0, 5)) -> void:
+func _set_up(with_zahra: bool = true, at: Vector3 = Vector3(0, 0, 5), scene: PackedScene = RITE_ENEMY) -> void:
 	alvar = arena.spawn(Arena.ALVAR, Vector3.ZERO)
 	if with_zahra:
 		zahra = arena.spawn(Arena.ZAHRA, Vector3(1.5, 0, 0))
-	her = arena.spawn(RITE_ENEMY, at, true)
+	her = arena.spawn(scene, at, true)
 	_brain().alerted = true
 	await wait_physics_frames(3)
 
@@ -324,7 +324,16 @@ func test_her_hold_ends_the_moment_her_brain_is_switched_off() -> void:
 ## Kept for her real numbers (Task 3): her Eye on the party member with least health, from full, with
 ## her Iron Sinew on and her wound-up blows on him the whole of the Eye's hold, does not kill him.
 func test_her_eye_sinew_and_heavy_blows_never_kill_within_one_eye() -> void:
-	await _set_up(true, Vector3(0, 0, 1.2))
+	await _never_kills(RITE_ENEMY)
+
+
+## The same with Doña Sancha's own numbers (`scenes/units/sancha.tscn`), as the game starts her.
+func test_sanchas_own_numbers_never_kill_within_one_eye() -> void:
+	await _never_kills(load("res://scenes/units/sancha.tscn"))
+
+
+func _never_kills(scene: PackedScene) -> void:
+	await _set_up(true, Vector3(0, 0, 1.2), scene)
 	var weakest: Unit = alvar if alvar.stats.max_health <= zahra.stats.max_health else zahra
 	weakest.stats.health = weakest.stats.max_health
 	_brain().enabled = false

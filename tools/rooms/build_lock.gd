@@ -116,8 +116,7 @@ func _first_lock() -> void:
 	var staged: Array[StringName] = [&"EnemySpawnSancha", &"EnemySpawnForged1", &"EnemySpawnForged2", &"EnemySpawnForged3",
 			&"EnemySpawnForged4"]
 	room.set("staged_spawns", staged)
-	# Doña Sancha's kind is Task 3's; until then a sergeant stands in for her.
-	room.set("spawn_kinds", {&"EnemySpawnSancha": &"sergeant", &"EnemySpawnForged1": &"blood_forged",
+	room.set("spawn_kinds", {&"EnemySpawnSancha": &"sancha", &"EnemySpawnForged1": &"blood_forged",
 			&"EnemySpawnForged2": &"blood_forged", &"EnemySpawnForged3": &"blood_forged", &"EnemySpawnForged4": &"blood_forged"})
 	room.set("spawn_dresses", {&"EnemySpawnForged2": load(DRESS % "blood_forged_shorn"),
 			&"EnemySpawnForged4": load(DRESS % "blood_forged_shorn")})

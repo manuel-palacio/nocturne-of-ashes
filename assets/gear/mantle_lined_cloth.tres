@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ClothShape" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/units/cloth_shape.gd" id="1_shape"]
+
+[resource]
+script = ExtResource("1_shape")
+keys = PackedStringArray("aft")
+rings = Array[PackedVector3Array]([PackedVector3Array(-1.15500, 0.39500, 0.09250, -0.93500, 0.38500, 0.10250, -0.66500, 0.35500, 0.11004, -0.36500, 0.31500, 0.10130, -0.06500, 0.27500, 0.00000, -0.01500, 0.27000, 0.00000, 0.13500, 0.21500, 0.00000, 0.20500, 0.16500, 0.00000)])
+flattens = false
+lifts = false
+seats = false
+hangs = true

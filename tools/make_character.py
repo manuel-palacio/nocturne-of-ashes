@@ -127,6 +127,11 @@ PALETTES = {
     # which also belts him); a dark beard.
     "captain": ["#d0a07e", "#2e2218", "#9a7230", "#6c7378", "#8e6a2c", "#8c9296", "#2e2620", "#6a3488",
                 "#ddd2c0", "#2e2014", "#2a1e14", "#9a5e50", "#2e2620", "#a67858", "#9e7254", "#7a6050"],
+    # Doña Sancha: the Blood-Forged's near-black, a surcoat over blackened mail, their thin red belt;
+    # pale ash hair going grey, bound back; an older, pale face. Her mantle's lining is a cold silver-grey,
+    # which no one else wears: the stubble square, which a woman's head never paints, holds it.
+    "sancha": ["#d6b29a", "#c8b998", "#1c191b", "#2b2d32", "#1b1719", "#262224", "#1c1814", "#8a1a1c",
+               "#e8e0d2", "#4a3424", "#5e5448", "#9a524c", "#c8b998", "#a07a66", "#a4846e", "#a0abbb"],
     # The wardens: no flesh. A warm umber stone, saturated enough to stay warm in the hall's cold light
     # and still darker than any cloth of the party (the tunic and skirt squares, the skirt's front and
     # back panels darker still), and bronze: the face, hands and

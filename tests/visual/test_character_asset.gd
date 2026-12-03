@@ -3,7 +3,7 @@ extends GutTest
 
 const HUMAN := preload("res://assets/characters/human/human.glb")
 const CLIPS: Array[StringName] = [&"idle", &"walk", &"run", &"attack", &"hit", &"death", &"cast", &"interact", &"stagger", &"talk", &"sit", &"feed", &"sit_talk"]
-const PALETTES: Array[String] = ["alvar", "zahra", "gonzalo", "crusader", "sergeant", "malakor", "smith", "captive"]
+const PALETTES: Array[String] = ["alvar", "zahra", "gonzalo", "crusader", "sergeant", "malakor", "smith", "captive", "sancha"]
 
 var human: Node3D
 

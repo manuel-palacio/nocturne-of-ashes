@@ -57,6 +57,7 @@ const KINDS: Dictionary = {
 	&"warden": "res://scenes/units/warden.tscn",
 	&"captain": "res://scenes/units/captain.tscn",
 	&"sergeant_wounded": "res://scenes/units/sergeant_wounded.tscn",
+	&"sancha": "res://scenes/units/sancha.tscn",
 }
 ## Seconds after the first blow of a room's fight before all its enemies are alerted.
 const ALERT_TIME: float = 10.0
