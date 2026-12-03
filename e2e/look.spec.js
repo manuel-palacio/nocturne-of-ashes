@@ -123,6 +123,10 @@ test.describe('the frame rate with everyone on screen', () => {
         await page.mouse.click(box.x + box.width * walk[0], box.y + box.height * walk[1]);
         await page.waitForTimeout(1000);
       }
+      // A page opened straight into a room (`at=`) has had no warm-up behind a title: the first sight of
+      // a woken warden links its programs then, as the warm-up would have before (one held frame in
+      // Firefox). A second for that, then the samples.
+      await page.waitForTimeout(1000);
       const primitives = [];
       const seconds = await rates(page, 6, primitives);
       const s = await state(page);
