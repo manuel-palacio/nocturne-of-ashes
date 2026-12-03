@@ -9,7 +9,7 @@ extends GutTest
 
 const GAME := preload("res://scenes/game.tscn")
 const ROOM: PackedScene = preload("res://tests/fixtures/lock_room.tscn")
-const AFTER_THE_END: String = "res://tests/fixtures/saves/after_the_end.json"
+const AFTER_THE_END: String = "res://tests/fixtures/saves/the_end/after_the_end.json"
 
 var main: Main
 
