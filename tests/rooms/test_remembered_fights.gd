@@ -313,3 +313,19 @@ func test_a_continue_mid_wardens_fight_restarts_it_whole() -> void:
 	for warden: Unit in awake:
 		assert_true(CaveDescent.WARDENS.has(warden.get_meta(&"marker")), "%s is a warden" % warden.get_meta(&"marker"))
 		assert_eq(warden.stats.health, warden.stats.max_health, "%s whole" % warden.get_meta(&"marker"))
+
+
+## Booting the gallery, a man-at-arms on the walk has the room's 170 health (`Room.spawn_health`), and
+## with the guard tired to the floor (0.4) the tiring is taken from that: 68.
+func test_the_gallerys_men_have_their_rooms_health_and_tire_from_it() -> void:
+	await _boot_in(&"flooded_gallery")
+	var man: Unit = _encounter().enemy_named(&"EnemySpawnMan1")
+	assert_eq(man.stats.max_health, 170, "the room's health")
+	var falls: Dictionary = main.get(&"_falls")
+	while main.guard_strength() > Main.TIRING_FLOOR:
+		falls[main.room.room_id] = int(falls.get(main.room.room_id, 0)) + 1
+	assert_almost_eq(main.guard_strength(), 0.4, 0.001)
+	main.reload_checkpoint()
+	await wait_physics_frames(3)
+	man = _encounter().enemy_named(&"EnemySpawnMan1")
+	assert_eq(man.stats.max_health, 68, "tired from 170")
