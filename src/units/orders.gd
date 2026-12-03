@@ -202,6 +202,10 @@ func _pursue() -> void:
 		_break_off()
 		attack_ended.emit()
 		return
+	# A striker that plants its feet to wind a blow (`MeleeAttack.plants`) stands until it lands.
+	if _melee.plants and _melee.is_winding():
+		_halt()
+		return
 	if not _reach(_attack_target):
 		return
 	if _melee.ready_to_swing():

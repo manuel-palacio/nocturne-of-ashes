@@ -287,6 +287,24 @@ func test_her_heavy_blow_is_wound_up() -> void:
 	assert_lt(alvar.stats.health, health, "then it lands")
 
 
+## She plants her feet as she winds her heavy blow: one who sees it coming and steps back out of her
+## reach half a second later takes nothing, however fast she is.
+func test_she_stands_while_she_winds_her_blow_and_a_step_back_escapes_it() -> void:
+	await _set_up(false, Vector3(0, 0, 1.2), load("res://scenes/units/sancha.tscn"))
+	_eye_spent()
+	_sinew_spent()
+	var melee: MeleeAttack = her.get_node("Melee")
+	var health: int = alvar.stats.health
+	await wait_until(func() -> bool: return melee.is_winding(), 3.0)
+	assert_true(melee.is_winding(), "her blow is wound up at him")
+	var planted: Vector3 = her.global_position
+	await wait_seconds(0.5)
+	alvar.order_move(alvar.global_position + Vector3(0, 0, -3.0))
+	await wait_until(func() -> bool: return not melee.is_winding(), 3.0)
+	assert_eq(alvar.stats.health, health, "a step back escapes it")
+	assert_lt(Arena.flat(her.global_position, planted), 0.05, "she did not move while she wound it up")
+
+
 ## A target set aside, fallen or raging during her Eye's tell is not stilled when it lands: the Rite is
 ## spent for nothing.
 func test_her_eye_asks_again_as_it_lands() -> void:

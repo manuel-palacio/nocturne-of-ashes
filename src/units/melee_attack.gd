@@ -19,6 +19,9 @@ const WINDUP_REACH: float = 0.3
 @export var cooldown: float = 1.0
 ## Seconds between beginning a blow and its landing; 0 for a blow that lands as it is struck.
 @export var windup: float = 0.0
+## Whether the striker stands where it is while it winds a blow (`Orders` holds its chase): a fast
+## striker's blow can then be stepped out of, as it is seen coming.
+@export var plants: bool = false
 
 var _cooldown_left: float = 0.0
 ## The blow being wound up: its target and the seconds left; none while `_winding` is false.

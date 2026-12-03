@@ -45,6 +45,7 @@ dress = ExtResource("8_dress")
 damage = 14
 cooldown = 2.2
 windup = 0.9
+plants = true
 
 [node name="Gifts" type="Node" parent="."]
 script = ExtResource("4_gift_user")
