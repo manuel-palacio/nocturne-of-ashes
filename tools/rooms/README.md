@@ -52,6 +52,36 @@ To look at the rooms from the game's camera, `cave_frames.gd` writes frames into
 
     godot --path . -s tools/rooms/cave_frames.gd -- hall_of_locks Mark_Door Mark_Wheels@0 turned=1
 
+## The well of the first lock
+
+`build_lock.gd` builds `first_lock.tscn`, the round vault beyond the hall of the locks' last door,
+with the Cave's building blocks (it extends `build_cave.gd`):
+
+    godot --headless --path . -s tools/rooms/build_lock.gd            # or with out=<dir>
+
+then import, rebake the light (`ops/bake-light.sh`; a new room's first bake takes two runs) and run
+`tests/visual/test_last_lock_look.gd`, which also builds the room into a directory of its own and
+checks it is written as committed, byte for byte.
+
+The ring of seals and the well are an `InviolablePlace` (`Place_Seal`): the bake carves it out of the
+navmesh with the agents' margin round it, so no path ends or passes inside the ring
+(`tests/rooms/test_room_places.gd` checks every room's places). The place's `seat` is where a scene
+sets Elena, at the ninth seal. The kerb, the seals and the well stand outside the region the bake reads;
+the passages' sides are cut with their wall and their floors are pieces of their own, so they stay.
+The pieces a scene breaks are named: `Kerb1..8` (each with a hidden `Kerb<n>Cracked`, shown by `do
+crack(...)`), `Fall1..6` and `ArchStone1..5` (each with a `Landing_<name>`, dropped by `do drop(...)`),
+and the dust's sources `Dust_Kerb`, `Dust_Vault`, `Dust_Arch` (`do dust(...)`). The ninth seal's sign is
+driven by the fight's clock (`Seal9Fill`, a `FightClockGlow`).
+
+The hall's last door is a frame and two leaves hung by their hinges (`LastDoorLeafWest`,
+`LastDoorLeafEast`, the kings' locks on them): a scene swings them (`do swing(...)`), and once the
+story sets `last_door_open` they stand open and the door leads to the first lock.
+
+To look at the room from the game's camera, and count what a frame draws with the largest cast in it,
+`lock_room_frames.gd` writes `build/shots/lock-room-*.png` (it draws, so it needs a window):
+
+    godot --path . -s tools/rooms/lock_room_frames.gd
+
 ## The cellars
 
 `cellars/` keeps the scripts the vault and the haven were built with, for reference only: the rooms
