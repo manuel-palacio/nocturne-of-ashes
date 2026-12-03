@@ -80,14 +80,40 @@ func test_letting_her_go_ends_her_task() -> void:
 	assert_true((_elena().get_node("Brain") as CombatBrain).enabled, "she follows again")
 
 
-func test_a_reload_leaves_nothing_kept() -> void:
+## A fall mid-fight restarts the fight with her kneeling in the place again (the state keeps it:
+## `GameState.kept_flag()`), its keeper, her brain off.
+func test_a_fall_mid_fight_restarts_with_her_kneeling_in_the_place() -> void:
 	await _boot()
 	await _kneel()
+	for marker: StringName in NAMES:
+		main.state.set_flag(Encounter.woken_flag(&"lock_test", marker))
+	main.checkpoint()
+	encounter.wake(NAMES)
+	main.player.take_hit(99999)
+	await wait_physics_frames(3)
+	main.reload_checkpoint()
+	await wait_physics_frames(5)
+	place = main.room.find_child("Place_Seal") as InviolablePlace
+	assert_eq(place.keeper, _elena(), "kept again")
+	assert_lt(_flat(_elena().global_position, place.global_position), 0.3, "at the place's heart")
+	assert_eq((_elena().get_node("Visual") as UnitVisual).posed, &"sit", "kneeling again")
+	assert_false((_elena().get_node("Brain") as CombatBrain).enabled, "she follows nobody")
+	await wait_seconds(1.0)
+	assert_lt(_flat(_elena().global_position, place.global_position), 0.3, "and stays")
+
+
+## Let go, nothing is kept for a reload.
+func test_a_reload_after_she_is_let_go_keeps_nothing() -> void:
+	await _boot()
+	await _kneel()
+	runner.release_place("elena")
+	main.checkpoint()
 	main.reload_checkpoint()
 	await wait_physics_frames(5)
 	place = main.room.find_child("Place_Seal") as InviolablePlace
 	assert_null(place.keeper)
 	assert_eq((_elena().get_node("Visual") as UnitVisual).posed, &"")
+	assert_eq(main.state.flags_with_prefix(GameState.KEPT_PREFIX).size(), 0)
 
 
 func test_no_enemy_walks_into_it() -> void:

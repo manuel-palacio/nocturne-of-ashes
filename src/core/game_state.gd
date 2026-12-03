@@ -41,6 +41,10 @@ const NO_VITALS := Vector2i(-1, -1)
 const VITALS_MAX: int = 10000
 ## The member who is always in the party.
 const LEADER: StringName = &"alvar"
+## The start of the flags that keep a member standing aside, and a figure kept in a place (`aside_flag()`,
+## `kept_flag()`).
+const ASIDE_PREFIX: String = "stands_aside_"
+const KEPT_PREFIX: String = "kept:"
 ## Everyone who can walk with the party without being in it.
 const FOLLOWERS: Array[StringName] = [&"elena"]
 ## Story flags a published build wrote under names since changed, old name -> new; read under the new
@@ -133,6 +137,27 @@ func set_flag(key: StringName, on: bool = true) -> void:
 	flag_changed.emit(key)
 
 
+## Every flag set whose key begins with `prefix`, in no set order.
+func flags_with_prefix(prefix: String) -> Array[StringName]:
+	var found: Array[StringName] = []
+	for key: StringName in _flags:
+		if String(key).begins_with(prefix):
+			found.append(key)
+	return found
+
+
+## The flag a member's standing out of a fight is kept by (`SceneRunner.stand_out()`): set while he
+## stands aside, so a fall or a reload finds him aside again; cleared when he stands in or leaves.
+static func aside_flag(member: StringName) -> StringName:
+	return StringName(ASIDE_PREFIX + String(member))
+
+
+## The flag a figure kept at a task in an inviolable place is kept by (`SceneRunner.keep_in_place()`):
+## `kept:<figure>:<place>:<clip>`, so a fall or a reload sets her there again; cleared when she is let go.
+static func kept_flag(figure: StringName, place: StringName, clip: StringName) -> StringName:
+	return StringName("%s%s:%s:%s" % [KEPT_PREFIX, figure, place, clip])
+
+
 func has_flag(key: StringName) -> bool:
 	return _flags.has(key)
 
@@ -151,6 +176,7 @@ func leave(member: StringName) -> void:
 		return
 	_joined.erase(member)
 	_vitals.erase(member)
+	set_flag(aside_flag(member), false)
 	member_left.emit(member)
 
 

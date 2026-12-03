@@ -227,6 +227,7 @@ func _ready() -> void:
 	_scene.setup(_party, _encounter, _world_hold, hud, func() -> Room: return room, talk, finish_chapter)
 	_scene.rig = rig
 	_scene.end_the_story = end_story
+	_scene.state_of = func() -> GameState: return state
 	if _end_screen != null:
 		_end_screen.begin_again_chosen.connect(_begin_again)
 	_conversation.setup(dialogue, input, _party, _encounter, _world_hold, _scene)
@@ -699,6 +700,9 @@ func _enter(room_id: StringName, entry_name: StringName, through_door: bool = fa
 	elif (boot == Boot.STORY and room_id == FIRST_HALL and _encounter.is_cleared()
 			and not state.has_flag(CaveDescent.STAIR_SPOKEN)):
 		hud.show_notice(STAIR_DOWN_NOTICE)
+	# What the scenes set that must outlast a fall or a reload: a member standing aside, a figure kept at
+	# her task.
+	_scene.restore(state)
 	room_started.emit()
 
 

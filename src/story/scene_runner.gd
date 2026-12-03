@@ -149,6 +149,11 @@ var _landings: Dictionary = {}  # Node3D -> Transform3D
 var _clock: float = 0.0
 
 
+## Gives the story's state (a `GameState`), so the scenes that must outlast a fall or a reload are kept
+## in it (`stand_out()`, `keep_in_place()`); unset, they are not kept.
+var state_of: Callable = Callable()
+
+
 ## Called once by `Main`, before any room.
 func setup(party: Party, encounter: Encounter, world_hold: WorldHold, hud: Hud, room: Callable,
 		talk: Callable, finish_chapter: Callable) -> void:
@@ -721,7 +726,8 @@ func slide(mark_name: String, x: float, seconds: float) -> void:
 
 ## Sets the party member `figure_name` standing out of the fight while `on`, or back in it
 ## (`Party.stand_out()`, `Unit.standing_out`): walk him to his mark first, clear of the fight's ground.
-## Not undone by the scene's end; a reload brings him back in.
+## Not undone by the scene's end: kept in the state (`GameState.aside_flag()`), so a fall or a reload
+## finds him aside again (`restore()`), until he stands in or leaves the party.
 func stand_out(figure_name: String, on: bool) -> void:
 	var unit: Unit = figure(figure_name)
 	if unit == null or not _party.members.has(unit) or unit == _party.leader:
@@ -729,6 +735,41 @@ func stand_out(figure_name: String, on: bool) -> void:
 				"out" if on else "in"])
 		return
 	_party.stand_out(unit, on)
+	var state: GameState = _state()
+	if state != null:
+		state.set_flag(GameState.aside_flag(unit.member_id), on)
+
+
+## The story's state, as `state_of` gives it; null when none is wired.
+func _state() -> GameState:
+	return state_of.call() as GameState if state_of.is_valid() else null
+
+
+## Sets again what the state keeps of the scenes as a room begins (a fall, a reload, a door): each
+## member standing aside (`stand_out()`), and each figure kept at a task in a place, in her pose
+## (`keep_in_place()`), set down there at once. A flag naming a figure or a place the room does not
+## have is left as it is.
+func restore(state: GameState) -> void:
+	for member: Unit in _party.members:
+		if member != _party.leader and state.has_flag(GameState.aside_flag(member.member_id)):
+			_party.stand_out(member, true)
+	for key: StringName in state.flags_with_prefix(GameState.KEPT_PREFIX):
+		var parts: PackedStringArray = String(key).trim_prefix(GameState.KEPT_PREFIX).split(":")
+		if parts.size() != 3:
+			continue
+		var unit: Unit = figure(parts[0])
+		var place := mark(parts[1]) as InviolablePlace
+		var visual: UnitVisual = unit.get_node_or_null(^"Visual") as UnitVisual if unit != null else null
+		if place == null or visual == null or not visual.has_clip(StringName(parts[2])):
+			continue
+		var brain := unit.get_node_or_null(^"Brain") as CombatBrain
+		_kept[unit] = [place, brain != null and brain.enabled]
+		if brain != null:
+			brain.enabled = false
+		unit.global_position = place.global_position
+		place.keeper = unit
+		unit.stop()
+		visual.posed = StringName(parts[2])
 
 
 ## Sets the figure `figure_name` at a task in the room's inviolable place `place_name` (an
@@ -749,6 +790,10 @@ func keep_in_place(figure_name: String, place_name: String, clip_name: String) -
 	var brain := unit.get_node_or_null(^"Brain") as CombatBrain
 	if not _kept.has(unit):
 		_kept[unit] = [place, brain != null and brain.enabled]
+	_forget_kept_in_state(unit)
+	var state: GameState = _state()
+	if state != null:
+		state.set_flag(GameState.kept_flag(StringName(figure_name), StringName(place_name), StringName(clip_name)))
 	if brain != null:
 		brain.enabled = false
 	if _hud.fade() >= 0.99:
@@ -776,7 +821,19 @@ func release_place(figure_name: String) -> void:
 	var unit: Unit = figure(figure_name)
 	if unit == null or not _kept.has(unit):
 		return
+	_forget_kept_in_state(unit)
 	_let_go_kept(unit, false)
+
+
+## Clears every flag that keeps `unit` in a place (`GameState.kept_flag()`).
+func _forget_kept_in_state(unit: Unit) -> void:
+	var state: GameState = _state()
+	if state == null:
+		return
+	for key: StringName in state.flags_with_prefix(GameState.KEPT_PREFIX):
+		var who: String = String(key).trim_prefix(GameState.KEPT_PREFIX).get_slice(":", 0)
+		if figure(who) == unit:
+			state.set_flag(key, false)
 
 
 ## Whether the figure `figure_name` is kept at a task in an inviolable place.

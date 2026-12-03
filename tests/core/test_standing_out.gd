@@ -163,12 +163,40 @@ func test_standing_in_again_he_is_one_of_the_party() -> void:
 	assert_eq(main.selected, gonzalo)
 
 
-func test_a_reload_brings_him_back_in_the_fight() -> void:
+## A fall mid-fight restarts the fight with him still aside (the state keeps it: `GameState.aside_flag()`):
+## not selectable, no brain, untargeted.
+func test_a_fall_mid_fight_restarts_with_him_still_aside() -> void:
 	await _boot()
 	await _gonzalo_out()
+	for marker: StringName in NAMES:
+		main.state.set_flag(Encounter.woken_flag(&"lock_test", marker))
+	main.checkpoint()
+	encounter.wake(NAMES)
+	main.player.take_hit(99999)
+	await wait_physics_frames(3)
 	main.reload_checkpoint()
 	await wait_physics_frames(4)
-	assert_false(_member(&"gonzalo").standing_out, "only the scene sets it, again")
+	var gonzalo: Unit = _member(&"gonzalo")
+	assert_true(gonzalo.standing_out, "aside again after the fall")
+	assert_false(_brain(gonzalo).enabled, "no brain")
+	main.select(gonzalo)
+	assert_eq(main.selected, main.player, "not selectable")
+	assert_false(gonzalo.is_in_group(&"units"), "no brain of theirs sees him")
+	await wait_seconds(2.0)
+	for enemy: Unit in encounter.enemies:
+		assert_ne(enemy.attack_target(), gonzalo, "%s does not go for him" % enemy.name)
+
+
+## Standing in again clears what the state keeps: a reload then finds him in the fight.
+func test_standing_in_clears_it_for_a_reload() -> void:
+	await _boot()
+	await _gonzalo_out()
+	runner.stand_out("gonzalo", false)
+	main.checkpoint()
+	main.reload_checkpoint()
+	await wait_physics_frames(4)
+	assert_false(_member(&"gonzalo").standing_out)
+	assert_false(main.state.has_flag(GameState.aside_flag(&"gonzalo")))
 
 
 # --- Leaving ---
