@@ -1,0 +1,217 @@
+~ well
+do shift_view(0, 2.5)
+do walk("elena", "Mark_Talk3")
+do walk("alvar", "elena")
+do walk("zahra", "alvar")
+do walk("gonzalo", "alvar")
+do face("elena", "alvar")
+do face("alvar", "elena")
+do pose("elena", "talk")
+Elena: There is no breath on you in this cold. And you came down with his people. [ID:lock_1a0101]
+Elena: I saw the men at the gate who did not bleed. So that is what he does with the dead. [ID:lock_1a0102]
+Álvar: With some of them. [ID:lock_1a0103]
+Elena: You came into a burning street for a translator you had never seen. [ID:lock_1b0101]
+if has_flag("boy_cut_down")
+	do face("zahra", "elena")
+	Zahra: And cut down a boy on the way, a boy with a sword. He told me so himself, in the cistern. [ID:lock_1b0102]
+	Elena: There were boys with swords in the quarter that night. I saw what some of them did with theirs. [ID:lock_1b0103]
+elif has_flag("boy_at_gate")
+	Elena: A boy barred the gate behind me and stood against it. He said a friar had sent him there to carry water. [ID:lock_1b0104]
+	Álvar: He had a sword when I found him. I kept the sword. [ID:lock_1b0105]
+elif has_flag("boy_spared")
+	Álvar: And let a boy run on the way, with blood on his blade. I never learned whose. [ID:lock_1b0106]
+	Elena: Nor did I, of any blade that night. [ID:lock_1b0107]
+Elena: And now you drink. From the living? [ID:lock_1c0101]
+do face("zahra", "elena")
+if has_flag("sergeant_drained")
+	Zahra: From a sergeant of the crusaders, in the cistern, with his leg crushed. To the last. [ID:lock_1c0102]
+elif has_flag("sergeant_fed")
+	Zahra: From a sergeant of the crusaders, in the cistern, with his leg crushed. Enough to walk on; he left him by his lamp. [ID:lock_1c0103]
+elif has_flag("sergeant_left")
+	Zahra: He walked past a sergeant of the crusaders in the cistern, a man with his leg crushed, and thirsty as he was, left him his blood. [ID:lock_1c0104]
+else
+	Zahra: When he must. I keep count. [ID:lock_1c0105]
+Elena: You keep count of him. [ID:lock_1c0106]
+Zahra: Somebody should. [ID:lock_1c0107]
+Álvar: You were counting, behind the door. [ID:lock_1d0101]
+Elena: Seals. Nine round the well. I have come down by the old conduit from the School's cellar, night after night, and closed eight. [ID:lock_1d0102]
+Zahra: The new line on the cistern's wall, in Hebrew. Scratched, not cut. Yours? [ID:lock_1d0103]
+Elena: Mine, an hour ago, on my way down. "Nine. I have closed eight." For whoever of the School comes after me, if I do not go back up. [ID:lock_1d0104]
+Álvar: You barred the door from this side. [ID:lock_1d0105]
+Elena: Against whoever came down the stair. I heard fighting in the hall tonight, and stone walking. I did not think it would be you. [ID:lock_1d0106]
+Álvar: And the ninth? [ID:lock_1d0107]
+Elena: In the casket. The School has kept it in lead since before my master's time, against the night someone opened that door. [ID:lock_1d0108]
+Elena: The kings hung their locks on the door. The last lock is this one, the ninth seal. It was never set, only kept. [ID:lock_1d0109]
+Gonzalo: And what is under the well? [ID:lock_1d0110]
+Elena: Something the kings were right to lock. [ID:lock_1d0111]
+if has_flag("kept_letter")
+	Álvar: Your letter. I told Malakor it burned. [ID:lock_1e0101]
+	do pose("alvar", "interact")
+	do linger(0.8)
+	do release("alvar")
+	do linger(1.5)
+	Elena: "Trust the man who carries this as you would trust me. He will see you to the gate, or die on the way." Your prior's hand. [ID:lock_1e0102]
+	Elena: He did both. [ID:lock_1e0103]
+	Elena: Then I trust the man who carries it, whatever he carries now. [ID:lock_1e0104]
+else
+	Elena: My letter. You had it at the gate. [ID:lock_1e0105]
+	Álvar: I gave it to Malakor. [ID:lock_1e0106]
+	Elena: Then he has read your prior's hand, and the School's name in it. He knew where I would go. [ID:lock_1e0107]
+	Elena: And he will not have sent you down for me alone. [ID:lock_1e0108]
+do set_flag("lock_well_spoken")
+=> END
+
+~ sancha
+do shift_view(0, 4)
+if has_flag("kept_letter")
+	do linger(1.0)
+	do face("zahra", "elena")
+	Zahra: How long does it take, the ninth? [ID:lock_2a0101]
+	Elena: As long as a prayer said slowly. Longer, with someone at my back. [ID:lock_2a0102]
+	do linger(1.5)
+	Gonzalo: Mail, on the stair. Not many. [ID:lock_2a0103]
+	do walk("EnemySpawnSancha", "Follower")
+	do walk("EnemySpawnForged1", "Companion1")
+	do walk("EnemySpawnForged2", "Companion2")
+else
+	Gonzalo: Mail, on the stair. Many. [ID:lock_2a0104]
+	do walk("EnemySpawnSancha", "Follower")
+	do walk("EnemySpawnForged1", "Companion1")
+	do walk("EnemySpawnForged2", "Companion2")
+	do walk("EnemySpawnForged3", "EnemySpawnSancha")
+	do walk("EnemySpawnForged4", "EnemySpawnForged2")
+do face("alvar", "EnemySpawnSancha")
+do face("EnemySpawnSancha", "alvar")
+Doña Sancha: So this is the friar he made at the gate. And the door already open. [ID:lock_2b0101]
+Doña Sancha: Malakor's word, Álvar: take the casket from her hands and bring it up to him. Her with it, if she can walk. [ID:lock_2b0102]
+Álvar: No. [ID:lock_2b0103]
+Álvar: I died once for that casket. I have not changed my mind. [ID:lock_2b0104]
+Doña Sancha: I was the first he made. I have heard that word from others, once each. [ID:lock_2b0105]
+if has_flag("gonzalo_told_to_choose")
+	do face("gonzalo", "EnemySpawnSancha")
+	Gonzalo: I said I would choose when it came. It has come, Sancha. [ID:lock_2c0101]
+else
+	do face("gonzalo", "alvar")
+	Gonzalo: I will do as I was told. Nobody told me to raise this against you, Álvar. [ID:lock_2c0102]
+	do walk("gonzalo", "Mark_GonzaloAside")
+	do stand_out("gonzalo")
+do face("zahra", "alvar")
+if conscience() >= 8
+	if has_flag("sergeant_left")
+		Zahra: I watched you walk past a full cup in the cistern, thirsty. I stand beside a man who does that. [ID:lock_2d0101]
+	elif has_flag("sergeant_fed")
+		Zahra: I watched you drink from the sergeant and stop, and leave him his lamp. I stand beside a man who stops. [ID:lock_2d0102]
+	else
+		Zahra: I watched you cross yourself in the cistern when the bolts stopped, and mean it. I stand beside a man who means it. [ID:lock_2d0103]
+elif conscience() >= 5
+	if has_flag("sergeant_fed")
+		Zahra: I watched you drink from the sergeant, and stop. Half of you is Malakor's. I stay to see which half answers her. [ID:lock_2d0201]
+	elif has_flag("sergeant_left")
+		Zahra: I watched you leave the sergeant his blood, thirsty as you were. Half of you is Malakor's. I stay to see which half answers her. [ID:lock_2d0202]
+	elif has_flag("sergeant_drained")
+		Zahra: I watched you cross yourself at the bolts, and then drain the sergeant. I stay to see which of the two answers her. [ID:lock_2d0203]
+	else
+		Zahra: I watched you cross yourself in the cistern, and go on down. I stay to see which half of you answers her. [ID:lock_2d0204]
+else
+	if has_flag("sergeant_drained")
+		Zahra: I watched you drain the sergeant to the last. And now you tell his first no. I stay to see that. [ID:lock_2d0301]
+	elif has_flag("sergeant_fed")
+		Zahra: I watched you drink from a man who could not stand. And now you tell his first no. I stay to see that. [ID:lock_2d0302]
+	else
+		Zahra: I watched you go down every stair he sent you down. And now you tell his first no. I stay to see that. [ID:lock_2d0303]
+do face("elena", "alvar")
+Elena: Then give me the time it takes. Keep them off the stones. [ID:lock_2e0101]
+do release("elena")
+do keep_in_place("elena", "Place_Seal", "kneel")
+do set_flag("lock_sancha_spoke")
+if has_flag("kept_letter")
+	do fight("EnemySpawnSancha, EnemySpawnForged1, EnemySpawnForged2")
+else
+	do fight("EnemySpawnSancha, EnemySpawnForged1, EnemySpawnForged2, EnemySpawnForged3, EnemySpawnForged4")
+=> END
+
+~ stair
+do shift_view(0, 3)
+do stand_in("gonzalo")
+do face("gonzalo", "alvar")
+Gonzalo: It is shut, then. I will tell him what I saw, Álvar. All of it. [ID:lock_3a0101]
+do walk_out("gonzalo", "Mark_StairOut")
+do leave_party("gonzalo")
+do set_flag("gonzalo_went_up")
+=> END
+
+~ collapse
+do turn_view(0)
+if not is_near("elena", "Mark_Elena", 0.8)
+	do fade_out(0.0)
+	do walk("alvar", "Mark_Talk3")
+	do walk("zahra", "alvar")
+	if has_joined("gonzalo")
+		do walk("gonzalo", "alvar")
+	do keep_in_place("elena", "Place_Seal", "kneel")
+	do fade_in(0.8)
+do shift_view(0, 1)
+do shake(0.25, 2.0)
+do crack("Kerb4")
+do linger(1.2)
+Elena: Novem. It is shut. [ID:lock_4a0101]
+do release_place("elena")
+do shake(0.2, 1.5)
+do crack("Kerb8")
+Elena: The vault will not stand over it now. Out, by the conduit, all of you. [ID:lock_4a0102]
+do walk("elena", "Mark_Conduit")
+do walk_out("elena", "Mark_Out")
+do unfollow("elena")
+do walk("zahra", "Mark_Conduit")
+do walk_out("zahra", "Mark_Out")
+do leave_party("zahra")
+if has_joined("gonzalo")
+	do walk("gonzalo", "Mark_Conduit")
+	do walk_out("gonzalo", "Mark_Out")
+	do leave_party("gonzalo")
+do shake(0.35, 2.5)
+do dust("Dust_Vault")
+do drop("Fall5", "Landing_Fall5", 1.0)
+do dust("Dust_Arch")
+do walk("alvar", "Mark_Arch")
+do pose("alvar", "stagger")
+do drop("Fall6", "Landing_Fall6", 0.9)
+Álvar: Elena. The arch is going, and the conduit with it. I have it. Go, while it stands. [ID:lock_4b0101]
+if has_flag("told_elena_to_run")
+	Elena: You told me to run at the gate, and I ran. I am running again. I will not forget it, Álvar. [ID:lock_4b0102]
+else
+	Elena: I stayed behind you at the gate and watched you fall. I will not watch this. God keep you, Álvar. [ID:lock_4b0103]
+do shake(0.4, 3.0)
+do drop("Fall2", "Landing_Fall2", 0.9)
+do drop("Fall3", "Landing_Fall3", 0.9)
+do drop("ArchStone3", "Landing_ArchStone3", 0.6)
+do drop("ArchStone1", "Landing_ArchStone1", 0.5)
+do drop("ArchStone5", "Landing_ArchStone5", 0.5)
+do drop("ArchStone2", "Landing_ArchStone2", 0.4)
+do drop("ArchStone4", "Landing_ArchStone4", 0.4)
+do fade_out(1.5)
+if conscience() >= 8
+	Álvar: Into your hands, Lord. I held what I could. Hold the rest. [ID:lock_4c0101]
+elif conscience() >= 5
+	Álvar: Elena. [ID:lock_4c0102]
+elif has_flag("sancha_bled")
+	Álvar: Sancha's blood is on the stone by my hand, still warm. In the dark, I drink it. [ID:lock_4c0103]
+else
+	Álvar: There is blood on the stone by my hand, from the fight, still warm. In the dark, I drink it. [ID:lock_4c0104]
+do set_flag("lock_collapsed")
+if has_flag("gonzalo_told_to_choose")
+	if conscience() >= 8
+		do card("The Long Sleep.", "Elena went out by the conduit with the casket shut, and Zahra and Gonzalo after her. Under the stone, Álvar kept his prayers, and the city forgot the door.")
+	elif conscience() >= 5
+		do card("The Long Sleep.", "Elena went out by the conduit with the casket shut, and Zahra and Gonzalo after her. Under the stone, Álvar kept her name, and the city forgot the door.")
+	else
+		do card("The Long Sleep.", "Elena went out by the conduit with the casket shut, and Zahra and Gonzalo after her. Under the stone, Álvar kept the Blood, and the city forgot the door.")
+else
+	if conscience() >= 8
+		do card("The Long Sleep.", "Elena went out by the conduit with the casket shut, and Zahra after her. Under the stone, Álvar kept his prayers, and the city forgot the door.")
+	elif conscience() >= 5
+		do card("The Long Sleep.", "Elena went out by the conduit with the casket shut, and Zahra after her. Under the stone, Álvar kept her name, and the city forgot the door.")
+	else
+		do card("The Long Sleep.", "Elena went out by the conduit with the casket shut, and Zahra after her. Under the stone, Álvar kept the Blood, and the city forgot the door.")
+do end_story()
+=> END

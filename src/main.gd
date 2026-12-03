@@ -250,6 +250,7 @@ func _ready() -> void:
 	context.checkpoint = checkpoint
 	context.keep = keep
 	context.hints = _hints
+	context.enter = func(room_id: StringName, entry: StringName) -> void: enter_room.call_deferred(room_id, entry)
 	for chapter: StringName in Chapters.ORDER:
 		var script: ChapterScript = Chapters.script_for(chapter)
 		if script == null:

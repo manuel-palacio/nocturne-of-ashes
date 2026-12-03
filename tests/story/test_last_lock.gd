@@ -1,0 +1,729 @@
+# tests/story/test_last_lock.gd
+extends GutTest
+## The last lock (`LastLock`, `dialogue/last_lock.dialogue`, the door's moment in `cave.dialogue`):
+## every earlier choice answered rightly in every combination (Review Focus 1, generated: the
+## conversations read through with every answer and every Alma from 0 to 10, each line asserted by the
+## flags, none contradicting them, none missing, none said twice); the seam at the last door, from the
+## saves that rested there and from a fresh descent; the beat played whole in the real room in the four
+## states of the fight; the fight that cannot be spoiled and the ending that cannot be failed, skipped
+## or repeated (Review Focus 2 and 3: falls, reloads and a page closed at each stage); a party of two
+## once Gonzalo has gone up; a save made mid-fight; the Spanish playing the same story; the room's two
+## hints once; the staged figures never drawn before their entrance; and nothing of it leaking back
+## into the rooms before (Review Focus 5).
+
+const CAVE: Resource = preload("res://dialogue/cave.dialogue")
+const LAST_DOOR: String = "res://tests/fixtures/saves/last_door/"
+## The earlier answers, every one.
+const GATES: Array[String] = ["run", "stay"]
+const BOYS: Array[String] = ["run", "gate", "cut", "none"]
+const LETTERS: Array[String] = ["kept", "handed"]
+const CAPTIVES: Array[String] = ["spared", "drunk", "dead"]
+const SERGEANTS: Array[String] = ["fed", "drained", "left"]
+const GONZALOS: Array[String] = ["choose", "obey"]
+## The fight's four states (L1–L4) and an answer for each of the rest.
+const STATES: Array[Dictionary] = [
+	{"gonzalo": "choose", "letter": "kept", "gate": "run", "boy": "gate", "sergeant": "left", "captive": "spared"},
+	{"gonzalo": "choose", "letter": "handed", "gate": "stay", "boy": "cut", "sergeant": "drained", "captive": "dead"},
+	{"gonzalo": "obey", "letter": "kept", "gate": "stay", "boy": "run", "sergeant": "fed", "captive": "drunk"},
+	{"gonzalo": "obey", "letter": "handed", "gate": "run", "boy": "none", "sergeant": "drained", "captive": "drunk"},
+]
+
+var main: Main
+
+
+func after_each() -> void:
+	VaultFight.slow_down()
+	Story.finish(main)
+	Language.apply("en")
+	if is_instance_valid(main):
+		main.process_mode = Node.PROCESS_MODE_DISABLED
+	await wait_process_frames(2)
+	main = null
+
+
+# --- What every combination must and must not say ---
+
+## The Alma band: "high" (8 and over), "mid" (5 to 7), "low" (4 and under).
+static func band(alma: int) -> String:
+	return "high" if alma >= 8 else "mid" if alma >= 5 else "low"
+
+
+## What is said with `answers`, Alma `alma` and Sancha bled or not: `must` (parts of lines that are said),
+## and `variants` (every part of a line that depends on an answer: what is not in `must` must not be said).
+static func oracle(answers: Dictionary, alma: int, bled: bool) -> Dictionary:
+	var must: Array[String] = ["Something the kings were right to lock.", "\"Nine. I have closed eight.\"",
+		"The last lock is this one, the ninth seal.", "Álvar: I died once for that casket.", "Elena: Novem. It is shut.",
+		"Álvar: Elena. The arch is going"]
+	var by: Dictionary = {
+		"gate": {"run": ["You told me to run, and I ran. I looked back once", "I am running again. I will not forget it, Álvar."],
+			"stay": ["I stayed behind you, as you said.", "I will not watch this. God keep you, Álvar."]},
+		"boy": {"run": ["Álvar: And let a boy run on the way", "Elena: Nor did I, of any blade that night."],
+			"gate": ["Elena: A boy barred the gate behind me", "Álvar: He had a sword when I found him."],
+			"cut": ["Zahra: And cut down a boy on the way", "Elena: There were boys with swords in the quarter"],
+			"none": []},
+		"sergeant": {"fed": ["Enough to walk on; he left him by his lamp."], "drained": ["with his leg crushed. To the last."],
+			"left": ["and thirsty as he was, left him his blood."]},
+		"letter": {"kept": ["Álvar: Your letter. I told Malakor it burned.", "Elena: He did both.", "Gonzalo: Mail, on the stair. Not many."],
+			"handed": ["Álvar: I gave it to Malakor.", "He knew where I would go.", "Gonzalo: Mail, on the stair. Many."]},
+		"gonzalo": {"choose": ["Gonzalo: I said I would choose when it came. It has come, Sancha.", "and Zahra and Gonzalo after her."],
+			"obey": ["Gonzalo: I will do as I was told. Nobody told me", "Gonzalo: It is shut, then. I will tell him what I saw", "and Zahra after her."]},
+	}
+	var variants: Array[String] = []
+	for kind: String in by:
+		for answer: String in by[kind]:
+			for part: String in by[kind][answer]:
+				variants.append(part)
+		must.append_array(by[kind][answers.get(kind)] as Array)
+	# Zahra's reason: the true thing she watched, by the band and the sergeant.
+	var reasons: Dictionary = {
+		"high": {"left": "walk past a full cup in the cistern, thirsty. I stand beside",
+			"fed": "drink from the sergeant and stop, and leave him his lamp. I stand beside",
+			"drained": "cross yourself in the cistern when the bolts stopped, and mean it. I stand beside"},
+		"mid": {"fed": "drink from the sergeant, and stop. Half of you is Malakor's.",
+			"left": "leave the sergeant his blood, thirsty as you were.",
+			"drained": "cross yourself at the bolts, and then drain the sergeant."},
+		"low": {"drained": "drain the sergeant to the last. And now you tell his first no.",
+			"fed": "drink from a man who could not stand. And now you tell his first no.",
+			"left": "go down every stair he sent you down. And now you tell his first no."},
+	}
+	for each: String in reasons:
+		for sergeant: String in reasons[each]:
+			variants.append(reasons[each][sergeant])
+	must.append(reasons[band(alma)][answers.get("sergeant")])
+	var lasts: Dictionary = {"high": "Álvar: Into your hands, Lord.", "low_bled": "Álvar: Sancha's blood is on the stone",
+		"low": "Álvar: There is blood on the stone by my hand"}
+	variants.append_array(lasts.values())
+	var last: String = band(alma) if band(alma) != "low" or not bled else "low_bled"
+	if lasts.has(last):
+		must.append(lasts[last])
+	var cards: Dictionary = {"high": "Álvar kept his prayers", "mid": "Álvar kept her name", "low": "Álvar kept the Blood"}
+	variants.append_array(cards.values())
+	must.append(cards[band(alma)])
+	return {"must": must, "variants": variants}
+
+
+## Asserts `said` (lines, and the cards' bodies) holds what `oracle()` says for `answers`, `alma`, `bled`:
+## every part it must say, no variant it must not, no line twice; `why` names the combination.
+func assert_answered(said: Array[String], answers: Dictionary, alma: int, bled: bool, why: String) -> void:
+	var expected: Dictionary = oracle(answers, alma, bled)
+	var text: String = "\n".join(said)
+	for part: String in expected.must:
+		assert_true(text.contains(part), "%s: says \"%s\"" % [why, part])
+	for part: String in expected.variants:
+		if not (expected.must as Array).has(part):
+			assert_false(text.contains(part), "%s: does not say \"%s\"" % [why, part])
+	var seen: Dictionary = {}
+	for line: String in said:
+		assert_false(seen.has(line), "%s: said once: %s" % [why, line])
+		seen[line] = true
+	var reasons: int = said.filter(func(line: String) -> bool: return line.begins_with("Zahra: I watched you")).size()
+	assert_eq(reasons, 1, "%s: one reason from Zahra" % why)
+	if band(alma) == "mid":
+		assert_true(said.has("Álvar: Elena."), "%s: her name, his last word" % why)
+
+
+# --- The conversations read through, every combination (Review Focus 1) ---
+
+## The hooks a conversation read through with no room is given: they keep what the scenes would do
+## (the card, the fight asked for, the end) in `log`, and every staging call does nothing.
+class Reading extends StoryHooks:
+	var log: Dictionary
+
+	func _init(state: GameState, shared: Dictionary) -> void:
+		super(state, func() -> Variant: return null)
+		log = shared
+
+	func copy() -> StoryHooks:
+		return Reading.new(_state, log)
+
+	func card(title: String, body: String = "") -> void:
+		(log.cards as Array).append("%s|%s" % [title, body])
+
+	func fight(enemies: String) -> void:
+		(log.fights as Array).append(enemies)
+
+	func stand_out(member: String) -> void:
+		(log.aside as Array).append(member)
+
+	func end_story() -> void:
+		log.ended = true
+
+
+## Reads the conversation at `cue` of `resource` through with `state`, as the room would play it but
+## with nothing staged; returns its lines as "speaker: text".
+func _read(state: GameState, resource: Resource, cue: String, log: Dictionary) -> Array[String]:
+	var runner := DialogueRunner.new()
+	add_child(runner)
+	var lines: Array[String] = []
+	runner.line_shown.connect(func(speaker: String, text: String, _choices: Array[String]) -> void:
+		lines.append("%s: %s" % [DialogueRunner.speaker_name(speaker), text])
+		runner.advance.call_deferred())
+	runner.start(resource, cue, Reading.new(state, log))
+	var frames: int = 0
+	while runner.is_running() and frames < 2000:
+		frames += 1
+		await wait_process_frames(1)
+	assert_false(runner.ended_in_error(), "%s read to its end" % cue)
+	runner.queue_free()
+	return lines
+
+
+## The beat's conversations in the order the room says them, for `answers` and Alma `alma`, read through
+## (`_read()`): the door, the well, Sancha, Gonzalo going up if he stood aside, the collapse.
+func _read_the_beat(answers: Dictionary, alma: int, bled: bool) -> Dictionary:
+	var state: GameState = LockWay.at_the_door(answers, alma)
+	state.set_flag(LastLock.SANCHA_BLED, bled)
+	var log: Dictionary = {"cards": [], "fights": [], "aside": [], "ended": false}
+	var said: Array[String] = []
+	said.append_array(await _read(state, CAVE, "opens", log))
+	var lock: Resource = load(LastLock.LOCK_DIALOGUE_PATH)
+	for cue: String in ["well", "sancha"]:
+		said.append_array(await _read(state, lock, cue, log))
+	var talked: Array[String] = ["opens", "well", "sancha"]
+	if not state.has_flag(LastLock.TOLD_TO_CHOOSE):
+		said.append_array(await _read(state, lock, "stair", log))
+		talked.append("stair")
+	said.append_array(await _read(state, lock, "collapse", log))
+	talked.append("collapse")
+	for card: String in log.cards:
+		said.append(card)
+	return {"said": said, "log": log, "state": state, "talked": talked}
+
+
+## Every combination of the earlier answers read through, each with an Alma (they go round 0 to 10, so
+## every Alma meets every answer of most kinds), and then every Alma from 0 to 10 with every answer the
+## Alma's lines depend on (the gate, the letter, the sergeant, Gonzalo): each conversation's lines as the
+## flags have them.
+func test_every_earlier_answer_is_answered_rightly_in_every_combination() -> void:
+	var started: int = Time.get_ticks_msec()
+	var count: Array[int] = [0]
+	var read_one := func(answers: Dictionary, alma: int) -> void:
+		count[0] += 1
+		var bled: bool = count[0] % 2 == 0
+		var read: Dictionary = await _read_the_beat(answers, alma, bled)
+		var why: String = "%s, Alma %d%s" % [answers, alma, ", Sancha bled" if bled else ""]
+		assert_answered(read.said, answers, alma, bled, why)
+		_assert_the_beat_ends(read, answers, why)
+	for gate: String in GATES:
+		for boy: String in BOYS:
+			for letter: String in LETTERS:
+				for captive: String in CAPTIVES:
+					for sergeant: String in SERGEANTS:
+						for gonzalo: String in GONZALOS:
+							await read_one.call({"gate": gate, "boy": boy, "letter": letter, "captive": captive,
+								"sergeant": sergeant, "gonzalo": gonzalo}, count[0] % 11)
+	for alma: int in 11:
+		for gate: String in GATES:
+			for letter: String in LETTERS:
+				for sergeant: String in SERGEANTS:
+					for gonzalo: String in GONZALOS:
+						await read_one.call({"gate": gate, "boy": BOYS[alma % BOYS.size()], "letter": letter,
+							"captive": CAPTIVES[alma % CAPTIVES.size()], "sergeant": sergeant, "gonzalo": gonzalo}, alma)
+	gut.p("%d combinations read in %.1f s" % [count[0], (Time.get_ticks_msec() - started) / 1000.0])
+
+
+## The fight asked for and who stands aside, the card and the end, by the answers.
+func _assert_the_beat_ends(read: Dictionary, answers: Dictionary, why: String) -> void:
+	var log: Dictionary = read.log
+	var kept: bool = answers.letter == "kept"
+	assert_eq(log.fights, ["EnemySpawnSancha, EnemySpawnForged1, EnemySpawnForged2" if kept else
+			"EnemySpawnSancha, EnemySpawnForged1, EnemySpawnForged2, EnemySpawnForged3, EnemySpawnForged4"],
+			"%s: Sancha with %s" % [why, "two" if kept else "four"])
+	assert_eq(log.aside, [] if answers.gonzalo == "choose" else ["gonzalo"], "%s: Gonzalo aside only if he obeys" % why)
+	assert_eq((log.cards as Array).size(), 1, "%s: one card" % why)
+	assert_true((log.cards[0] as String).begins_with("The Long Sleep.|"), why)
+	assert_true(log.ended, "%s: the story ends" % why)
+	var state: GameState = read.state
+	assert_false(state.has_joined(&"zahra"), "%s: Zahra out by the conduit" % why)
+	assert_false(state.has_joined(&"gonzalo"), "%s: Gonzalo gone" % why)
+	assert_eq(state.has_flag(LastLock.GONZALO_WENT_UP), answers.gonzalo == "obey", "%s: up the stair only if he stood aside" % why)
+	assert_false(state.following().has(&"elena"), "%s: Elena gone by the conduit" % why)
+	for flag: StringName in [CaveDescent.LAST_DOOR_OPEN, LastLock.WELL_SPOKEN, LastLock.SANCHA_SPOKE, LastLock.COLLAPSED]:
+		assert_true(state.has_flag(flag), "%s: %s" % [why, flag])
+
+
+## No conversation of the last lock has a choice: every branch comes from what was chosen before.
+func test_no_conversation_here_offers_a_choice() -> void:
+	for path: String in ["res://dialogue/last_lock.dialogue"]:
+		for line: String in FileAccess.get_file_as_string(path).split("\n"):
+			assert_false(line.strip_edges().begins_with("- "), "no choice: %s" % line)
+	var opens: String = FileAccess.get_file_as_string("res://dialogue/cave.dialogue").get_slice("~ opens", 1)
+	for line: String in opens.split("\n"):
+		assert_false(line.strip_edges().begins_with("- "), "none at the door: %s" % line)
+
+
+# --- The real room ---
+
+func _boot(state: GameState) -> void:
+	main = Story.boot(self, state)
+	await wait_physics_frames(5)
+
+
+## The state the store reads from the fixture `file` of the last door, as a player's browser holds it.
+func _fixture(file: String) -> GameState:
+	var store := SaveStore.new()
+	store.path = "user://test_last_lock_fixture_%d.json" % randi()
+	var out := FileAccess.open(store.path, FileAccess.WRITE)
+	out.store_string(FileAccess.get_file_as_string(LAST_DOOR + file))
+	out.close()
+	var state: GameState = store.load_state()
+	store.clear()
+	return state
+
+
+## The answers a fixture's flags hold, as `LockWay.apply()` names them.
+static func answers_of(state: GameState) -> Dictionary:
+	var boy: String = ("cut" if state.has_flag(&"boy_cut_down") else "gate" if state.has_flag(&"boy_at_gate")
+			else "run" if state.has_flag(&"boy_spared") else "none")
+	var sergeant: String = ("fed" if state.has_flag(&"sergeant_fed") else "drained" if state.has_flag(&"sergeant_drained")
+			else "left")
+	return {"gate": "run" if state.has_flag(&"told_elena_to_run") else "stay", "boy": boy,
+		"letter": "kept" if state.has_flag(&"kept_letter") else "handed", "sergeant": sergeant,
+		"gonzalo": "choose" if state.has_flag(&"gonzalo_told_to_choose") else "obey"}
+
+
+## The lines said and the cards' bodies, as `assert_answered()` reads them.
+static func said_of(way: LockWay) -> Array[String]:
+	var said: Array[String] = way.lines.duplicate()
+	for card: String in way.cards:
+		var parts: PackedStringArray = card.split("\n")
+		said.append("%s|%s" % [parts[0], parts[1] if parts.size() > 1 else ""])
+	return said
+
+
+## Plays from here to the closing screen at speed, noting whether the closing card of the last build ever
+## showed; returns the helper.
+func _play_to_the_end(ending: LockWay.End = LockWay.End.CLOCK, limit: float = 400.0) -> LockWay:
+	VaultFight.speed_up()
+	var way := LockWay.new(main, ending)
+	var card_seen: Array[bool] = [false]
+	way.each_step = func(_w: LockWay) -> void:
+		if main.is_closing_open():
+			card_seen[0] = true
+	var why: String = await way.play(self, limit)
+	VaultFight.slow_down()
+	assert_eq(why, "ended", "played to the closing screen: talked %s" % [way.talked])
+	assert_false(card_seen[0], "the last build's closing card never shows")
+	return way
+
+
+## What the end leaves: after the end, saved and recorded, the party Álvar alone, the closing screen.
+func _assert_the_end() -> void:
+	assert_true(main.is_end_open(), "the closing screen")
+	assert_true(main.state.after_the_end)
+	assert_true(main.store.load_state().after_the_end, "saved after the end")
+	assert_true(main.store.has_finished(Chapters.STORY_END), "the end recorded")
+	assert_eq(main.state.joined(), [GameState.LEADER] as Array[StringName], "Zahra and Gonzalo gone")
+	assert_eq(main.state.following(), [] as Array[StringName], "Elena gone")
+	assert_true(main.state.has_flag(LastLock.COLLAPSED))
+
+
+func test_a_save_resting_at_the_last_door_goes_on_through_it_to_the_end() -> void:
+	for file: String in ["at_the_closing_card.json", "after_the_closing_card.json"]:
+		var state: GameState = _fixture(file)
+		assert_not_null(state, file)
+		await _boot(state)
+		assert_eq(main.room.room_id, LockWay.HALL, "%s: at the last door" % file)
+		var way: LockWay = await _play_to_the_end()
+		assert_eq(way.talked, ["opens", "well", "sancha", "collapse"] as Array[String], "%s: Gonzalo chose, so no stair" % file)
+		assert_eq(way.lines[0], "Zahra: Iron, on the far side. Someone is drawing a bar.", "%s: the door first" % file)
+		assert_answered(said_of(way), answers_of(state), state.conscience, main.state.has_flag(LastLock.SANCHA_BLED), file)
+		_assert_the_end()
+		Story.finish(main)
+		main.queue_free()
+		await wait_process_frames(2)
+
+
+## A player coming fresh from Gonzalo's word: the voice, then straight on, the bar drawn within and the
+## door open, with no card between; the leaves stand open and Elena, seen in the doorway, follows.
+func test_a_fresh_descent_hears_the_voice_and_the_door_opens_straight_on() -> void:
+	var state: GameState = LockWay.at_the_door({"gate": "run", "letter": "kept"}, 7)
+	state.set_flag(CaveDescent.DOOR_HEARD, false)
+	await _boot(CaveWay.quiet(state))
+	VaultFight.speed_up()
+	main.player.global_position = (main.room.find_child("Mark_Door") as Node3D).global_position
+	var seen_in_the_doorway: Array[bool] = [false]
+	var way := LockWay.new(main, LockWay.End.NONE)
+	way.each_step = func(w: LockWay) -> void:
+		var npc := w.main.room.find_child("ElenaInTheDoorway", true, false) as Node3D
+		if npc != null and npc.visible:
+			seen_in_the_doorway[0] = true
+	await way.play(self, 60.0, func(w: LockWay) -> bool: return (w.main.state.has_flag(CaveDescent.LAST_DOOR_OPEN)
+			and not w.main.is_talking()))
+	VaultFight.slow_down()
+	var at: int = way.said.find("door|Elena: ...Álvar?")
+	assert_gte(at, 0, "the voice: %s" % [way.said])
+	assert_eq(way.said[at + 1], "door|Zahra: Iron, on the far side. Someone is drawing a bar.", "straight on, in the same moment")
+	assert_true(seen_in_the_doorway[0], "Elena seen in the doorway")
+	assert_false(main.is_closing_open())
+	assert_true(main.state.following().has(&"elena"), "she follows")
+	await wait_physics_frames(10)
+	assert_eq(main.room.room_id, LastLock.FIRST_LOCK, "and the party goes through")
+
+
+## The four states of the fight played whole in the real room, ended by the clock and by Sancha's fall.
+func test_the_four_states_play_whole_to_the_end() -> void:
+	for index: int in STATES.size():
+		var answers: Dictionary = STATES[index]
+		var alma: int = [9, 6, 3, 5][index]
+		await _boot(LockWay.at_the_door(answers, alma))
+		var way: LockWay = await _play_to_the_end(LockWay.End.CLOCK if index % 2 == 0 else LockWay.End.CENTRE)
+		var why: String = "L%d %s" % [index + 1, answers]
+		assert_answered(said_of(way), answers, alma, main.state.has_flag(LastLock.SANCHA_BLED), why)
+		assert_eq(way.talked_in_a_fight, [] as Array[String], "%s: no conversation in a fight" % why)
+		if index % 2 == 1:
+			assert_true(main.state.has_flag(LastLock.SANCHA_BLED), "%s: felled, she bled" % why)
+		_assert_the_end()
+		Story.finish(main)
+		main.queue_free()
+		await wait_process_frames(2)
+
+
+## Until Sancha's entrance begins (the walk after Gonzalo hears mail on the stair), no staged figure of
+## the stair's passage is drawn, whatever the camera's turn; with the letter kept the two who do not come
+## are never drawn.
+func test_no_staged_figure_is_drawn_before_her_entrance() -> void:
+	await _boot(LockWay.at_the_door({"letter": "kept"}, 7))
+	var drawn_early: Array[String] = []
+	var marks: Array[StringName] = [LastLock.SANCHA]
+	marks.append_array(LastLock.FORGED)
+	var way := LockWay.new(main, LockWay.End.NONE)
+	way.each_step = func(w: LockWay) -> void:
+		if w.main.room.room_id != LastLock.FIRST_LOCK:
+			return
+		w.main.rig.rotate_by(PI / 2)
+		var encounter: Encounter = w._encounter()
+		var entering: bool = w.lines_with("Mail, on the stair").size() > 0
+		for marker: StringName in marks:
+			var enemy: Unit = encounter.enemy_named(marker)
+			if enemy == null:
+				continue
+			var shown: bool = (enemy.get_node("Visual") as Node3D).visible
+			var comes: bool = entering and LastLock.FORGED.find(marker) < LastLock.FORGED_WITH_THE_LETTER_KEPT
+			if shown and not comes:
+				drawn_early.append("%s at %s" % [marker, w.lines.back() if not w.lines.is_empty() else "arrival"])
+	VaultFight.speed_up()
+	await way.play(self, 120.0, func(w: LockWay) -> bool: return (w.main.state.has_flag(LastLock.SANCHA_SPOKE)
+			and not w.main.is_talking()))
+	VaultFight.slow_down()
+	assert_eq(drawn_early, [] as Array[String], "nobody of the stair drawn before the entrance")
+	var encounter := main.find_child("Encounter") as Encounter
+	for marker: StringName in [&"EnemySpawnForged3", &"EnemySpawnForged4"]:
+		assert_false((encounter.enemy_named(marker).get_node("Visual") as Node3D).visible, "%s never comes, never drawn" % marker)
+
+
+## Plays to the fight (its conversation over, the fight live) in a state with `answers`.
+func _to_the_fight(answers: Dictionary, alma: int = 7) -> void:
+	await _boot(LockWay.at_the_door(answers, alma))
+	VaultFight.speed_up()
+	var way := LockWay.new(main, LockWay.End.NONE)
+	await way.play(self, 120.0, func(w: LockWay) -> bool: return (w.main.state.has_flag(LastLock.SANCHA_SPOKE)
+			and not w.main.is_talking() and w._encounter().enemies_awake() > 0))
+	VaultFight.slow_down()
+	await wait_physics_frames(3)
+
+
+func _encounter() -> Encounter:
+	return main.find_child("Encounter") as Encounter
+
+
+func _scene() -> SceneRunner:
+	return main.find_child("SceneRunner", true, false) as SceneRunner
+
+
+## Review Focus 2 in the room: Elena at the seal is untouched by a fight that runs; the clock holds while
+## the world is paused or the page is hidden; Gonzalo aside is never struck and never fights.
+func test_the_fight_cannot_be_spoiled() -> void:
+	await _to_the_fight({"gonzalo": "obey", "letter": "handed"})
+	var encounter: Encounter = _encounter()
+	assert_eq(encounter.enemies_awake(), 5, "Sancha and four")
+	var elena: Follower = main.find_child("Units").get_children().filter(func(n: Node) -> bool: return n is Follower)[0]
+	var seat: Vector3 = (main.room.find_child("Mark_Elena", true, false) as Node3D).global_position
+	assert_lt(SceneRunner.flat(elena.global_position, seat), 0.3, "Elena at the seal")
+	assert_true(_scene().is_kept("elena"), "kept at her task")
+	var gonzalo: Unit = main.party.filter(func(u: Unit) -> bool: return u.member_id == &"gonzalo")[0]
+	assert_true(gonzalo.standing_out, "Gonzalo aside")
+	var gonzalo_health: int = gonzalo.stats.health
+	var aside: Vector3 = (main.room.find_child("Mark_GonzaloAside", true, false) as Node3D).global_position
+	assert_lt(SceneRunner.flat(gonzalo.global_position, aside), 1.0, "at the aside mark")
+	main.player.health_floor = 1
+	await wait_seconds(4.0)
+	assert_lt(SceneRunner.flat(elena.global_position, seat), 0.3, "Elena unmoved through the fight")
+	for enemy: Unit in encounter.remaining():
+		assert_ne(enemy.attack_target(), gonzalo, "%s never goes for Gonzalo" % enemy.name)
+	assert_eq(gonzalo.stats.health, gonzalo_health, "Gonzalo never struck")
+	assert_null(gonzalo.attack_target(), "and never fights")
+	var progress: float = encounter.clock_progress()
+	assert_gt(progress, 0.0, "the clock runs while the fight is on")
+	main.set_paused(true)
+	await wait_seconds(1.0)
+	assert_eq(encounter.clock_progress(), progress, "held by the pause")
+	main.set_paused(false)
+	main.page_hidden()
+	assert_true(main.is_paused(), "a hidden page pauses the fight")
+	await wait_seconds(1.0)
+	assert_eq(encounter.clock_progress(), progress, "and holds the clock")
+	main.set_paused(false)
+
+
+## The fight ends once: the seal closing and Sancha falling in the same tick win it once, and the
+## collapse is said once.
+func test_the_seal_and_her_fall_in_one_tick_end_it_once() -> void:
+	await _to_the_fight({"gonzalo": "choose", "letter": "kept"})
+	var encounter: Encounter = _encounter()
+	watch_signals(encounter)
+	encounter._clock_run = encounter.room_clock()
+	encounter.centre().take_hit(Arena.LETHAL)
+	await wait_physics_frames(3)
+	assert_signal_emit_count(encounter, "fight_won", 1)
+	assert_signal_emit_count(encounter, "cleared", 1)
+	var way: LockWay = await _play_to_the_end(LockWay.End.NONE)
+	assert_eq(way.talked.count("collapse"), 1, "the collapse once")
+
+
+## A fall in the fight restarts it whole, with what was said kept: Elena kneeling, Gonzalo aside, the
+## talk not said again, the guard tiring from the first fall.
+func test_a_fall_mid_fight_restarts_it_with_what_was_said_kept() -> void:
+	await _to_the_fight({"gonzalo": "obey", "letter": "kept"})
+	main.player.take_hit(Arena.LETHAL)
+	await wait_physics_frames(3)
+	main.reload_checkpoint()
+	await wait_physics_frames(6)
+	assert_eq(main.room.room_id, LastLock.FIRST_LOCK)
+	assert_eq(_encounter().enemies_awake(), 3, "the fight on again, whole")
+	assert_true(_scene().is_kept("elena"), "Elena kneeling")
+	assert_true(main.party.any(func(u: Unit) -> bool: return u.member_id == &"gonzalo" and u.standing_out), "Gonzalo aside")
+	assert_lt(main.guard_strength(), 1.0, "the guard tires from the first fall")
+	assert_false(main.is_talking(), "nothing said again")
+	var way: LockWay = await _play_to_the_end()
+	assert_eq(way.talked, ["stair", "collapse"] as Array[String], "only what follows the win")
+	_assert_the_end()
+
+
+## A reload or a page closed at every stage: before the talk, in its middle, after the win in the middle
+## of the collapse, on the card; each comes back to what follows its last checkpoint and finishes once.
+func test_a_reload_at_every_stage_finishes_once() -> void:
+	var answers := {"gonzalo": "choose", "letter": "handed"}
+	await _boot(LockWay.at_the_door(answers, 6))
+	VaultFight.speed_up()
+	var way := LockWay.new(main, LockWay.End.CLOCK)
+	# Before the talk: on arriving in the first lock.
+	await way.play(self, 60.0, func(w: LockWay) -> bool: return w.main.room.room_id == LastLock.FIRST_LOCK)
+	main.reload_checkpoint()
+	await wait_physics_frames(4)
+	assert_eq(main.room.room_id, LastLock.FIRST_LOCK, "back in the first lock")
+	# Mid-talk: five lines into Elena's.
+	await way.play(self, 60.0, func(w: LockWay) -> bool: return (not w.talked.is_empty() and w.talked.back() == "well"
+			and w.lines.size() >= 9))
+	main.reload_checkpoint()
+	await wait_physics_frames(4)
+	var well_first: String = way.lines[4]
+	# After the win, mid-collapse.
+	await way.play(self, 200.0, func(w: LockWay) -> bool: return w.lines_with("Novem.").size() > 0)
+	assert_true(_encounter().is_won())
+	main.reload_checkpoint()
+	await wait_physics_frames(4)
+	assert_true(_encounter().is_won(), "the room begins won")
+	assert_eq(_encounter().enemies.size(), 0, "nobody stands there again")
+	# On the card.
+	await way.play(self, 120.0, func(w: LockWay) -> bool: return w.main.hud.is_story_card_open())
+	main.reload_checkpoint()
+	await wait_physics_frames(4)
+	assert_false(main.state.after_the_end, "the card closed by a reload is not the end")
+	var why: String = await way.play(self, 120.0)
+	VaultFight.slow_down()
+	assert_eq(why, "ended")
+	assert_eq(way.lines.count(well_first), 2, "Elena's talk said again whole after the page closed in it")
+	assert_eq(way.talked.count("sancha"), 1, "Sancha once")
+	_assert_the_end()
+	# After the end: a reload, and a Continue, show the closing screen, not a room.
+	main.reload_checkpoint()
+	await wait_physics_frames(4)
+	assert_true(main.is_end_open(), "a reload after the end shows the closing screen")
+	assert_false(main.is_talking(), "nothing plays again")
+	var saved: GameState = main.store.load_state()
+	var store_path: String = main.store.path
+	main.queue_free()
+	await wait_process_frames(2)
+	main = Story.boot(self, saved)
+	main.store.path = store_path
+	await wait_physics_frames(5)
+	assert_true(main.is_end_open(), "Continue after the end shows the closing screen")
+	assert_false(main.is_talking())
+
+
+## Clicks, keys and the pause pressed all through the collapse change nothing: it ends once.
+func test_clicks_and_keys_during_the_collapse_change_nothing() -> void:
+	await _to_the_fight({"gonzalo": "choose", "letter": "kept"})
+	_encounter()._clock_run = _encounter().room_clock()
+	await wait_physics_frames(3)
+	var centre := main.get_viewport().get_visible_rect().size / 2.0
+	var presses: Array[int] = [0]
+	var way := LockWay.new(main, LockWay.End.NONE)
+	way.each_step = func(w: LockWay) -> void:
+		if w.talked.is_empty() or w.talked.back() != "collapse":
+			return
+		presses[0] += 1
+		for action: StringName in [&"pause", &"confirm", &"cancel"]:
+			if InputMap.has_action(action):
+				Input.action_press(action)
+				Input.action_release(action)
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = centre
+		click.global_position = centre
+		click.pressed = presses[0] % 2 == 0
+		w.main.get_viewport().push_input(click, true)
+	VaultFight.speed_up()
+	var why: String = await way.play(self, 200.0)
+	VaultFight.slow_down()
+	assert_eq(why, "ended")
+	assert_gt(presses[0], 10, "pressed all through")
+	assert_eq(way.talked.count("collapse"), 1)
+	_assert_the_end()
+
+
+## Gonzalo gone up the stair: a reload finds a party of two, with two panels and Tab between them, and
+## the collapse plays for them.
+func test_a_party_of_two_after_gonzalo_goes_up() -> void:
+	await _to_the_fight({"gonzalo": "obey", "letter": "handed"}, 3)
+	_encounter()._clock_run = _encounter().room_clock()
+	VaultFight.speed_up()
+	var way := LockWay.new(main, LockWay.End.NONE)
+	var two: Array[int] = [0]
+	await way.play(self, 60.0, func(w: LockWay) -> bool:
+		if w.main.state.has_flag(LastLock.GONZALO_WENT_UP) and two[0] == 0:
+			two[0] = w.main.party.size()
+		return not w.talked.is_empty() and w.talked.back() == "collapse")
+	VaultFight.slow_down()
+	assert_eq(way.talked, ["stair", "collapse"] as Array[String])
+	assert_eq(two[0], 2, "two once he has gone")
+	# The page closed as the collapse begins: back to the checkpoint his going took.
+	main.reload_checkpoint()
+	await wait_physics_frames(5)
+	assert_eq(main.party.size(), 2, "two after a reload")
+	assert_eq(main.state.joined(), [&"alvar", &"zahra"] as Array[StringName])
+	assert_eq(main.hud.find_children("*", "PartyMemberPanel", true, false).size(), 2, "two panels")
+	main.select_next()
+	assert_eq(main.selected.member_id, &"zahra", "Tab to Zahra")
+	main.select_next()
+	assert_eq(main.selected.member_id, &"alvar", "and back")
+	var rest: LockWay = await _play_to_the_end(LockWay.End.NONE)
+	assert_eq(rest.talked, ["collapse"] as Array[String])
+	assert_true(rest.lines_with("Gonzalo").is_empty(), "Gonzalo says nothing more")
+	_assert_the_end()
+
+
+## A save made by this build in the middle of the fight continues with the fight on, Elena at the seal
+## and Gonzalo aside.
+func test_a_save_made_mid_fight_continues_in_the_fight() -> void:
+	await _to_the_fight({"gonzalo": "obey", "letter": "handed"})
+	var saved: Dictionary = main.store.load_state().to_dict()
+	Story.finish(main)
+	main.queue_free()
+	await wait_process_frames(2)
+	await _boot(GameState.from_dict(JSON.parse_string(JSON.stringify(saved))))
+	assert_eq(main.room.room_id, LastLock.FIRST_LOCK)
+	assert_eq(_encounter().enemies_awake(), 5, "the fight on")
+	assert_true(_scene().is_kept("elena"))
+	assert_true(main.party.any(func(u: Unit) -> bool: return u.member_id == &"gonzalo" and u.standing_out))
+
+
+## The Spanish plays the same story: the same flags at the end, the lines in Spanish, Doña Sancha named
+## so in the box.
+func test_the_spanish_plays_the_same_story() -> void:
+	var answers: Dictionary = STATES[1]
+	var flags: Dictionary = {}
+	for language: String in ["en", "es"]:
+		Language.apply(language)
+		await _boot(LockWay.at_the_door(answers, 6))
+		var speaker_shown: Array[String] = []
+		var way := LockWay.new(main, LockWay.End.CENTRE)
+		way.each_step = func(w: LockWay) -> void:
+			var label := w.main.hud.find_child("SpeakerLabel", true, false) as Label
+			if label != null and label.visible and w.main.dialogue.speaker().contains("Sancha"):
+				if not speaker_shown.has(label.text):
+					speaker_shown.append(label.text)
+		VaultFight.speed_up()
+		var why: String = await way.play(self, 400.0)
+		VaultFight.slow_down()
+		assert_eq(why, "ended", language)
+		assert_eq(speaker_shown, ["Doña Sancha"] as Array[String], "%s: her name in the box" % language)
+		flags[language] = main.state.flags_with_prefix(&"").filter(func(f: StringName) -> bool: return not String(f).begins_with("hint_"))
+		if language == "es":
+			assert_false(way.lines_with("Así que este es el fraile que hizo en la puerta.").is_empty(), "in Spanish")
+			assert_true(way.lines_with("So this is the friar").is_empty(), "nothing left in English")
+			assert_false(way.cards.filter(func(c: String) -> bool: return c.begins_with("El Largo Sueño.")).is_empty(), "the card in Spanish")
+		Story.finish(main)
+		main.queue_free()
+		await wait_process_frames(2)
+	assert_eq(flags.es, flags.en, "the same flags")
+
+
+## The room's two hints, each once, at its moment: holding until the seal closes as the fight begins,
+## and how a companion stilled by her eye is freed once one is.
+func test_the_rooms_two_hints_once() -> void:
+	await _to_the_fight({"gonzalo": "choose", "letter": "kept"})
+	main.player.health_floor = 1
+	await wait_until(func() -> bool: return main.state.has_flag(Hints.flag(&"lock_seal")), 15.0)
+	assert_true(main.state.has_flag(Hints.flag(&"lock_seal")), "the seal's hint")
+	# Her eye on Zahra, as she casts it (again, while the hints keep their gap), until the hint is taught.
+	var sancha: Unit = _encounter().centre()
+	var zahra: Unit = main.party[1]
+	var gifts := sancha.get_node("Gifts") as GiftUser
+	var brain := sancha.get_node("Brain") as RiteBrain
+	await wait_until(func() -> bool:
+		if brain.holding().is_empty() and gifts.announced() < 0:
+			gifts.announce(brain.eye_index(), zahra, 0.2)
+		zahra.stats.heal(zahra.stats.max_health)
+		return main.state.has_flag(Hints.flag(&"lock_eye")), 30.0)
+	assert_true(main.state.has_flag(Hints.flag(&"lock_eye")), "the eye's hint")
+	var hints := main.get_node("Hints") as Hints
+	assert_eq(hints.text_of(&"lock_eye"), LastLock.EYE_HINT)
+	assert_eq(hints.text_of(&"lock_seal"), LastLock.SEAL_HINT)
+	main.player.take_hit(Arena.LETHAL)
+	await wait_physics_frames(3)
+	main.reload_checkpoint()
+	await wait_physics_frames(5)
+	assert_true(main.state.has_flag(Hints.flag(&"lock_seal")) and main.state.has_flag(Hints.flag(&"lock_eye")),
+			"kept seen through a fall: not taught again")
+
+
+## Before the fight the stair up is refused (the talk holds the party); in the fight, every door.
+func test_nobody_leaves_by_the_stair_before_the_end() -> void:
+	var state: GameState = LockWay.at_the_door({}, 7)
+	state.set_flag(CaveDescent.LAST_DOOR_OPEN)
+	state.follow(&"elena")
+	state.room = LastLock.FIRST_LOCK
+	state.entry = Room.START
+	await _boot(state)
+	(main.get_node("Chapter_fragua") as ChapterScript).enabled = false
+	var stair := main.room.find_child("BackDoor") as Door
+	main.player.global_position = stair.global_transform * stair.use_mark_position()
+	await wait_physics_frames(2)
+	assert_true(stair.is_locked(main.state), "barred until the vault's fight is won")
+	assert_eq(stair.locked_text_for(main.state), "Not now. Elena is at the well.")
+	stair.use(main.player)
+	await wait_physics_frames(5)
+	assert_eq(main.room.room_id, LastLock.FIRST_LOCK, "not up the stair")
+	main.state.set_flag(Encounter.won_flag(LastLock.FIRST_LOCK))
+	assert_false(stair.is_locked(main.state), "open once it is won (and the collapse follows at once)")
+
+
+## Nothing of the last lock leaks back: its hints and its script's moments belong to the first lock; a
+## hall with the voice not yet heard plays as before; no room before it ends the story.
+func test_nothing_of_the_end_leaks_back() -> void:
+	for room_id: StringName in [&"vault", &"flooded_gallery", &"hall_of_locks"]:
+		var state: GameState = CaveWay.below(&"hall_of_locks") if room_id != &"vault" else PageBoot.haven_finished()
+		state.room = room_id
+		state.entry = &"start" if room_id != &"vault" else &"from_haven"
+		await _boot(state)
+		var hints := main.get_node("Hints") as Hints
+		assert_false(hints.order().has(&"lock_seal") or hints.order().has(&"lock_eye"), "%s: none of its hints" % room_id)
+		await wait_physics_frames(10)
+		assert_false(main.state.has_flag(CaveDescent.LAST_DOOR_OPEN), "%s: the door shut" % room_id)
+		assert_false(main.state.after_the_end, room_id)
+		assert_false(main.is_end_open(), room_id)
+		Story.finish(main)
+		main.queue_free()
+		await wait_process_frames(2)

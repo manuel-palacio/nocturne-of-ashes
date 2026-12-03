@@ -22,10 +22,11 @@ const PROLOGUE: StringName = QUARTER
 const STORY_END: StringName = &"story_end"
 ## Each chapter's own script (a `ChapterScript`), by its file, for the chapters that have one; a chapter
 ## without one is played by its rooms and their characters alone. The Fragua's owns only the rooms below
-## the first hall: the haven and the vault play by themselves.
+## the first hall (`CaveDescent`, and the first lock beyond them, `LastLock`): the haven and the vault play
+## by themselves.
 const SCRIPTS: Dictionary = {
 	QUARTER: "res://src/story/quarter_night.gd",
-	FRAGUA: "res://src/story/cave_descent.gd",
+	FRAGUA: "res://src/story/last_lock.gd",
 }
 ## The rooms of each chapter whose shaders are warmed behind the title, in the order they are first
 ## seen; `warmed_rooms()` puts the chapters in their order, so the room a new game begins in comes first.

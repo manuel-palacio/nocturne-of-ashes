@@ -20,3 +20,6 @@ var hints: Hints
 var checkpoint: Callable
 ## Makes a change (called with a `GameState`) in the state and in the last checkpoint, as `Main.keep()`.
 var keep: Callable
+## Takes the party on to a room at an entry, as a door does (`Main.enter_room()`), at the end of the
+## frame: the hall of the locks' last door, once the story has opened it, leads the party through.
+var enter: Callable

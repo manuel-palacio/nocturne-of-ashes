@@ -2,8 +2,9 @@
 extends GutTest
 ## The hall of the locks' last door opens for real: its two leaves hang by their hinges and swing (the
 ## scene's `swing`), and once the story has opened it (`CaveDescent.LAST_DOOR_OPEN`) it stands open on
-## every return and leads on to the first lock. Until then the game rests at it as on the live site: the
-## door stays shut, says what it said, and no party gets through it, by its use or on foot.
+## every return and leads on to the first lock. Until the voice behind it is heard it stays shut, says
+## what it says, and no party gets through it, by its use or on foot; once heard, it opens from within
+## (`LastLock`, tested in `test_last_lock.gd`) and the story no longer rests at it.
 
 var main: Main
 
@@ -12,14 +13,19 @@ func after_each() -> void:
 	Story.finish(main)
 
 
-## The party at the last door, where the story rests; with `opened`, the door opened by the story.
-func _at_the_door(opened: bool = false) -> void:
+## The party at the last door; with `heard`, the voice behind it heard (where the story rested in the
+## last build); with `opened`, the door opened by the story. The chapter's script is held
+## (`ChapterScript.enabled`), so the door is seen alone, without the moments at it (the voice, the door
+## opening and the party taken through).
+func _at_the_door(opened: bool = false, heard: bool = true) -> void:
 	var state: GameState = CaveWay.quiet(PageBoot.at_the_last_door())
+	if not heard:
+		state.set_flag(CaveDescent.DOOR_HEARD, false)
 	if opened:
 		state.set_flag(CaveDescent.LAST_DOOR_OPEN)
 	main = Story.boot(self, state)
+	(main.get_node("Chapter_fragua") as ChapterScript).enabled = false
 	await wait_physics_frames(5)
-	main.hud.hide_closing()
 	main.player.global_position = (main.room.find_child("Mark_Door") as Node3D).global_position
 	await wait_physics_frames(3)
 
@@ -37,12 +43,12 @@ func _use_the_door() -> void:
 
 
 func test_until_the_story_opens_it_the_door_stays_shut_and_nobody_gets_through() -> void:
-	await _at_the_door()
+	await _at_the_door(false, false)
 	assert_eq(_leaf("LastDoorLeafWest").rotation.y, 0.0, "shut")
 	assert_eq(_leaf("LastDoorLeafEast").rotation.y, 0.0, "shut")
 	await _use_the_door()
 	assert_eq(main.room.room_id, &"hall_of_locks", "used, it does not open")
-	assert_eq(main.hud.notice(), "The bars are drawn. The door does not open.", "it says what it said")
+	assert_string_contains(main.hud.notice(), "Barred", "it says what it says")
 	# On foot: sent beyond it, Álvar stops before its leaves.
 	main.player.order_move(Vector3(0, 0, -9.5))
 	await wait_seconds(3.0)
@@ -50,11 +56,11 @@ func test_until_the_story_opens_it_the_door_stays_shut_and_nobody_gets_through()
 	assert_eq(main.room.room_id, &"hall_of_locks")
 
 
-func test_the_story_rests_at_it_as_before() -> void:
-	var state: GameState = CaveWay.quiet(PageBoot.at_the_last_door())
-	main = Story.boot(self, state)
-	await wait_physics_frames(8)
-	assert_true(main.hud.is_closing_open(), "the closing card shows, as on the live site")
+func test_the_story_rests_at_it_no_more() -> void:
+	await _at_the_door()
+	await wait_physics_frames(5)
+	assert_false(main.hud.is_closing_open(), "no closing card at the last door")
+	assert_false(main.room.story_rests)
 
 
 func test_opened_by_the_story_it_stands_open_and_leads_to_the_first_lock() -> void:

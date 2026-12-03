@@ -357,6 +357,10 @@ func _first_lock() -> void:
 	back.rotation.y = PI
 	back.to_room = &"hall_of_locks"
 	back.to_entry = &"from_lock"
+	# Up only once the vault's fight is won, and then the collapse follows at once: nobody leaves Elena
+	# at the well.
+	back.needs_flags = [&"first_lock_won"] as Array[StringName]
+	back.locked_text = "Not now. Elena is at the well."
 	_finish_cave(path)
 	_save_cave(path)
 

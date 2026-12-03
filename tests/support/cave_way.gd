@@ -1,11 +1,12 @@
 class_name CaveWay
 extends RefCounted
 ## Test helper: the way below the first hall played to its end without fighting, for tests about what
-## lies at its end (the closing card at the last door). From the flooded gallery, through its way on to
+## lies at its end (the last door, which opens from within, and the first lock beyond it). From the flooded gallery, through its way on to
 ## the hall of the locks, its doorway's guard felled, the three wheels turned in their order by Álvar,
 ## the opening talked through and the wardens it wakes felled, Gonzalo's word and the door's moment
-## talked through: the hall is quiet, its lock open and the voice behind the door heard, where the
-## story rests.
+## talked through: the hall is quiet, its lock open and the voice behind the door heard; the door's
+## moment goes on (`LastLock`) and the party is taken through to the first lock, whose conversations are
+## talked through too, as far as its fight.
 
 const HALL: StringName = &"hall_of_locks"
 const LOCK: StringName = &"hall_of_locks_wheels"
@@ -71,11 +72,9 @@ static func open_the_lock(test: GutTest, main: Main) -> void:
 ## gallery's east end taken as heard (`PageBoot.GALLERY_BEHIND`), then the hall as
 ## `in_the_hall_to_the_last_door()`. The way is played with the engine sped up (`VaultFight.speed_up()`,
 ## each tick still 1/60 s of game time), its scenes' walks and waits taking a twelfth of the clock's
-## time, until the closing card opens at the last door: from that moment (its delay is timed) the engine
-## is back at its own pace.
+## time, until the talk is over: then the engine is back at its own pace.
 static func from_the_gallery_to_the_last_door(test: GutTest, main: Main) -> void:
 	VaultFight.speed_up()
-	main.hud.closing_toggled.connect(func(_open: bool) -> void: VaultFight.slow_down(), CONNECT_ONE_SHOT)
 	await talk_through(test, main)
 	for flag: StringName in PageBoot.GALLERY_BEHIND:
 		main.state.set_flag(flag)

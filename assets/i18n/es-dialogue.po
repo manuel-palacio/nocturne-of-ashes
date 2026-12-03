@@ -57,6 +57,10 @@ msgid "The captain"
 msgstr "El capitán"
 
 msgctxt "dialogue"
+msgid "Doña Sancha"
+msgstr "Doña Sancha"
+
+msgctxt "dialogue"
 msgid "A voice"
 msgstr "Una voz"
 
@@ -1009,3 +1013,373 @@ msgstr "¿Quién anda ahí?"
 msgctxt "cave_8a0102"
 msgid "...Álvar?"
 msgstr "¿...Álvar?"
+
+# cave: opens
+#. Zahra
+msgctxt "cave_9a0101"
+msgid "Iron, on the far side. Someone is drawing a bar."
+msgstr "Hierro, al otro lado. Alguien está descorriendo una barra."
+
+#. Elena
+msgctxt "cave_9a0102"
+msgid "You told me to run, and I ran. I looked back once, from the gate. I saw you fall."
+msgstr "Me dijiste que corriera, y corrí. Miré atrás una vez, desde la puerta. Te vi caer."
+
+#. Elena
+msgctxt "cave_9a0103"
+msgid "I stayed behind you, as you said. Then I asked you to forgive me, and left you lying at the gate."
+msgstr "Me quedé detrás de ti, como dijiste. Luego te pedí que me perdonaras y te dejé tendido en la puerta."
+
+#. Álvar
+msgctxt "cave_9a0104"
+msgid "You got out."
+msgstr "Lograste salir."
+
+#. Elena
+msgctxt "cave_9a0105"
+msgid "Not here. Come down, all of you, and quickly."
+msgstr "Aquí no. Bajad todos, y deprisa."
+
+# last_lock: well
+#. Elena
+msgctxt "lock_1a0101"
+msgid "There is no breath on you in this cold. And you came down with his people."
+msgstr "Con este frío no te sale el aliento. Y has bajado con su gente."
+
+#. Elena
+msgctxt "lock_1a0102"
+msgid "I saw the men at the gate who did not bleed. So that is what he does with the dead."
+msgstr "En la puerta vi a los hombres que no sangraban. Así que eso hace con los muertos."
+
+#. Álvar
+msgctxt "lock_1a0103"
+msgid "With some of them."
+msgstr "Con algunos."
+
+#. Elena
+msgctxt "lock_1b0101"
+msgid "You came into a burning street for a translator you had never seen."
+msgstr "Entraste en una calle en llamas por una traductora a la que nunca habías visto."
+
+#. Zahra
+msgctxt "lock_1b0102"
+msgid "And cut down a boy on the way, a boy with a sword. He told me so himself, in the cistern."
+msgstr "Y por el camino acabó con un muchacho, un muchacho con una espada. Me lo contó él mismo, en la cisterna."
+
+#. Elena
+msgctxt "lock_1b0103"
+msgid "There were boys with swords in the quarter that night. I saw what some of them did with theirs."
+msgstr "Aquella noche había muchachos con espadas en la judería. Vi lo que algunos hicieron con las suyas."
+
+#. Elena
+msgctxt "lock_1b0104"
+msgid "A boy barred the gate behind me and stood against it. He said a friar had sent him there to carry water."
+msgstr "Un muchacho atrancó la puerta detrás de mí y se quedó contra ella. Dijo que un fraile lo había mandado allí a acarrear agua."
+
+#. Álvar
+msgctxt "lock_1b0105"
+msgid "He had a sword when I found him. I kept the sword."
+msgstr "Tenía una espada cuando lo encontré. La espada me la quedé yo."
+
+#. Álvar
+msgctxt "lock_1b0106"
+msgid "And let a boy run on the way, with blood on his blade. I never learned whose."
+msgstr "Y por el camino dejé huir a un muchacho con sangre en la hoja. Nunca supe de quién era."
+
+#. Elena
+msgctxt "lock_1b0107"
+msgid "Nor did I, of any blade that night."
+msgstr "Yo tampoco, de ninguna hoja de aquella noche."
+
+#. Elena
+msgctxt "lock_1c0101"
+msgid "And now you drink. From the living?"
+msgstr "Y ahora bebes. ¿De los vivos?"
+
+#. Zahra
+msgctxt "lock_1c0102"
+msgid "From a sergeant of the crusaders, in the cistern, with his leg crushed. To the last."
+msgstr "De un sargento de los cruzados, en la cisterna, con la pierna aplastada. Hasta la última gota."
+
+#. Zahra
+msgctxt "lock_1c0103"
+msgid "From a sergeant of the crusaders, in the cistern, with his leg crushed. Enough to walk on; he left him by his lamp."
+msgstr "De un sargento de los cruzados, en la cisterna, con la pierna aplastada. Lo justo para seguir andando; lo dejó junto a su lámpara."
+
+#. Zahra
+msgctxt "lock_1c0104"
+msgid "He walked past a sergeant of the crusaders in the cistern, a man with his leg crushed, and thirsty as he was, left him his blood."
+msgstr "Pasó de largo ante un sargento de los cruzados en la cisterna, un hombre con la pierna aplastada, y sediento como estaba, le dejó su sangre."
+
+#. Zahra
+msgctxt "lock_1c0105"
+msgid "When he must. I keep count."
+msgstr "Cuando no le queda otro remedio. Yo llevo la cuenta."
+
+#. Elena
+msgctxt "lock_1c0106"
+msgid "You keep count of him."
+msgstr "Le llevas la cuenta."
+
+#. Zahra
+msgctxt "lock_1c0107"
+msgid "Somebody should."
+msgstr "Alguien tiene que hacerlo."
+
+#. Álvar
+msgctxt "lock_1d0101"
+msgid "You were counting, behind the door."
+msgstr "Estabas contando, detrás de la puerta."
+
+#. Elena
+msgctxt "lock_1d0102"
+msgid "Seals. Nine round the well. I have come down by the old conduit from the School's cellar, night after night, and closed eight."
+msgstr "Sellos. Nueve alrededor del pozo. He bajado noche tras noche por el viejo conducto desde la bodega de la Escuela y he cerrado ocho."
+
+#. Zahra
+msgctxt "lock_1d0103"
+msgid "The new line on the cistern's wall, in Hebrew. Scratched, not cut. Yours?"
+msgstr "La línea nueva del muro de la cisterna, en hebreo. Arañada, no tallada. ¿Tuya?"
+
+#. Elena
+msgctxt "lock_1d0104"
+msgid "Mine, an hour ago, on my way down. \"Nine. I have closed eight.\" For whoever of the School comes after me, if I do not go back up."
+msgstr "Mía, de hace una hora, al bajar. «Nueve. He cerrado ocho.» Para quien de la Escuela venga detrás de mí, si yo no vuelvo a subir."
+
+#. Álvar
+msgctxt "lock_1d0105"
+msgid "You barred the door from this side."
+msgstr "Atrancaste la puerta por este lado."
+
+#. Elena
+msgctxt "lock_1d0106"
+msgid "Against whoever came down the stair. I heard fighting in the hall tonight, and stone walking. I did not think it would be you."
+msgstr "Contra quien bajara por la escalera. Esta noche he oído pelea en la sala y pasos de piedra. No pensé que fueras tú."
+
+#. Álvar
+msgctxt "lock_1d0107"
+msgid "And the ninth?"
+msgstr "¿Y el noveno?"
+
+#. Elena
+msgctxt "lock_1d0108"
+msgid "In the casket. The School has kept it in lead since before my master's time, against the night someone opened that door."
+msgstr "En la arqueta. La Escuela lo ha guardado en plomo desde antes de los tiempos de mi maestro, para la noche en que alguien abriera esa puerta."
+
+#. Elena
+msgctxt "lock_1d0109"
+msgid "The kings hung their locks on the door. The last lock is this one, the ninth seal. It was never set, only kept."
+msgstr "Los reyes colgaron sus candados en la puerta. El último candado es este, el noveno sello. Nunca se puso; solo se guardó."
+
+#. Gonzalo
+msgctxt "lock_1d0110"
+msgid "And what is under the well?"
+msgstr "¿Y qué hay debajo del pozo?"
+
+#. Elena
+msgctxt "lock_1d0111"
+msgid "Something the kings were right to lock."
+msgstr "Algo que los reyes hicieron bien en cerrar con candado."
+
+#. Álvar
+msgctxt "lock_1e0101"
+msgid "Your letter. I told Malakor it burned."
+msgstr "Tu carta. Le dije a Malakor que se había quemado."
+
+#. Elena
+msgctxt "lock_1e0102"
+msgid "\"Trust the man who carries this as you would trust me. He will see you to the gate, or die on the way.\" Your prior's hand."
+msgstr "«Fiaos del hombre que lleva esta carta como os fiaríais de mí. Os acompañará hasta la puerta, o morirá en el camino.» Es la letra de tu prior."
+
+#. Elena
+msgctxt "lock_1e0103"
+msgid "He did both."
+msgstr "Hizo las dos cosas."
+
+#. Elena
+msgctxt "lock_1e0104"
+msgid "Then I trust the man who carries it, whatever he carries now."
+msgstr "Entonces me fío del hombre que la lleva, lleve lo que lleve ahora."
+
+#. Elena
+msgctxt "lock_1e0105"
+msgid "My letter. You had it at the gate."
+msgstr "Mi carta. La tenías en la puerta."
+
+#. Álvar
+msgctxt "lock_1e0106"
+msgid "I gave it to Malakor."
+msgstr "Se la di a Malakor."
+
+#. Elena
+msgctxt "lock_1e0107"
+msgid "Then he has read your prior's hand, and the School's name in it. He knew where I would go."
+msgstr "Entonces ha leído la letra de tu prior y el nombre de la Escuela. Sabía adónde iría yo."
+
+#. Elena
+msgctxt "lock_1e0108"
+msgid "And he will not have sent you down for me alone."
+msgstr "Y no te habrá mandado a buscarme solo."
+
+# last_lock: sancha
+#. Zahra
+msgctxt "lock_2a0101"
+msgid "How long does it take, the ninth?"
+msgstr "¿Cuánto se tarda, con el noveno?"
+
+#. Elena
+msgctxt "lock_2a0102"
+msgid "As long as a prayer said slowly. Longer, with someone at my back."
+msgstr "Lo que una oración dicha despacio. Más, si tengo a alguien a la espalda."
+
+#. Gonzalo
+msgctxt "lock_2a0103"
+msgid "Mail, on the stair. Not many."
+msgstr "Mallas en la escalera. Pocos."
+
+#. Gonzalo
+msgctxt "lock_2a0104"
+msgid "Mail, on the stair. Many."
+msgstr "Mallas en la escalera. Muchos."
+
+#. Doña Sancha
+msgctxt "lock_2b0101"
+msgid "So this is the friar he made at the gate. And the door already open."
+msgstr "Así que este es el fraile que hizo en la puerta. Y el paso ya abierto."
+
+#. Doña Sancha
+msgctxt "lock_2b0102"
+msgid "Malakor's word, Álvar: take the casket from her hands and bring it up to him. Her with it, if she can walk."
+msgstr "Palabra de Malakor, Álvar: quítale la arqueta de las manos y súbesela. Y a ella también, si puede andar."
+
+#. Álvar
+msgctxt "lock_2b0103"
+msgid "No."
+msgstr "No."
+
+#. Álvar
+msgctxt "lock_2b0104"
+msgid "I died once for that casket. I have not changed my mind."
+msgstr "Ya morí una vez por esa arqueta. No he cambiado de parecer."
+
+#. Doña Sancha
+msgctxt "lock_2b0105"
+msgid "I was the first he made. I have heard that word from others, once each."
+msgstr "Fui la primera que hizo. Esa palabra ya se la he oído a otros, una vez a cada uno."
+
+#. Gonzalo
+msgctxt "lock_2c0101"
+msgid "I said I would choose when it came. It has come, Sancha."
+msgstr "Dije que elegiría cuando llegara el momento. Ha llegado, Sancha."
+
+#. Gonzalo
+msgctxt "lock_2c0102"
+msgid "I will do as I was told. Nobody told me to raise this against you, Álvar."
+msgstr "Haré lo que me mandaron. Nadie me mandó levantar esto contra ti, Álvar."
+
+#. Zahra
+msgctxt "lock_2d0101"
+msgid "I watched you walk past a full cup in the cistern, thirsty. I stand beside a man who does that."
+msgstr "Te vi pasar de largo ante una copa llena en la cisterna, sediento. Me quedo al lado de un hombre que hace eso."
+
+#. Zahra
+msgctxt "lock_2d0102"
+msgid "I watched you drink from the sergeant and stop, and leave him his lamp. I stand beside a man who stops."
+msgstr "Te vi beber del sargento y parar, y dejarle su lámpara. Me quedo al lado de un hombre que sabe parar."
+
+#. Zahra
+msgctxt "lock_2d0103"
+msgid "I watched you cross yourself in the cistern when the bolts stopped, and mean it. I stand beside a man who means it."
+msgstr "Te vi santiguarte en la cisterna cuando pararon los virotes, y de verdad. Me quedo al lado de un hombre que lo hace de verdad."
+
+#. Zahra
+msgctxt "lock_2d0201"
+msgid "I watched you drink from the sergeant, and stop. Half of you is Malakor's. I stay to see which half answers her."
+msgstr "Te vi beber del sargento, y parar. La mitad de ti es de Malakor. Me quedo a ver qué mitad le responde."
+
+#. Zahra
+msgctxt "lock_2d0202"
+msgid "I watched you leave the sergeant his blood, thirsty as you were. Half of you is Malakor's. I stay to see which half answers her."
+msgstr "Te vi dejarle al sargento su sangre, sediento como estabas. La mitad de ti es de Malakor. Me quedo a ver qué mitad le responde."
+
+#. Zahra
+msgctxt "lock_2d0203"
+msgid "I watched you cross yourself at the bolts, and then drain the sergeant. I stay to see which of the two answers her."
+msgstr "Te vi santiguarte ante los virotes y luego desangrar al sargento. Me quedo a ver cuál de los dos le responde."
+
+#. Zahra
+msgctxt "lock_2d0204"
+msgid "I watched you cross yourself in the cistern, and go on down. I stay to see which half of you answers her."
+msgstr "Te vi santiguarte en la cisterna y seguir bajando. Me quedo a ver qué mitad de ti le responde."
+
+#. Zahra
+msgctxt "lock_2d0301"
+msgid "I watched you drain the sergeant to the last. And now you tell his first no. I stay to see that."
+msgstr "Te vi desangrar al sargento hasta la última gota. Y ahora le dices que no a la primera que hizo él. Me quedo a verlo."
+
+#. Zahra
+msgctxt "lock_2d0302"
+msgid "I watched you drink from a man who could not stand. And now you tell his first no. I stay to see that."
+msgstr "Te vi beber de un hombre que no podía tenerse en pie. Y ahora le dices que no a la primera que hizo él. Me quedo a verlo."
+
+#. Zahra
+msgctxt "lock_2d0303"
+msgid "I watched you go down every stair he sent you down. And now you tell his first no. I stay to see that."
+msgstr "Te vi bajar cada escalera por la que te mandó. Y ahora le dices que no a la primera que hizo él. Me quedo a verlo."
+
+#. Elena
+msgctxt "lock_2e0101"
+msgid "Then give me the time it takes. Keep them off the stones."
+msgstr "Entonces dame el tiempo que haga falta. Que no se acerquen a las piedras."
+
+# last_lock: stair
+#. Gonzalo
+msgctxt "lock_3a0101"
+msgid "It is shut, then. I will tell him what I saw, Álvar. All of it."
+msgstr "Así que está cerrado. Le contaré lo que he visto, Álvar. Todo."
+
+# last_lock: collapse
+#. Elena
+msgctxt "lock_4a0101"
+msgid "Novem. It is shut."
+msgstr "Novem. Está cerrado."
+
+#. Elena
+msgctxt "lock_4a0102"
+msgid "The vault will not stand over it now. Out, by the conduit, all of you."
+msgstr "Ahora la bóveda no aguantará encima. Fuera, por el conducto, todos."
+
+#. Álvar
+msgctxt "lock_4b0101"
+msgid "Elena. The arch is going, and the conduit with it. I have it. Go, while it stands."
+msgstr "Elena. El arco se viene abajo, y el conducto con él. Lo sostengo yo. Vete mientras aguante."
+
+#. Elena
+msgctxt "lock_4b0102"
+msgid "You told me to run at the gate, and I ran. I am running again. I will not forget it, Álvar."
+msgstr "En la puerta me dijiste que corriera, y corrí. Vuelvo a correr. No lo olvidaré, Álvar."
+
+#. Elena
+msgctxt "lock_4b0103"
+msgid "I stayed behind you at the gate and watched you fall. I will not watch this. God keep you, Álvar."
+msgstr "En la puerta me quedé detrás de ti y te vi caer. Esto no lo voy a mirar. Dios te guarde, Álvar."
+
+#. Álvar
+msgctxt "lock_4c0101"
+msgid "Into your hands, Lord. I held what I could. Hold the rest."
+msgstr "En tus manos, Señor. Sostuve lo que pude. Sostén tú el resto."
+
+#. Álvar
+msgctxt "lock_4c0102"
+msgid "Elena."
+msgstr "Elena."
+
+#. Álvar
+msgctxt "lock_4c0103"
+msgid "Sancha's blood is on the stone by my hand, still warm. In the dark, I drink it."
+msgstr "La sangre de Sancha está en la piedra, junto a mi mano, todavía caliente. A oscuras, la bebo."
+
+#. Álvar
+msgctxt "lock_4c0104"
+msgid "There is blood on the stone by my hand, from the fight, still warm. In the dark, I drink it."
+msgstr "Hay sangre de la lucha en la piedra, junto a mi mano, todavía caliente. A oscuras, la bebo."

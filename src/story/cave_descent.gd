@@ -27,8 +27,9 @@ extends ChapterScript
 ## wake (`WARDENS_WOKEN`, a plain fight the conversation asks for, so their waking is in the state). With
 ## them fallen, past `Mark_Talk2`, Álvar on the stone that did not bleed (`NOTHING_BLED`), then Gonzalo's
 ## word (`GONZALO_SPOKE`), and at the door the last bar and the
-## voice behind it (`DOOR_HEARD`): the hall's `Room.rests_after`, where the story rests for now. The
-## door's bars are drawn as those flags have them whenever the hall is entered (`begin_room()`).
+## voice behind it (`DOOR_HEARD`), after which the door opens from within (`LastLock`, this script's
+## sequel for the room beyond). The door's bars are drawn as those flags have them whenever the hall is
+## entered (`begin_room()`).
 ##
 ## Its rooms' own hints (`Hints.declare()`), declared as each is entered: the archers, once a bolt has
 ## been shot at the party; the doorway, once the captain of the hall's mouth is awake and standing; and

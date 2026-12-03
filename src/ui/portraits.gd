@@ -38,6 +38,8 @@ const SPEAKERS: Dictionary[String, String] = {
 	"The sergeant": "sergeant_wounded",
 	"The captain": "captain",
 	"Sancha": "sancha",
+	# Her shown name in the conversations, as over her bar.
+	"Doña Sancha": "sancha",
 	# Heard behind the last door, not seen: no portrait.
 	"A voice": "",
 }

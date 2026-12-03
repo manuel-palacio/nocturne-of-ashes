@@ -537,12 +537,9 @@ func _hall() -> void:
 	var path := "res://scenes/rooms/hall_of_locks.tscn"
 	var region := _begin_cave("HallOfLocks", &"hall_of_locks", Rect2(-7, -7, 14, 20), 32.0, 2.0)
 	room.set("cleared_notice", "The hall is quiet")
-	# The story rests at the last door, once the wheels are open and the wardens they woke are down.
-	room.set("story_rests", true)
-	room.set("rests_after", &"last_door_heard")
+	# The story no longer rests at the last door: it opens from within (`LastLock`) and the story goes on
+	# into the first lock.
 	room.set("enemy_feed_value", CAVE_FEED)
-	room.set("rest_notice", "The last door is shut, and its last lock not yet made. The story rests here, for now.")
-	room.set("closing_hint", "Enter or click to stay at the door")
 	# The wardens wait for the wheels; the captain and his four wait in the doorway for his word, held
 	# until it has been said (the story wakes them then: `CaveDescent`), so it is never lost to a fight.
 	room.set("staged_spawns", [&"EnemySpawnCaptain", &"EnemySpawnMan1", &"EnemySpawnMan2", &"EnemySpawnMan3",
@@ -626,6 +623,15 @@ func _hall() -> void:
 	# baked light on its first treads, so the way on reads as a way and not as a void.
 	_piece(sides["North"], "stair_down", "StairBeyond", Vector3(0, 0, -APOTHEM - 0.9 - 2.0))
 	_cold_fill("FillBeyond", Vector3(0, 1.4, -APOTHEM - 1.6), 0.45, 3.5)
+	# Elena, who opens it from within: seen in the doorway as its leaves swing, and gone once she follows
+	# the party (`Npc.show_by()`); nothing to say to her there.
+	var elena := (load(NPC) as PackedScene).instantiate() as Node3D
+	elena.name = "ElenaInTheDoorway"
+	elena.position = Vector3(0, 0, -APOTHEM - 0.7)
+	elena.set("dress", load(DRESS % "elena"))
+	elena.set("label", "Elena")
+	elena.set("shown_if", &"last_door_open")
+	_own(elena, room)
 	var door := _door("LastDoor", Vector3(0, 0, -APOTHEM + 0.1), door_piece, "The last door")
 	door.locked_text = "Barred, and hung with the locks of the kings who came after Roderic, and one older than all of them."
 	door.later_flag = &"last_door_heard"

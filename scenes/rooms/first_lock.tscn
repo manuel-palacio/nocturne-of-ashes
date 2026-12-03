@@ -925,6 +925,8 @@ script = ExtResource("e28")
 display_name = "The stair up"
 to_room = &"hall_of_locks"
 to_entry = &"from_lock"
+needs_flags = Array[StringName]([&"first_lock_won"])
+locked_text = "Not now. Elena is at the well."
 drawn_with = NodePath("../NavigationRegion3D/Walls/Side4/StairTop")
 leader_only = true
 

@@ -57,6 +57,7 @@ ALONE="tests/story/test_fight_balance.gd"
 WEIGHTS="
 tests/story/test_quarter.gd 190
 tests/story/test_cave.gd 160
+tests/story/test_last_lock.gd 160
 tests/story/test_scene_calls.gd 75
 tests/story/test_playability.gd 65
 tests/dialogue/test_conversations_es.gd 37

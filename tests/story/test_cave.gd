@@ -1,7 +1,7 @@
 # tests/story/test_cave.gd
 extends GutTest
 ## The descent below the first hall, played headless as a person plays it (`Descent`): from the cleared
-## first hall to the closing card at the last door for each of the sergeant's three answers and both of
+## first hall to the voice behind the last door for each of the sergeant's three answers and both of
 ## Gonzalo's, with the Alma, the Blood and the flags each leaves, and what Zahra and Gonzalo say of what
 ## Álvar did before; the conversations said once each and never in a fight, in any order of walking and
 ## after a reload; the wheels in each case the review names; a fall in each fight restarting it with
@@ -96,7 +96,7 @@ func _descend(choices: Dictionary, watch: Callable = Callable()) -> Descent:
 	descent.each_step = watch
 	var why: String = await descent.play(self, LIMIT)
 	VaultFight.slow_down()
-	assert_eq(why, "rested", "the descent reaches the card: talked %s, falls %s" % [descent.talked, descent.falls])
+	assert_eq(why, "heard", "the descent reaches the voice behind the last door: talked %s, falls %s" % [descent.talked, descent.falls])
 	gut.p("the descent in %.0f s of game time; falls %s in %s; Blood %s" % [descent.clock(), descent.falls, descent.fell_in,
 			descent.blood_at])
 	return descent
@@ -162,16 +162,16 @@ func test_feeding_the_sergeant_and_telling_gonzalo_to_choose() -> void:
 	assert_eq(lock.wrong_tries(), 2)
 	for bar: String in ["Bar1", "Bar2", "Bar3"]:
 		assert_almost_eq((main.room.find_child(bar) as Node3D).position.x, CaveDescent.BAR_DRAWN, 0.01, "%s drawn" % bar)
-	# The card at the last door, once; a reload comes back to the hall, quiet, its bars drawn.
-	main.hud.hide_closing()
-	await wait_physics_frames(3)
+	# No card at the last door now: it opens from within and the party goes through to the first lock,
+	# where a reload comes back.
+	var on := LockWay.new(main, LockWay.End.NONE)
+	await on.play(self, 60.0, func(w: LockWay) -> bool: return w.main.room.room_id == LastLock.FIRST_LOCK)
+	assert_eq(main.room.room_id, LastLock.FIRST_LOCK, "through the last door")
+	assert_false(main.is_closing_open(), "no card at the door")
+	assert_true(main.state.following().has(&"elena"), "Elena with them")
 	main.reload_checkpoint()
 	await wait_physics_frames(4)
-	assert_eq(main.room.room_id, &"hall_of_locks")
-	assert_false(main.is_closing_open(), "once")
-	assert_eq(main.hud.notice(), "The last door is shut, and its last lock not yet made. The story rests here, for now.")
-	assert_almost_eq((main.room.find_child("Bar3") as Node3D).position.x, CaveDescent.BAR_DRAWN, 0.01, "still drawn")
-	assert_eq((main.room.find_child("LastDoor") as Door).locked_text_for(main.state), "The bars are drawn. The door does not open.")
+	assert_eq(main.room.room_id, LastLock.FIRST_LOCK, "a reload comes back there")
 
 
 ## From the Fragua's beginning (no night behind him: Zahra says nothing of a boy), the captive drained
@@ -193,9 +193,10 @@ func test_draining_the_sergeant_and_telling_gonzalo_to_do_as_he_was_told() -> vo
 		["Zahra: And before the captive? The night you died, was there another at your feet?"])
 	_assert_in_a_row(descent, ["Gonzalo: Whoever.", "Gonzalo: You gave him her letter without a word. He will remember that you did.",
 		"Gonzalo: I will. So will you."], "the letter before the choice, his answer last")
-	# Back in the gallery, he sits there no more.
-	main.hud.hide_closing()
+	# Back in the gallery, he sits there no more (from the hall as Gonzalo's word left it).
+	main.reload_checkpoint()
 	await wait_physics_frames(3)
+	assert_eq(main.room.room_id, &"hall_of_locks")
 	(main.room.find_child("BackDoor") as Door).use(main.player)
 	await wait_physics_frames(5)
 	assert_eq(main.room.room_id, &"flooded_gallery")
@@ -293,7 +294,7 @@ func test_a_party_with_no_blood_falling_in_each_fight_still_finishes() -> void:
 	descent.each_step = watch
 	var why: String = await descent.play(self, LIMIT)
 	VaultFight.slow_down()
-	assert_eq(why, "rested", "a party with no Blood finishes: talked %s, falls %s" % [descent.talked, descent.falls])
+	assert_eq(why, "heard", "a party with no Blood finishes: talked %s, falls %s" % [descent.talked, descent.falls])
 	assert_eq(int(descent.falls.get(&"flooded_gallery", 0)), 1, "a fall in the gallery")
 	assert_gte(int(descent.falls.get(&"hall_of_locks", 0)), 2, "one at the doorway and one with the wardens")
 	assert_eq(kept, ["sergeant answered true", "lock open true"] as Array[String])

@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://djpmvkkwds7i6"
+path="res://.godot/imported/last_lock.dialogue-f3c1d1ad696694293a48e1f71f7e3c3e.tres"
+
+[deps]
+
+source_file="res://dialogue/last_lock.dialogue"
+dest_files=["res://.godot/imported/last_lock.dialogue-f3c1d1ad696694293a48e1f71f7e3c3e.tres"]
+
+[params]
+
+defaults=true

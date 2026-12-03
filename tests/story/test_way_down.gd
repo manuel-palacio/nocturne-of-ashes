@@ -89,17 +89,16 @@ func test_below_an_unquiet_first_hall_the_stair_up_leads_to_the_fragua() -> void
 	assert_eq(main.room.room_id, &"haven", "not into the first hall's fight")
 
 
-func test_the_card_is_a_property_of_one_room_the_last_built() -> void:
+## The story rests in no room now: the hall of the locks rested at its last door until it opened; the
+## story's first part ends on the closing screen (`Main.end_story()`), not on a resting card.
+func test_no_room_of_the_story_rests_now() -> void:
 	var resting: Array[StringName] = []
 	for room_id: StringName in Main.ROOMS:
 		var room: Room = Main.room_scene(room_id).instantiate()
 		if room.story_rests:
 			resting.append(room_id)
 		room.free()
-	assert_eq(resting, [&"hall_of_locks"] as Array[StringName], "the hall of the locks, at its last door")
-	var hall: Room = Main.room_scene(&"hall_of_locks").instantiate()
-	assert_eq(hall.rests_after, CaveDescent.DOOR_HEARD, "once the voice behind its last door is heard")
-	hall.free()
+	assert_eq(resting, [] as Array[StringName], "the last door opens: nowhere rests")
 
 
 func _in_the_hall(state: GameState) -> void:
@@ -111,8 +110,8 @@ func _in_the_hall(state: GameState) -> void:
 
 
 ## Opening the wheels wakes the wardens standing in their niches, once the opening is heard; with them
-## down, Gonzalo's word and the door's moment, the card shows at the last door.
-func test_the_wheels_wake_the_wardens_and_with_them_down_the_story_rests() -> void:
+## down, Gonzalo's word and the door's moment, the last door opens from within and the party goes through.
+func test_the_wheels_wake_the_wardens_and_with_them_down_the_door_opens() -> void:
 	await _in_the_hall(CaveWay.quiet(PageBoot.haven_finished()))
 	var encounter := main.find_child("Encounter") as Encounter
 	var wardens: Array[Unit] = []
@@ -144,7 +143,9 @@ func test_the_wheels_wake_the_wardens_and_with_them_down_the_story_rests() -> vo
 	await wait_process_frames(3)
 	assert_true(main.state.has_flag(CaveDescent.GONZALO_SPOKE))
 	assert_true(main.state.has_flag(CaveDescent.DOOR_HEARD))
-	assert_true(main.is_closing_open(), "the story rests at the last door")
+	assert_true(main.state.has_flag(CaveDescent.LAST_DOOR_OPEN), "the door opens from within")
+	assert_eq(main.room.room_id, LastLock.FIRST_LOCK, "and the party goes through")
+	assert_false(main.is_closing_open(), "the story does not rest there now")
 
 
 ## Coming back to a hall whose lock is open and its opening heard, its wardens are awake (until they

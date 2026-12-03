@@ -528,29 +528,41 @@ func _seals(room: Room) -> Array:
 	return found
 
 
-## Those meant to be unseen are: from the north of the ring, the staged Sancha and the Blood-Forged in
-## the stair's passage; from the arch, the conduit's far end; from the way in, the stair's top. At every
-## turn. (Elena kneels at the ninth seal, at the ring's south, the stair's side: from there the passage
-## is in view at three turns, so the staged figures are to be hidden while staged, Task 4's.)
+## Those meant to be unseen are: the staged Sancha and the Blood-Forged in the stair's passage, from every
+## mark where the talk before the fight is said (the north of the ring, the way in, the ninth seal's side
+## and Elena's seat beside it), at every turn and on a wide window too: from the south the passage is in
+## view, so they are not drawn while staged (`LastLock`, until her entrance walks them in); from the arch,
+## the conduit's far end; from the way in, the stair's top: out of view. At every turn.
 func test_those_meant_to_be_unseen_are_out_of_view_at_every_turn() -> void:
 	await _story_in()
 	var room: Room = main.room
 	var at := func(path: String) -> Vector3: return (room.find_child(path, true, false) as Node3D).global_position
+	var encounter := main.find_child("Encounter") as Encounter
 	var checks: Array = []
-	for talk: String in ["Mark_Talk1", "Mark_Talk2"]:
+	for talk: String in ["Mark_Talk1", "Mark_Talk2", "Mark_Talk3", "Mark_Elena", "Entry_start"]:
 		checks.append([at.call(talk), ENEMIES])
 	checks.append([at.call("Mark_Arch"), ["Mark_Out"]])
 	checks.append([at.call("Mark_Conduit"), ["Mark_Out"]])
 	checks.append([at.call("Entry_start"), ["Mark_StairOut"]])
-	for turn: int in 4:
-		for check: Array in checks:
-			main.player.global_position = check[0]
-			main.rig.snap_to_target()
-			await wait_physics_frames(1)
-			for path: String in check[1]:
-				for height: float in [0.0, 1.8]:
-					assert_false(_on_screen(at.call(path) + Vector3.UP * height), "turn %d: from %s, %s unseen" % [turn, check[0], path])
-		main.rig.rotate_by(PI / 2)
+	var window: Vector2i = get_tree().root.size
+	for size: Vector2i in [window, Vector2i(2560, 1080)]:
+		get_tree().root.size = size
+		for turn: int in 4:
+			for check: Array in checks:
+				main.player.global_position = check[0]
+				main.rig.snap_to_target()
+				await wait_physics_frames(2)
+				for path: String in check[1]:
+					var enemy: Unit = encounter.enemy_named(StringName(path)) if ENEMIES.has(path) else null
+					if enemy != null:
+						assert_true(encounter.is_staged(enemy), "%s staged" % path)
+						if not (enemy.get_node("Visual") as Node3D).visible:
+							continue
+					for height: float in [0.0, 1.8]:
+						assert_false(_on_screen(at.call(path) + Vector3.UP * height),
+								"%s, turn %d: from %s, %s not drawn" % [size, turn, check[0], path])
+			main.rig.rotate_by(PI / 2)
+	get_tree().root.size = window
 
 
 ## Where a companion stands out of the fight is off its ground and off every way across the room: in the

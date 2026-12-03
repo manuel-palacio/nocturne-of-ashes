@@ -1,7 +1,7 @@
 class_name Descent
 extends RefCounted
 ## Test helper: plays the descent below the first hall as a person does, from wherever the story stands
-## to the closing card at the last door. It talks through each conversation as it comes (the choice
+## to the voice behind the last door. It talks through each conversation as it comes (the choice
 ## given for its cue, else the first; a story card closed once it answers); fights through a scripted
 ## person (`VaultFight`, of `kind`, with the room's own first rule from `first_for`) while the room's
 ## fight is on; and otherwise walks on, only through `PlayerInput.click_at`: along the gallery to its
@@ -90,14 +90,19 @@ func careful() -> Descent:
 	return self
 
 
-## Plays on until `done(self)` holds, the closing card opens ("rested"), the party leaves the rooms
-## below ("left"), or `limit` seconds of game time pass ("timeout").
+## Plays on until `done(self)` holds, the voice behind the last door is heard ("heard"), the closing card
+## opens ("rested"), the party leaves the rooms below ("left"), or `limit` seconds of game time pass
+## ("timeout").
 func play(test: GutTest, limit: float, done: Callable = Callable()) -> String:
 	_orders_left = wrong_orders.duplicate(true)
 	var ticks: int = roundi(STEP * BASE_TICKS)
 	for step: int in roundi(limit / STEP):
 		if done.is_valid() and done.call(self):
 			return "done"
+		# The voice behind the last door heard: the descent is over (the door's moment goes on into the
+		# first lock, `LastLock`).
+		if main.state.has_flag(CaveDescent.DOOR_HEARD):
+			return "heard"
 		if main.is_closing_open():
 			return "rested"
 		if not CaveDescent.BELOW.has(main.room.room_id):

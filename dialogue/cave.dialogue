@@ -205,5 +205,29 @@ A voice: ...quinque, sex, septem, octo... [ID:cave_8a0101]
 do linger(1.5)
 Elena: ...Álvar? [ID:cave_8a0102]
 do set_flag("last_door_heard")
-do fade_out(2.0)
+=> opens
+
+~ opens
+do turn_view(0)
+if not is_near("alvar", "Mark_Door", 3)
+	do fade_out(0.6)
+	do walk("alvar", "Mark_Door")
+	do walk("zahra", "alvar")
+	do walk("gonzalo", "alvar")
+	do fade_in(0.6)
+do shift_view(0, -1.5)
+do linger(0.8)
+Zahra: Iron, on the far side. Someone is drawing a bar. [ID:cave_9a0101]
+do set_flag("last_door_open")
+do swing("LastDoorLeafWest", 95, 1.4)
+do swing("LastDoorLeafEast", -95, 1.4)
+do linger(0.6)
+if has_flag("told_elena_to_run")
+	Elena: You told me to run, and I ran. I looked back once, from the gate. I saw you fall. [ID:cave_9a0102]
+else
+	Elena: I stayed behind you, as you said. Then I asked you to forgive me, and left you lying at the gate. [ID:cave_9a0103]
+Álvar: You got out. [ID:cave_9a0104]
+Elena: Not here. Come down, all of you, and quickly. [ID:cave_9a0105]
+do follow("elena")
+do fade_out(1.0)
 => END
