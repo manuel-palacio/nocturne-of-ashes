@@ -956,7 +956,22 @@ func crack(piece_name: String) -> void:
 		return
 	piece.visible = false
 	twin.visible = true
-	DustPuff.burst(_room.call(), twin.global_position + Vector3.UP * 0.4)
+	DustPuff.burst(_room.call(), _middle_of(twin) + Vector3.UP * 0.2)
+
+
+## The middle of what `node` draws, in the world (its own place when it draws nothing): a kit piece's
+## origin may lie away from its stone (a kerb stone's, at the well's middle).
+static func _middle_of(node: Node3D) -> Vector3:
+	var box := AABB()
+	var first: bool = true
+	for found: Node in [node] + node.find_children("*", "MeshInstance3D", true, false):
+		var mesh := found as MeshInstance3D
+		if mesh == null or mesh.mesh == null:
+			continue
+		var part: AABB = mesh.global_transform * mesh.get_aabb()
+		box = part if first else box.merge(part)
+		first = false
+	return node.global_position if first else box.get_center()
 
 
 ## A puff of dust at the room's node `mark_name` (a dust source the room names): `do dust("Dust_Vault")`.

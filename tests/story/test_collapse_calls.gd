@@ -209,6 +209,8 @@ func test_a_piece_cracks_into_its_twin_with_dust() -> void:
 	assert_false(whole.visible, "the whole stone gone")
 	assert_true(cracked.visible, "the cracked one in its place")
 	assert_eq(_dust().size(), 1, "with dust")
+	assert_lt((_dust()[0] as Node3D).global_position.distance_to(cracked.global_position + Vector3.UP * 0.2), 0.05,
+			"where it stands (a node that draws nothing: at its place)")
 	runner.crack("Kerb1")
 	await wait_physics_frames(1)
 	assert_eq(_dust().size(), 1, "once")
