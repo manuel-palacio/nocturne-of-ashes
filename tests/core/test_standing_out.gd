@@ -97,6 +97,24 @@ func test_standing_out_he_has_no_brain_whoever_is_selected() -> void:
 	await wait_physics_frames(2)
 
 
+## Set to stand out while an enemy pursues him, he is pursued no further, at once.
+func test_standing_out_while_targeted_ends_the_pursuit() -> void:
+	await _boot()
+	var gonzalo: Unit = _member(&"gonzalo")
+	encounter.wake(NAMES)
+	var guard: Unit = encounter.enemy_named(&"EnemySpawnGuard")
+	(guard.get_node("Brain") as CombatBrain).enabled = false
+	guard.order_attack(gonzalo, Unit.Issuer.BRAIN)
+	await wait_physics_frames(2)
+	assert_eq(guard.attack_target(), gonzalo, "pursued")
+	runner.stand_out("gonzalo", true)
+	await wait_physics_frames(2)
+	assert_null(guard.attack_target(), "the pursuit ends")
+	assert_eq(gonzalo.collision_layer, 0)
+	runner.stand_out("gonzalo", false)
+	assert_eq(gonzalo.collision_layer, Encounter.UNITS_LAYER, "back on the units' layer")
+
+
 func test_through_a_whole_fight_he_is_neither_targeted_struck_nor_in_the_way() -> void:
 	await _boot()
 	var gonzalo: Unit = await _gonzalo_out()

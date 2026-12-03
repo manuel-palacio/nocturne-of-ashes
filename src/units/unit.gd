@@ -94,7 +94,8 @@ var health_floor: int = 0
 ## out of the fighters' group and off every physics layer, so no brain, Rite, bolt or click finds him and
 ## nobody is pushed by him or pushes him (`Separation`); no blow touches him (`take_hit()`); his party
 ## gives him no brain and no selection (`Party`). Set, he drops what he was doing and every effect on
-## him. Never saved: a reload brings him back into the fight, for the scene to set again.
+## him, and whoever pursued him breaks off (`Orders`). Not saved here: the scene that sets it keeps it
+## in the state (`GameState.aside_flag()`), so a fall or a reload sets it again.
 var standing_out: bool = false:
 	set(value):
 		if value == standing_out:
@@ -110,7 +111,7 @@ var standing_out: bool = false:
 			else:
 				add_to_group(&"units")
 				if is_alive():
-					collision_layer = 2
+					collision_layer = Encounter.UNITS_LAYER
 		standing_out_changed.emit()
 
 ## A mortal out of a fight catches his breath: once he has gone `MORTAL_REST_AFTER` seconds without a

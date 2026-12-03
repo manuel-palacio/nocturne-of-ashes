@@ -197,7 +197,8 @@ func _on_mover_arrived() -> void:
 
 
 func _pursue() -> void:
-	if not is_instance_valid(_attack_target) or not _attack_target.is_alive():
+	# A target who has fallen, or stands out of the fight (`Unit.standing_out`), is pursued no further.
+	if not is_instance_valid(_attack_target) or not _attack_target.is_alive() or _attack_target.standing_out:
 		_break_off()
 		attack_ended.emit()
 		return
