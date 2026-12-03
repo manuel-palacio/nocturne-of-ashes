@@ -9,7 +9,7 @@ signal stalled
 
 ## A walk that has moved the unit less than this in `_STALL_TIME` is dropped, with a warning (saying
 ## where it stood, where it was heading and what held it) unless awake enemies press round it
-## (`Unit.is_pressed()`) or `warns_on_stall` is off.
+## (`Unit.is_pressed()`), `warns_on_stall` is off, or a brain ordered the walk.
 const _STALL_DISTANCE: float = 0.1
 const _STALL_TIME: float = 1.0
 ## A walk still waiting to be planned after this many seconds is dropped with a warning: its map
@@ -21,6 +21,9 @@ var stall_check: bool = true
 ## When false, a walk that makes no progress is dropped without the warning: whoever ordered it says
 ## what it makes of it (a scene's walk is taken up again, `SceneRunner`, and warns only once given up).
 var warns_on_stall: bool = true
+## Whether the walk under way warns when it stalls: not one a brain ordered (`walk_to()`'s `warns`),
+## which the brain orders again or otherwise as it thinks next, so its stall is absorbed, not given up.
+var _walk_warns: bool = true
 
 var _walking: bool = false
 ## True while the walk waits for the navigation map to contain a navmesh, or for the landing.
@@ -37,11 +40,12 @@ var _waiting_for: float = 0.0
 @onready var _agent: NavigationAgent3D = $"../Agent"
 
 
-## Walks to the reachable navmesh point nearest to `target`.
+## Walks to the reachable navmesh point nearest to `target`; a stall of it warns only when `warns`.
 ## A walk started before the navigation map has synced, or in the air, is held until it can be planned,
 ## for at most `_PLAN_TIME` seconds of the unit's physics; then it is dropped with a warning. A walk
 ## aimed again while it waits, as a chase is whenever its target moves, keeps the time it has waited.
-func walk_to(target: Vector3) -> void:
+func walk_to(target: Vector3, warns: bool = true) -> void:
+	_walk_warns = warns
 	if not (_walking and _pending):
 		_waiting_for = 0.0
 	_destination = target
@@ -55,6 +59,11 @@ func halt() -> void:
 	_walking = false
 	_pending = false
 	_steered = false
+
+
+## Whether the walk under way would warn if it stalled (`warns_on_stall`, and not a brain's walk).
+func warns_if_stalled() -> bool:
+	return warns_on_stall and _walk_warns
 
 
 func is_walking() -> bool:
@@ -170,7 +179,7 @@ func _check_progress(delta: float) -> void:
 	if _stall_timer >= _STALL_TIME:
 		# Held up with others pressing round it (men coming down a narrow walk at it) is a fight, not a
 		# fault: the walk ends quietly. Held up with nobody about, something is wrong: say so.
-		if warns_on_stall and not _unit.is_pressed():
+		if warns_on_stall and _walk_warns and not _unit.is_pressed():
 			push_warning("Unit %s made no progress on its move order for %.1f s; stopping. %s" % [_unit.name,
 					_STALL_TIME, _stall_report()])
 		halt()

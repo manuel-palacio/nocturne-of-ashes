@@ -93,7 +93,8 @@ func move(target: Vector3, issuer: Unit.Issuer) -> void:
 		return
 	# A plain walk that makes no progress is dropped with a warning.
 	_mover.stall_check = true
-	_mover.walk_to(target)
+	# A brain's walk that stalls is ordered again as the brain thinks next: no warning for it.
+	_mover.walk_to(target, issuer != Unit.Issuer.BRAIN)
 
 
 ## Attacks `target` whatever its faction: the checks on the target are the caller's.
