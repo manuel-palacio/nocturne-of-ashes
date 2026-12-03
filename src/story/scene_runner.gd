@@ -903,7 +903,7 @@ func _still() -> void:
 ## landed, in a puff of dust (`DustPuff`). A piece drops once. From the moment it begins to fall it
 ## stops nothing (its bodies leave every physics layer), and the floor one walks is the room's baked
 ## navigation, which it never changes: nobody is trapped or boxed in by it. A figure standing within
-## `DROP_CLEAR` of the landing is warned of, for the scene drops stones only where nobody stands, or
+## `DROP_CLEAR` of the landing is an error, for the scene drops stones only where nobody stands, or
 ## after they have gone. A reset sets a falling piece down at its landing at once: nothing is left
 ## falling (and a reload brings the room back whole).
 func drop(piece_name: String, landing_name: String, seconds: float) -> void:
@@ -917,7 +917,7 @@ func drop(piece_name: String, landing_name: String, seconds: float) -> void:
 		return
 	for unit: Node in get_tree().get_nodes_in_group(&"units") + _party.followers:
 		if unit is Unit and flat((unit as Unit).global_position, landing.global_position) <= DROP_CLEAR:
-			push_warning("%s stands under %s's landing" % [unit.name, piece_name])
+			push_error("%s stands under %s's landing" % [unit.name, piece_name])
 	_dropped[piece] = true
 	_unblock(piece)
 	var from: Transform3D = piece.global_transform
