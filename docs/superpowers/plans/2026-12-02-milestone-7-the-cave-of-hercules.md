@@ -323,6 +323,13 @@ Each ruling taken while the plan was built: what changed, and why.
 - The story beats after the last door are unbuilt: the last lock, the lieutenant, the collapse, and
   Elena met at the last lock, where `told_elena_to_run`, `boy_at_gate`, the letter and Gonzalo's
   answer pay off.
+- Hints that know the Cave's rooms by name.
+- A brain's stalled walk no longer warns, so tests cannot see an enemy stuck against a wall.
+- `tests/units/test_separation.gd` has a wall-clock wait that failed once under shard load.
+- Staged figures have no collision, so the party can walk through the doorway's five while the Fury
+  delays the captain's line.
+- The first hall's sealed lock is named "The old lock" now, but its words before the hall is cleared
+  still say "The last lock does not yield. Not yet."
 - There is no sound.
 - The browser page's own failure messages (the engine not starting, WebGL missing) are in English only.
 - The Alma changes silently at the boy's choice, and "Alma" is not explained before the Turning.
