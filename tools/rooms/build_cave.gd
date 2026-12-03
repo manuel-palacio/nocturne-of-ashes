@@ -622,6 +622,10 @@ func _hall() -> void:
 		var leaf := _piece(sides["North"], spec[1], spec[0], Vector3(spec[4], 0, face_z))
 		_place(leaf, spec[2], spec[3], Vector3(-spec[4], 0, 0.005))
 		leaves.append(leaf)
+	# Beyond it, seen once its leaves stand open: the head of a stair going down into the dark, and a dim
+	# baked light on its first treads, so the way on reads as a way and not as a void.
+	_piece(sides["North"], "stair_down", "StairBeyond", Vector3(0, 0, -APOTHEM - 0.9 - 2.0))
+	_cold_fill("FillBeyond", Vector3(0, 1.4, -APOTHEM - 1.6), 0.45, 3.5)
 	var door := _door("LastDoor", Vector3(0, 0, -APOTHEM + 0.1), door_piece, "The last door")
 	door.locked_text = "Barred, and hung with the locks of the kings who came after Roderic, and one older than all of them."
 	door.later_flag = &"last_door_heard"
