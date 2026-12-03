@@ -16,6 +16,7 @@ const BY_NAME: Dictionary[String, Texture2D] = {
 	"gonzalo": preload("res://assets/portraits/gonzalo.png"),
 	"malakor": preload("res://assets/portraits/malakor.png"),
 	"man_at_arms": preload("res://assets/portraits/man_at_arms.png"),
+	"sancha": preload("res://assets/portraits/sancha.png"),
 	"sergeant": preload("res://assets/portraits/sergeant.png"),
 	"sergeant_wounded": preload("res://assets/portraits/sergeant_wounded.png"),
 	"smith": preload("res://assets/portraits/smith.png"),
@@ -36,6 +37,7 @@ const SPEAKERS: Dictionary[String, String] = {
 	"The man-at-arms": "man_at_arms",
 	"The sergeant": "sergeant_wounded",
 	"The captain": "captain",
+	"Sancha": "sancha",
 	# Heard behind the last door, not seen: no portrait.
 	"A voice": "",
 }

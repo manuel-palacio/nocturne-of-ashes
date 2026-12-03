@@ -18,6 +18,9 @@ const LINING_APART: float = 0.12
 const LINING_PALE: float = 0.55
 ## Her near-black: the Blood-Forged's, within this of their surcoat's luminance.
 const NEAR_BLACK: float = 0.04
+## In her 256 px portrait, at least this many pixels of her pale hair or the circlet's steel (pale,
+## little saturated) above the eyes.
+const PORTRAIT_PALE: int = 900
 
 var main: Main
 
@@ -118,6 +121,26 @@ func test_her_mantles_lining_shows_from_above() -> void:
 			else:
 				up_other += 1
 	assert_gt(up_lining, up_other, "seen from above it is the lining")
+
+
+func test_she_speaks_with_her_own_portrait_showing_her_mark() -> void:
+	var dress: Dress = load(DRESSES + "sancha.tres")
+	assert_not_null(Portraits.of_speaker("Sancha"))
+	assert_eq(Portraits.of_speaker("Sancha"), Portraits.of_dress(dress))
+	var texture: Texture2D = Portraits.of_dress(dress)
+	if texture == null:
+		return
+	assert_eq(texture.get_size(), Vector2(256, 256))
+	var image: Image = texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	var pale: int = 0
+	for y: int in 110:
+		for x: int in image.get_width():
+			var pixel: Color = image.get_pixel(x, y)
+			if pixel.s < 0.3 and pixel.v > 0.45:
+				pale += 1
+	assert_gt(pale, PORTRAIT_PALE, "her pale hair and circlet: %d pixels" % pale)
 
 
 ## Elena has a kneeling clip; held in it she is low (her head well below standing) and her casket is out
