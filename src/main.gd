@@ -59,7 +59,8 @@ const REST_SHOWN_FLAG: StringName = &"rest_shown"
 ## The reason the world is held while the story card is open.
 const STORY_CARD_HOLD: StringName = &"story_card"
 ## Shown on coming back to where the story rests once the closing card has been seen, unless the room
-## has its own (`Room.rest_notice`).
+## has its own (`Room.rest_notice`, as the hall of the locks has): the line of the first hall, where the
+## story rested in earlier builds.
 const REST_NOTICE: String = "The vault is quiet. The story rests here, for now."
 ## Shown on coming back to a room left with its fight begun and enemies standing: they are restored.
 const REGROUPED_NOTICE: String = "The vault's guard has closed ranks again."
@@ -815,8 +816,8 @@ func _on_room_cleared() -> void:
 
 
 ## Opens the closing card once nothing else holds the screen: not on the title, in a conversation, over
-## the controls card, in the pause or after Álvar's fall. It says the game is saved only when the cleared
-## vault's checkpoint was written and the store keeps saves.
+## the controls card, in the pause or after Álvar's fall. It says the game is saved only when the last
+## checkpoint where the story rests was written and the store keeps saves.
 func _open_closing_when_free() -> void:
 	if (is_title_open() or is_talking() or hud.is_controls_open() or _paused or player == null
 			or not player.is_alive()):
@@ -838,7 +839,7 @@ func _put_closing_away() -> void:
 
 ## The closing card holds the world and the input as the controls card does. Dismissed by the player,
 ## it is seen: the flag is set and saved, so it does not show again, and the line shown on coming back
-## to the quiet vault is shown at once, so a line stays on screen after the card.
+## to where the story rests (`_rest_notice()`) is shown at once, so a line stays on screen after the card.
 func _on_closing_toggled(open: bool) -> void:
 	_world_hold.set_held(&"closing", open)
 	if open:

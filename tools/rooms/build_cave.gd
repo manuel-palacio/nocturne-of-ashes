@@ -483,7 +483,6 @@ func _gallery() -> void:
 	_facing_marker("EnemySpawnMan3", Vector3(4.2, 0, 3.8), Vector3(-1, 0, 0))
 	# The wounded sergeant sits on the fallen block against the bay's west wall, facing across it.
 	_facing_marker("EnemySpawnSergeantWounded", SERGEANT_SEAT + Vector3(SERGEANT_SEAT_OUT, 0, 0), Vector3(1, 0, 0))
-	_marker(room, "Mark_Stair", Vector3(-13.6, 0, 4.0))
 	_marker(room, "Mark_Candle", Vector3(12.65, 0, -2.9))
 	# Where Zahra stands to read the wall beside Álvar, east of him under the inscription's bands.
 	_marker(room, "Mark_CandleZahra", Vector3(13.9, 0, -2.9))
@@ -492,7 +491,6 @@ func _gallery() -> void:
 	# Gonzalo waits in the mouth: both in view above the dialogue box with Álvar and the sergeant.
 	_marker(room, "Mark_SergeantZahra", Vector3(11.8, 0, 8.0))
 	_marker(room, "Mark_SergeantGonzalo", Vector3(13.5, 0, 6.5))
-	_marker(room, "Mark_Talk1", Vector3(-9.0, 0, 4.0))
 	_marker(room, "Mark_Talk2", Vector3(6.5, 0, 4.0))
 	_marker(room, "Mark_Talk3", Vector3(10.5, 0, -1.0))
 	var stair := _door("StairUp", Vector3(-16.1, 0, 4.0), stair_frame, "The stair up")
@@ -676,7 +674,6 @@ func _hall() -> void:
 	_marker(room, "Mark_Wheels", Vector3(0, 0, -3.0))
 	_marker(room, "Mark_Gonzalo", Vector3(-1.6, 0, -2.4))
 	_marker(room, "Mark_Door", Vector3(0, 0, -5.9))
-	_marker(room, "Mark_Talk1", Vector3(0, 0, 11.6))
 	_marker(room, "Mark_Talk2", Vector3(0, 0, 2.0))
 	_marker(room, "Mark_Talk3", Vector3(-3.5, 0, -1.5))
 	var back := _door("BackDoor", Vector3(0, 0, 13.1), back_frame, "The way back")

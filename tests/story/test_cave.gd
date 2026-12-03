@@ -394,7 +394,8 @@ func test_no_wheel_turns_while_the_doorways_fight_is_on_and_zahra_waits_for_the_
 	assert_true(lock.turned_ids().is_empty())
 	assert_eq(main.hud.notice(), "Not while the fight goes on")
 	await CaveWay.fell_the_awake(self, main)
-	main.player.global_position = (main.room.find_child("Mark_Talk1") as Node3D).global_position
+	# In the antechamber, short of the doorway.
+	main.player.global_position = Vector3(0, 0, 11.6)
 	await wait_seconds(1.0)
 	assert_false(main.state.has_flag(&"zahra_spoke_of_his_men"), "not short of the doorway")
 	main.player.global_position = (main.room.find_child("Mark_Doorway") as Node3D).global_position + Vector3(0, 0, -0.5)

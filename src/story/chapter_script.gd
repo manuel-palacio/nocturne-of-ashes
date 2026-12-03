@@ -2,7 +2,9 @@ class_name ChapterScript
 extends Node
 ## A chapter's own script, for `Main`: what happens in the chapter's rooms when the party gets
 ## somewhere, beyond what a room and its characters do by themselves. A chapter names its script in
-## `Chapters.SCRIPTS`; a chapter with none (the Fragua) is played by its rooms alone.
+## `Chapters.SCRIPTS` (the burning quarter's `QuarterNight`, the Fragua's `CaveDescent` for its rooms
+## below the first hall); a chapter with none, or a room its script does not own (`rooms`), is played by
+## its rooms alone.
 ##
 ## `Main` makes one of each at its start and gives each the same parts of the game (`setup()`). Only the
 ## script of the chapter the party is in hears of a room entered (`begin_room()`), is asked whether the
