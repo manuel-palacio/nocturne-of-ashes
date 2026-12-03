@@ -63,10 +63,18 @@ const COVER_STEP: float = PI / 6.0
 		enabled = value
 		if not enabled and _unit != null and _is_following():
 			_unit.stop()
+		if not enabled:
+			_switched_off()
 
 ## Once set, the brain engages the nearest hostile at any distance, not only within `aggro_radius`:
 ## its side has been roused, as when the room's fight has begun (`Encounter`).
 var alerted: bool = false
+
+
+## The brain has just been switched off (`enabled`): a brain that holds something it must let go of the
+## moment it stops (`RiteBrain`'s Eye) does so here. Nothing by default.
+func _switched_off() -> void:
+	pass
 
 ## Whom the unit follows. A new leader starts with no memory of walking: what the last one did says
 ## nothing about it.

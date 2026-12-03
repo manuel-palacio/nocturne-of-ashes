@@ -229,6 +229,22 @@ func test_a_stilling_broken_by_her_own_stun_is_spent() -> void:
 
 # --- Iron Sinew ---
 
+## The damage of her first blow on `target` landed by her own Melee (`MeleeAttack.hit`), her brain off
+## and her ordered at him; 0 if none lands within 6 s.
+func _first_blow(target: Unit) -> int:
+	_brain().enabled = false
+	var dealt: Array[int] = [0]
+	var melee: MeleeAttack = her.get_node("Melee")
+	var catch := func(hit_target: Unit, amount: int) -> void:
+		if hit_target == target and dealt[0] == 0:
+			dealt[0] = amount
+	melee.hit.connect(catch)
+	her.order_attack(target, Unit.Issuer.SYSTEM)
+	await wait_until(func() -> bool: return dealt[0] > 0, 6.0)
+	melee.hit.disconnect(catch)
+	return dealt[0]
+
+
 func test_iron_sinew_is_announced_and_makes_her_blows_heavier() -> void:
 	await _set_up(true, Vector3(0, 0, 2.2))
 	_eye_spent()
@@ -237,14 +253,86 @@ func test_iron_sinew_is_announced_and_makes_her_blows_heavier() -> void:
 	assert_false(her.has_effect(&"iron_sinew"), "seen coming")
 	await wait_seconds(_brain().tell_time + 0.15)
 	assert_true(her.has_effect(&"iron_sinew"), "then on her")
-	assert_gt(her.damage_dealt_multiplier(), 1.0)
-	var melee: MeleeAttack = her.get_node("Melee")
-	var dealt: int = alvar.take_hit(roundi(melee.damage * her.damage_dealt_multiplier()), her)
-	assert_gt(dealt, melee.damage, "heavier")
+
+
+## Her blows struck with her Iron Sinew on deal more than without it: measured on blows she lands.
+func test_her_blows_with_iron_sinew_deal_more_than_without() -> void:
+	await _set_up(true, Vector3(0, 0, 1.2))
+	_eye_spent()
+	_sinew_spent()
+	var plain: int = await _first_blow(alvar)
+	assert_gt(plain, 0, "a blow landed")
+	alvar.stats.health = alvar.stats.max_health
+	her.stop()
+	await wait_seconds(2.5)
+	_gifts()._cooldowns[_sinew()] = 0.0
+	assert_true(_gifts().use(_sinew()), "her Sinew on")
+	var heavy: int = await _first_blow(alvar)
+	assert_gt(heavy, plain, "heavier with it (%d against %d)" % [heavy, plain])
 
 
 func test_her_heavy_blow_is_wound_up() -> void:
-	await _set_up()
+	await _set_up(true, Vector3(0, 0, 1.2))
+	_eye_spent()
+	_sinew_spent()
 	var melee: MeleeAttack = her.get_node("Melee")
-	assert_gt(melee.windup, 0.5, "the wardens' blow, seen coming")
 	assert_true(her.named, "the fight's centre")
+	_brain().enabled = false
+	var health: int = alvar.stats.health
+	her.order_attack(alvar, Unit.Issuer.SYSTEM)
+	await wait_until(func() -> bool: return melee.is_winding(), 3.0)
+	assert_true(melee.is_winding(), "her blow is wound up, seen coming")
+	assert_eq(alvar.stats.health, health, "nothing has landed while she winds it")
+	await wait_until(func() -> bool: return alvar.stats.health < health, 3.0)
+	assert_lt(alvar.stats.health, health, "then it lands")
+
+
+## A target set aside, fallen or raging during her Eye's tell is not stilled when it lands: the Rite is
+## spent for nothing.
+func test_her_eye_asks_again_as_it_lands() -> void:
+	for change: String in ["aside", "fury", "fallen"]:
+		await _set_up()
+		_sinew_spent()
+		assert_true(_gifts().announce(_eye(), zahra, 0.4), "announced at Zahra")
+		match change:
+			"aside":
+				zahra.standing_out = true
+			"fury":
+				zahra.stats.spend_blood(zahra.stats.blood - 2)
+			"fallen":
+				zahra.take_hit(Arena.LETHAL)
+		await wait_seconds(0.6)
+		assert_false(zahra.has_effect(&"baleful_eye"), "%s: not stilled" % change)
+		assert_eq(_gifts().announced(), -1, "%s: the tell over" % change)
+		assert_gt(_gifts().cooldown_left(_eye()), 1.0, "%s: and spent" % change)
+		for unit: Unit in [alvar, zahra, her]:
+			unit.queue_free()
+		await wait_physics_frames(2)
+
+
+## Her brain switched off (a fight won stands her down) frees everyone she holds, that moment.
+func test_her_hold_ends_the_moment_her_brain_is_switched_off() -> void:
+	await _set_up()
+	_sinew_spent()
+	_gifts().use(_eye(), alvar)
+	assert_true(alvar.is_stunned())
+	_brain().enabled = false
+	assert_false(alvar.is_stunned(), "free at once")
+	assert_eq(_brain().holding(), [] as Array[Unit])
+
+
+## Kept for her real numbers (Task 3): her Eye on the party member with least health, from full, with
+## her Iron Sinew on and her wound-up blows on him the whole of the Eye's hold, does not kill him.
+func test_her_eye_sinew_and_heavy_blows_never_kill_within_one_eye() -> void:
+	await _set_up(true, Vector3(0, 0, 1.2))
+	var weakest: Unit = alvar if alvar.stats.max_health <= zahra.stats.max_health else zahra
+	weakest.stats.health = weakest.stats.max_health
+	_brain().enabled = false
+	_gifts()._cooldowns[_eye()] = 0.0
+	_gifts()._cooldowns[_sinew()] = 0.0
+	assert_true(_gifts().use(_sinew()), "her Sinew on")
+	assert_true(_gifts().use(_eye(), weakest), "her Eye on %s" % weakest.name)
+	her.order_attack(weakest, Unit.Issuer.SYSTEM)
+	await wait_seconds(_gifts().gift(_eye()).get("duration") + 0.2)
+	assert_true(weakest.is_alive(), "%s lives through one Eye (%d of %d left)" % [weakest.name, weakest.stats.health,
+			weakest.stats.max_health])

@@ -28,6 +28,11 @@ signal cooldowns_changed
 ## Seconds left on each Gift's cooldown, by index.
 var _cooldowns: PackedFloat32Array = PackedFloat32Array()
 ## The Gift announced, its target and the seconds until it is used; -1 while none is.
+## Asked, with the Gift's index and its target, as an announced Gift lands; unless it is unset or answers
+## true the Gift lands on nothing, its cooldown spent (`RiteBrain`: the Eye's target is asked again
+## whether she may still him).
+var landing_check: Callable = Callable()
+
 var _announced: int = -1
 var _announced_target: Unit
 var _announced_left: float = 0.0
@@ -45,7 +50,11 @@ func _physics_process(delta: float) -> void:
 			var target: Unit = _announced_target
 			_announced = -1
 			_announced_target = null
-			if not use(index, target if is_instance_valid(target) else null):
+			# Asked again as it lands (`landing_check`): a target who may no longer be reached by it (fallen,
+			# raging, set aside during the tell) spends the Gift for nothing.
+			if landing_check.is_valid() and not landing_check.call(index, target if is_instance_valid(target) else null):
+				_spend(index)
+			elif not use(index, target if is_instance_valid(target) else null):
 				_spend(index)
 	var ended: bool = false
 	for i: int in _cooldowns.size():

@@ -36,11 +36,23 @@ func _ready() -> void:
 	var gifts: GiftUser = _gifts()
 	if gifts != null:
 		gifts.gift_used.connect(_on_gift_used)
+		gifts.landing_check = _may_land
 
 
 func _physics_process(delta: float) -> void:
 	super(delta)
 	_keep_hold()
+
+
+## Her hold ends the moment her brain is switched off (the fight won, a scene standing her down).
+func _switched_off() -> void:
+	_free_all()
+
+
+## Whether her announced Rite `index` may still land on `target`: her Eye only on a member she may still
+## now (`may_still()`); her other Rites always.
+func _may_land(index: int, target: Unit) -> bool:
+	return index != eye_index() or may_still(target)
 
 
 ## The index of her Baleful Eye among her Gifts; -1 when she has none.
