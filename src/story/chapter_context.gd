@@ -14,6 +14,8 @@ var room: Callable
 var talk: Callable
 ## Whether a conversation may start now and nothing holds the screen or the world.
 var free: Callable
+## Teaches the fight's rules; a script declares its rooms' own hints there (`Hints.declare()`).
+var hints: Hints
 ## Takes a checkpoint, as `Main.checkpoint()`.
 var checkpoint: Callable
 ## Makes a change (called with a `GameState`) in the state and in the last checkpoint, as `Main.keep()`.

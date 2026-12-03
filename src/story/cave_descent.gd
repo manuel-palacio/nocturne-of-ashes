@@ -29,6 +29,11 @@ extends ChapterScript
 ## word (`GONZALO_SPOKE`), and at the door the last bar and the
 ## voice behind it (`DOOR_HEARD`): the hall's `Room.rests_after`, where the story rests for now. The
 ## door's bars are drawn as those flags have them whenever the hall is entered (`begin_room()`).
+##
+## Its rooms' own hints (`Hints.declare()`), declared as each is entered: the archers, once a bolt has
+## been shot at the party; the doorway, once the captain of the hall's mouth is awake and standing; and
+## the scarce Blood, once the party's Blood (`Party.blood_share()`) first falls under a third, in a fight
+## or out of one.
 
 const DIALOGUE: Resource = preload("res://dialogue/cave.dialogue")
 const FLOODED_GALLERY: StringName = &"flooded_gallery"
@@ -70,6 +75,12 @@ const WARDENS_WOKEN: StringName = &"hall_of_locks_wardens_woken"
 const NOTHING_BLED: StringName = &"nothing_bled_spoken"
 const GONZALO_SPOKE: StringName = &"gonzalo_spoke"
 const DOOR_HEARD: StringName = &"last_door_heard"
+## The rooms' own hints (`_declare_hints()`): their texts, English source texts.
+const ARCHERS_HINT: String = "Crossbowmen hit hard from across the water. Still one with Baleful Eye, or close in on them: wading is slow."
+const DOORWAY_HINT: String = "A doorway lets few through at once. Put Gonzalo in it: Tab to him, click the doorway, Tab back."
+const SCARCE_HINT: String = "Below the first hall a feed gives less Blood. Spend it where it counts."
+## The scene of the hall's captain, whose standing awake brings the doorway hint.
+const CAPTAIN_SCENE: String = "res://scenes/units/captain.tscn"
 ## Wrong orders after which Zahra says the order aloud.
 const WRONG_BEFORE_THE_ORDER: int = 2
 ## The leader this near `Mark_Door`, flat, in metres, hears the door's moment.
@@ -130,6 +141,7 @@ func _init() -> void:
 ## has drawn them.
 func begin_room(room: Room, state: GameState) -> void:
 	super(room, state)
+	_declare_hints()
 	if room.room_id != HALL_OF_LOCKS:
 		return
 	# Arriving in the hall, by its door or by a reload, the party has caught its breath: the arrival's
@@ -139,6 +151,23 @@ func begin_room(room: Room, state: GameState) -> void:
 	for bar: StringName in BARS_BY_WHEELS:
 		_draw_bar(room, bar, state.has_flag(WARDENS_WOKEN))
 	_draw_bar(room, LAST_BAR, state.has_flag(DOOR_HEARD))
+
+
+## Declares the hints of the rooms below (`CaveDescent`), most urgent first: the archers and the doorway
+## before stone, the scarce Blood before the Fury.
+func _declare_hints() -> void:
+	if _hints == null:
+		return
+	_hints.declare(HintRule.make(&"archers", ARCHERS_HINT, _encounter.has_shot_at_party, &"stone", false, true))
+	_hints.declare(HintRule.make(&"doorway", DOORWAY_HINT, _captain_standing, &"stone", false, true))
+	_hints.declare(HintRule.make(&"scarce", SCARCE_HINT,
+			func() -> bool: return _party.blood_share() * 3.0 < 1.0, &"fury", true))
+
+
+## Whether the hall's captain stands awake.
+func _captain_standing() -> bool:
+	return _encounter.enemies.any(func(enemy: Unit) -> bool:
+		return enemy.is_alive() and enemy.scene_file_path == CAPTAIN_SCENE and not _encounter.is_staged(enemy))
 
 
 func _draw_bar(room: Room, bar_name: StringName, drawn: bool) -> void:

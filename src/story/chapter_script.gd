@@ -43,6 +43,9 @@ var _talk: Callable
 var _free: Callable
 var _checkpoint: Callable
 var _keep: Callable
+## Where a script declares its rooms' own hints (`Hints.declare()`), as it begins each room; null where
+## there is none.
+var _hints: Hints
 
 
 ## Called once by `Main`, before any room.
@@ -57,6 +60,7 @@ func setup(for_chapter: StringName, context: ChapterContext) -> void:
 	_free = context.free
 	_checkpoint = context.checkpoint
 	_keep = context.keep
+	_hints = context.hints
 
 
 ## Whether the room `room_id` is one this script owns (`rooms`).

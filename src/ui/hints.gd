@@ -21,11 +21,13 @@ extends Node
 ## under a half in a fight, that stepping back lets him catch his breath (`Unit.MORTAL_RECOVERY`). The
 ## door hint is not his: the street's doors are no way out of a fight.
 ##
-## Below the first hall (`CaveDescent.BELOW`) four more: the archers, once a bolt has been shot at the
-## party; the doorway, once the captain of the hall's mouth is awake and standing; stone, once a
-## warden's stone has first turned a plain blow of the party's (`Encounter.has_turned_a_blow()`); and
-## the scarce Blood, once the party's Blood (`Party.blood_share()`) first falls under a third there, in
-## a fight or out of one.
+## Stone, once an enemy's stone has first turned a plain blow of the party's
+## (`Encounter.has_turned_a_blow()`), below the first hall.
+##
+## Beside these, a room's own hints, declared by its chapter's script on entering it (`declare()`, a
+## `HintRule` each: its text, when it applies, where it stands by urgency), and forgotten when another
+## room is entered: below the first hall, the Cave's (`CaveDescent`): the archers, the doorway and the
+## scarce Blood. They are taught as these are, once each, and kept seen by the same flags.
 ##
 ## In a story each hint seen is a flag of the state (`flag()`), kept by `Main.keep_flag()` so that a
 ## fall or a reload does not bring it back; a new game starts them afresh. In a skirmish, which has no
@@ -46,11 +48,12 @@ const GAP: float = 6.0
 const RITE_DELAY: float = 4.0
 ## A sergeant this near a party member, flat, in metres, in a fight, brings the sergeant hint.
 const SERGEANT_NEAR: float = 6.0
-## Every hint, most urgent first.
-const ORDER: Array[StringName] = [&"move", &"door", &"sergeant", &"archers", &"doorway", &"stone", &"feed", &"rites",
-	&"dry", &"scarce", &"fury", &"pause", &"breath"]
+## The game's own hints, most urgent first; a room's declared hints take their places among them
+## (`order()`).
+const ORDER: Array[StringName] = [&"move", &"door", &"sergeant", &"stone", &"feed", &"rites",
+	&"dry", &"fury", &"pause", &"breath"]
 ## The hints about the Blood, the Rites, feeding and the Fury: none applies to a mortal Álvar.
-const BLOOD_HINTS: Array[StringName] = [&"sergeant", &"feed", &"rites", &"dry", &"scarce", &"fury"]
+const BLOOD_HINTS: Array[StringName] = [&"sergeant", &"feed", &"rites", &"dry", &"fury"]
 ## The hints a mortal Álvar alone is given.
 const MORTAL_HINTS: Array[StringName] = [&"move", &"breath"]
 ## The pause hint, as a mortal Álvar is given it in the street.
@@ -66,13 +69,8 @@ const TEXTS: Dictionary = {
 	&"door": "The west door is a way out. The guard will close ranks again.",
 	&"move": "Click the ground to walk. Click a foe to strike.",
 	&"breath": "Step back from a fight to catch your breath.",
-	&"archers": "Crossbowmen hit hard from across the water. Still one with Baleful Eye, or close in on them: wading is slow.",
-	&"doorway": "A doorway lets few through at once. Put Gonzalo in it: Tab to him, click the doorway, Tab back.",
 	&"stone": "Stone turns a plain blow. A Rite cuts through.",
-	&"scarce": "Below the first hall a feed gives less Blood. Spend it where it counts.",
 }
-## The scene of the hall's captain, whose standing awake brings the doorway hint.
-const CAPTAIN_SCENE: String = "res://scenes/units/captain.tscn"
 
 var _party: Party
 var _encounter: Encounter
@@ -85,6 +83,10 @@ var _state: GameState
 var _story: bool = false
 ## In a skirmish, the hints seen since this node was made, by id.
 var _seen_here: Dictionary = {}  # StringName -> true
+## The room's own hints, declared on entering it, by id.
+var _declared: Dictionary = {}  # StringName -> HintRule
+## Every hint in its order, the declared among the game's own; made again when one is declared.
+var _order: Array[StringName] = ORDER.duplicate()
 ## The hint on show, or empty.
 var _on_show: StringName = &""
 ## Whether the player fed before the feeding hint showed, which makes it due until it shows.
@@ -113,8 +115,37 @@ func begin_room(state: GameState, story: bool) -> void:
 	_story = story
 	_on_show = &""
 	_fed_unhinted = false
+	_declared.clear()
+	_order = ORDER.duplicate()
 	for member: Unit in _party.members:
 		_watch(member)
+
+
+## Declares `rule`, a hint of the room just entered (`HintRule`), until another room is entered; one
+## with the id of another is ignored, with an error. Called by the room's chapter script as it begins
+## the room (`ChapterScript.begin_room()`), after `begin_room()` here.
+func declare(rule: HintRule) -> void:
+	if ORDER.has(rule.id) or _declared.has(rule.id):
+		push_error("A hint %s is already known" % rule.id)
+		return
+	_declared[rule.id] = rule
+	var at: int = _order.find(rule.before) if not rule.before.is_empty() else -1
+	if at < 0:
+		_order.append(rule.id)
+	else:
+		_order.insert(at, rule.id)
+
+
+## Every hint known in this room, most urgent first: the game's own and the room's declared.
+func order() -> Array[StringName]:
+	return _order.duplicate()
+
+
+## The text the hint `id` is shown with, an English source text; empty for none known.
+func text_of(id: StringName) -> String:
+	if _declared.has(id) or TEXTS.has(id):
+		return _text(id)
+	return ""
 
 
 ## The state flag that records the hint `id` as seen.
@@ -157,7 +188,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if _since_last < GAP or not _hud.notice().is_empty():
 		return
-	for id: StringName in ORDER:
+	for id: StringName in _order:
 		if is_seen(id):
 			continue
 		if _applies(id):
@@ -179,6 +210,8 @@ func _show(id: StringName) -> void:
 func _text(id: StringName) -> String:
 	if id == &"pause" and _party.leader != null and _party.leader.mortal:
 		return MORTAL_PAUSE_TEXT
+	if _declared.has(id):
+		return (_declared[id] as HintRule).text
 	return TEXTS[id]
 
 
@@ -203,10 +236,15 @@ func _applies(id: StringName) -> bool:
 	# A fight that cannot be won or lost is a scene: it teaches nothing.
 	if _encounter.is_scripted_fight_on():
 		return false
+	if _declared.has(id):
+		var rule: HintRule = _declared[id]
+		if rule.blood and leader.mortal:
+			return false
+		if rule.in_fight and (_encounter.is_cleared() or _encounter.enemies_awake() == 0):
+			return false
+		return rule.applies.call()
 	if id == &"fury":
 		return _about(id) != null
-	if id == &"scarce":
-		return _below() and _party.blood_share() * 3.0 < 1.0
 	# Enemies standing as scenery until the story wakes them are no fight to teach.
 	if _encounter.is_cleared() or _encounter.enemies_awake() == 0:
 		return false
@@ -231,19 +269,9 @@ func _applies(id: StringName) -> bool:
 		&"door":
 			# Under half, with time left to reach the door.
 			return _story and fighting and leader.stats.health * 2 < leader.stats.max_health
-		&"archers":
-			return _encounter.has_shot_at_party()
 		&"stone":
 			return _encounter.has_turned_a_blow()
-		&"doorway":
-			return _encounter.enemies.any(func(enemy: Unit) -> bool:
-				return enemy.is_alive() and enemy.scene_file_path == CAPTAIN_SCENE and not _encounter.is_staged(enemy))
 	return false
-
-
-## Whether the party is below the first hall, where the Blood is scarce.
-func _below() -> bool:
-	return _state != null and CaveDescent.BELOW.has(_state.room)
 
 
 ## The member the hint `id` is about (whom the Fury has; Álvar, when he is running dry); null for the

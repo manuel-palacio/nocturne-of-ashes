@@ -244,6 +244,7 @@ func _ready() -> void:
 			and _conversation.can_talk() and not _party.anyone_in_fury())
 	context.checkpoint = checkpoint
 	context.keep = keep
+	context.hints = _hints
 	for chapter: StringName in Chapters.ORDER:
 		var script: ChapterScript = Chapters.script_for(chapter)
 		if script == null:

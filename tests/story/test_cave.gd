@@ -481,7 +481,7 @@ func test_the_hints_below_come_once_each_and_in_order() -> void:
 	main.player.global_position = archer.global_position + Vector3(0, 0, 8.0)
 	await wait_until(func() -> bool: return _encounter().has_shot_at_party(), 15.0)
 	await wait_until(func() -> bool: return main.state.has_flag(Hints.flag(&"archers")), 10.0)
-	assert_eq(main.hud.notice(), Hints.TEXTS[&"archers"])
+	assert_eq(main.hud.notice(), hints.text_of(&"archers"))
 	await CaveWay.fell_the_awake(self, main)
 	main.state.set_flag(&"sergeant_answered")
 	main.state.set_flag(&"captain_spoke")
@@ -507,7 +507,7 @@ func test_the_hints_below_come_once_each_and_in_order() -> void:
 func test_the_first_plain_blow_a_warden_turns_says_what_stone_is() -> void:
 	main = Story.boot(self, CaveWay.below(&"hall_of_locks"))
 	await wait_physics_frames(5)
-	for id: StringName in Hints.ORDER:
+	for id: StringName in (main.find_child("Hints") as Hints).order():
 		if id != &"stone":
 			main.state.set_flag(Hints.flag(id))
 	main.player.health_floor = 1
