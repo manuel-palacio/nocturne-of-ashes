@@ -8,8 +8,8 @@ extends Node3D
 ## 2. just revived: `death` backwards at double speed
 ## 3. drinking: `feed`, the model drawn shifted towards the victim so the two figures meet
 ## 4. stunned, which includes being fed on: `stagger`
-## 5. a strike, a Gift, a shot or a hit just now: `attack`, `cast` (a Gift, or a crossbow levelled and
-##    loosed) or `hit`, for at most `ONE_SHOT_TIME`; a hit does not cut a strike, a Gift or a shot short
+## 5. a strike, a Gift, a shot or a hit just now: `attack`, `cast` (a Gift used or announced, or a
+##    crossbow levelled and loosed) or `hit`, for at most `ONE_SHOT_TIME`; a hit does not cut a strike, a Gift or a shot short
 ## 6. moving: `run` when fast (see `RUN_ABOVE`) or while hastened, else `walk`, at the speed that keeps the
 ##    feet on the ground
 ## 7. after a shot, standing: `feed`, the stoop of spanning the crossbow again, for `SPAN_TIME`
@@ -474,6 +474,8 @@ func _follow(unit: Unit) -> void:
 	var gifts := unit.get_node_or_null(^"Gifts") as GiftUser
 	if gifts != null:
 		gifts.gift_used.connect(_start_one_shot.bind(&"cast").unbind(2))
+		# An enemy's Rite is seen coming: she casts from its announcing.
+		gifts.gift_announced.connect(_start_one_shot.bind(&"cast").unbind(2))
 	var ranged := unit.get_node_or_null(^"Ranged") as RangedAttack
 	if ranged != null:
 		ranged.shot.connect(_on_shot.unbind(2))

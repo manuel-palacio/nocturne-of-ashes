@@ -1,0 +1,55 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/units/crusader_sergeant.tscn" id="1_sergeant"]
+[ext_resource type="Script" path="res://src/units/stats.gd" id="2_stats"]
+[ext_resource type="Script" path="res://src/units/rite_brain.gd" id="3_brain"]
+[ext_resource type="Script" path="res://src/gifts/gift_user.gd" id="4_gift_user"]
+[ext_resource type="Script" path="res://src/gifts/gift.gd" id="5_gift"]
+[ext_resource type="Script" path="res://src/gifts/baleful_eye.gd" id="6_eye"]
+[ext_resource type="Script" path="res://src/gifts/iron_sinew.gd" id="7_sinew"]
+[ext_resource type="Resource" path="res://resources/dress/blood_forged.tres" id="8_dress"]
+
+[sub_resource type="Resource" id="Resource_stats"]
+script = ExtResource("2_stats")
+max_health = 400
+
+[sub_resource type="Resource" id="Resource_eye"]
+script = ExtResource("6_eye")
+duration = 4.0
+id = &"baleful_eye"
+display_name = "Baleful Eye"
+cooldown = 12.0
+targeting = 1
+cast_range = 8.0
+
+[sub_resource type="Resource" id="Resource_sinew"]
+script = ExtResource("7_sinew")
+duration = 6.0
+speed_multiplier = 1.2
+damage_dealt_multiplier = 1.5
+id = &"iron_sinew"
+display_name = "Iron Sinew"
+cooldown = 15.0
+targeting = 0
+
+[node name="RiteEnemy" instance=ExtResource("1_sergeant")]
+stats = SubResource("Resource_stats")
+move_speed = 3.4
+display_name = "Lieutenant"
+named = true
+
+[node name="Visual" parent="." index="1"]
+dress = ExtResource("8_dress")
+
+[node name="Melee" parent="." index="4"]
+damage = 14
+cooldown = 2.2
+windup = 0.9
+
+[node name="Gifts" type="Node" parent="."]
+script = ExtResource("4_gift_user")
+gifts = Array[ExtResource("5_gift")]([SubResource("Resource_eye"), SubResource("Resource_sinew")])
+pays_blood = false
+
+[node name="Brain" parent="."]
+script = ExtResource("3_brain")

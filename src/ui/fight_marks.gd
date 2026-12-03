@@ -3,11 +3,14 @@ extends Control
 ## The reading aids drawn over a fight, in the HUD, while the room has a fight on (living enemies):
 ## - a health bar over each hurt fighter, enemies and party alike;
 ## - a sergeant's bar wider, with a chevron at its left end (the chevron alone while he is whole), and
-##   his name over it while the pointer is near him or he is stilled;
+##   his name over it while the pointer is near him or he is stilled; a named enemy's (`Unit.named`, the
+##   fight's centre) wider still, drawn even while she is whole, with her name over it always;
 ## - beside the bar of an enemy one can drink from, the feed mark's drop, larger, pulsing while a click
 ##   on him would feed; on an enemy being drunk from, a hollow drop, still, its Blood falling;
 ## - under the bar, a word for a fighter who is feeding, stilled or in the Fury, or for an enemy who
-##   has just loosed a bolt ("Shooting"), so the player sees who shot;
+##   has just loosed a bolt ("Shooting"), so the player sees who shot; for an enemy announcing a Rite
+##   (`GiftUser.announce()`), the Rite's name while it is seen coming, and for one with a Rite of her own
+##   on her (her Iron Sinew), its name while it lasts;
 ## - over each bolt in flight, a pale streak, so it is seen coming;
 ## - by the pointer, a label naming what a left click there would act on and what it would do, and a
 ##   ring at the feet of the fighter it would act on. Both come from `PlayerInput.intent_at()`, the
@@ -28,8 +31,9 @@ const BAR_MIN_WIDTH: float = 28.0
 const BAR_MAX_WIDTH: float = 64.0
 ## Pixels between the top of the head and the bottom of the bar.
 const BAR_ABOVE: float = 10.0
-## A sergeant's bar is this much wider than another's.
+## A sergeant's bar is this much wider than another's, and a named enemy's this much.
 const SERGEANT_WIDTH: float = 1.4
+const NAMED_WIDTH: float = 2.0
 ## The camera distance the bar has `BAR_SIZE` at, and how gently it follows the zoom (1 would be
 ## exactly as the figures grow).
 const DEFAULT_DISTANCE: float = 32.0
@@ -252,7 +256,8 @@ var _word_size: int = WORD_SIZE
 var _name_size: int = NAME_SIZE
 ## The sizes of the texts drawn, by font size and text, kept until the language changes.
 var _sizes: Dictionary[int, Dictionary] = {}
-## Of each unit seen, what does not change: its height (x) and whether it is a sergeant (y, 1 or 0).
+## Of each unit seen, what does not change: its height (x) and its rank (y): 2 a named enemy, 1 a
+## sergeant, 0 anyone else.
 ## Forgotten when no fight is on, or once it holds more than `FIGURES_KEPT`.
 var _figures: Dictionary[Unit, Vector2] = {}
 ## The marks' wholes as `_nudge()` has placed them, in its order, edge by edge; and the spans of
@@ -556,7 +561,12 @@ func _add(unit: Unit, enemy: bool, camera: Camera3D, width: float) -> void:
 		return
 	var known: Variant = _figures.get(unit)
 	if known == null:
-		known = Vector2(_height_of(unit), 1.0 if enemy and Encounter.is_sergeant(unit) else 0.0)
+		var rank: float = 0.0
+		if enemy and unit.named:
+			rank = 2.0
+		elif enemy and Encounter.is_sergeant(unit):
+			rank = 1.0
+		known = Vector2(_height_of(unit), rank)
 		_figures[unit] = known
 	var figure: Vector2 = known
 	var top: Vector3 = unit.global_position + Vector3.UP * figure.x
@@ -577,13 +587,14 @@ func _add(unit: Unit, enemy: bool, camera: Camera3D, width: float) -> void:
 	mark.lost = 1.0 - float(unit.stats.max_health) / full
 	mark.hovered = unit == _ring_unit
 	# The hovered figure's bar shows even when whole, so the label's target has its own mark.
-	mark.bar_shown = health < full or mark.hovered
+	var named: bool = figure.y > 1.0
+	mark.bar_shown = health < full or mark.hovered or named
 	var stilled: bool = unit.is_stunned() and not unit.has_effect(Feeder.FED_ON)
 	mark.word = _word_for(unit, stilled)
 	mark.drop = Drop.NONE
 	if enemy:
 		mark.drop = _drop_for(unit, mark)
-	var bar_width: float = width * (SERGEANT_WIDTH if mark.sergeant else 1.0)
+	var bar_width: float = width * (NAMED_WIDTH if named else SERGEANT_WIDTH if mark.sergeant else 1.0)
 	var bar_height: float = maxf(clampf(BAR_SIZE.y * width / BAR_SIZE.x, 4.0, 7.0), BAR_MIN_REAL * _per_real)
 	mark.frame = 1.0
 	if mark.sergeant:
@@ -592,7 +603,7 @@ func _add(unit: Unit, enemy: bool, camera: Camera3D, width: float) -> void:
 		bar_height += 2.0 * (mark.frame - 1.0)
 	mark.bar = Rect2(mark.head.x - bar_width / 2.0, mark.head.y - BAR_ABOVE - bar_height, bar_width, bar_height)
 	mark.name = ""
-	if mark.sergeant and (stilled or unit == _ring_unit or _pointer_near(mark.bar)):
+	if mark.sergeant and (named or stilled or unit == _ring_unit or _pointer_near(mark.bar)):
 		mark.name = tr(unit.display_name)
 	if not mark.bar_shown and not mark.sergeant and mark.word.is_empty() and mark.name.is_empty() and mark.drop == Drop.NONE:
 		return
@@ -843,6 +854,22 @@ func _word_for(unit: Unit, stilled: bool) -> String:
 	var weapon := unit.get_node_or_null(^"Ranged") as RangedAttack
 	if weapon != null and weapon.since_shot() < SHOT_WORD_TIME:
 		return _shooting
+	return _rite_word(unit)
+
+
+## For an enemy with Rites of her own: the name of the Rite she announces, else of the Rite on her
+## (her Iron Sinew); empty for none, and for every party member, whose Rites are shown as they were.
+func _rite_word(unit: Unit) -> String:
+	var gifts := unit.get_node_or_null(^"Gifts") as GiftUser
+	# A party member pays Blood for his Rites: his are shown as they always were.
+	if gifts == null or gifts.pays_blood:
+		return ""
+	if gifts.announced() >= 0:
+		return tr(gifts.gift(gifts.announced()).display_name)
+	for index: int in gifts.count():
+		var gift: Gift = gifts.gift(index)
+		if gift.targeting == Gift.Targeting.SELF and unit.has_effect(gift.id):
+			return tr(gift.display_name)
 	return ""
 
 

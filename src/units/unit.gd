@@ -29,6 +29,9 @@ signal mortal_changed
 @export var faction: StringName = &"player"
 @export var move_speed: float = 4.0
 @export var display_name: String = ""
+## A named enemy, the centre of its fight (a lieutenant with Rites of her own, `RiteBrain`): her bar is
+## drawn wider over her and her name always shows over it (`FightMarks`).
+@export var named: bool = false
 ## Which party member this is (`&"alvar"`, `&"zahra"`, `&"gonzalo"`); empty for everyone else.
 @export var member_id: StringName = &""
 ## Whether the unit can feed on enemies for Blood.
