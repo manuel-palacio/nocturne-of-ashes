@@ -355,7 +355,7 @@ test.describe('the frames for the owner', () => {
     await fightAsThePlayer(page, 150);
     expect((await state(page)).cleared).toBe(true);
     // The last lock tried: it does not yield, and says the way on is the stair down.
-    const line = 'The last lock does not yield from this side. The way on is the stair down.';
+    const line = 'The way on is the stair down.';
     await use(page, 'LastLock', (t) => t.notice === line);
     await settle(page);
     expect((await state(page)).notice).toBe(line);

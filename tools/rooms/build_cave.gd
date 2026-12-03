@@ -618,9 +618,9 @@ func _hall() -> void:
 		_piece(bars, "door_bar" if k < 2 else "door_bar_iron", "Bar%d" % (k + 1), Vector3(0, [1.0, 1.8, 2.6][k], -APOTHEM + BAR_OUT))
 	var locks := _piece(room, "hung_locks", "HungLocks", Vector3(0, 0, face_z + 0.005))
 	var door := _door("LastDoor", Vector3(0, 0, -APOTHEM + 0.1), door_piece, "The last door")
-	door.locked_text = "Barred, and hung with the locks of every king who held the city."
+	door.locked_text = "Barred, and hung with the locks of the kings who came after Roderic, and one older than all of them."
 	door.later_flag = &"last_door_heard"
-	door.later_text = "The bars are drawn. The last lock holds."
+	door.later_text = "The bars are drawn. The door does not open."
 	door.shows_leaf = false
 	door.drawn_also = [bars, locks] as Array[Node3D]
 

@@ -10,7 +10,9 @@ Malakor: Íñigo will tell you the rest. I do not say a thing twice. [ID:bck0mor
 => END
 
 ~ malakor
-if has_flag("hall_of_locks_wheels_open")
+if has_flag("last_door_heard")
+	Malakor: You heard her, then. Behind the last door, counting. Go back down, and wait for my word. [ID:bck0morkntt2n_e415d8]
+elif has_flag("hall_of_locks_wheels_open")
 	Malakor: The wheels have turned below. I felt the old house shift under the city. Go back down. [ID:haven_9a0102]
 elif has_flag("flooded_gallery_cleared")
 	Malakor: The cistern is yours, then. The hall of the locks lies beyond it. Do not come up to me with half a thing done. [ID:haven_9a0101]

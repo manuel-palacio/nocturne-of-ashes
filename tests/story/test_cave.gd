@@ -171,7 +171,7 @@ func test_feeding_the_sergeant_and_telling_gonzalo_to_choose() -> void:
 	assert_false(main.is_closing_open(), "once")
 	assert_eq(main.hud.notice(), "The last door is shut, and its last lock not yet made. The story rests here, for now.")
 	assert_almost_eq((main.room.find_child("Bar3") as Node3D).position.x, CaveDescent.BAR_DRAWN, 0.01, "still drawn")
-	assert_eq((main.room.find_child("LastDoor") as Door).locked_text_for(main.state), "The bars are drawn. The last lock holds.")
+	assert_eq((main.room.find_child("LastDoor") as Door).locked_text_for(main.state), "The bars are drawn. The door does not open.")
 
 
 ## From the Fragua's beginning (no night behind him: Zahra says nothing of a boy), the captive drained
@@ -583,7 +583,8 @@ func _fixture(file: String) -> GameState:
 	return state
 
 
-## Malakor's word for a party come back up to the Fragua: the cistern won, then the wheels turned.
+## Malakor's word for a party come back up to the Fragua: the cistern won, then the wheels turned, then
+## the voice behind the last door heard.
 func test_malakor_has_a_word_for_the_gallery_won_and_the_wheels_turned() -> void:
 	var state: GameState = PageBoot.haven_finished()
 	state.room = &"haven"
@@ -600,6 +601,11 @@ func test_malakor_has_a_word_for_the_gallery_won_and_the_wheels_turned() -> void
 	main.talk(HAVEN, "malakor")
 	await wait_physics_frames(2)
 	assert_eq(main.dialogue.line_text(), "The wheels have turned below. I felt the old house shift under the city. Go back down.")
+	await CaveWay.talk_through(self, main)
+	main.state.set_flag(&"last_door_heard")
+	main.talk(HAVEN, "malakor")
+	await wait_physics_frames(2)
+	assert_eq(main.dialogue.line_text(), "You heard her, then. Behind the last door, counting. Go back down, and wait for my word.")
 	await CaveWay.talk_through(self, main)
 
 

@@ -112,8 +112,8 @@ msgstr "No con la guardia de la galería a tu espalda."
 msgid "Not yet. Someone in the bay is still waiting on you."
 msgstr "Aún no. Alguien en el recodo sigue esperándote."
 
-msgid "The bars are drawn. The last lock holds."
-msgstr "Las barras están descorridas. El último candado aguanta."
+msgid "The bars are drawn. The door does not open."
+msgstr "Las barras están descorridas. La puerta no se abre."
 
 msgid "Crossbowmen shoot slowly, and hard. Still one with Baleful Eye, or close in on them: wading is slow."
 msgstr "Los ballesteros disparan despacio, pero fuerte. Paraliza a uno con el Ojo Funesto, o llega hasta ellos: vadear es lento."
@@ -149,8 +149,8 @@ msgstr "La sala está en silencio"
 msgid "The last door"
 msgstr "La última puerta"
 
-msgid "Barred, and hung with the locks of every king who held the city."
-msgstr "Una puerta atrancada, de la que cuelgan los candados de todos los reyes que tuvieron la ciudad."
+msgid "Barred, and hung with the locks of the kings who came after Roderic, and one older than all of them."
+msgstr "Una puerta atrancada, de la que cuelgan los candados de los reyes que vinieron después de Rodrigo, y uno más antiguo que todos ellos."
 
 msgid "The last door is shut, and its last lock not yet made. The story rests here, for now."
 msgstr "La última puerta sigue cerrada, y su último candado aún no está hecho. La historia descansa aquí, por ahora."
@@ -294,8 +294,8 @@ msgstr "El último candado no cede. Aún no."
 msgid "Not with the hall's guard at your back."
 msgstr "No con la guardia de la sala a tu espalda."
 
-msgid "The last lock does not yield from this side. The way on is the stair down."
-msgstr "El último candado no cede por este lado. El camino sigue por la escalera de bajada."
+msgid "The way on is the stair down."
+msgstr "El camino sigue por la escalera de bajada."
 
 # Feeding
 msgid "%s's Blood is full"

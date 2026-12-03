@@ -98,6 +98,11 @@ msgid "The first hall is quiet, then. The locks are further down, past the old c
 msgstr "Así que la primera sala está en silencio. Los candados están más abajo, pasado el viejo aljibe. Ve y rómpelos."
 
 #. Malakor
+msgctxt "bck0morkntt2n_e415d8"
+msgid "You heard her, then. Behind the last door, counting. Go back down, and wait for my word."
+msgstr "Así que la has oído. Tras la última puerta, contando. Vuelve a bajar y espera mi orden."
+
+#. Malakor
 msgctxt "haven_9a0102"
 msgid "The wheels have turned below. I felt the old house shift under the city. Go back down."
 msgstr "Las ruedas han girado ahí abajo. He sentido moverse la vieja casa bajo la ciudad. Vuelve a bajar."
@@ -817,7 +822,7 @@ msgstr "Ya estás saciado, y sus hombres volverán a un candil apagado. ¿Ha sid
 #. choice
 msgctxt "cave_2f0101"
 msgid "Leave him"
-msgstr "Dejarlo en paz"
+msgstr "Pasar de largo"
 
 #. The sergeant
 msgctxt "cave_2f0102"

@@ -99,7 +99,7 @@ test('the story from New game to the last door, and Continue after a reload', as
 
   // The first hall holds no closing card now. The last lock does not yield.
   expect(s.closing).toBe(false);
-  await use(page, 'LastLock', (t) => t.notice === 'The last lock does not yield from this side. The way on is the stair down.');
+  await use(page, 'LastLock', (t) => t.notice === 'The way on is the stair down.');
   await page.screenshot({ path: `build/e2e/journey-cleared-${test.info().project.name}.png` });
 
   // The west door is the stair down now: below, the flooded gallery, where the story goes on; no card.
