@@ -255,8 +255,10 @@ func dismiss(marker_name: StringName) -> Unit:
 
 
 ## Wakes the staged enemies named `names` (their markers' names): they join the fight and come for the
-## party at once. Names of no staged enemy are ignored. Returns those woken.
-func wake(names: Array[StringName]) -> Array[Unit]:
+## party at once; unless `alert` is false: then they stand and fight as the room's own fight does,
+## coming once they see the party (a guard held only for a word, `CaveDescent`'s doorway). Names of no
+## staged enemy are ignored. Returns those woken.
+func wake(names: Array[StringName], alert: bool = true) -> Array[Unit]:
 	var woken: Array[Unit] = []
 	for marker_name: StringName in names:
 		var enemy: Unit = _staged.get(marker_name)
@@ -270,7 +272,7 @@ func wake(names: Array[StringName]) -> Array[Unit]:
 		_show_staged(enemy, false)
 		var brain := enemy.get_node_or_null(^"Brain") as CombatBrain
 		if brain != null:
-			brain.alerted = true
+			brain.alerted = alert
 			brain.enabled = true
 		woken.append(enemy)
 	if _remembers and not woken.is_empty():

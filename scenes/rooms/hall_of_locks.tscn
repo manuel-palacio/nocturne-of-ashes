@@ -150,7 +150,7 @@ spawn_kinds = {
 &"EnemySpawnWarden3": &"warden",
 &"EnemySpawnWarden4": &"warden"
 }
-staged_spawns = Array[StringName]([&"EnemySpawnWarden1", &"EnemySpawnWarden2", &"EnemySpawnWarden3", &"EnemySpawnWarden4"])
+staged_spawns = Array[StringName]([&"EnemySpawnCaptain", &"EnemySpawnMan1", &"EnemySpawnMan2", &"EnemySpawnMan3", &"EnemySpawnMan4", &"EnemySpawnWarden1", &"EnemySpawnWarden2", &"EnemySpawnWarden3", &"EnemySpawnWarden4"])
 niche_spawns = Array[StringName]([&"EnemySpawnWarden1", &"EnemySpawnWarden2", &"EnemySpawnWarden3", &"EnemySpawnWarden4"])
 floor_rect = Rect2(-7, -7, 14, 20)
 camera_far_fraction = 0.3

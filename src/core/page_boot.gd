@@ -116,4 +116,7 @@ static func at_the_last_door() -> GameState:
 	state.set_flag(WheelLock.open_flag(HALL_LOCK))
 	for warden: int in 4:
 		state.set_flag(Encounter.fallen_flag(&"hall_of_locks", StringName("EnemySpawnWarden%d" % (warden + 1))))
+	# The doorway's fight is over too: its five, who stand held until the captain's word, are not there.
+	for marker: StringName in CaveDescent.DOORWAY_FIGHT:
+		state.set_flag(Encounter.fallen_flag(&"hall_of_locks", marker))
 	return state

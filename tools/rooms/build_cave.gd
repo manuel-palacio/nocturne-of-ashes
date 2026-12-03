@@ -540,7 +540,10 @@ func _hall() -> void:
 	room.set("enemy_feed_value", CAVE_FEED)
 	room.set("rest_notice", "The last door is shut, and its last lock not yet made. The story rests here, for now.")
 	room.set("closing_hint", "Enter or click to stay at the door")
-	room.set("staged_spawns", [&"EnemySpawnWarden1", &"EnemySpawnWarden2", &"EnemySpawnWarden3", &"EnemySpawnWarden4"] as Array[StringName])
+	# The wardens wait for the wheels; the captain and his four wait in the doorway for his word, held
+	# until it has been said (the story wakes them then: `CaveDescent`), so it is never lost to a fight.
+	room.set("staged_spawns", [&"EnemySpawnCaptain", &"EnemySpawnMan1", &"EnemySpawnMan2", &"EnemySpawnMan3",
+			&"EnemySpawnMan4", &"EnemySpawnWarden1", &"EnemySpawnWarden2", &"EnemySpawnWarden3", &"EnemySpawnWarden4"] as Array[StringName])
 	room.set("niche_spawns", [&"EnemySpawnWarden1", &"EnemySpawnWarden2", &"EnemySpawnWarden3", &"EnemySpawnWarden4"] as Array[StringName])
 	room.set("spawn_kinds", {&"EnemySpawnCaptain": &"captain", &"EnemySpawnMan1": &"crusader", &"EnemySpawnMan2": &"crusader",
 			&"EnemySpawnMan3": &"crusader", &"EnemySpawnMan4": &"crusader", &"EnemySpawnWarden1": &"warden",

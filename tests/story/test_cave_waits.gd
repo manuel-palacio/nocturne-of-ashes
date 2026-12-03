@@ -3,7 +3,7 @@ extends GutTest
 ## What the Cave's moments wait for: no line by place and no staged conversation while a member of the
 ## party is in the Fury (a conversation would walk a raging member, whose walk becomes an attack on a
 ## companion); nobody struck during a conversation. The wall and the sergeant wait for the gallery's fight
-## to be won.
+## to be won; the doorway's five for the captain's line.
 
 const HALL: StringName = &"hall_of_locks"
 
@@ -138,3 +138,39 @@ func test_the_wall_and_the_sergeant_wait_for_the_archers() -> void:
 	assert_true(main.state.has_flag(CaveDescent.WALL_READ), "the wall read once the archers are down")
 	assert_true(main.state.has_flag(CaveDescent.SERGEANT_ANSWERED), "and the sergeant met")
 
+
+## The captain's line cannot be lost: the doorway's five stand held (staged, out of the fight) until it
+## has been said, whatever holds it back (here Álvar arrives in the Fury, and nothing may be said until
+## it passes), and wake when it has.
+func test_the_doorways_five_wait_for_the_captains_line() -> void:
+	# In the Fury from the moment the hall is entered, before anything can be said.
+	main = Story.boot(self, Descent.below(HALL))
+	main.player.stats.blood = 15
+	main.player.stats.spend_blood(10)
+	assert_true(main.player.is_in_fury(), "in the Fury on arriving")
+	await wait_physics_frames(3)
+	await VaultFight.settle(self, main)
+	for marker: StringName in CaveDescent.DOORWAY_FIGHT:
+		assert_true(_encounter().is_staged(_encounter().enemy_named(marker)), "%s waits for the line" % marker)
+	assert_false(main.is_talking(), "not in the Fury")
+	VaultFight.speed_up()
+	await wait_until(func() -> bool: return not main.player.is_in_fury(), 20.0)
+	for marker: StringName in CaveDescent.DOORWAY_FIGHT:
+		var enemy: Unit = _encounter().enemy_named(marker)
+		assert_true(enemy.is_alive() and _encounter().is_staged(enemy), "%s still waits, unharmed" % marker)
+	await wait_until(func() -> bool: return main.is_talking(), 5.0)
+	assert_true(main.is_talking(), "the captain speaks once the Fury has passed")
+	await CaveWay.talk_through(self, main)
+	assert_true(main.state.has_flag(CaveDescent.CAPTAIN_SPOKE))
+	for marker: StringName in CaveDescent.DOORWAY_FIGHT:
+		assert_false(_encounter().is_staged(_encounter().enemy_named(marker)), "%s woken after the line" % marker)
+	assert_eq(_encounter().enemies_awake(), 5, "the doorway's fight is on")
+
+
+## A hall entered with the captain's line said (a reload after it) has the doorway's five awake.
+func test_a_hall_entered_after_the_captains_line_has_the_five_awake() -> void:
+	await _boot(Descent.below(HALL, [CaveDescent.CAPTAIN_SPOKE]))
+	await wait_physics_frames(2)
+	for marker: StringName in CaveDescent.DOORWAY_FIGHT:
+		assert_false(_encounter().is_staged(_encounter().enemy_named(marker)), "%s awake" % marker)
+	assert_eq(_encounter().enemies_awake(), 5)

@@ -17,7 +17,9 @@ extends ChapterScript
 ## `needs_flags`). Coming north out of the sergeant's bay, Zahra asks Gonzalo how long he has served
 ## (`GONZALO_ASKED`).
 ##
-## The hall: the captain's word on arriving, while he stands; the doorway's fight is the room's own.
+## The hall: the captain's word on arriving, while he stands; he and his four stand held in the doorway
+## (staged) until it has been said, then wake into the room's own fight (`_wake_the_doorway()`), so the
+## word is never lost to a first blow.
 ## Once it is over and the leader stands in the doorway (`Mark_Doorway`), its fallen before him, Zahra on
 ## the sergeant's men (`HIS_MEN`, coloured by the sergeant's answer). The wheels (`WheelLock`) are the player's: after two
 ## wrong orders, with the world quiet, Zahra works the order out aloud (`ORDER_SAID`); once the lock is
@@ -133,6 +135,7 @@ func begin_room(room: Room, state: GameState) -> void:
 	# Arriving in the hall, by its door or by a reload, the party has caught its breath: the arrival's
 	# checkpoint, where a fall at the doorway begins again, holds it whole.
 	_catch_breath()
+	_wake_the_doorway(state)
 	for bar: StringName in BARS_BY_WHEELS:
 		_draw_bar(room, bar, state.has_flag(WARDENS_WOKEN))
 	_draw_bar(room, LAST_BAR, state.has_flag(DOOR_HEARD))
@@ -145,6 +148,8 @@ func _draw_bar(room: Room, bar_name: StringName, drawn: bool) -> void:
 
 
 func tick(state: GameState, room: Room, _delta: float) -> void:
+	if room.room_id == HALL_OF_LOCKS:
+		_wake_the_doorway(state)
 	if _encounter.is_scripted_fight_on() or not _free.call() or not _all_standing():
 		return
 	if room.room_id == FLOODED_GALLERY:
@@ -180,6 +185,22 @@ func _all_standing() -> bool:
 		if not found:
 			return false
 	return true
+
+
+## The captain and his four, held in the doorway until his word, wake into the room's own fight once it
+## has been said (or once he has fallen some other way): unalerted, they hold the doorway and come as
+## they see the party, as they did standing there from the start.
+func _wake_the_doorway(state: GameState) -> void:
+	var captain: Unit = _encounter.enemy_named(CAPTAIN)
+	if not state.has_flag(CAPTAIN_SPOKE) and captain != null and captain.is_alive():
+		return
+	var held: Array[StringName] = []
+	for marker: StringName in DOORWAY_FIGHT:
+		var enemy: Unit = _encounter.enemy_named(marker)
+		if enemy != null and enemy.is_alive() and _encounter.is_staged(enemy):
+			held.append(marker)
+	if not held.is_empty():
+		_encounter.wake(held, false)
 
 
 func _hall(state: GameState, room: Room) -> void:
