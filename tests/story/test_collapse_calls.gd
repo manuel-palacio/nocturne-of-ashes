@@ -182,3 +182,57 @@ func test_an_error_mid_shake_reloads_clean() -> void:
 	(main.find_child("Conversation") as Conversation).failed.emit()
 	await wait_physics_frames(5)
 	_assert_clean()
+
+
+## A whole piece and its cracked twin, hidden, placed in the room as the first lock's kerb has them.
+func _kerb() -> Node3D:
+	var whole := Node3D.new()
+	whole.name = "Kerb1"
+	var cracked := Node3D.new()
+	cracked.name = "Kerb1Cracked"
+	cracked.visible = false
+	main.room.add_child(whole)
+	main.room.add_child(cracked)
+	whole.global_position = Vector3(3, 0, 3)
+	cracked.global_position = Vector3(3, 0, 3)
+	return whole
+
+
+## A piece cracks: the whole one is hidden and its cracked twin shown in its place, with a puff of dust;
+## once; a piece with no twin is an error; a hook calls it.
+func test_a_piece_cracks_into_its_twin_with_dust() -> void:
+	await _boot()
+	var whole: Node3D = _kerb()
+	var cracked: Node3D = main.room.find_child("Kerb1Cracked", true, false)
+	runner.crack("Kerb1")
+	await wait_physics_frames(1)
+	assert_false(whole.visible, "the whole stone gone")
+	assert_true(cracked.visible, "the cracked one in its place")
+	assert_eq(_dust().size(), 1, "with dust")
+	runner.crack("Kerb1")
+	await wait_physics_frames(1)
+	assert_eq(_dust().size(), 1, "once")
+	runner.crack("Fall_Block1")
+	assert_push_error("no cracked twin")
+
+
+## Dust at a named mark of the room, alone: `do dust("Dust_Vault")`.
+func test_dust_rises_at_a_mark() -> void:
+	await _boot()
+	runner.dust("Landing_Block1")
+	await wait_physics_frames(1)
+	assert_eq(_dust().size(), 1)
+	assert_lt((_dust()[0] as Node3D).global_position.distance_to(_landing()), 0.6)
+	runner.dust("Nowhere")
+	assert_push_error("no such mark")
+
+
+func test_the_hooks_crack_and_raise_dust() -> void:
+	await _boot()
+	_kerb()
+	var hooks := StoryHooks.new(main.state, func() -> Unit: return main.player, runner)
+	hooks.crack("Kerb1")
+	hooks.dust("Landing_Block1")
+	await wait_physics_frames(1)
+	assert_true((main.room.find_child("Kerb1Cracked", true, false) as Node3D).visible)
+	assert_eq(_dust().size(), 2)

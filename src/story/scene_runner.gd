@@ -941,6 +941,33 @@ func drop(piece_name: String, landing_name: String, seconds: float) -> void:
 	DustPuff.burst(_room.call(), landing.global_position + Vector3.UP * 0.2)
 
 
+## Cracks the room's piece `piece_name`: it is hidden and its cracked twin, the room's node
+## `<piece_name>Cracked` standing in its place hidden, is shown, in a puff of dust (the well's kerb as the
+## ninth seal closes). Once; a piece with no twin is an error. What blocks is unchanged: the twin is the
+## same stone, broken.
+func crack(piece_name: String) -> void:
+	var piece: Node3D = mark(piece_name)
+	var twin: Node3D = mark(piece_name + "Cracked")
+	if piece == null or twin == null:
+		push_error("A conversation asked to crack %s: %s" % [piece_name,
+				"there is no such piece" if piece == null else "it has no cracked twin"])
+		return
+	if twin.visible:
+		return
+	piece.visible = false
+	twin.visible = true
+	DustPuff.burst(_room.call(), twin.global_position + Vector3.UP * 0.4)
+
+
+## A puff of dust at the room's node `mark_name` (a dust source the room names): `do dust("Dust_Vault")`.
+func dust(mark_name: String) -> void:
+	var place: Node3D = mark(mark_name)
+	if place == null:
+		push_error("A conversation asked for dust at %s: there is no such mark" % mark_name)
+		return
+	DustPuff.burst(_room.call(), place.global_position + Vector3.UP * 0.2)
+
+
 ## Whether the room's piece `piece` is falling now.
 func is_dropping(piece: Node3D) -> bool:
 	return _landings.has(piece)

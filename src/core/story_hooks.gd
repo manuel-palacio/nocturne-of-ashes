@@ -335,6 +335,21 @@ func drop(piece: String, landing: String, seconds: float) -> void:
 	_end()
 
 
+## Cracks the room's piece `piece`, showing its cracked twin in its place, with dust:
+## `do crack("Kerb3")`.
+func crack(piece: String) -> void:
+	if not _stages():
+		return
+	_scene.crack(piece)
+
+
+## A puff of dust at the room's mark `mark`: `do dust("Dust_Vault")`.
+func dust(mark: String) -> void:
+	if not _stages():
+		return
+	_scene.dust(mark)
+
+
 ## Sets `figure` at a task in the room's inviolable place `place`, holding `clip`, and waits until she is
 ## there; she stays so through the fight, until `release_place`: `do keep_in_place("elena", "Place_Seal", "sit")`.
 func keep_in_place(figure: String, place: String, clip: String) -> void:
