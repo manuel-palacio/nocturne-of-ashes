@@ -99,7 +99,8 @@ pids=()
 # the background ignore the interrupt, so they would play on unseen. Each shard's Godot is the child of
 # the subshell that runs it.
 stop_shards() {
-  for pid in "${pids[@]}"; do
+  # Guarded: before the first shard starts the list is empty, which bash 3.2 under `set -u` refuses.
+  for pid in ${pids[@]+"${pids[@]}"}; do
     pkill -TERM -P "$pid" 2>/dev/null
     kill -TERM "$pid" 2>/dev/null
   done
