@@ -22,14 +22,22 @@ async function settle(page) {
 }
 
 // The frame rate of each of the next `seconds` seconds.
-async function rates(page, seconds) {
+async function rates(page, seconds, primitives = []) {
   const found = [];
   for (let i = 0; i < seconds; i++) {
     await page.waitForTimeout(1000);
-    found.push((await state(page)).fps);
+    const s = await state(page);
+    found.push(s.fps);
+    primitives.push(s.drawn_primitives);
   }
   return found;
 }
+
+// The regression ceiling on the primitives drawn in a frame (every pass counted, the two shadow-casting
+// lights' included), for the busiest frames below the first hall: the gallery's fight and the hall with
+// its four wardens woken. Measured at about 196,000 and 217,000-242,000 when the ceiling was set; the
+// budget proper is the frame rate.
+const PRIMITIVES_CEILING = 250000;
 
 test.describe('the frame rate with everyone on screen', () => {
   test('the skirmish holds 30 frames a second with the party and six crusaders fighting', async ({ page }) => {
@@ -100,21 +108,30 @@ test.describe('the frame rate with everyone on screen', () => {
   // The rooms below the first hall, each with its fight going: in the gallery the party walks east past
   // the stair's screen into the archers' sight and the men coming down the walk; in the hall it steps
   // into the doorway and the guard presses it there.
-  for (const [room, walk] of [['flooded_gallery', [0.8, 0.62]], ['hall_of_locks', [0.5, 0.3]]]) {
-    test(`the ${room.replace(/_/g, ' ')} holds 30 frames a second with its fight going`, async ({ page }) => {
+  // The hall with its four wardens woken (`at=wardens`): the party in the octagon, the wardens coming.
+  for (const [room, at, walk, ceiling] of [['flooded_gallery', 'flooded_gallery', [0.8, 0.62], true],
+    ['hall_of_locks', 'hall_of_locks', [0.5, 0.3], false], ['hall_of_locks', 'wardens', [0.5, 0.3], true]]) {
+    const what = at === 'wardens' ? 'the hall of locks with its four wardens woken' : `the ${room.replace(/_/g, ' ')}`;
+    test(`${what} holds 30 frames a second with its fight going`, async ({ page }) => {
       test.setTimeout(120000);
-      const errors = await open(page, `probe=1&fresh=1&at=${room}`);
+      const errors = await open(page, `probe=1&fresh=1&at=${at}`);
+      // The word on arriving (Gonzalo at the stair's foot, the captain in the doorway) said first: it
+      // holds the world, and a held frame measures nothing.
+      await talkThrough(page, '1');
       const box = await page.locator('canvas').boundingBox();
       for (let i = 0; i < 3; i++) {
         await page.mouse.click(box.x + box.width * walk[0], box.y + box.height * walk[1]);
         await page.waitForTimeout(1000);
       }
-      const seconds = await rates(page, 6);
+      const primitives = [];
+      const seconds = await rates(page, 6, primitives);
       const s = await state(page);
-      console.log(`${room}, frames a second: ${seconds.join(' ')}; ${s.enemies} enemies, bolts ${s.bolts}, drawn primitives ${s.drawn_primitives}`);
-      await page.screenshot({ path: `build/e2e/budget-${room}-${test.info().project.name}.png` });
+      console.log(`${at}, frames a second: ${seconds.join(' ')}; ${s.enemies} enemies, bolts ${s.bolts}, drawn primitives ${primitives.join(' ')}`);
+      await page.screenshot({ path: `build/e2e/budget-${at}-${test.info().project.name}.png` });
       expect(s.room).toBe(room);
+      expect(s.enemies).toBeGreaterThan(0);
       expect(Math.min(...seconds)).toBeGreaterThanOrEqual(30);
+      if (ceiling) expect(Math.max(...primitives)).toBeLessThanOrEqual(PRIMITIVES_CEILING);
       expect(errors).toEqual([]);
     });
   }

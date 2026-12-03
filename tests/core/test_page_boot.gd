@@ -65,7 +65,8 @@ func test_at_vault_without_probe_does_nothing() -> void:
 	main.free()
 
 ## Below the first hall, with the probe: `at=flooded_gallery` and `at=hall_of_locks` start there, the
-## vault cleared; `at=last_door` in the hall as its end leaves it, its fight over and its lock open.
+## vault cleared; `at=last_door` in the hall as its end leaves it, its fight over and its lock open;
+## `at=wardens` in the hall with its four wardens awake.
 func test_at_a_room_below_starts_there_with_the_probe() -> void:
 	for room_id: String in ["flooded_gallery", "hall_of_locks"]:
 		var main: Main = _story_with_a_save()
@@ -82,6 +83,12 @@ func test_at_a_room_below_starts_there_with_the_probe() -> void:
 	assert_true(rested.state.has_flag(&"hall_of_locks_cleared"))
 	assert_true(rested.state.has_flag(WheelLock.open_flag(&"hall_of_locks_wheels")))
 	rested.free()
+	var wardens: Main = _story_with_a_save()
+	PageBoot.configure(wardens, {"at": "wardens", "fresh": "1", "probe": "1"})
+	assert_eq(wardens.state.room, &"hall_of_locks")
+	for marker: StringName in CaveDescent.WARDENS:
+		assert_true(wardens.state.has_flag(Encounter.woken_flag(&"hall_of_locks", marker)), "%s woken" % marker)
+	wardens.free()
 
 func test_at_a_room_below_without_probe_does_nothing() -> void:
 	var main: Main = _story_with_a_save()

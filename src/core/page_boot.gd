@@ -61,6 +61,9 @@ static func configure(
 	elif fresh and at == "last_door":
 		main.state = at_the_last_door()
 		main.opening_enabled = false
+	elif fresh and at == "wardens":
+		main.state = wardens_awake()
+		main.opening_enabled = false
 	elif main.state == null:
 		main.state = _store(main).load_state()
 
@@ -100,6 +103,24 @@ static func below(room_id: StringName) -> GameState:
 			state.set_flag(flag)
 		for marker: StringName in CaveDescent.GALLERY_FIGHT:
 			state.set_flag(Encounter.fallen_flag(CaveDescent.FLOODED_GALLERY, marker))
+	return state
+
+
+## A story state in the hall of the locks with its four wardens awake: its doorway won, its wheels
+## turned, the lock open and the opening heard, the party back in the middle of the hall where the
+## opening left it; the wardens' fight on from the start (a frame rate measured with them, `at=wardens`).
+static func wardens_awake() -> GameState:
+	var state := below(&"hall_of_locks")
+	for flag: StringName in [&"captain_spoke", &"zahra_spoke_of_his_men", &"hall_of_locks_cleared",
+			CaveDescent.WARDENS_WOKEN]:
+		state.set_flag(flag)
+	for marker: StringName in CaveDescent.DOORWAY_FIGHT:
+		state.set_flag(Encounter.fallen_flag(&"hall_of_locks", marker))
+	for wheel: StringName in HALL_ORDER:
+		state.set_flag(WheelLock.turned_flag(HALL_LOCK, wheel))
+	state.set_flag(WheelLock.open_flag(HALL_LOCK))
+	for marker: StringName in CaveDescent.WARDENS:
+		state.set_flag(Encounter.woken_flag(&"hall_of_locks", marker))
 	return state
 
 
