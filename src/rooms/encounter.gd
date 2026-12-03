@@ -395,10 +395,13 @@ func room_clock() -> float:
 	return _clock_length
 
 
-## The share of the clock run, from 0 to 1: 1 once it has run out; 0 for a fight without a clock.
+## The share of the clock run, from 0 to 1: 1 once it has run out, and whenever the fight is won (by
+## its centre's fall too, and in a room begun won); 0 for a fight without a clock.
 func clock_progress() -> float:
 	if _clock_length <= 0.0:
 		return 0.0
+	if _won:
+		return 1.0
 	return clampf(_clock_run / _clock_length, 0.0, 1.0)
 
 
