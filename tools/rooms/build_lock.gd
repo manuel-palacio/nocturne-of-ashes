@@ -319,9 +319,10 @@ func _first_lock() -> void:
 	_marker(room, "Mark_Talk2", Vector3(-1.6, 0, -4.4))
 	_marker(room, "Mark_Talk3", Vector3(0, 0, 4.6))
 	# The conduit: where those who go by it make for (before its mouth, on the fight's ground), where
-	# Álvar holds the arch (under it), and where they are gone (beyond every view).
+	# Álvar holds the arch (at its south foot: whichever way he comes, he stands 1.5 m or more from where
+	# its stones land), and where they are gone (beyond every view).
 	_marker(room, "Mark_Conduit", Vector3(0, 0, -8.3))
-	_facing_marker("Mark_Arch", Vector3(0, 0, -9.15), Vector3(0, 0, 1))
+	_facing_marker("Mark_Arch", Vector3(0, 0, -8.5), Vector3(0, 0, 1))
 	_marker(room, "Mark_Out", Vector3(0, 0, -24.0))
 	# Where a companion stands out of the fight: in the recess, off its ground and every path.
 	_facing_marker("Mark_GonzaloAside", aside * (WALL_LINE + 1.4), -aside)

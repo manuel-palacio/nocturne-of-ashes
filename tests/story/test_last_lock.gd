@@ -481,6 +481,29 @@ func test_the_seal_and_her_fall_in_one_tick_end_it_once() -> void:
 	assert_eq(way.talked.count("collapse"), 1, "the collapse once")
 
 
+## Won with Álvar standing where a stone of the collapse lands (by the vault's fallen piece; in the
+## conduit's first length, beyond the arch): everyone is set clear before anything falls, and the collapse
+## is played once, to the end, with nothing said twice.
+func test_a_win_with_alvar_where_the_stones_fall_plays_the_collapse_once() -> void:
+	for at: String in ["Landing_Fall5", "conduit"]:
+		await _to_the_fight({"gonzalo": "choose", "letter": "kept"})
+		var point: Vector3 = Vector3(0, 0, -10.3)
+		if at != "conduit":
+			point = (main.room.find_child(at, true, false) as Node3D).global_position
+		point.y = main.player.global_position.y
+		main.player.global_position = point
+		var encounter: Encounter = _encounter()
+		encounter._clock_run = encounter.room_clock()
+		await wait_physics_frames(2)
+		var way: LockWay = await _play_to_the_end(LockWay.End.NONE)
+		assert_eq(way.talked.count("collapse"), 1, "%s: the collapse once" % at)
+		assert_eq(way.lines.filter(func(line: String) -> bool: return line.contains("Novem")).size(), 1,
+				"%s: her first word of it said once" % at)
+		Story.finish(main)
+		main.queue_free()
+		await wait_process_frames(2)
+
+
 ## A fall in the fight restarts it whole, with what was said kept: Elena kneeling, Gonzalo aside, the
 ## talk not said again, the guard tiring from the first fall.
 func test_a_fall_mid_fight_restarts_it_with_what_was_said_kept() -> void:
