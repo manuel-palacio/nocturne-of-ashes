@@ -225,6 +225,7 @@ func _first_lock() -> void:
 	place.set("radius", PLACE_RADIUS)
 	# Elena is set at her task at the ninth seal, not at the well in the place's middle.
 	place.set("seat", ELENA)
+	place.set("faces", NodePath("../Seals/Seal9"))
 	_own(place, room)
 
 	# Rubble spilled at the walls' feet, here and there, a hand high: it blocks nothing.

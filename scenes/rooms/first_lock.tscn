@@ -780,6 +780,7 @@ light_energy = 0.9
 script = ExtResource("e23")
 radius = 3.4
 seat = Vector3(-0.8, 0, 2.45)
+faces = NodePath("../Seals/Seal9")
 
 [node name="Rubble" type="Node3D" parent="." unique_id=1644609727]
 

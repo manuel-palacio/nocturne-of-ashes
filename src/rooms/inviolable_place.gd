@@ -24,6 +24,9 @@ static var _all: Array[InviolablePlace] = []
 ## room's axes: the place's middle by default; elsewhere when the place is wider than her task (the first
 ## lock's ring, with the well at its middle and Elena at the ninth seal).
 @export var seat: Vector3 = Vector3.ZERO
+## What its keeper faces at her task (the ninth seal Elena kneels at); empty: she keeps the way she
+## came in facing.
+@export var faces: NodePath
 
 ## The figure the scene keeps inside; null for none. Cleared once she has left the place, after the scene
 ## let her go.

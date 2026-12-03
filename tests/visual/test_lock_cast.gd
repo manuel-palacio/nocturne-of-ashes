@@ -172,7 +172,7 @@ func _head_height(skeleton: Skeleton3D) -> float:
 
 
 ## In the first lock the open casket lies on the kerb at `Mark_Casket`, shown only while Elena kneels kept
-## at the ninth seal; let go, it is gone and the casket is in her hand.
+## at the ninth seal, facing it; let go, it is gone and the casket is in her hand.
 func test_the_open_casket_lies_on_the_kerb_while_she_kneels_at_the_seal() -> void:
 	var state: GameState = CaveWay.quiet(PageBoot.haven_finished())
 	state.set_flag(&"vault_cleared")
@@ -194,6 +194,11 @@ func test_the_open_casket_lies_on_the_kerb_while_she_kneels_at_the_seal() -> voi
 	await wait_physics_frames(3)
 	var elena: Unit = runner.figure("elena")
 	assert_eq(_visual(elena).clip(), &"kneel")
+	var seal: Vector3 = (main.room.find_child("Seal9", true, false) as Node3D).global_position
+	var ahead: Vector3 = -elena.global_basis.z
+	var to_seal: Vector3 = (seal - elena.global_position) * Vector3(1, 0, 1)
+	assert_gt(Vector2(ahead.x, ahead.z).normalized().dot(Vector2(to_seal.x, to_seal.z).normalized()), 0.95,
+			"she faces the ninth seal")
 	assert_true(open.is_visible_in_tree(), "set down open while she kneels")
 	assert_false((_visual(elena).model().find_child("casket", true, false) as Node3D).visible, "not in her hand")
 	runner.release_place("elena")

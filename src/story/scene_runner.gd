@@ -764,6 +764,14 @@ func _room_id() -> StringName:
 	return room.room_id if room != null else &""
 
 
+## Turns a figure set at its task in `place` to face what it works at (`InviolablePlace.faces`), if the
+## place says.
+func _face_task(unit: Unit, place: InviolablePlace) -> void:
+	var task := place.get_node_or_null(place.faces) as Node3D if not place.faces.is_empty() else null
+	if task != null:
+		unit.face(task.global_position)
+
+
 ## The story's state, as `state_of` gives it; null when none is wired.
 func _state() -> GameState:
 	return state_of.call() as GameState if state_of.is_valid() else null
@@ -804,6 +812,7 @@ func restore(state: GameState) -> void:
 		if brain != null:
 			brain.enabled = false
 		unit.global_position = place.seat_point()
+		_face_task(unit, place)
 		place.keeper = unit
 		unit.stop()
 		visual.posed = StringName(parts[3])
@@ -849,6 +858,7 @@ func keep_in_place(figure_name: String, place_name: String, clip_name: String) -
 	# Hers once she is in: walking there she was anyone, kept out as anyone.
 	place.keeper = unit
 	unit.stop()
+	_face_task(unit, place)
 	visual.posed = StringName(clip_name)
 
 
