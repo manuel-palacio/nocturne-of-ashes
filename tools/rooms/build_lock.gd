@@ -15,6 +15,7 @@ extends "res://tools/rooms/build_cave.gd"
 
 const PLACE_SCRIPT := "res://src/rooms/inviolable_place.gd"
 const GLOW_SCRIPT := "res://src/rooms/fight_clock_glow.gd"
+const SHOWN_SCRIPT := "res://src/rooms/shown_while_kept.gd"
 ## The vault's sixteen sides, their faces `VAULT_APOTHEM` from its middle (the kit's).
 const SIDES: int = 16
 const VAULT_APOTHEM: float = 9.0
@@ -277,6 +278,18 @@ func _first_lock() -> void:
 	casket.name = "Mark_Casket"
 	casket.position = Vector3(sin(deg_to_rad(150.0)), 0, cos(deg_to_rad(150.0))) * 1.05 + Vector3(0, 0.62, 0)
 	_own(casket, room)
+	# The casket set down open on the kerb, the ninth seal in it, its front toward her: shown only while
+	# she kneels at her task (`ShownWhileKept`, which also keeps it out of the light's bake).
+	var open := Node3D.new()
+	open.set_script(load(SHOWN_SCRIPT))
+	open.name = "CasketOpen"
+	open.position = casket.position
+	var toward: Vector3 = ELENA - casket.position
+	open.rotation.y = atan2(toward.x, toward.z)
+	open.set("place", NodePath("../Place_Seal"))
+	open.set("clip", &"kneel")
+	_own(open, room)
+	_place(open, "casket_open", "Casket", Vector3.ZERO)
 	_marker(room, "Mark_Talk1", Vector3(1.3, 0, -4.4))
 	_marker(room, "Mark_Talk2", Vector3(-1.6, 0, -4.4))
 	_marker(room, "Mark_Talk3", Vector3(0, 0, 4.6))

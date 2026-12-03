@@ -226,6 +226,13 @@ const UNSKIRTED: Array[String] = ["captive", "gonzalo", "smith"]
 ## Outer vertices this far either side of a rim vertex along the axis make the section it must be in.
 const SLAB: float = 0.09
 const BENT_CLIPS: Array[StringName] = [&"attack", &"cast", &"feed", &"sit", &"death", &"run"]
+## Elena kneeling at her task (`kneel`, sampled this often over its six seconds): her left arm reaches
+## low and across, and the top of her left sleeve's dome stands through the chest's shoulder by up to
+## about two centimetres (measured 0.022 m, four rim vertices). Sleeve and gown are the same plum
+## (her palette's sleeves and tunic squares), so the cloth bulges at the shoulder rather than opening:
+## no hole shows. No more than this.
+const KNEEL_RIM_OUT: Vector2 = Vector2(4, 0.025)
+const KNEEL_SAMPLES: int = 61
 const SAMPLES: int = 5
 ## At most this many materials on one figure: the body's (its head and garments too), cloth regions,
 ## and the one of the gear's own colours.
@@ -316,6 +323,32 @@ func test_no_seam_opens_in_the_bent_clips() -> void:
 			gut.p("%s %s: %s" % [dress_name, seam, "closed" if open.is_empty() else "; ".join(open)])
 			checked += 1
 	assert_eq(checked, dresses.size() * ALL_SEAMS.size() + SKIRTED.size() + UNSKIRTED.size(), "seams checked")
+
+
+## Elena, who alone kneels in the game (at the ninth seal), keeps her seams closed kneeling but for the
+## few millimetres `KNEEL_RIM_OUT` allows.
+func test_elenas_seams_hold_while_she_kneels() -> void:
+	var figure: UnitVisual = _figure(load(DRESSES + "elena.tres"))
+	figure.process_mode = Node.PROCESS_MODE_DISABLED
+	var skeleton: Skeleton3D = _skeleton(figure)
+	var parts: Dictionary = _parts(figure)
+	var player := figure.model().find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	var length: float = player.get_animation(&"kneel").length
+	for seam: String in ALL_SEAMS + ["skirt over abdomen"]:
+		var spec: Array = SEAMS[seam]
+		var outer: Dictionary = parts.get(spec[0], {})
+		var inner: Dictionary = parts.get(spec[1], {})
+		var rim: PackedInt32Array = _rim(inner, skeleton, spec)
+		var worst := Vector2.ZERO
+		for sample: int in KNEEL_SAMPLES:
+			player.play(&"kneel")
+			player.seek(length * sample / float(KNEEL_SAMPLES - 1), true)
+			var out: Vector2 = _outside(outer, inner, rim, skeleton, spec[2])
+			gut.p("PROBE %s %.2f %d %.3f" % [seam, length * sample / float(SAMPLES * 2 - 1), out.x, out.y])
+			worst = Vector2(maxf(worst.x, out.x), maxf(worst.y, out.y))
+		gut.p("elena kneeling, %s: %d rim vertices out, by up to %.3f m" % [seam, worst.x, worst.y])
+		assert_lte(worst.x, KNEEL_RIM_OUT.x, "elena kneeling: %s" % seam)
+		assert_lte(worst.y, KNEEL_RIM_OUT.y, "elena kneeling: %s" % seam)
 
 
 func test_every_material_of_a_figure_is_the_bodys_kind() -> void:

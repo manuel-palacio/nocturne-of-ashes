@@ -24,10 +24,12 @@
 [ext_resource type="Script" path="res://src/rooms/fight_clock_glow.gd" id="e22"]
 [ext_resource type="Script" path="res://src/rooms/inviolable_place.gd" id="e23"]
 [ext_resource type="PackedScene" path="res://assets/kit/rubble.glb" id="e24"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/door.tscn" id="e25"]
-[ext_resource type="Script" path="res://src/rooms/door.gd" id="e26"]
-[ext_resource type="Environment" path="res://resources/environment/cellar.tres" id="e27"]
-[ext_resource type="LightmapGIData" path="res://scenes/rooms/first_lock.lmbake" id="e28"]
+[ext_resource type="Script" path="res://src/rooms/shown_while_kept.gd" id="e25"]
+[ext_resource type="PackedScene" path="res://assets/kit/casket_open.glb" id="e26"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/door.tscn" id="e27"]
+[ext_resource type="Script" path="res://src/rooms/door.gd" id="e28"]
+[ext_resource type="Environment" path="res://resources/environment/cellar.tres" id="e29"]
+[ext_resource type="LightmapGIData" path="res://scenes/rooms/first_lock.lmbake" id="e30"]
 
 [sub_resource type="NavigationMesh" id="s1"]
 vertices = PackedVector3Array(-0.79999924, 0.5, -11.199999, -0.79999924, 0.5, -10, -0.3999977, 0.5, -9.799999, -0.5999985, 0.5, 15.799999, 0.6000023, 0.5, 15.799999, 0.79999924, 0.5, 15.200001, 0.79999924, 0.5, 8.400002, -0.79999924, 0.5, 8.400002, 8.200001, 0.5, 1, 8.600002, 0.5, 0.79999924, 8.600002, 0.5, -0.79999924, 8.200001, 0.5, -1, 0.79999924, 0.5, -11.199999, 0.40000153, 0.5, -8.6, -4, 0.5, 0.79999924, -4, 0.5, -0.79999924, -8.4, 0.5, -1, -8, 0.5, 3, -0.5999985, 0.5, -8.4, 4.799999, 0.5, 6.6000023, 2.2000008, 0.5, 3.4000015, 1.4000015, 0.5, 3.7999992, 5.4000015, 0.5, 6.6000023, 6.6000023, 0.5, 5.4000015, 7, 0.5, 4.200001, 3.7999992, 0.5, 1.4000015, -7.5999985, 0.5, 4, -6.5999985, 0.5, 4.799999, -3.3999977, 0.5, 2.2000008, -6.5999985, 0.5, 6, -8.199999, 0.5, 7.4000015, -7.200001, 0.5, 8.200001, -6, 0.5, 6.6000023, -1.3999977, 0.5, 3.7999992, -4.799999, 0.5, 6.6000023, 3, 0.5, 8, 4, 0.5, 7.6000023, 3.7999992, 0.5, -1.3999977, 7, 0.5, -4.200001, 6.6000023, 0.5, -5.3999977, 5.4000015, 0.5, -6.5999985, 4, 0.5, -7.200001, 2.2000008, 0.5, -3.3999977, 3.4000015, 0.5, -2.2000008, -4.200001, 0.5, -7, -5.3999977, 0.5, -6.5999985, -6.5999985, 0.5, -5.3999977, -7, 0.5, -4.200001, -3.3999977, 0.5, -2.2000008, -2.2000008, 0.5, -3.3999977, -4, 0.5, 7.6000023, 7.6000023, 0.5, 4, 7.6000023, 0.5, -4, -7.5999985, 0.5, -4, 4, 0.5, -7.5999985, -0.79999924, 0.5, -4, 0.79999924, 0.5, -4, -4, 0.5, -7.5999985)
@@ -805,6 +807,14 @@ transform = Transform3D(0.5665288, 0, -0.82404196, 0, 1, 0, 0.82404196, 0, 0.566
 [node name="Mark_Casket" type="Marker3D" parent="." unique_id=617699464]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.525, 0.62, -0.9093266)
 
+[node name="CasketOpen" type="Node3D" parent="." unique_id=342950768]
+transform = Transform3D(-0.75818, 0, -0.65204525, 0, 1, 0, 0.65204525, 0, -0.75818, 0.525, 0.62, -0.9093266)
+visible = false
+script = ExtResource("e25")
+place = NodePath("../Place_Seal")
+
+[node name="Casket" type="Node3D" parent="CasketOpen" unique_id=1292682813 instance=ExtResource("e26")]
+
 [node name="Mark_Talk1" type="Marker3D" parent="." unique_id=1080075338]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 0.3, -4.4)
 
@@ -886,11 +896,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -6)
 [node name="Dust_Arch" type="Marker3D" parent="." unique_id=889434112]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -9.3)
 
-[node name="BackDoor" type="StaticBody3D" parent="." unique_id=1423752808 node_paths=PackedStringArray("drawn_with") instance=ExtResource("e25")]
+[node name="BackDoor" type="StaticBody3D" parent="." unique_id=1423752808 node_paths=PackedStringArray("drawn_with") instance=ExtResource("e27")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 15.4)
 collision_layer = 8
 collision_mask = 0
-script = ExtResource("e26")
+script = ExtResource("e28")
 display_name = "The stair up"
 to_room = &"hall_of_locks"
 to_entry = &"from_lock"
@@ -898,10 +908,10 @@ drawn_with = NodePath("../NavigationRegion3D/Walls/Side4/StairTop")
 leader_only = true
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=779767488]
-environment = ExtResource("e27")
+environment = ExtResource("e29")
 
 [node name="LightmapGI" type="LightmapGI" parent="." unique_id=87524745]
 environment_mode = 3
 environment_custom_color = Color(0.2, 0.23, 0.33, 1)
 environment_custom_energy = 0.8
-light_data = ExtResource("e28")
+light_data = ExtResource("e30")

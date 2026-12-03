@@ -7,3 +7,4 @@
 script = ExtResource("1_piece")
 scene = ExtResource("2_scene")
 bone = &"DEF-hand.L"
+hidden_in = Array[StringName]([&"kneel"])

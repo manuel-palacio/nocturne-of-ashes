@@ -2,7 +2,9 @@
 extends GutTest
 ## Who stands at the well of the first lock: Doña Sancha, the first Malakor forged, of the Blood-Forged
 ## and above them (their near-black, a long mantle lined in a cold silver-grey that no one else wears,
-## pale hair under a steel circlet, a head of her own), fighting with Task 1's Rite brain.
+## pale hair under a steel circlet, a head of her own), fighting with Task 1's Rite brain; and Elena at
+## the ninth seal, kneeling at her task (`kneel`), the casket set down open on the kerb while she kneels
+## and shut in her hand again once she rises.
 
 const DRESSES: String = "res://resources/dress/"
 const SANCHA: String = "res://scenes/units/sancha.tscn"
@@ -116,3 +118,62 @@ func test_her_mantles_lining_shows_from_above() -> void:
 			else:
 				up_other += 1
 	assert_gt(up_lining, up_other, "seen from above it is the lining")
+
+
+## Elena has a kneeling clip; held in it she is low (her head well below standing) and her casket is out
+## of her hand; any other clip shows it.
+func test_elena_kneels_and_her_casket_leaves_her_hand_while_she_kneels() -> void:
+	var dress: Dress = load(DRESSES + "elena.tres")
+	var figure := UnitVisual.new()
+	figure.dress = dress
+	add_child_autofree(figure)
+	assert_true(figure.has_clip(&"kneel"))
+	var casket := figure.model().find_child("casket", true, false) as Node3D
+	assert_not_null(casket)
+	await wait_physics_frames(2)
+	var skeleton := figure.model().find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var standing: float = _head_height(skeleton)
+	assert_true(casket.visible, "in her hand, standing")
+	figure.resting = &"kneel"
+	await wait_seconds(0.5)
+	assert_eq(figure.clip(), &"kneel")
+	assert_false(casket.visible, "set down while she kneels")
+	assert_lt(_head_height(skeleton), standing - 0.45, "kneeling, her head low")
+	figure.resting = &"talk"
+	await wait_physics_frames(3)
+	assert_true(casket.visible, "in her hand again")
+
+
+func _head_height(skeleton: Skeleton3D) -> float:
+	return (skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(&"DEF-head"))).origin.y
+
+
+## In the first lock the open casket lies on the kerb at `Mark_Casket`, shown only while Elena kneels kept
+## at the ninth seal; let go, it is gone and the casket is in her hand.
+func test_the_open_casket_lies_on_the_kerb_while_she_kneels_at_the_seal() -> void:
+	var state: GameState = CaveWay.quiet(PageBoot.haven_finished())
+	state.set_flag(&"vault_cleared")
+	state.follow(&"elena")
+	state.room = &"first_lock"
+	state.entry = Room.START
+	main = Story.boot(self, state)
+	await wait_physics_frames(4)
+	var open := main.room.find_child("CasketOpen", true, false) as Node3D
+	assert_not_null(open, "the open casket")
+	if open == null:
+		return
+	var mark := main.room.find_child("Mark_Casket", true, false) as Node3D
+	assert_lt(open.global_position.distance_to(mark.global_position), 0.01, "on the kerb, at its mark")
+	await wait_physics_frames(2)
+	assert_false(open.is_visible_in_tree(), "not before she kneels")
+	var runner := main.find_child("SceneRunner", true, false) as SceneRunner
+	await runner.keep_in_place("elena", "Place_Seal", "kneel")
+	await wait_physics_frames(3)
+	var elena: Unit = runner.figure("elena")
+	assert_eq(_visual(elena).clip(), &"kneel")
+	assert_true(open.is_visible_in_tree(), "set down open while she kneels")
+	assert_false((_visual(elena).model().find_child("casket", true, false) as Node3D).visible, "not in her hand")
+	runner.release_place("elena")
+	await wait_physics_frames(3)
+	assert_false(open.is_visible_in_tree(), "taken up again")
+	assert_true((_visual(elena).model().find_child("casket", true, false) as Node3D).visible, "in her hand")

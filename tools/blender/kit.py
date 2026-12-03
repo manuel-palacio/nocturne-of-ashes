@@ -69,6 +69,7 @@ for the camera to see from above; the vault is drawn only from below, so the cam
 | well_shaft | 1.7 x 1.7, 1.6 below the floor | the well's lined shaft, dark water far down | nothing |
 | kerb_stone, kerb_stone_cracked | 1 x 0.4, 0.62 | one of the well's eight kerb stones, origin at the well's middle; cracked, in two | world |
 | seal_stone, seal_stone_open | 0.72 x 0.72, 0.025 | a seal set in the floor: closed, pale; or open, its face dark | nothing |
+| casket_open | 0.21 x 0.14, 0.11 (its lid to 0.24) | Elena's lead casket set down open, the ninth seal lying in it | nothing |
 | seal_glow | 0.42 x 0.42, flat | a seal's sign, which glows (the seal material) | nothing |
 | conduit_mouth | 3.58 x 0.5, 3 | a side of the vault pierced by the conduit's low arched mouth, its ring left for its stones | walls |
 | arch_stone | 0.45 x 0.53, 0.35 | a pale voussoir of the conduit's arch; its origin its middle, so it can fall | nothing |
@@ -2177,9 +2178,40 @@ def passage_floor() -> Piece:
     return p
 
 
+# Elena's lead casket, as she carries it (`tools/blender/gear.py`'s `casket`: 0.21 across, 0.11 deep, 0.14
+# long), set down open: its sides, the lid thrown back past upright on its hinge, and in it the ninth seal.
+CASKET_SIZE = (0.21, 0.11, 0.14)  # across (x), high (y), front to back (z)
+CASKET_WALL = 0.012
+CASKET_LID_BACK = 20.0  # degrees past upright
+
+
+def casket_open() -> Piece:
+    """The casket open where it is set down, its front toward +z: lead sides (iron), the lid thrown back
+    from its hinge along the back edge, and lying in it a pale round seal (plaster) with a ring and a
+    point of the seal material on it, as the nine seals' signs, which glows low gold. It blocks nothing."""
+    p = Piece("casket_open")
+    hx, hy, hz = CASKET_SIZE[0] / 2, CASKET_SIZE[1], CASKET_SIZE[2] / 2
+    w = CASKET_WALL
+    p.box((-hx, 0.0, hz - w), (hx, hy, hz), "iron")
+    p.box((-hx, 0.0, -hz), (hx, hy, -hz + w), "iron")
+    for side in (-1, 1):
+        x0, x1 = sorted((side * hx, side * (hx - w)))
+        p.box((x0, 0.0, -hz + w), (x1, hy, hz - w), "iron")
+    p.box((-hx + w, 0.0, -hz + w), (hx - w, 0.066, hz - w), "iron", skip=("-y",))
+    p.lathe([(0.066, 0.05), (0.076, 0.05)], 12, "plaster", top=True)
+    annulus(p, 0.0765, 0.028, 0.038, 12, "seal")
+    p.face([(0.01 * math.cos(2 * math.pi * i / 6), 0.0765, 0.01 * math.sin(2 * math.pi * i / 6)) for i in range(6)],
+           (0, 1, 0), "seal")
+    a = math.radians(CASKET_LID_BACK)
+    hinge = (0.0, hy, -hz)
+    along = (0.0, math.cos(a), -math.sin(a))
+    p.beam(hinge, add(hinge, mul(along, CASKET_SIZE[2])), CASKET_SIZE[0], 0.014, "iron", up=(0, 0, 1))
+    return p
+
+
 FIRST_LOCK_PIECES = [vault_floor, vault_wall, vault_door, vault_pier, vault_rib, vault_block, rubble, well_shaft, kerb_stone,
                      kerb_stone_cracked, seal_stone, seal_stone_open, seal_glow, conduit_mouth, arch_stone, passage,
-                     lambda: passage("passage_end", True), passage_floor]
+                     lambda: passage("passage_end", True), passage_floor, casket_open]
 
 
 CAVE_PIECES = [cistern_pier, cistern_arch, collapsed_arch, water_surface, water_steps, ledge, lock_plinth, wheel_goth, wheel_moor,

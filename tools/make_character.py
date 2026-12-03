@@ -30,9 +30,10 @@ The body every garment covers is taken off too: the chest, the abdomen and the u
 piece that only `CLOTHED` bones move. Each dress wears garments there instead (`tools/blender/gear.py`),
 which are the figure's surface: the neck joint, the pelvis, the elbows and the forearms stay.
 
-The model keeps only the clips in CLIPS, renamed; `stagger` is made here from `Hit_Head` and `feed`
+The model keeps only the clips in CLIPS, renamed; `stagger` is made here from `Hit_Head`, `feed`
 from `PickUp_Table` (the library has no feeding clip: the figure bows its head and leans in, as over
-someone's neck, swaying a little, its feet still). Clips
+someone's neck, swaying a little, its feet still) and `kneel` from the kneeling middle of
+`Fixing_Kneeling`. Clips
 that loop are written with a `_loop` ending, which Godot's importer reads as looping and removes,
 so the game sees exactly the names in CLIPS. The mesh is turned to face -Z, Godot's forward, and
 the binary buffer is rebuilt to hold only what the model uses. The output is byte-identical from
@@ -156,13 +157,18 @@ CLIPS = {
     "sit": ("Sitting_Idle_Loop", True),
     "sit_talk": ("Sitting_Talking_Loop", True),
     "feed": ("PickUp_Table", True),
+    "kneel": ("Fixing_Kneeling", True),
 }
-# Loops made from a stretch of a library clip: game name: (first key, last key, slowed by). The keys
-# are played forward then back, so the ends meet. `stagger` reels on the blow of Hit_Head; `feed`
-# holds PickUp_Table's deepest bow, head down and leaning in, as a slow sway.
+# Loops made from a stretch of a library clip: game name: (first key, last key, slowed by[, every]).
+# The keys are played forward then back, so the ends meet; with `every`, only every so many keys are
+# kept, for a long stretch whose motion is slow enough to need fewer. `stagger` reels on the blow of Hit_Head; `feed`
+# holds PickUp_Table's deepest bow, head down and leaning in, as a slow sway; `kneel` is the stretch of
+# Fixing_Kneeling down on one knee, working with both hands at something on the ground before it (the
+# clip's kneeling down and getting up again are left out), so a figure held in it kneels at its task.
 PINGPONG = {
     "stagger": (2, 10, 1.5),
     "feed": (5, 8, 4.0),
+    "kneel": (28, 118, 1.0, 3),
 }
 
 WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
@@ -418,19 +424,21 @@ def pieces(triangles, count: int) -> list[list[int]]:
     return sorted(groups.values(), key=lambda group: group[0])
 
 
-def make_pingpong(animation, source_name: str, stretch: tuple[int, int, float], read, add) -> None:
+def make_pingpong(animation, source_name: str, stretch: tuple, read, add) -> None:
     """Turns a clip into a loop: its keys `stretch[0]` to `stretch[1]` forward, then back to where
-    they began, `stretch[2]` times slower."""
+    they began, `stretch[2]` times slower; with a fourth number, only every that many keys."""
     import numpy as np
 
     inputs = {s.input for s in animation.samplers}
     assert len(inputs) == 1, f"{source_name}'s channels have different key times"
     times = read(next(iter(inputs)))[:, 0]
-    first, last, slow = stretch
+    first, last, slow = stretch[:3]
+    every = stretch[3] if len(stretch) > 3 else 1
     assert last < len(times), f"{source_name} has fewer keys than its stretch needs"
-    forward = list(range(first, last + 1))
+    assert (last - first) % every == 0, f"{source_name}'s stretch does not end on a kept key"
+    forward = list(range(first, last + 1, every))
     keys = forward + forward[-2::-1]  # first .. last .. first
-    step = np.diff(times[first:last + 1])
+    step = np.diff(times[forward])
     gaps = np.concatenate([step, step[::-1]]) * slow
     new_times = np.concatenate([[0.0], np.cumsum(gaps)]).reshape(-1, 1)
     new_input = add(new_times, "SCALAR", FLOAT, bounds=True)
