@@ -13,7 +13,8 @@
 # (a run here and there, within their bars), so it runs alone and measures as its tables were
 # measured. The other files are dealt to the shards longest first, by the seconds each took alone
 # (`WEIGHTS`, about; any other file counts as 5), each to the shard with the least so far. Each
-# process's output is printed whole once it is done, then the checks above run on each.
+# process's output is printed whole once it is done, then the checks above run on each. Interrupted,
+# it stops the shards too.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 work="$(mktemp -d)"
@@ -94,6 +95,16 @@ find tests -name 'test_*.gd' | sort | awk -v n="$shards" -v alone="$ALONE" '
   }' > "$work/shards"
 
 pids=()
+# An interrupt (Ctrl-C) or a kill stops the shards with the script: in a script, processes started in
+# the background ignore the interrupt, so they would play on unseen. Each shard's Godot is the child of
+# the subshell that runs it.
+stop_shards() {
+  for pid in "${pids[@]}"; do
+    pkill -TERM -P "$pid" 2>/dev/null
+    kill -TERM "$pid" 2>/dev/null
+  done
+}
+trap 'stop_shards; rm -rf "$work"; exit 130' INT TERM
 k=0
 while IFS= read -r selection; do
   gut "$k" "-gtest=$selection" > "$work/$k.log" 2>&1 &
@@ -118,7 +129,10 @@ for k in "${!pids[@]}"; do
 done
 k=${#pids[@]}
 for file in $ALONE; do
-  gut "$k" "-gtest=res://$file" > "$work/$k.log" 2>&1
+  # In the background too, waited for, so that an interrupt stops it at once.
+  gut "$k" "-gtest=res://$file" > "$work/$k.log" 2>&1 &
+  pids+=("$!")
+  wait "$!"
   report "$k" $? "$file, alone"
   k=$((k + 1))
 done

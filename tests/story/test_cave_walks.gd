@@ -55,6 +55,8 @@ func _mark(mark_name: String) -> Vector3:
 
 ## Where each companion stood at the last line of each conversation, by cue: { cue: { id: Vector3 } }.
 var stood: Dictionary = {}
+## Where Zahra and the sergeant stood when each conversation's first choice showed, by cue.
+var at_choice: Dictionary = {}
 ## Where the companions are set down again the moment a conversation ends (so the next starts from
 ## there), while armed: { id: Vector3 }.
 var again_at: Dictionary = {}
@@ -81,6 +83,10 @@ func _talk_through(choice: int = 2) -> void:
 		stood[_cue()] = {&"zahra": _member(&"zahra").global_position, &"gonzalo": _member(&"gonzalo").global_position,
 				&"alvar": main.player.global_position}
 		var choices: Array = main.dialogue.choice_texts()
+		if not choices.is_empty() and not at_choice.has(_cue()):
+			var sergeant: Unit = (main.find_child("Encounter") as Encounter).enemy_named(CaveDescent.SERGEANT)
+			at_choice[_cue()] = {&"zahra": _member(&"zahra").global_position,
+					&"sergeant": sergeant.global_position if sergeant != null else Vector3.INF}
 		if not choices.is_empty():
 			main.dialogue.choose(mini(choice, choices.size() - 1))
 		else:
@@ -117,6 +123,7 @@ func _assert_stood(cue: String, id: StringName, mark_name: String, why: String) 
 ## error, and each walked figure arrives.
 func _play_the_three(zahra: Vector3, gonzalo: Vector3, why: String) -> void:
 	stood = {}
+	at_choice = {}
 	for flag: StringName in [CaveDescent.FAITH_ASKED, CaveDescent.WALL_READ, CaveDescent.SERGEANT_ANSWERED,
 			&"sergeant_left", CaveDescent.GONZALO_ASKED]:
 		main.state.set_flag(flag, false)
@@ -134,6 +141,11 @@ func _play_the_three(zahra: Vector3, gonzalo: Vector3, why: String) -> void:
 	_assert_stood("candle", &"zahra", "Mark_CandleZahra", why)
 	_assert_stood("sergeant", &"zahra", "Mark_SergeantZahra", why)
 	_assert_stood("sergeant", &"gonzalo", "Mark_SergeantGonzalo", why)
+	if at_choice.has("sergeant"):
+		assert_lt(SceneRunner.flat(at_choice["sergeant"][&"zahra"], at_choice["sergeant"][&"sergeant"]), 2.5,
+				"%s: Zahra within 2.5 m of the sergeant at his choice" % why)
+	else:
+		fail_test("%s: the sergeant's choice was shown" % why)
 	assert_eq(failures, 0, "%s: no conversation ended in an error" % why)
 
 

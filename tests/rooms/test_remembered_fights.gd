@@ -269,3 +269,47 @@ func test_leaving_mid_wardens_fight_and_coming_back_finds_them_awake() -> void:
 	assert_false(main.is_cleared())
 	assert_lt(health, main.player.stats.max_health, "hurt in the gallery")
 	assert_eq(main.player.stats.health, main.player.stats.max_health, "the hall's arrival catches his breath")
+
+
+## The wardens cannot be ground down by going out and in: one felled and two hurt, the party leaves the
+## hall mid-fight and comes back, and all four stand again, whole and awake.
+func test_leaving_mid_wardens_fight_brings_all_four_back_whole() -> void:
+	await _boot_in(&"hall_of_locks")
+	await CaveWay.fell_the_awake(self, main)
+	await wait_process_frames(3)
+	await _opened_lock()
+	var wardens: Array[Unit] = _wardens()
+	wardens[0].take_hit(Arena.LETHAL)
+	wardens[1].take_hit(40)
+	wardens[2].take_hit(40)
+	await wait_physics_frames(3)
+	await _go("BackDoor", &"flooded_gallery")
+	await _go("OnDoor", &"hall_of_locks")
+	var awake: Array[Unit] = _awake()
+	assert_eq(awake.size(), 4, "all four wardens again")
+	for warden: Unit in awake:
+		assert_eq(warden.stats.health, warden.stats.max_health, "%s whole" % warden.get_meta(&"marker"))
+
+
+## A Continue in the middle of the wardens' fight restarts it whole: one felled and two hurt, the page
+## left, the game continued from its save, and all four stand again, whole and awake.
+func test_a_continue_mid_wardens_fight_restarts_it_whole() -> void:
+	await _boot_in(&"hall_of_locks")
+	await CaveWay.fell_the_awake(self, main)
+	await wait_process_frames(3)
+	await _opened_lock()
+	var wardens: Array[Unit] = _wardens()
+	wardens[0].take_hit(Arena.LETHAL)
+	wardens[1].take_hit(40)
+	await wait_physics_frames(3)
+	var saved: GameState = main.store.load_state()
+	Story.finish(main)
+	main.queue_free()
+	await wait_physics_frames(2)
+	main = Story.boot(self, saved)
+	await wait_physics_frames(5)
+	var awake: Array[Unit] = _awake()
+	assert_eq(awake.size(), 4, "all four wardens again")
+	for warden: Unit in awake:
+		assert_true(CaveDescent.WARDENS.has(warden.get_meta(&"marker")), "%s is a warden" % warden.get_meta(&"marker"))
+		assert_eq(warden.stats.health, warden.stats.max_health, "%s whole" % warden.get_meta(&"marker"))
