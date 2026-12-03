@@ -86,8 +86,8 @@ const BOUNDS: Dictionary = {
 	"seal_glow": [Vector3(-0.21, 0, -0.21), Vector3(0.21, 0, 0.21)],
 	"conduit_mouth": [Vector3(-1.79, -0.1, -0.25), Vector3(1.79, 3, 0.3)],
 	"arch_stone": [Vector3(-0.34, -0.21, -0.25), Vector3(0.34, 0.12, 0.29)],
-	"passage": [Vector3(-1.4, -0.1, -1), Vector3(1.4, 3, 1)],
-	"passage_end": [Vector3(-1.4, -0.1, -1.4), Vector3(1.4, 3, 1)],
+	"passage": [Vector3(-1.65, -0.1, -1), Vector3(1.65, 3, 1)],
+	"passage_end": [Vector3(-1.65, -0.1, -1.4), Vector3(1.65, 3, 1)],
 }
 ## Pieces that block nothing (in the first lock: its ribs and loose blocks are overhead and fall, the
 ## rubble is a hand high, and the well's shaft, the seals and the arch's stones stand where no one
@@ -389,7 +389,7 @@ func test_the_kit_materials_share_the_embers_flags_and_give_off_no_light() -> vo
 ## Each opening's half-width between its colliders: the arch bays' jambs stand 4 cm into the opening,
 ## the door frame's reveals do not.
 const OPENING_HALF: Dictionary = {"arch_horseshoe": 0.56, "arch_round": 1.56, "arch_segmental": 2.56, "door_frame": 0.7,
-	"vault_door": 0.8, "conduit_mouth": 0.8}
+	"vault_door": 1.1, "conduit_mouth": 0.8}
 
 
 func test_a_unit_walks_through_the_openings_off_centre_too() -> void:

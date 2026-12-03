@@ -60,7 +60,7 @@ for the camera to see from above; the vault is drawn only from below, so the cam
 | hall_floor | 15.2 x 15.2, 0.1 below the floor | the round hall's floor: an octagon 14 m across its sides, in rings of flagstones round a roundel | world |
 | doorway_block | 2 x 3, 3 | dressed masonry beside a deep doorway, its top seen from above | walls |
 | vault_floor | 18 x 18, 0.1 below the floor | the first lock's round floor: sixteen sides 9 m from its middle, worn flags, a pale line round the seals' ring, the well's shaft open at its middle | world |
-| vault_wall, vault_door | 3.58 x 0.5, 3 | a side of the round vault, undressed stone; the door's with a floored 1.6 x 2.3 doorway | walls |
+| vault_wall, vault_door | 3.58 x 0.5, 3 | a side of the round vault, undressed stone; the door's with a floored 2.2 x 2.4 doorway | walls |
 | vault_pier | 0.9 x 0.9, 3.25 | the rough pier at each corner of the vault, its origin its middle | walls |
 | vault_rib | 0.42 x 1.4, 1.4 | a rough rib springing from a pier, broken off; its origin its middle, so it can fall | nothing |
 | vault_block | 0.64 x 0.44, 0.41 | a rough block of the vault's web, its origin its middle, so it can fall | nothing |
@@ -71,7 +71,7 @@ for the camera to see from above; the vault is drawn only from below, so the cam
 | seal_glow | 0.42 x 0.42, flat | a seal's sign, which glows (the seal material) | nothing |
 | conduit_mouth | 3.58 x 0.5, 3 | a side of the vault pierced by the conduit's low arched mouth, its ring left for its stones | walls |
 | arch_stone | 0.45 x 0.53, 0.35 | a pale voussoir of the conduit's arch; its origin its middle, so it can fall | nothing |
-| passage, passage_end | 2.8 x 2, 3 | two metres of a 2 m passage of undressed stone; the end's closed at -z | walls (its floor too) |
+| passage, passage_end | 3.3 x 2, 3 | two metres of a 2.5 m passage of undressed stone; the end's closed at -z | walls (its floor too) |
 
 The arch bays carry their own jambs (half a pier each side, with the pillar's plinth and impost), so a
 row of bays is an arcade whose neighbouring jambs make the piers; the impost is at 2 m, as on the
@@ -1820,7 +1820,7 @@ ARCH_SPRING = 1.25  # the conduit's arch springs here
 ARCH_IN = 0.8  # its ring, from this radius (half its opening)
 ARCH_OUT = 1.15  # to this
 ARCH_STONES = 5
-PASSAGE_HALF = 1.0  # half a passage's width, inside
+PASSAGE_HALF = 1.25  # half a passage's width, inside
 PASSAGE_WALL = 0.4  # the thickness of its sides
 
 
@@ -1899,7 +1899,7 @@ def vault_wall() -> Piece:
 
 
 def vault_door() -> Piece:
-    return vault_side("vault_door", (0.8, 2.3))
+    return vault_side("vault_door", (1.1, 2.4))
 
 
 def vault_pier() -> Piece:
@@ -2125,7 +2125,7 @@ def arch_stone() -> Piece:
 
 def passage(name: str = "passage", closed: bool = False) -> Piece:
     """Two metres of a narrow passage of undressed stone leading out of the vault along z (+z toward the
-    vault): its floor, 2 m wide, and its rough sides, `VAULT_WALL` high; `closed` ends it at -z with a
+    vault): its floor, 2.5 m wide (two abreast, past the agents' margin), and its rough sides, `VAULT_WALL` high; `closed` ends it at -z with a
     rough wall (a recess)."""
     p = Piece(name)
     hw, t, top = PASSAGE_HALF, PASSAGE_WALL, VAULT_WALL
