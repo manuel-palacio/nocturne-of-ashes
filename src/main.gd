@@ -400,6 +400,7 @@ func reload_checkpoint() -> void:
 ## Forgets the save and the last checkpoint and starts a new game at the beginning of `chapter`, by
 ## default the first (`Chapters`): the burning quarter, the prologue.
 func new_game(chapter: StringName = Chapters.first()) -> void:
+	_continue_into = null
 	if store != null:
 		store.clear()
 	_last_checkpoint = {}
@@ -563,6 +564,8 @@ func _locale_chosen_before_start() -> bool:
 ## exist, the start of its chapter (`Chapters.place_at_start()`: in the prologue, where a new game
 ## begins); then saves. Closes the title first.
 func _play(from: GameState) -> void:
+	# Play begun by any path ends a Continue's wait for its room.
+	_continue_into = null
 	# A warm-up still going goes on behind the game, a step at a time while the world is held (the
 	# opening card, a conversation, a pause), never while the player has control.
 	if _warmup.is_warming():

@@ -105,12 +105,10 @@ func hold_for_continue(on: bool) -> void:
 	_holding = on
 	if on:
 		show_preparing(true)
+		# A question on show (erase the save? where to begin?) is taken back: nothing answers it now.
+		_take_back()
 	for button: Button in [_continue_button, _new_game_button, _controls_button]:
 		button.disabled = on
-
-
-func is_held_for_continue() -> bool:
-	return _holding
 
 
 ## Shows or hides the line saying this browser is not keeping saves.
@@ -149,7 +147,7 @@ func is_open() -> bool:
 
 
 func _process(delta: float) -> void:
-	if _answer_wait > 0.0:
+	if _answer_wait > 0.0 and not _holding:
 		_answer_wait -= delta
 		if _answer_wait <= 0.0:
 			for button: Button in _answers():

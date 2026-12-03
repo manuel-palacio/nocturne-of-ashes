@@ -303,3 +303,31 @@ func test_a_continue_at_once_warms_the_saves_room_first_and_enters_it_warm() -> 
 	assert_false(title.is_open())
 	assert_true(warmup.is_warming(), "the other rooms are still to come, behind the game")
 	store.clear()
+
+
+## A new game begun while Continue waits for its room is never thrown back to the old save once the
+## warm-up draws that room.
+func test_a_new_game_while_continue_waits_is_not_reloaded_by_the_warm_up() -> void:
+	var store := SaveStore.new()
+	store.path = "user://test_warmup_%d.json" % randi()
+	store.clear()
+	store.save(CaveWay.below(&"flooded_gallery"))
+	main = GAME.instantiate()
+	main.store = store
+	main.opening_enabled = false
+	add_child_autofree(main)
+	var warmup := main.find_child("ShaderWarmup") as ShaderWarmup
+	var title := main.find_child("TitleScreen") as TitleScreen
+	title.continue_chosen.emit()
+	await wait_process_frames(2)
+	assert_null(main.room, "Continue waits for the gallery")
+	main.new_game()
+	await wait_physics_frames(3)
+	assert_eq(main.room.room_id, &"quarter_street", "a new game begun")
+	var reloads: Array[int] = [0]
+	main.room_started.connect(func() -> void: reloads[0] += 1)
+	await wait_until(func() -> bool: return not warmup.is_cold(Main.ROOMS[&"flooded_gallery"]), 10.0)
+	await wait_process_frames(5)
+	assert_eq(main.room.room_id, &"quarter_street", "not thrown back to the old save")
+	assert_eq(reloads[0], 0, "nothing reloaded once the warm-up drew the gallery")
+	store.clear()

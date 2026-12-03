@@ -189,3 +189,19 @@ func test_the_title_controls_card_is_the_mortal_one_with_storage_refused_or_an_u
 		main.queue_free()
 		main = null
 		await wait_physics_frames(2)
+
+## Held for Continue, the title takes the erase question back and its answers stay unanswerable, even
+## once their wait would have ended.
+func test_held_for_continue_the_erase_question_is_withdrawn_and_unanswerable() -> void:
+	await _boot_with_title(GameState.skirmish())
+	var title := _title()
+	(title.find_child("NewGameButton") as Button).pressed.emit()
+	await wait_process_frames(2)
+	assert_true((title.find_child("QuestionLabel") as Label).visible, "the erase question shows")
+	title.hold_for_continue(true)
+	await wait_seconds(TitleScreen.ANSWER_DELAY + 0.3)
+	assert_false((title.find_child("QuestionLabel") as Label).visible, "taken back")
+	for name: String in ["YesButton", "NoButton", "QuarterButton", "FraguaButton"]:
+		var button := title.find_child(name) as Button
+		assert_true(not button.visible or button.disabled, "%s cannot be answered" % name)
+	title.hold_for_continue(false)
