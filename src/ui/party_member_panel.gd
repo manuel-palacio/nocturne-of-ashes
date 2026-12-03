@@ -8,6 +8,11 @@ extends PanelContainer
 ## of health in a fight (`in_fight`, set by the HUD), and a small emptied drop (an outline only) shows
 ## by the name while the member is short of Blood (under a third): not the full drop beside a foe,
 ## which says he can be drunk from. A mortal member (`Unit.mortal`) shows no Blood bar and no drop.
+## A member standing out of the fight (`Unit.standing_out`) is dimmed and says so; a click on his panel
+## is still sent, and refused (`PlayerInput.press_member()`).
+
+## The panel's alpha while its member stands out of the fight.
+const ASIDE_ALPHA: float = 0.55
 
 ## The panel was clicked; the click is consumed, so it gives no order in the world.
 signal pressed(unit: Unit)
@@ -130,13 +135,19 @@ func text_writes() -> int:
 	return _writes
 
 
-## Fallen, then The Fury, then Feeding, else empty.
+## Fallen, then standing aside, then The Fury, then Feeding, else empty.
 func _show_state() -> void:
 	var state: String = ""
+	var aside: bool = is_instance_valid(_unit) and _unit.standing_out
+	var alpha: float = ASIDE_ALPHA if aside else 1.0
+	if modulate.a != alpha:
+		modulate.a = alpha
 	if not is_instance_valid(_unit):
 		pass
 	elif not _unit.is_alive():
 		state = tr("Fallen")
+	elif aside:
+		state = tr("Stands aside")
 	elif _unit.is_in_fury():
 		state = tr("The Fury")
 	elif _unit.is_feeding():

@@ -92,6 +92,14 @@ func join(member: String) -> void:
 	_state.join(StringName(member))
 
 
+## `member` leaves the party; he is gone from the room at the end of the frame, so walk him out first
+## (`walk_out`): `do leave_party("gonzalo")`. The leader never leaves.
+func leave_party(member: String) -> void:
+	if _revoked:
+		return
+	_state.leave(StringName(member))
+
+
 func has_joined(member: String) -> bool:
 	if _revoked:
 		return false
@@ -292,6 +300,21 @@ func fall(figure: String) -> void:
 	if not _stages():
 		return
 	_scene.fall(figure)
+
+
+## `member` stands out of the fight, not selected, struck or in anyone's way, until `stand_in`: walk him
+## to his mark first: `do stand_out("gonzalo")`.
+func stand_out(member: String) -> void:
+	if not _stages():
+		return
+	_scene.stand_out(member, true)
+
+
+## `member` is back in the fight: `do stand_in("gonzalo")`.
+func stand_in(member: String) -> void:
+	if not _stages():
+		return
+	_scene.stand_out(member, false)
 
 
 ## Sets `figure` at a task in the room's inviolable place `place`, holding `clip`, and waits until she is

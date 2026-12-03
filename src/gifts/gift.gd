@@ -18,11 +18,12 @@ enum Targeting { SELF, ENEMY, ALLY }
 
 
 ## Whether `target` suits this Gift. SELF needs none and ignores it; ENEMY takes a living hostile in
-## range; ALLY a living friend in range, the caster included.
+## range; ALLY a living friend in range, the caster included. Never one standing out of the fight
+## (`Unit.standing_out`).
 func can_target(caster: Unit, target: Unit) -> bool:
 	if targeting == Targeting.SELF:
 		return true
-	if not is_instance_valid(target) or not target.is_alive():
+	if not is_instance_valid(target) or not target.is_alive() or target.standing_out:
 		return false
 	if caster.is_hostile_to(target) != (targeting == Targeting.ENEMY):
 		return false

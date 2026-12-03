@@ -428,3 +428,10 @@ msgstr "Allí murió, entre el humo."
 
 msgid "That was not the end of it."
 msgstr "Pero aquello no fue el final."
+
+# A companion standing out of a fight
+msgid "Stands aside"
+msgstr "Al margen"
+
+msgid "%s stands aside from this fight."
+msgstr "%s se mantiene al margen de esta lucha."

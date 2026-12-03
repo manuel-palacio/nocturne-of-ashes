@@ -63,7 +63,7 @@ func holding() -> Array[Unit]:
 func may_still(member: Unit) -> bool:
 	if not is_instance_valid(member) or not member.is_alive() or not _unit.is_hostile_to(member):
 		return false
-	if member.is_in_fury() or member.is_stunned():
+	if member.is_in_fury() or member.is_stunned() or member.standing_out:
 		return false
 	for other: Unit in _side_of(member):
 		if other != member and _is_free(other):
@@ -178,14 +178,14 @@ func _side_of(member: Unit) -> Array[Unit]:
 	var side: Array[Unit] = []
 	for node: Node in get_tree().get_nodes_in_group(&"units"):
 		var other: Unit = node as Unit
-		if other != null and other.is_alive() and other.faction == member.faction:
+		if other != null and other.is_alive() and not other.standing_out and other.faction == member.faction:
 			side.append(other)
 	return side
 
 
 ## Whether `member` can act for the player: alive, standing in the fight, neither stilled nor raging.
 static func _is_free(member: Unit) -> bool:
-	return member.is_alive() and not member.is_stunned() and not member.is_in_fury()
+	return member.is_alive() and not member.standing_out and not member.is_stunned() and not member.is_in_fury()
 
 
 func _winding() -> bool:

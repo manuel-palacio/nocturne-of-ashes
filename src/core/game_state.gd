@@ -13,6 +13,8 @@ extends RefCounted
 signal conscience_changed(value: int)
 signal flag_changed(key: StringName)
 signal member_joined(member: StringName)
+## A member left the party (`leave()`).
+signal member_left(member: StringName)
 signal gift_learned(member: StringName, gift: StringName)
 ## The Turning: Álvar is no longer mortal.
 signal turned
@@ -136,6 +138,16 @@ func join(member: StringName) -> void:
 		return
 	_joined[member] = true
 	member_joined.emit(member)
+
+
+## `member` leaves the party: he is no longer joined, and his health and Blood are forgotten. The leader
+## never leaves; a member who has not joined is ignored.
+func leave(member: StringName) -> void:
+	if member == LEADER or not has_joined(member):
+		return
+	_joined.erase(member)
+	_vitals.erase(member)
+	member_left.emit(member)
 
 
 func has_joined(member: StringName) -> bool:

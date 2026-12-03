@@ -13,6 +13,12 @@ extends Node
 ## selected and arrive at each entry's follower place (`Room.follower_marker()`), or, where it has
 ## none, `BEHIND` metres behind the leader, never on a companion's place; one who begins to follow
 ## mid-room stands where her character stood, and her character goes (`Npc`).
+##
+## A member can stand out of a fight (`stand_out()`, `Unit.standing_out`): he is never selected (Tab and
+## a click pass him by), has no brain, is not raised with the fallen and counts for nothing in the
+## party's Blood. A member who leaves the party (`GameState.leave()`) is taken out of it and the room at
+## the end of the frame; the scene walks him out first (`SceneRunner.walk_out()`). The party of two, or
+## Álvar alone, is a party as any.
 
 ## A member became the selected one: a living one, or the leader when nobody lives.
 signal selection_changed(unit: Unit)
@@ -22,6 +28,8 @@ signal member_fell(unit: Unit)
 signal member_rose(unit: Unit)
 ## A member joined mid-room and was spawned and added.
 signal member_added(unit: Unit)
+## A member left the party mid-room (`GameState.leave()`) and was taken out of it and the room.
+signal member_removed(unit: Unit)
 ## A member's Gifts changed because it learned one.
 signal gifts_changed(unit: Unit)
 
@@ -125,6 +133,7 @@ func begin_room(state: GameState, room: Room, entry: Marker3D, parent: Node) -> 
 		_state.follower_joined.disconnect(_on_follower_joining)
 		_state.follower_joined.disconnect(_on_follower_joined)
 		_state.follower_left.disconnect(_on_follower_left)
+		_state.member_left.disconnect(_on_member_left)
 	_state = state
 	_room = room
 	_entry = entry
@@ -137,6 +146,7 @@ func begin_room(state: GameState, room: Room, entry: Marker3D, parent: Node) -> 
 	state.follower_joined.connect(_on_follower_joining)
 	state.follower_joined.connect(_on_follower_joined, CONNECT_DEFERRED)
 	state.follower_left.connect(_on_follower_left, CONNECT_DEFERRED)
+	state.member_left.connect(_on_member_left, CONNECT_DEFERRED)
 	for follower_id: StringName in state.following():
 		if _follower(follower_id) == null:
 			_spawn_follower(follower_id, _follower_place())
@@ -177,9 +187,9 @@ func restore_entry_vitals(state: GameState) -> void:
 
 
 ## Makes `unit` the selected member and sets the other living members following it.
-## Ignored unless `unit` is a living member, and while the leader is down.
+## Ignored unless `unit` is a living member in the fight (not standing out), and while the leader is down.
 func select(unit: Unit) -> void:
-	if not leader_alive() or unit == null or not members.has(unit) or not unit.is_alive():
+	if not leader_alive() or unit == null or not members.has(unit) or not unit.is_alive() or unit.standing_out:
 		return
 	_make_selected(unit)
 
@@ -191,15 +201,29 @@ func select_next() -> void:
 	var at: int = members.find(selected)
 	for step: int in range(1, members.size() + 1):
 		var candidate: Unit = members[(at + step) % members.size()]
-		if candidate.is_alive():
+		if candidate.is_alive() and not candidate.standing_out:
 			select(candidate)
 			return
 
 
+## Raises the fallen members, but none standing out of the fight.
 func revive_fallen() -> void:
 	for member: Unit in members:
-		if not member.is_alive():
+		if not member.is_alive() and not member.standing_out:
 			member.revive()
+
+
+## Sets `unit`, a member, standing out of the fight or back in it (`Unit.standing_out`): standing out, his
+## brain is off and, were he selected, the selection goes back to the leader; back in, he follows the
+## selected member as anyone.
+func stand_out(unit: Unit, on: bool) -> void:
+	if not members.has(unit) or unit == leader:
+		return
+	unit.standing_out = on
+	if on and selected == unit:
+		select(leader)
+	if unit.is_alive():
+		_steer_brain(unit)
 
 
 ## The living members' Blood as a share of what they can hold, from 0 to 1; 1 with nobody living. A
@@ -208,7 +232,7 @@ func blood_share() -> float:
 	var blood: int = 0
 	var most: int = 0
 	for member: Unit in members:
-		if is_instance_valid(member) and member.is_alive():
+		if is_instance_valid(member) and member.is_alive() and not member.standing_out:
 			blood += member.stats.blood
 			most += member.stats.max_blood
 	return float(blood) / most if most > 0 else 1.0
@@ -250,7 +274,7 @@ func call_off_feeds() -> void:
 func _steer_brain(member: Unit) -> void:
 	var brain: CombatBrain = member.get_node(^"Brain")
 	brain.leader = selected
-	var wanted: bool = member != selected
+	var wanted: bool = member != selected and not member.standing_out
 	if brain.enabled != wanted:
 		brain.enabled = wanted
 
@@ -274,7 +298,7 @@ func _on_member_died(unit: Unit) -> void:
 		select(leader)
 		return
 	for member: Unit in members:
-		if member.is_alive():
+		if member.is_alive() and not member.standing_out:
 			_make_selected(member)
 			return
 	_make_selected(leader)
@@ -424,6 +448,32 @@ func _follower_place() -> Vector3:
 	if NavigationServer3D.map_get_iteration_id(map) == 0:
 		return spot
 	return NavigationServer3D.map_get_closest_point(map, spot)
+
+
+## Takes the member who left out of the party and the room: the selection goes back to the leader if it
+## was his, and those who followed him follow the leader.
+func _on_member_left(member_id: StringName) -> void:
+	var unit: Unit = _member(member_id)
+	if unit == null or _state.has_joined(member_id):
+		return
+	members.erase(unit)
+	_entry_vitals.erase(member_id)
+	unit.died.disconnect(_on_member_died)
+	unit.revived.disconnect(_on_member_revived)
+	if selected == unit:
+		selected = null
+		if leader_alive():
+			_make_selected(leader)
+		else:
+			for member: Unit in members:
+				if member.is_alive():
+					_make_selected(member)
+					break
+			if selected == null and leader != null:
+				_make_selected(leader)
+	unit.get_parent().remove_child(unit)
+	unit.queue_free()
+	member_removed.emit(unit)
 
 
 func _on_follower_left(follower_id: StringName) -> void:

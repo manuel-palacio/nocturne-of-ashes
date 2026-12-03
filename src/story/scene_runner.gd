@@ -699,6 +699,18 @@ func slide(mark_name: String, x: float, seconds: float) -> void:
 		await _drawn
 
 
+## Sets the party member `figure_name` standing out of the fight while `on`, or back in it
+## (`Party.stand_out()`, `Unit.standing_out`): walk him to his mark first, clear of the fight's ground.
+## Not undone by the scene's end; a reload brings him back in.
+func stand_out(figure_name: String, on: bool) -> void:
+	var unit: Unit = figure(figure_name)
+	if unit == null or not _party.members.has(unit) or unit == _party.leader:
+		push_error("A conversation asked %s to stand %s: there is no such companion" % [figure_name,
+				"out" if on else "in"])
+		return
+	_party.stand_out(unit, on)
+
+
 ## Sets the figure `figure_name` at a task in the room's inviolable place `place_name` (an
 ## `InviolablePlace`), holding the clip `clip_name`, and returns once she is there: walked to its edge
 ## by the floor, then carried straight in (set down at once on a dark screen), her brain off, the

@@ -533,7 +533,9 @@ func _place() -> void:
 		_figures.clear()
 	var width: float = _bar_width()
 	for member: Unit in _party.members:
-		_add(member, false, camera, width)
+		# One standing out of the fight is not in it.
+		if not member.standing_out:
+			_add(member, false, camera, width)
 	for enemy: Unit in _encounter.enemies:
 		# An enemy standing as scenery until the story wakes it is not in the fight.
 		if not _encounter.is_staged(enemy):

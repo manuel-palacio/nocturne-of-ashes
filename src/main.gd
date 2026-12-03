@@ -195,6 +195,7 @@ func _ready() -> void:
 	_party.member_fell.connect(_on_member_died)
 	_party.member_rose.connect(_on_member_revived)
 	_party.member_added.connect(_on_member_added)
+	_party.member_removed.connect(_on_member_removed)
 	_party.gifts_changed.connect(_on_gifts_changed)
 	input.targeting_changed.connect(hud.show_targeting)
 	input.notice_requested.connect(hud.show_notice)
@@ -881,6 +882,15 @@ func _on_member_added(_unit: Unit) -> void:
 	hud.bind_party(party)
 	if selected != null:
 		hud.show_selected(selected)
+
+
+## A member who left the party mid-room takes his panel with him; the selection is the party's.
+func _on_member_removed(_unit: Unit) -> void:
+	input.cancel_targeting()
+	hud.bind_party(party)
+	if selected != null:
+		hud.show_selected(selected)
+	party_changed.emit()
 
 
 ## The Gift bar shows the selected member's Gifts as they now are; targeting closes, as indices move.

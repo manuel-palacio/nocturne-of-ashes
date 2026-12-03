@@ -20,6 +20,9 @@ signal notice_requested(text: String, args: Array)
 ## Said when a click to feed finds the controlled unit's Blood and health both full, and it attacks
 ## instead.
 const FULL_BLOOD_TEXT: String = "%s's Blood is full"
+## Said when the panel of a member standing out of the fight is pressed (`Unit.standing_out`): he is not
+## selected.
+const STANDING_OUT_TEXT: String = "%s stands aside from this fight."
 
 ## The keys' actions taken in the order they arrive among clicks (and polled, for presses that send no
 ## event). The pause and Enter on the fall prompt stay with `Main`: their order against a click does
@@ -360,6 +363,9 @@ func point_at(screen_position: Vector2) -> void:
 func press_member(member: Unit) -> void:
 	if not enabled or suspended:
 		return
+	if member.standing_out:
+		notice_requested.emit(STANDING_OUT_TEXT, [member.display_name])
+		return
 	_close_stale_targeting()
 	if member_intent(member).action == ClickIntent.Action.RITE:
 		_use_targeted_on(member)
@@ -372,7 +378,7 @@ func press_member(member: Unit) -> void:
 ## off.
 func member_intent(member: Unit) -> ClickIntent:
 	var intent := ClickIntent.new()
-	if not enabled or suspended:
+	if not enabled or suspended or member.standing_out:
 		return intent
 	intent.unit = member
 	var gifts: GiftUser = _gifts()

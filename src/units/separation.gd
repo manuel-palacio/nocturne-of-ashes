@@ -7,7 +7,8 @@ extends Node
 ## walk speed, so its walk always gains and the stall check never sees it held; an attacker is never
 ## pushed out of melee range, nor farther from its target when already out of it. Dead, stunned and
 ## feeding units are never pushed (stunned covers a meal held by a feed), nor the figure a scene keeps in
-## an inviolable place (`InviolablePlace`); every living unit pushes.
+## an inviolable place (`InviolablePlace`); every living unit pushes, but one standing out of the fight
+## (`Unit.standing_out`), who neither pushes nor is pushed.
 ## Two units on the very same spot part along X, the one that entered the tree later towards +X, the
 ## same way every time. Units still do not collide with each other: walls stop a pushed unit as they
 ## stop a walking one.
@@ -62,14 +63,15 @@ func pressed() -> bool:
 
 ## The flat velocity, Y zero, that moves the unit apart from its neighbours this frame.
 func push() -> Vector3:
-	if not _unit.is_alive() or _unit.is_stunned() or _unit.is_feeding() or InviolablePlace.keeps(_unit):
+	if not _unit.is_alive() or _unit.is_stunned() or _unit.is_feeding() or InviolablePlace.keeps(_unit) \
+			or _unit.standing_out:
 		return Vector3.ZERO
 	var here: Vector3 = _unit.global_position
 	var total := Vector2.ZERO
 	var mine: int = _all.find(_unit)
 	for index: int in _all.size():
 		var other: Unit = _all[index]
-		if index == mine or not other.is_alive() or not other.is_inside_tree():
+		if index == mine or not other.is_alive() or not other.is_inside_tree() or other.standing_out:
 			continue
 		var away := Vector2(here.x - other.global_position.x, here.z - other.global_position.z)
 		var gap: float = away.length()

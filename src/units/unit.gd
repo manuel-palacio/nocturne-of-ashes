@@ -24,6 +24,8 @@ signal fury_started
 signal fury_ended
 ## `mortal` changed.
 signal mortal_changed
+## `standing_out` changed.
+signal standing_out_changed
 
 @export var stats: Stats
 @export var faction: StringName = &"player"
@@ -88,6 +90,28 @@ var mortal: bool = false:
 		mortal_changed.emit()
 ## While above 0, no hit takes the unit's health under this.
 var health_floor: int = 0
+## Whether this party member stands out of the fight, as the scene sets it (`SceneRunner.stand_out()`):
+## out of the fighters' group and off every physics layer, so no brain, Rite, bolt or click finds him and
+## nobody is pushed by him or pushes him (`Separation`); no blow touches him (`take_hit()`); his party
+## gives him no brain and no selection (`Party`). Set, he drops what he was doing and every effect on
+## him. Never saved: a reload brings him back into the fight, for the scene to set again.
+var standing_out: bool = false:
+	set(value):
+		if value == standing_out:
+			return
+		standing_out = value
+		if is_node_ready():
+			if standing_out:
+				_fury.end()
+				_orders.clear()
+				clear_effects()
+				remove_from_group(&"units")
+				collision_layer = 0
+			else:
+				add_to_group(&"units")
+				if is_alive():
+					collision_layer = 2
+		standing_out_changed.emit()
 
 ## A mortal out of a fight catches his breath: once he has gone `MORTAL_REST_AFTER` seconds without a
 ## blow landing on him, he mends `MORTAL_RECOVERY` health a second, up to his maximum. Not while a
@@ -354,10 +378,11 @@ func is_wading() -> bool:
 ## Deals `amount`, scaled by the damage this unit takes (and by `blow_share` for a plain blow: not a
 ## `rite`, a Rite's wound, nor one whose `source` cuts through), and never less than 1, nor more than
 ## takes the health down to `health_floor`. Returns the health removed, which `was_hit` also carries (a
-## blow stopped at the floor is still a blow, of 0); 0 for amounts of 0 or less and for the dead. A
+## blow stopped at the floor is still a blow, of 0); 0 for amounts of 0 or less, for the dead and for
+## one standing out of the fight (`standing_out`), on whom nothing lands. A
 ## killing blow is announced as a hit before the death.
 func take_hit(amount: int, source: Unit = null, rite: bool = false) -> int:
-	if amount <= 0 or not is_alive():
+	if amount <= 0 or not is_alive() or standing_out:
 		return 0
 	var health_before: int = stats.health
 	var share: float = 1.0

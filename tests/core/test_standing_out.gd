@@ -1,0 +1,262 @@
+# tests/core/test_standing_out.gd
+extends GutTest
+## A party member standing out of a fight (`Unit.standing_out`, set and cleared by the scene:
+## `SceneRunner.stand_out()`), in the last lock's test room: he cannot be selected (Tab skips him, his
+## panel says so and refuses the click with a notice), has no brain, is in nobody's way, is never
+## targeted, struck, stilled, healed or raised by the fight's rules, and counts for nothing in it; then
+## he leaves the party (`GameState.leave()`), walking out by a mark, and the party of two, and of one,
+## is a party: Tab, panels, following, the save and a reload.
+
+const ROOM: PackedScene = preload("res://tests/fixtures/lock_room.tscn")
+const RITE_ENEMY: PackedScene = preload("res://tests/fixtures/units/rite_enemy.tscn")
+const NAMES: Array[StringName] = [&"EnemySpawnCentre", &"EnemySpawnGuard"]
+
+var main: Main
+var encounter: Encounter
+var runner: SceneRunner
+
+
+func after_each() -> void:
+	Story.finish(main)
+
+
+func _boot() -> void:
+	var state := GameState.fragua_beginning()
+	state.join(&"zahra")
+	state.join(&"gonzalo")
+	state.room = &"lock_test"
+	main = Story.boot(self, state, false, {&"lock_test": ROOM})
+	await wait_physics_frames(5)
+	encounter = main.find_child("Encounter") as Encounter
+	runner = main.find_child("SceneRunner", true, false) as SceneRunner
+
+
+func _member(id: StringName) -> Unit:
+	for member: Unit in main.party:
+		if member.member_id == id:
+			return member
+	return null
+
+
+func _brain(unit: Unit) -> CombatBrain:
+	return unit.get_node("Brain") as CombatBrain
+
+
+func _panel_of(unit: Unit) -> PartyMemberPanel:
+	for panel: PartyMemberPanel in main.hud.panels():
+		if panel.unit() == unit:
+			return panel
+	return null
+
+
+## Gonzalo out of the fight, at the room's far side.
+func _gonzalo_out() -> Unit:
+	var gonzalo: Unit = _member(&"gonzalo")
+	gonzalo.global_position = Vector3(-7, 0, 7)
+	runner.stand_out("gonzalo", true)
+	await wait_physics_frames(2)
+	return gonzalo
+
+
+# --- Standing out ---
+
+func test_standing_out_he_cannot_be_selected_by_tab_or_his_panel() -> void:
+	await _boot()
+	var gonzalo: Unit = await _gonzalo_out()
+	assert_true(gonzalo.standing_out)
+	main.select_next()
+	assert_eq(main.selected, _member(&"zahra"))
+	main.select_next()
+	assert_eq(main.selected, main.player, "Tab skips him")
+	main.select(gonzalo)
+	assert_eq(main.selected, main.player, "nor is he selected otherwise")
+	main.input.press_member(gonzalo)
+	await wait_process_frames(1)
+	assert_eq(main.selected, main.player, "his panel's click is refused")
+	assert_eq(main.hud.notice(), PlayerInput.STANDING_OUT_TEXT, "and says why")
+	await wait_process_frames(2)
+	assert_eq((_panel_of(gonzalo).find_child("StateLabel") as Label).text, "Stands aside")
+	assert_lt(_panel_of(gonzalo).modulate.a, 1.0, "his panel is dimmed")
+
+
+func test_a_selected_member_who_stands_out_hands_the_selection_back() -> void:
+	await _boot()
+	main.select(_member(&"gonzalo"))
+	await _gonzalo_out()
+	assert_eq(main.selected, main.player)
+
+
+func test_standing_out_he_has_no_brain_whoever_is_selected() -> void:
+	await _boot()
+	var gonzalo: Unit = await _gonzalo_out()
+	assert_false(_brain(gonzalo).enabled)
+	main.select(_member(&"zahra"))
+	main.select(main.player)
+	assert_false(_brain(gonzalo).enabled, "selection does not wake him")
+	# The Rite bars the selections rebuilt are freed at the frame's end.
+	await wait_physics_frames(2)
+
+
+func test_through_a_whole_fight_he_is_neither_targeted_struck_nor_in_the_way() -> void:
+	await _boot()
+	var gonzalo: Unit = await _gonzalo_out()
+	var health: int = gonzalo.stats.health
+	encounter.wake(NAMES)
+	var targeted: Array[bool] = [false]
+	var watch := func() -> void:
+		for enemy: Unit in encounter.enemies:
+			if enemy.attack_target() == gonzalo:
+				targeted[0] = true
+	get_tree().physics_frame.connect(watch)
+	await wait_seconds(5.0)
+	get_tree().physics_frame.disconnect(watch)
+	assert_false(targeted[0], "nobody went for him")
+	assert_eq(gonzalo.stats.health, health)
+	assert_eq(gonzalo.take_hit(50, encounter.enemies[0]), 0, "a blow does nothing")
+	assert_eq(gonzalo.collision_layer, 0, "no click, no bolt finds him")
+	assert_false(gonzalo.is_in_group(&"units"), "no brain sees him")
+	assert_eq(gonzalo.current_order(), Unit.Order.NONE, "he did nothing")
+
+
+func test_he_neither_pushes_nor_is_pushed() -> void:
+	await _boot()
+	var gonzalo: Unit = await _gonzalo_out()
+	var zahra: Unit = _member(&"zahra")
+	_brain(zahra).enabled = false
+	zahra.global_position = gonzalo.global_position + Vector3(0.2, 0, 0)
+	var gonzalo_at: Vector3 = gonzalo.global_position
+	var zahra_at: Vector3 = zahra.global_position
+	await wait_physics_frames(10)
+	assert_lt(Arena.flat(zahra.global_position, zahra_at), 0.05, "she is not pushed off him")
+	assert_lt(Arena.flat(gonzalo.global_position, gonzalo_at), 0.05, "nor he off her")
+
+
+func test_he_is_not_healed_raised_or_stilled_by_the_fights_rules() -> void:
+	await _boot()
+	var gonzalo: Unit = await _gonzalo_out()
+	var zahra: Unit = _member(&"zahra")
+	var mend: Gift = (zahra.get_node("Gifts") as GiftUser).gift(0)
+	gonzalo.global_position = zahra.global_position + Vector3(1, 0, 0)
+	await wait_physics_frames(2)
+	assert_false(mend.can_target(zahra, gonzalo), "no Rite reaches him")
+	var her: Unit = RITE_ENEMY.instantiate()
+	main.find_child("Units").add_child(her)
+	her.global_position = main.player.global_position + Vector3(0, 0, 3)
+	await wait_physics_frames(2)
+	var brain: RiteBrain = her.get_node("Brain")
+	assert_false(brain.may_still(gonzalo))
+	zahra.take_hit(Arena.LETHAL)
+	await wait_physics_frames(2)
+	assert_false(brain.may_still(main.player), "with Zahra down Álvar is the last free: he does not count")
+
+
+func test_standing_in_again_he_is_one_of_the_party() -> void:
+	await _boot()
+	var gonzalo: Unit = await _gonzalo_out()
+	runner.stand_out("gonzalo", false)
+	await wait_physics_frames(2)
+	assert_false(gonzalo.standing_out)
+	assert_true(gonzalo.is_in_group(&"units"))
+	assert_eq(gonzalo.collision_layer, Encounter.UNITS_LAYER)
+	assert_true(_brain(gonzalo).enabled)
+	main.select(gonzalo)
+	assert_eq(main.selected, gonzalo)
+
+
+func test_a_reload_brings_him_back_in_the_fight() -> void:
+	await _boot()
+	await _gonzalo_out()
+	main.reload_checkpoint()
+	await wait_physics_frames(4)
+	assert_false(_member(&"gonzalo").standing_out, "only the scene sets it, again")
+
+
+# --- Leaving ---
+
+## Gonzalo walks out by the mark and leaves the party.
+func _gonzalo_leaves() -> void:
+	await runner.walk_out("gonzalo", "Mark_Withdraw")
+	main.state.leave(&"gonzalo")
+	await wait_physics_frames(3)
+
+
+func test_he_walks_out_and_the_party_is_two() -> void:
+	await _boot()
+	await _gonzalo_out()
+	await _gonzalo_leaves()
+	assert_eq(main.party.size(), 2)
+	assert_null(_member(&"gonzalo"))
+	assert_eq(main.hud.panels().size(), 2, "two panels")
+	assert_eq(main.state.joined(), [&"alvar", &"zahra"] as Array[StringName])
+	assert_eq(main.state.vitals(&"gonzalo"), GameState.NO_VITALS, "his vitals go with him")
+	var data: Dictionary = main.state.to_dict()
+	assert_false((data["joined"] as Array).has("gonzalo"))
+	assert_false((data["vitals"] as Dictionary).has("gonzalo"))
+	main.select_next()
+	assert_eq(main.selected, _member(&"zahra"))
+	main.select_next()
+	assert_eq(main.selected, main.player, "Tab goes round two")
+	await wait_physics_frames(2)
+
+
+func test_the_party_of_two_follows_saves_and_reloads() -> void:
+	await _boot()
+	await _gonzalo_leaves()
+	main.checkpoint()
+	main.player.order_move(Vector3(5, 0, -6))
+	await wait_seconds(3.0)
+	assert_lt(Arena.flat(_member(&"zahra").global_position, main.player.global_position), 5.0, "she follows him")
+	main.reload_checkpoint()
+	await wait_physics_frames(4)
+	assert_eq(main.party.size(), 2)
+	assert_eq(main.hud.panels().size(), 2)
+	var saved: GameState = main.store.load_state()
+	assert_eq(saved.joined(), [&"alvar", &"zahra"] as Array[StringName])
+	var companion: Node3D = main.room.entry(&"start").get_node("Companion1")
+	assert_lt(Arena.flat(_member(&"zahra").global_position, companion.global_position), 0.5, "she takes the first place")
+
+
+func test_alvar_alone_is_still_a_party() -> void:
+	await _boot()
+	await _gonzalo_leaves()
+	main.state.leave(&"zahra")
+	await wait_physics_frames(3)
+	assert_eq(main.party.size(), 1)
+	assert_eq(main.hud.panels().size(), 1)
+	main.select_next()
+	assert_eq(main.selected, main.player)
+	main.checkpoint()
+	main.reload_checkpoint()
+	await wait_physics_frames(4)
+	assert_eq(main.party.size(), 1)
+	assert_eq(main.state.joined(), [&"alvar"] as Array[StringName])
+
+
+func test_the_leader_never_leaves() -> void:
+	await _boot()
+	main.state.leave(&"alvar")
+	await wait_physics_frames(2)
+	assert_true(main.state.has_joined(&"alvar"))
+	assert_eq(main.party.size(), 3)
+
+
+func test_a_member_selected_as_he_leaves_hands_the_selection_back() -> void:
+	await _boot()
+	main.select(_member(&"zahra"))
+	main.state.leave(&"zahra")
+	await wait_physics_frames(3)
+	assert_eq(main.selected, main.player)
+	assert_eq(main.hud.panels().size(), 2)
+	assert_eq(main.rig.target, main.player)
+
+
+func test_the_hooks_stand_him_out_and_let_him_leave() -> void:
+	await _boot()
+	var hooks := StoryHooks.new(main.state, func() -> Unit: return main.player, runner)
+	hooks.stand_out("gonzalo")
+	assert_true(_member(&"gonzalo").standing_out)
+	hooks.stand_in("gonzalo")
+	assert_false(_member(&"gonzalo").standing_out)
+	hooks.leave_party("gonzalo")
+	await wait_physics_frames(3)
+	assert_eq(main.party.size(), 2)
