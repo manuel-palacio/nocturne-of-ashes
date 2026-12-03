@@ -9,7 +9,7 @@ signal stalled
 
 ## A walk that has moved the unit less than this in `_STALL_TIME` is dropped, with a warning (saying
 ## where it stood, where it was heading and what held it) unless awake enemies press round it
-## (`Unit.is_pressed()`).
+## (`Unit.is_pressed()`) or `warns_on_stall` is off.
 const _STALL_DISTANCE: float = 0.1
 const _STALL_TIME: float = 1.0
 ## A walk still waiting to be planned after this many seconds is dropped with a warning: its map
@@ -18,6 +18,9 @@ const _PLAN_TIME: float = 5.0
 
 ## When false, a walk that makes no progress carries on: a chase re-aims on its own instead.
 var stall_check: bool = true
+## When false, a walk that makes no progress is dropped without the warning: whoever ordered it says
+## what it makes of it (a scene's walk is taken up again, `SceneRunner`, and warns only once given up).
+var warns_on_stall: bool = true
 
 var _walking: bool = false
 ## True while the walk waits for the navigation map to contain a navmesh, or for the landing.
@@ -167,7 +170,7 @@ func _check_progress(delta: float) -> void:
 	if _stall_timer >= _STALL_TIME:
 		# Held up with others pressing round it (men coming down a narrow walk at it) is a fight, not a
 		# fault: the walk ends quietly. Held up with nobody about, something is wrong: say so.
-		if not _unit.is_pressed():
+		if warns_on_stall and not _unit.is_pressed():
 			push_warning("Unit %s made no progress on its move order for %.1f s; stopping. %s" % [_unit.name,
 					_STALL_TIME, _stall_report()])
 		halt()

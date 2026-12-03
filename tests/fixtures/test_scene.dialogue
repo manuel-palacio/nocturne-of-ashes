@@ -12,6 +12,13 @@ do set_flag("walked")
 Smith: There.
 => END
 
+~ walk_alvar
+Smith: Come here.
+do walk("alvar", "Mark_B")
+do set_flag("walked")
+Smith: Good.
+=> END
+
 ~ walk_enemy
 Smith: Come here.
 do walk("EnemySpawnAmbush1", "Mark_B")

@@ -29,8 +29,13 @@ const LIFT_TIME: float = 0.4
 ## On a screen faded to black a walk sets the figure down at once. Otherwise a walk is given this many
 ## times the time its distance needs at the figure's pace, and this many
 ## seconds more. A figure that has not arrived by then, or whose walk is dropped, is set down at the
-## mark only where nobody sees it (`_unseen()`: the screen dark, or both it and the mark off screen);
-## in view, the walk is an error and the conversation is recovered, as for any refused call. Nobody is
+## mark only where nobody sees it (`_unseen()`: the screen dark, or both it and the mark off screen).
+## In view, a walk its mover dropped for making no progress (a lip it cannot climb, someone in the way)
+## is first taken up again after a step back (`STALL_RETRIES`); a walk still short after that, or out
+## of time, leaves the figure standing where it is, with a warning, and the conversation goes on: a
+## companion's or another figure's place in a scene is never worth a checkpoint's reload. Only Álvar's
+## own walks, which the scene goes on from (where he stands is where the next lines and places are
+## met), are still an error then, and the conversation is recovered, as for any refused call. Nobody is
 ## ever seen jumping.
 const WALK_ALLOWANCE: float = 2.0
 const WALK_SPARE: float = 2.0
@@ -42,6 +47,12 @@ const ENDED_NEAR: float = 1.2
 const WALK_RETRIES: int = 3
 ## ... if it got at least this far, in metres, since it was last ordered.
 const WALK_RETRY_PROGRESS: float = 0.5
+## A walk dropped in view for making no progress is taken up again this many times, each after a step
+## back of `STEP_BACK` metres the way it came (to the nearest point of the navmesh there), given at
+## most `STEP_BACK_TIME` seconds.
+const STALL_RETRIES: int = 2
+const STEP_BACK: float = 0.6
+const STEP_BACK_TIME: float = 1.5
 ## A figure sent off (`run_off()`) goes this far on once out of view, so that it lies out of view.
 const RUN_OFF_BEYOND: float = 2.5
 ## Seconds of game time a figure sent off may take to run on out of view once its mark is reached in
@@ -885,18 +896,24 @@ func _walk_to(unit: Unit, point: Vector3, allowed: float) -> void:
 		_release(unit)
 		return
 	_world_hold.let_go(unit, true)
+	# The walk's stalls are this runner's to judge: its mover drops them quietly (`Mover.warns_on_stall`).
+	var mover := unit.get_node_or_null(^"Mover") as Mover
+	if mover != null:
+		mover.warns_on_stall = false
 	unit.order_move(point, Unit.Issuer.SYSTEM)
 	if allowed < 0.0:
 		allowed = walk_time(unit, point) * WALK_ALLOWANCE + WALK_SPARE
 	var until: float = _clock + allowed
 	var retries: int = WALK_RETRIES
+	var stalls_left: int = STALL_RETRIES
 	var tried_from: Vector3 = unit.global_position
 	while generation == _generation and is_instance_valid(unit) and unit.is_alive():
 		if flat(unit.global_position, point) <= ARRIVED:
 			break
+		var dropped: bool = unit.current_order() != Unit.Order.MOVE
 		# A walk its mover dropped short after getting somewhere (a stall: someone in the way for a
 		# moment) is taken up again; one that never got going is not.
-		if unit.current_order() != Unit.Order.MOVE and flat(unit.global_position, point) > ENDED_NEAR \
+		if dropped and flat(unit.global_position, point) > ENDED_NEAR \
 				and retries > 0 and _clock < until and flat(unit.global_position, tried_from) >= WALK_RETRY_PROGRESS:
 			retries -= 1
 			tried_from = unit.global_position
@@ -904,19 +921,56 @@ func _walk_to(unit: Unit, point: Vector3, allowed: float) -> void:
 			await _ticked
 			continue
 		# A walk the mover ended a little short of its mark (pressed by someone beside it) has arrived.
-		if unit.current_order() != Unit.Order.MOVE and flat(unit.global_position, point) <= ENDED_NEAR:
+		if dropped and flat(unit.global_position, point) <= ENDED_NEAR:
 			break
-		if unit.current_order() != Unit.Order.MOVE or _clock >= until:
+		if dropped and stalls_left > 0 and not _unseen(unit.global_position, point):
+			# Dropped in view with no progress: a step back the way it came, and on again.
+			stalls_left -= 1
+			await _step_back(unit, point, generation)
+			if generation != _generation or not is_instance_valid(unit) or not unit.is_alive():
+				break
+			tried_from = unit.global_position
+			unit.order_move(point, Unit.Issuer.SYSTEM)
+			until = maxf(until, _clock + walk_time(unit, point) * WALK_ALLOWANCE + WALK_SPARE)
+			await _ticked
+			continue
+		if dropped or _clock >= until:
+			var why: String = "its walk ended" if dropped else "out of time"
 			if _unseen(unit.global_position, point):
 				unit.global_position = point
+			elif unit == _party.leader:
+				# Álvar's place is what the scene goes on from.
+				push_error("%s could not walk to %s in view of the player: %s at %s" % [unit.name, point, why,
+						unit.global_position])
 			else:
-				push_error("%s could not walk to %s in view of the player: %s at %s" % [unit.name, point,
-						"its walk ended" if unit.current_order() != Unit.Order.MOVE else "out of time", unit.global_position])
+				# Left standing where it is: not worth ending the conversation over.
+				push_warning("%s could not walk to %s in view of the player (%s); left standing at %s" % [unit.name,
+						point, why, unit.global_position])
 			break
 		await _ticked
 	if generation != _generation or not is_instance_valid(unit):
 		return
 	_release(unit)
+
+
+## Steps `unit`, whose walk to `point` was dropped, back `STEP_BACK` the way it came (against its last
+## heading, or away from `point`), to the nearest point of the navmesh there, for at most
+## `STEP_BACK_TIME`; returns once there, stopped, or at once on a reset.
+func _step_back(unit: Unit, point: Vector3, generation: int) -> void:
+	var mover := unit.get_node_or_null(^"Mover") as Mover
+	var ahead: Vector3 = mover.heading() if mover != null else Vector3.ZERO
+	if ahead.length() < 0.01:
+		ahead = point - unit.global_position
+	ahead.y = 0.0
+	ahead = ahead.normalized() if ahead.length() > 0.01 else unit.global_transform.basis.z
+	var back: Vector3 = _on_navmesh(unit.global_position - ahead * STEP_BACK)
+	unit.order_move(back, Unit.Issuer.SYSTEM)
+	var until: float = _clock + STEP_BACK_TIME
+	while generation == _generation and is_instance_valid(unit) and unit.is_alive() \
+			and unit.current_order() == Unit.Order.MOVE and _clock < until:
+		await _ticked
+	if is_instance_valid(unit) and unit.current_order() == Unit.Order.MOVE:
+		unit.stop()
 
 
 ## Whether a figure moved from `from` to `to` at once would be seen: not while the screen is dark, nor
@@ -967,6 +1021,9 @@ func _release(unit: Unit) -> void:
 	_walking.erase(unit)
 	if not is_instance_valid(unit):
 		return
+	var mover := unit.get_node_or_null(^"Mover") as Mover
+	if mover != null:
+		mover.warns_on_stall = true
 	if unit.current_order() == Unit.Order.MOVE and unit.order_issuer() == Unit.Issuer.SYSTEM:
 		unit.stop()
 	_world_hold.let_go(unit, false)

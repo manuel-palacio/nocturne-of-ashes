@@ -248,16 +248,63 @@ func test_a_walk_dropped_once_on_the_way_is_taken_up_again() -> void:
 	assert_lt(_flat(_elena().global_position, _mark("Mark_A").global_position), SceneRunner.ENDED_NEAR + 0.1)
 
 
-func test_a_walk_that_cannot_end_in_view_is_an_error_not_a_jump() -> void:
+## A companion's walk that cannot end in view (here she is too slow to get anywhere) leaves her standing
+## where she is, with a warning, and the conversation goes on: a cosmetic walk never costs the
+## checkpoint. She is never set down at the mark in view.
+func test_a_walk_that_cannot_end_in_view_leaves_her_standing_and_the_conversation_goes_on() -> void:
 	await _boot()
 	main.rig.snap_to_target()
 	_elena().move_speed = 0.05
+	var failed: Array[int] = [0]
+	(main.find_child("Conversation") as Conversation).failed.connect(func() -> void: failed[0] += 1)
 	await _talk("walk")
 	await _advance()
-	await wait_seconds(2.5)
-	assert_push_error("could not walk")
+	await wait_until(func() -> bool: return main.state.has_flag(&"walked"), 12.0)
+	assert_true(main.state.has_flag(&"walked"), "the conversation went on past the walk")
+	assert_eq(failed[0], 0, "it did not end in an error")
 	assert_gt(_flat(_elena().global_position, _mark("Mark_B").global_position), 2.0, "she was not set down at the mark")
+	await wait_physics_frames(3)
+	assert_eq(main.dialogue.line_text(), "There she is.")
+	assert_eq(_elena().process_mode, Node.PROCESS_MODE_INHERIT, "held with the world again")
+
+
+## Álvar's own walk is what a scene goes on from: one that cannot end in view is still an error, not a
+## jump.
+func test_alvars_walk_that_cannot_end_in_view_is_an_error_not_a_jump() -> void:
+	await _boot()
+	main.rig.snap_to_target()
+	main.player.move_speed = 0.05
+	await _talk("walk_alvar")
+	await _advance()
+	await wait_until(func() -> bool: return not main.is_talking(), 12.0)
+	assert_push_error("could not walk")
+	assert_gt(_flat(main.player.global_position, _mark("Mark_B").global_position), 2.0, "he was not set down at the mark")
 	_assert_clean()
+
+
+## A walk its mover drops in view with no progress (a lip it cannot climb) is taken up again after a
+## step back, at most `SceneRunner.STALL_RETRIES` times, quietly: no warning from the mover while the
+## runner takes it up.
+func test_a_walk_dropped_with_no_progress_steps_back_and_goes_on() -> void:
+	await _boot()
+	main.rig.snap_to_target()
+	await _talk("walk_far")
+	await _advance()
+	await wait_physics_frames(2)
+	var mover: Mover = _elena().get_node("Mover")
+	assert_false(mover.warns_on_stall, "the scene judges its walk's stalls")
+	# Dropped at once, with no progress since it was ordered: a stall.
+	var before: Vector3 = _elena().global_position
+	_elena().stop()
+	await wait_physics_frames(2)
+	assert_eq(_elena().current_order(), Unit.Order.MOVE, "ordered again: the step back")
+	var mark_a: Vector3 = _mark("Mark_A").global_position
+	assert_lt(_flat(mover.destination(), before), SceneRunner.STEP_BACK + 0.3, "a short step")
+	assert_gt(_flat(mover.destination(), mark_a), _flat(before, mark_a), "back, away from the mark")
+	await wait_until(func() -> bool: return main.state.has_flag(&"walked"), 10.0)
+	assert_true(main.state.has_flag(&"walked"), "she got there in the end")
+	assert_lt(_flat(_elena().global_position, _mark("Mark_A").global_position), SceneRunner.ENDED_NEAR + 0.1)
+	assert_true(mover.warns_on_stall, "her mover warns again once the scene is done with her")
 
 
 func test_end_scene_clears_the_screen_at_once() -> void:
