@@ -833,6 +833,25 @@ func test_the_published_builds_saves_still_load_where_they_were() -> void:
 		main.queue_free()
 		main = null
 		await wait_physics_frames(2)
+	# The save after the end, kept in its own folder: it enters no room, it shows the closing screen.
+	for file: String in DirAccess.get_files_at(FIXTURES + "the_end/"):
+		if file.get_extension() != "json":
+			continue
+		var store := SaveStore.new()
+		store.path = "user://test_quarter_published_%d.json" % randi()
+		var written := FileAccess.open(store.path, FileAccess.WRITE)
+		written.store_string(FileAccess.get_file_as_string(FIXTURES + "the_end/" + file))
+		written.close()
+		var saved: GameState = store.load_state()
+		store.clear()
+		assert_true(saved.after_the_end, file)
+		main = Story.boot(self, saved)
+		await wait_physics_frames(30)
+		assert_true(main.is_end_open(), "%s: the closing screen" % file)
+		Story.finish(main)
+		main.queue_free()
+		main = null
+		await wait_physics_frames(2)
 
 
 ## The boy is at the gate only if he was sent there.
