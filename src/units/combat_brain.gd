@@ -461,13 +461,17 @@ func _nearest_hostile() -> Unit:
 	return nearest
 
 
-## The living hostiles not taken as a meal: a meal is never chosen, counted or aimed at.
+## The living hostiles not taken as a meal, nor kept in an inviolable place (`InviolablePlace`): a meal
+## is never chosen, counted or aimed at.
 func _open_hostiles() -> Array[Unit]:
 	var taken: Array[Unit] = _others_feed_targets()
 	var hostiles: Array[Unit] = []
 	for node: Node in get_tree().get_nodes_in_group(&"units"):
 		var other: Unit = node as Unit
 		if other == null or other == _unit or not other.is_alive() or Feeder.is_held(other):
+			continue
+		# The figure kept in an inviolable place is not there for any brain.
+		if InviolablePlace.keeps(other):
 			continue
 		if _unit.is_hostile_to(other) and not taken.has(other):
 			hostiles.append(other)

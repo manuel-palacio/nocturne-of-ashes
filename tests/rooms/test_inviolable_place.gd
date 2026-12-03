@@ -1,0 +1,182 @@
+# tests/rooms/test_inviolable_place.gd
+extends GutTest
+## The inviolable place (`InviolablePlace`), in the last lock's test room: the scene sets a follower in
+## it at a task (`SceneRunner.keep_in_place()`), holding a clip for as long as the scene says; no enemy
+## walks into it, is pushed into it or reaches her there; a bolt aimed past her flies over her; the
+## party's own walking and following never take a member into it; a reload, or the scene letting her
+## go, leaves nothing kept.
+
+const ROOM: PackedScene = preload("res://tests/fixtures/lock_room.tscn")
+const CROSSBOWMAN: String = "res://scenes/units/crossbowman.tscn"
+const NAMES: Array[StringName] = [&"EnemySpawnCentre", &"EnemySpawnGuard"]
+
+var main: Main
+var encounter: Encounter
+var runner: SceneRunner
+var place: InviolablePlace
+
+
+func after_each() -> void:
+	Story.finish(main)
+
+
+func _boot() -> void:
+	var state := GameState.fragua_beginning()
+	state.join(&"zahra")
+	state.join(&"gonzalo")
+	state.follow(&"elena")
+	state.room = &"lock_test"
+	main = Story.boot(self, state, false, {&"lock_test": ROOM})
+	await wait_physics_frames(5)
+	encounter = main.find_child("Encounter") as Encounter
+	runner = main.find_child("SceneRunner", true, false) as SceneRunner
+	place = main.room.find_child("Place_Seal") as InviolablePlace
+
+
+func _elena() -> Follower:
+	return main.followers()[0]
+
+
+func _flat(a: Vector3, b: Vector3) -> float:
+	return Arena.flat(a, b)
+
+
+## Sets her at the seal, kneeling.
+func _kneel() -> void:
+	await runner.keep_in_place("elena", "Place_Seal", "sit")
+
+
+func test_the_scene_sets_her_at_her_task_inside_and_she_stays() -> void:
+	await _boot()
+	await _kneel()
+	assert_lt(_flat(_elena().global_position, place.global_position), 0.3, "at the place's heart")
+	assert_eq(place.keeper, _elena())
+	var visual: UnitVisual = _elena().get_node("Visual")
+	assert_eq(visual.posed, &"sit", "holding the clip the scene named")
+	assert_false((_elena().get_node("Brain") as CombatBrain).enabled, "she follows nobody now")
+	encounter.wake(NAMES)
+	await wait_seconds(3.0)
+	assert_lt(_flat(_elena().global_position, place.global_position), 0.3, "through the fight")
+	assert_eq(visual.posed, &"sit")
+
+
+func test_her_task_outlasts_a_conversation() -> void:
+	await _boot()
+	await _kneel()
+	runner.conversation_ended()
+	await wait_physics_frames(3)
+	assert_eq((_elena().get_node("Visual") as UnitVisual).posed, &"sit", "a scene's end does not lift her")
+	assert_eq(place.keeper, _elena())
+
+
+func test_letting_her_go_ends_her_task() -> void:
+	await _boot()
+	await _kneel()
+	runner.release_place("elena")
+	await wait_physics_frames(2)
+	assert_eq((_elena().get_node("Visual") as UnitVisual).posed, &"")
+	assert_true((_elena().get_node("Brain") as CombatBrain).enabled, "she follows again")
+
+
+func test_a_reload_leaves_nothing_kept() -> void:
+	await _boot()
+	await _kneel()
+	main.reload_checkpoint()
+	await wait_physics_frames(5)
+	place = main.room.find_child("Place_Seal") as InviolablePlace
+	assert_null(place.keeper)
+	assert_eq((_elena().get_node("Visual") as UnitVisual).posed, &"")
+
+
+func test_no_enemy_walks_into_it() -> void:
+	await _boot()
+	await _kneel()
+	encounter.wake(NAMES)
+	var guard: Unit = encounter.enemy_named(&"EnemySpawnGuard")
+	(guard.get_node("Brain") as CombatBrain).enabled = false
+	guard.order_move(place.global_position)
+	var nearest: Array[float] = [INF]
+	var watch := func() -> void: nearest[0] = minf(nearest[0], _flat(guard.global_position, place.global_position))
+	get_tree().physics_frame.connect(watch)
+	await wait_seconds(4.0)
+	get_tree().physics_frame.disconnect(watch)
+	assert_gte(nearest[0], place.radius - 0.01, "never inside")
+
+
+func test_no_enemy_is_pushed_or_set_into_it() -> void:
+	await _boot()
+	await _kneel()
+	encounter.wake(NAMES)
+	var guard: Unit = encounter.enemy_named(&"EnemySpawnGuard")
+	(guard.get_node("Brain") as CombatBrain).enabled = false
+	guard.global_position = place.global_position + Vector3(0.3, 0, 0)
+	await wait_physics_frames(2)
+	assert_gte(_flat(guard.global_position, place.global_position), place.radius - 0.01, "put out at once")
+	assert_lt(_flat(_elena().global_position, place.global_position), 0.3, "and she is not pushed")
+
+
+func test_no_enemy_targets_her() -> void:
+	await _boot()
+	await _kneel()
+	encounter.wake(NAMES)
+	await wait_seconds(2.0)
+	for enemy: Unit in encounter.enemies:
+		assert_ne(enemy.attack_target(), _elena())
+
+
+func test_a_bolt_aimed_past_her_flies_over_her() -> void:
+	await _boot()
+	await _kneel()
+	var units: Node = main.find_child("Units")
+	var xbow: Unit = (load(CROSSBOWMAN) as PackedScene).instantiate()
+	units.add_child(xbow)
+	xbow.global_position = place.global_position + Vector3(0, 0, 5)
+	main.player.global_position = place.global_position + Vector3(0, 0, -3)
+	(xbow.get_node("Brain") as CombatBrain).enabled = false
+	await wait_physics_frames(3)
+	var weapon: RangedAttack = xbow.get_node("Ranged")
+	var before: int = main.player.stats.health
+	assert_true(weapon.try_shoot(main.player), "the line passes over her")
+	await wait_seconds(1.5)
+	assert_lt(main.player.stats.health, before, "the bolt reached him")
+	assert_lt(_flat(_elena().global_position, place.global_position), 0.3)
+
+
+func test_the_party_walks_round_it_and_follows_round_it() -> void:
+	await _boot()
+	await _kneel()
+	for member: Unit in main.party:
+		member.global_position = place.global_position + Vector3(0, 0, -3.5) + Vector3(member.get_index() * 0.6 - 1.0, 0, 0)
+	await wait_physics_frames(3)
+	main.player.order_move(place.global_position + Vector3(0.5, 0, 4.0))
+	var nearest: Array[float] = [INF]
+	var watch := func() -> void:
+		for member: Unit in main.party:
+			nearest[0] = minf(nearest[0], _flat(member.global_position, place.global_position))
+	get_tree().physics_frame.connect(watch)
+	await wait_seconds(6.0)
+	get_tree().physics_frame.disconnect(watch)
+	assert_gte(nearest[0], place.radius - 0.01, "nobody of the party stepped inside")
+	assert_lt(_flat(main.player.global_position, place.global_position + Vector3(0.5, 0, 4.0)), 1.5, "he got round")
+
+
+func test_a_place_outside_a_room_keeps_no_one_out() -> void:
+	await _boot()
+	assert_null(InviolablePlace.containing(Vector3(50, 0, 50)))
+	assert_eq(InviolablePlace.containing(place.global_position), place)
+
+
+## The room's floor leaves the place out: a path across the room goes round it, not through it.
+func test_paths_go_round_it() -> void:
+	await _boot()
+	var map: RID = main.room.get_world_3d().navigation_map
+	var from: Vector3 = place.global_position + Vector3(0.2, 0, -4)
+	var to: Vector3 = place.global_position + Vector3(-0.2, 0, 4)
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(map, from, to, true)
+	assert_gt(path.size(), 2, "a path that bends")
+	for index: int in range(1, path.size()):
+		var a := Vector2(path[index - 1].x, path[index - 1].z)
+		var b := Vector2(path[index].x, path[index].z)
+		var centre := Vector2(place.global_position.x, place.global_position.z)
+		var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(centre, a, b)
+		assert_gte(nearest.distance_to(centre), place.radius, "the path keeps out")

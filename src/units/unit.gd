@@ -185,6 +185,8 @@ func _physics_process(delta: float) -> void:
 	if not was_on_floor:
 		velocity.y -= _gravity * delta
 	_move_body(_separation.push())
+	# Nobody stands inside an inviolable place but the one the scene keeps there.
+	InviolablePlace.keep_out(self)
 	_mover.after_move(delta, was_on_floor)
 
 

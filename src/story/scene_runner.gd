@@ -127,6 +127,9 @@ var _leaving: Dictionary = {}  # Unit -> true
 var _running_on: Dictionary = {}  # Unit -> true
 ## How many times each of those has run on and still been in view.
 var _run_ons_failed: Dictionary = {}  # Unit -> int
+## The figures a scene keeps at a task in an inviolable place (`keep_in_place()`), each with its place
+## and whether its brain was on: kept through the conversations' ends, until `release_place()` or a reset.
+var _kept: Dictionary = {}  # Unit -> [InviolablePlace, bool]
 ## Game time in seconds, counted by physics ticks: the waits are measured by it, not by the clock, so a
 ## long gap with no frames (a browser tab hidden, then shown again) is not counted as time waited.
 var _clock: float = 0.0
@@ -151,6 +154,7 @@ func reset() -> void:
 	_generation += 1
 	_resets += 1
 	_release_all()
+	_release_kept()
 	_leaving.clear()
 	_running_on.clear()
 	_run_ons_failed.clear()
@@ -693,6 +697,82 @@ func slide(mark_name: String, x: float, seconds: float) -> void:
 		if done >= 1.0:
 			return
 		await _drawn
+
+
+## Sets the figure `figure_name` at a task in the room's inviolable place `place_name` (an
+## `InviolablePlace`), holding the clip `clip_name`, and returns once she is there: walked to its edge
+## by the floor, then carried straight in (set down at once on a dark screen), her brain off, the
+## place's keeper, as Elena kneels at the ninth seal. She stays so through the fight and the
+## conversations' ends, until `release_place()`, or a reset (a reload, a room entered).
+func keep_in_place(figure_name: String, place_name: String, clip_name: String) -> void:
+	var unit: Unit = figure(figure_name)
+	var place := mark(place_name) as InviolablePlace
+	var visual: UnitVisual = unit.get_node_or_null(^"Visual") as UnitVisual if unit != null else null
+	if unit == null or place == null or visual == null or not visual.has_clip(StringName(clip_name)):
+		push_error("A conversation asked to keep %s at %s as %s: %s" % [figure_name, place_name, clip_name,
+				"there is no such figure" if visual == null else "there is no such place" if place == null
+				else "there is no such clip"])
+		return
+	var generation: int = _generation
+	var brain := unit.get_node_or_null(^"Brain") as CombatBrain
+	if not _kept.has(unit):
+		_kept[unit] = [place, brain != null and brain.enabled]
+	if brain != null:
+		brain.enabled = false
+	if _hud.fade() >= 0.99:
+		unit.global_position = place.global_position
+	elif not place.has_point(unit.global_position):
+		await _walk_to(unit, place.global_position, -1.0)
+		if generation != _generation or not is_instance_valid(unit):
+			return
+		_world_hold.let_go(unit, true)
+		await carry(unit, place.global_position, func(_u: Unit) -> bool: return false,
+				func() -> bool: return generation == _generation)
+		if is_instance_valid(unit):
+			_world_hold.let_go(unit, false)
+		if generation != _generation or not is_instance_valid(unit):
+			return
+	# Hers once she is in: walking there she was anyone, kept out as anyone.
+	place.keeper = unit
+	unit.stop()
+	visual.posed = StringName(clip_name)
+
+
+## Ends the task of the figure `figure_name` kept in an inviolable place (`keep_in_place()`): her pose
+## lifted, her brain as it was. She is the place's keeper until she has left it.
+func release_place(figure_name: String) -> void:
+	var unit: Unit = figure(figure_name)
+	if unit == null or not _kept.has(unit):
+		return
+	_let_go_kept(unit, false)
+
+
+## Whether the figure `figure_name` is kept at a task in an inviolable place.
+func is_kept(figure_name: String) -> bool:
+	var unit: Unit = figure(figure_name)
+	return unit != null and _kept.has(unit)
+
+
+func _release_kept() -> void:
+	for unit: Variant in _kept.keys():
+		if is_instance_valid(unit):
+			_let_go_kept(unit as Unit, true)
+	_kept.clear()
+
+
+## Lifts `unit`'s pose and gives its brain back; `out` also ends its keeping of the place.
+func _let_go_kept(unit: Unit, out: bool) -> void:
+	var kept: Array = _kept[unit]
+	_kept.erase(unit)
+	var visual := unit.get_node_or_null(^"Visual") as UnitVisual
+	if visual != null:
+		visual.posed = &""
+	var brain := unit.get_node_or_null(^"Brain") as CombatBrain
+	if brain != null and kept[1]:
+		brain.enabled = true
+	var place := kept[0] as InviolablePlace
+	if out and is_instance_valid(place) and place.keeper == unit:
+		place.keeper = null
 
 
 ## Lets the figure `figure_name` go from its pose.

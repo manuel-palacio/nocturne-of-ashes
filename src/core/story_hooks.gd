@@ -8,8 +8,8 @@ extends RefCounted
 ##
 ## The staging calls take time, and the conversation waits for each before its next line, its box
 ## hidden meanwhile: `walk`, `linger`, `fade_out`, `fade_in`, `card`, `bring`, `swing`, `slide`,
-## `run_off`, `walk_out`, `step_away`; `leave` and `withdraw_remaining` send figures away without waiting for
-## them, and `pose`, `release`, `face`, `fall`, `fell_remaining`, `disarm`, `sheathe`, `shift_view`, `close_view` and `end_scene` act at once. While one runs the hooks
+## `run_off`, `walk_out`, `step_away`, `keep_in_place`; `leave` and `withdraw_remaining` send figures away without waiting for
+## them, and `pose`, `release`, `release_place`, `face`, `fall`, `fell_remaining`, `disarm`, `sheathe`, `shift_view`, `close_view` and `end_scene` act at once. While one runs the hooks
 ## are busy (`is_busy()`), and the runner's watchdog waits with them. If the conversation is stopped
 ## or goes wrong meanwhile, the call returns at once and nothing it began is left (`SceneRunner`).
 ## `fight`, `scripted_fight` and `end_chapter` take effect when the conversation has ended. Never use
@@ -292,6 +292,23 @@ func fall(figure: String) -> void:
 	if not _stages():
 		return
 	_scene.fall(figure)
+
+
+## Sets `figure` at a task in the room's inviolable place `place`, holding `clip`, and waits until she is
+## there; she stays so through the fight, until `release_place`: `do keep_in_place("elena", "Place_Seal", "sit")`.
+func keep_in_place(figure: String, place: String, clip: String) -> void:
+	if not _stages():
+		return
+	_begin()
+	await _scene.keep_in_place(figure, place, clip)
+	_end()
+
+
+## Ends `figure`'s task in an inviolable place: `do release_place("elena")`.
+func release_place(figure: String) -> void:
+	if not _stages():
+		return
+	_scene.release_place(figure)
 
 
 ## Sends every enemy still standing in the fight away to `mark`, out of the fight, once a fight with a
