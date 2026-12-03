@@ -7,10 +7,10 @@ extends CPUParticles3D
 
 ## Seconds a mote lives.
 const LIFETIME: float = 1.4
-const AMOUNT: int = 28
+const AMOUNT: int = 36
 ## The dust's colour, and its faint glow, so it reads in the vault's dark.
 const COLOUR: Color = Color(0.52, 0.47, 0.4, 1.0)
-const GLOW: Color = Color(0.3, 0.27, 0.22, 1.0)
+const GLOW: Color = Color(0.55, 0.5, 0.42, 1.0)
 
 static var _mesh: SphereMesh
 static var _fade: Curve
@@ -33,13 +33,13 @@ func _init() -> void:
 		material.roughness = 0.95
 		material.emission_enabled = true
 		material.emission = GLOW
-		material.emission_energy_multiplier = 1.0
+		material.emission_energy_multiplier = 1.5
 		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		material.texture_repeat = false
 		_mesh = SphereMesh.new()
 		_mesh.material = material
-		_mesh.radius = 0.06
-		_mesh.height = 0.12
+		_mesh.radius = 0.08
+		_mesh.height = 0.16
 		_mesh.radial_segments = 4
 		_mesh.rings = 2
 		_fade = Curve.new()
