@@ -712,7 +712,8 @@ func test_the_rooms_two_hints_once() -> void:
 			"kept seen through a fall: not taught again")
 
 
-## Before the fight the stair up is refused (the talk holds the party); in the fight, every door.
+## The stair up is refused before the fight (the talk holds the party), in it (every door), and after the
+## win until the collapse has played, in the Fury too: it never opens to the party.
 func test_nobody_leaves_by_the_stair_before_the_end() -> void:
 	var state: GameState = LockWay.at_the_door({}, 7)
 	state.set_flag(CaveDescent.LAST_DOOR_OPEN)
@@ -729,8 +730,17 @@ func test_nobody_leaves_by_the_stair_before_the_end() -> void:
 	stair.use(main.player)
 	await wait_physics_frames(5)
 	assert_eq(main.room.room_id, LastLock.FIRST_LOCK, "not up the stair")
+	# Won, the collapse not yet played (it waits while anyone rages): still barred, raging or not.
 	main.state.set_flag(Encounter.won_flag(LastLock.FIRST_LOCK))
-	assert_false(stair.is_locked(main.state), "open once it is won (and the collapse follows at once)")
+	main.player.stats.spend_blood(main.player.stats.blood)
+	await wait_physics_frames(2)
+	assert_true(main.player.is_in_fury(), "Álvar in the Fury")
+	assert_true(stair.is_locked(main.state), "won, and still barred until the collapse has played")
+	stair.use(main.player)
+	await wait_physics_frames(5)
+	assert_eq(main.room.room_id, LastLock.FIRST_LOCK, "not up the stair in the Fury after the win")
+	main.state.set_flag(LastLock.COLLAPSED)
+	assert_false(stair.is_locked(main.state), "it opens to nobody before the collapse")
 
 
 ## Nothing of the last lock leaks back: its hints and its script's moments belong to the first lock; a

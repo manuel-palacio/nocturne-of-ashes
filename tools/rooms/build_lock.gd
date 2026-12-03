@@ -358,9 +358,10 @@ func _first_lock() -> void:
 	back.rotation.y = PI
 	back.to_room = &"hall_of_locks"
 	back.to_entry = &"from_lock"
-	# Up only once the vault's fight is won, and then the collapse follows at once: nobody leaves Elena
-	# at the well.
-	back.needs_flags = [&"first_lock_won"] as Array[StringName]
+	# Up only once the collapse has played, which ends the story: it never opens to the party (nobody
+	# leaves Elena at the well, nor goes up after the win while the collapse waits on a Fury). Gonzalo's
+	# going up is a scene's walk, not this door.
+	back.needs_flags = [&"lock_collapsed"] as Array[StringName]
 	back.locked_text = "Not now. Elena is at the well."
 	_finish_cave(path)
 	_save_cave(path)

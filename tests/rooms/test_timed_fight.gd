@@ -302,7 +302,8 @@ func test_a_reload_after_a_win_finds_the_fight_won_and_asks_the_script_for_what_
 
 
 ## While a fight with a clock is on (woken and not won), no door leads away: the first lock's stair is
-## refused with a notice, in both languages; once the fight is won, it leads up again.
+## refused with a notice, in both languages; once the fight is won the clock refuses it no more (the
+## first lock's stair is the story's to open after that).
 func test_the_way_out_is_refused_while_the_clock_fight_is_on() -> void:
 	var state := CaveWay.quiet(PageBoot.haven_finished())
 	state.set_flag(&"vault_cleared")
@@ -330,6 +331,12 @@ func test_the_way_out_is_refused_while_the_clock_fight_is_on() -> void:
 	encounter._clock_run = encounter.room_clock()
 	await wait_physics_frames(3)
 	assert_true(encounter.is_won())
+	# The clock no longer refuses it; this stair is the story's, barred until the collapse has played.
 	door.use(main.player)
 	await wait_physics_frames(6)
-	assert_eq(main.room.room_id, &"hall_of_locks", "up the stair once it is won")
+	assert_eq(main.room.room_id, &"first_lock", "the story's stair, still barred once won")
+	assert_ne(main.hud.notice(), Travel.CLOCK_TEXT, "not by the clock now")
+	main.state.set_flag(LastLock.COLLAPSED)
+	door.use(main.player)
+	await wait_physics_frames(6)
+	assert_eq(main.room.room_id, &"hall_of_locks", "up the stair once the clock fight is won and nothing else bars it")
