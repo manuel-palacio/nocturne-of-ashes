@@ -59,6 +59,19 @@ for the camera to see from above; the vault is drawn only from below, so the cam
 | lamp | 0.24 x 0.13, 0.08 | a clay oil lamp, its spout to +x, a handle behind | nothing |
 | hall_floor | 15.2 x 15.2, 0.1 below the floor | the round hall's floor: an octagon 14 m across its sides, in rings of flagstones round a roundel | world |
 | doorway_block | 2 x 3, 3 | dressed masonry beside a deep doorway, its top seen from above | walls |
+| vault_floor | 18 x 18, 0.1 below the floor | the first lock's round floor: sixteen sides 9 m from its middle, worn flags, a pale line round the seals' ring, the well's shaft open at its middle | world |
+| vault_wall, vault_door | 3.58 x 0.5, 3 | a side of the round vault, undressed stone; the door's with a floored 1.6 x 2.3 doorway | walls |
+| vault_pier | 0.9 x 0.9, 3.25 | the rough pier at each corner of the vault, its origin its middle | walls |
+| vault_rib | 0.42 x 1.4, 1.4 | a rough rib springing from a pier, broken off; its origin its middle, so it can fall | nothing |
+| vault_block | 0.64 x 0.44, 0.41 | a rough block of the vault's web, its origin its middle, so it can fall | nothing |
+| rubble | 1.3 x 0.8, 0.18 | a low spill of broken stone | nothing |
+| well_shaft | 1.7 x 1.7, 1.6 below the floor | the well's lined shaft, dark water far down | nothing |
+| kerb_stone, kerb_stone_cracked | 1 x 0.4, 0.62 | one of the well's eight kerb stones, origin at the well's middle; cracked, in two | world |
+| seal_stone, seal_stone_open | 0.72 x 0.72, 0.025 | a seal set in the floor: closed, or open round a dark socket | nothing |
+| seal_glow | 0.42 x 0.42, flat | a seal's sign, which glows (the seal material) | nothing |
+| conduit_mouth | 3.58 x 0.5, 3 | a side of the vault pierced by the conduit's low arched mouth, its ring left for its stones | walls |
+| arch_stone | 0.45 x 0.53, 0.35 | a pale voussoir of the conduit's arch; its origin its middle, so it can fall | nothing |
+| passage, passage_end | 2.8 x 2, 3 | two metres of a 2 m passage of undressed stone; the end's closed at -z | walls (its floor too) |
 
 The arch bays carry their own jambs (half a pier each side, with the pillar's plinth and impost), so a
 row of bays is an arcade whose neighbouring jambs make the piers; the impost is at 2 m, as on the
@@ -71,7 +84,8 @@ any 4 m front or wall, and the river wall and its gate stand 1.5 m thick with th
 z = 0.75. A house that burns is a house_front_b with a window_glow in its open window.
 
 Materials: each face uses one of seven shared materials, by name: stone, brick, plaster, wood, iron,
-ember (the glowing coals, which light themselves), and water (dark and glossy, with the same shader
+ember (the glowing coals, which light themselves), seal (a seal's sign, which glows pale and low with the
+ember's shader: only its colour and energy differ), and water (dark and glossy, with the same shader
 as the rest: only its colour, metal and roughness differ).
 The pieces carry no textures; `tools/kit_import.gd` (the pieces' import script) swaps each named
 material for `resources/materials/<name>.tres`, whose textures are in `assets/textures/`. Texture
@@ -109,7 +123,7 @@ MAX_TRIANGLES = 2000
 
 # The shared materials, and the metres per texture repeat along u and v.
 SCALE = {"stone": (2.0, 2.0), "brick": (2.0, 1.0), "plaster": (2.0, 2.0), "wood": (1.0, 1.0), "iron": (1.0, 1.0),
-         "ember": (0.5, 0.5), "water": (3.0, 3.0), "brass": (1.0, 1.0)}
+         "ember": (0.5, 0.5), "water": (3.0, 3.0), "brass": (1.0, 1.0), "seal": (0.5, 0.5)}
 MATERIALS = list(SCALE)
 # The physics layers a collider can be on (see Collision above).
 LAYERS = ("world", "walls")
@@ -1791,6 +1805,352 @@ def screen_wall() -> Piece:
     return p
 
 
+# ---- the well of the first lock -------------------------------------------------------------------
+
+VAULT_APOTHEM = 9.0  # the round vault's walls' faces stand this far from its middle
+VAULT_SIDES = 16
+VAULT_HALF = VAULT_APOTHEM * math.tan(math.pi / VAULT_SIDES)  # half a side of the vault's sixteen
+VAULT_WALL = 3.0  # its walls' height, where its ribs spring
+ROUGH = (3.0, 1.5)  # undressed stone: big, uneven courses
+WELL_SHAFT = 0.85  # the well's shaft's radius, and the kerb's inner face
+KERB_OUT = 1.25  # the kerb's outer face
+KERB_HIGH = 0.62
+SEAL_RADIUS = 0.36  # a seal-stone's rim
+ARCH_SPRING = 1.25  # the conduit's arch springs here
+ARCH_IN = 0.8  # its ring, from this radius (half its opening)
+ARCH_OUT = 1.15  # to this
+ARCH_STONES = 5
+PASSAGE_HALF = 1.0  # half a passage's width, inside
+PASSAGE_WALL = 0.4  # the thickness of its sides
+
+
+def rough_blocks(p: Piece, x0: float, x1: float, y0: float, y1: float, z: float, seed: int) -> None:
+    """Undressed stones standing a little proud of a face at `z` looking toward +z, from (`x0`, `y0`) to
+    (`x1`, `y1`), in uneven courses: two in three stand out, the third is the face itself, read as the
+    rubble fill between them."""
+    y = y0
+    row = 0
+    while y < y1 - 0.12:
+        h = min((0.38, 0.5, 0.44)[(row + seed) % 3], y1 - y)
+        x = x0 + (0.0, 0.3, 0.15)[(row + seed) % 3]
+        k = 0
+        while x < x1 - 0.12:
+            w = (0.7, 0.5, 0.9, 0.6)[(k + row + seed) % 4]
+            xb = min(x + w, x1)
+            if (k + 2 * row + seed) % 3 != 2:
+                proud = (0.03, 0.05, 0.04)[(k * 2 + row) % 3]
+                p.box((x + 0.025, y + 0.025, z), (xb - 0.025, y + h - 0.025, z + proud), "stone", skip=("-z",), scale=ROUGH)
+            x = xb
+            k += 1
+        y += h
+        row += 1
+
+
+def vault_floor() -> Piece:
+    """The first lock's floor: a sixteen-sided round, its sides `VAULT_APOTHEM` from the middle, of big
+    worn flags, a pale line round it at 3.5 m where the seal-stones' ring ends, and the well's shaft open
+    at its middle (`WELL_SHAFT`)."""
+    p = Piece("vault_floor")
+    corner = VAULT_APOTHEM / math.cos(math.pi / VAULT_SIDES)
+    angles = [math.pi / VAULT_SIDES + 2 * math.pi * i / VAULT_SIDES for i in range(VAULT_SIDES)]
+    rings = [(WELL_SHAFT, "stone"), (1.6, "stone"), (3.45, "plaster"), (3.55, "stone"), (6.0, "stone"), (corner, None)]
+    for (r0, material), (r1, _) in zip(rings, rings[1:]):
+        for a, b in zip(angles, angles[1:] + angles[:1]):
+            p.face([(r0 * math.cos(a), 0, r0 * math.sin(a)), (r1 * math.cos(a), 0, r1 * math.sin(a)),
+                    (r1 * math.cos(b), 0, r1 * math.sin(b)), (r0 * math.cos(b), 0, r0 * math.sin(b))], (0, 1, 0), material, scale=ROUGH)
+    outline = [(corner * math.cos(a), corner * math.sin(a)) for a in angles]
+    for (ax, az), (bx, bz) in zip(outline, outline[1:] + outline[:1]):
+        p.face([(ax, -0.1, az), (bx, -0.1, bz), (bx, 0, bz), (ax, 0, az)], ((ax + bx) / 2, 0, (az + bz) / 2), "stone")
+    p.colliders.append(("world", [(x, y, z) for x, z in outline for y in (-0.1, 0.0)]))
+    return p
+
+
+def vault_side(name: str, opening=None) -> Piece:
+    """One side of the round vault's sixteen, of undressed stone, `VAULT_WALL` high and half a metre
+    thick, its face at z = 0.25: whole, or with a doorway `opening` = (half width, height) through it,
+    floored, its lintel a long rough stone."""
+    p = Piece(name)
+    hw, z, top = VAULT_HALF, WALL_HALF, VAULT_WALL
+    if opening is None:
+        p.face([(-hw, 0, z), (hw, 0, z), (hw, top, z), (-hw, top, z)], (0, 0, 1), "stone", scale=ROUGH)
+        rough_blocks(p, -hw, hw, 0.0, top, z, 0)
+        p.collider((-hw, 0, -z), (hw, top, z), "walls")
+    else:
+        ow, oh = opening
+        holed_face(p, -hw, hw, 0, top, z, [(-ow, ow, 0, oh)], "stone")
+        recess(p, -ow, ow, 0, oh, z, 2 * z, "stone", None)
+        rough_blocks(p, -hw, -ow - 0.1, 0.0, top, z, 1)
+        rough_blocks(p, ow + 0.1, hw, 0.0, top, z, 2)
+        p.box((-ow - 0.25, oh, z), (ow + 0.25, oh + 0.35, z + 0.06), "stone", skip=("-z", "-y"), scale=ROUGH)  # the lintel
+        p.box((-ow, -0.1, -z), (ow, 0.0, z), "stone", skip=("-y",), scale=ROUGH)  # the threshold
+        p.collider((-ow, -0.1, -z), (ow, 0.0, z), "walls")
+        p.collider((-hw, 0, -z), (-ow, top, z), "walls")
+        p.collider((ow, 0, -z), (hw, top, z), "walls")
+        p.collider((-ow, oh, -z), (ow, top, z), "walls")
+    p.face([(-hw, top, -z), (hw, top, -z), (hw, top, z), (-hw, top, z)], (0, 1, 0), "stone", scale=ROUGH)
+    for sign in (-1, 1):
+        x = sign * hw
+        p.face([(x, 0, -z), (x, 0, z), (x, top, z), (x, top, -z)], (sign, 0, 0), "stone", scale=ROUGH)
+    return p
+
+
+def vault_wall() -> Piece:
+    return vault_side("vault_wall")
+
+
+def vault_door() -> Piece:
+    return vault_side("vault_door", (0.8, 2.3))
+
+
+def vault_pier() -> Piece:
+    """The rough pier at each corner of the vault's sixteen sides, 0.9 m square and a little taller than
+    the walls, a projecting stone at 2.3 m where its rib springs; it covers the walls' meeting. Its origin
+    is its middle; +z faces the room."""
+    p = Piece("vault_pier")
+    h = 0.45
+    p.box((-h, 0, -h), (h, 2.2, h), "stone", skip=("-y",), scale=ROUGH)
+    p.box((-h - 0.06, 2.2, -h - 0.06), (h + 0.06, 2.42, h + 0.08), "stone", skip=("-y",), scale=ROUGH)
+    p.box((-h + 0.03, 2.42, -h + 0.03), (h - 0.03, VAULT_WALL + 0.25, h - 0.03), "stone", skip=("-y",), scale=ROUGH)
+    stacked(p, (-h, 0, -h), (h, VAULT_WALL + 0.25, h), "walls")
+    return p
+
+
+def rib_points(steps: int = 4):
+    """The curve a rib follows, from its foot at the pier (low, -z) to its head toward the vault's middle
+    (high, +z), about its middle."""
+    radius = 1.4
+    return [(0.0, -0.7 + radius * math.sin(math.pi / 2 * k / steps), 0.8 - radius * math.cos(math.pi / 2 * k / steps)) for k in range(steps + 1)]
+
+
+def vault_rib() -> Piece:
+    """A rough rib of the vault springing from a pier toward the middle: four voussoirs on a quarter
+    curve, broken off where the vault's web is gone, so the camera sees past it. Its origin is its middle
+    (it can fall: `SceneRunner.drop()`). Overhead: it blocks nothing."""
+    p = Piece("vault_rib")
+    points = rib_points()
+    for k, (a, b) in enumerate(zip(points, points[1:])):
+        along = unit(sub(b, a))
+        a2, b2 = add(a, mul(along, 0.02)), sub(b, mul(along, 0.02))
+        p.beam(a2, b2, 0.42 - 0.03 * k, 0.36, "stone", up=(1, 0, 0))
+    return p
+
+
+def vault_block() -> Piece:
+    """A rough block of the vault's web lying loose on a wall's top, its origin its middle: it can fall.
+    It blocks nothing."""
+    p = Piece("vault_block")
+    p.box((-0.32, -0.17, -0.22), (0.32, 0.17, 0.22), "stone", scale=ROUGH)
+    p.box((-0.12, 0.17, -0.15), (0.2, 0.24, 0.1), "stone", skip=("-y",), scale=ROUGH)  # a broken course on it
+    return p
+
+
+def rubble() -> Piece:
+    """A low spill of broken stone on the floor, no higher than a hand: it blocks nothing."""
+    p = Piece("rubble")
+    stones = [((-0.4, 0.0, -0.1), 0.3, 0.12, 0.22, 20), ((0.05, 0.0, 0.15), 0.24, 0.1, 0.2, -35), ((0.35, 0.0, -0.18), 0.28, 0.14, 0.2, 60),
+              ((-0.1, 0.0, -0.3), 0.18, 0.08, 0.14, 10), ((0.5, 0.0, 0.2), 0.16, 0.07, 0.14, -15), ((-0.55, 0.0, 0.25), 0.2, 0.09, 0.16, 45),
+              ((0.1, 0.1, -0.05), 0.16, 0.08, 0.12, 75)]
+    for (x, y, z), w, h, d, turn in stones:
+        c, sn = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        corners = [(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)]
+        prism(p, [(x + cx * c - cz * sn, z + cx * sn + cz * c) for cx, cz in corners], y, y + h, "stone")
+    return p
+
+
+def well_shaft() -> Piece:
+    """The well's shaft under the floor's hole: its stone lining going down, and dark water far below.
+    Inside the kerb: it blocks nothing."""
+    p = Piece("well_shaft")
+    turn = 180.0 / VAULT_SIDES
+    p.lathe([(-1.6, WELL_SHAFT), (0.0, WELL_SHAFT)], VAULT_SIDES, "stone", turn=turn, inward=True)
+    p.face([(WELL_SHAFT * math.cos(math.radians(turn) + 2 * math.pi * i / VAULT_SIDES), -1.3,
+             WELL_SHAFT * math.sin(math.radians(turn) + 2 * math.pi * i / VAULT_SIDES)) for i in range(VAULT_SIDES)], (0, 1, 0), "water")
+    return p
+
+
+def kerb_sector(p: Piece, a0: float, a1: float, drop: float = 0.0, lean: float = 0.0, steps: int = 3) -> None:
+    """A stone of the well's kerb between angles `a0` and `a1` (radians from +z toward +x), from the
+    shaft to `KERB_OUT`, `KERB_HIGH` high; sunk `drop` and its top leaning out `lean` metres."""
+    def at(r, a, y):
+        out = lean * (y / KERB_HIGH)
+        return ((r + out) * math.sin(a), y - drop * (y / KERB_HIGH) if y > 0 else y, (r + out) * math.cos(a))
+
+    angles = [a0 + (a1 - a0) * k / steps for k in range(steps + 1)]
+    for a, b in zip(angles, angles[1:]):
+        mid = (a + b) / 2
+        p.face([at(KERB_OUT, a, 0), at(KERB_OUT, b, 0), at(KERB_OUT, b, KERB_HIGH), at(KERB_OUT, a, KERB_HIGH)],
+               (math.sin(mid), 0, math.cos(mid)), "stone", scale=ROUGH)
+        p.face([at(WELL_SHAFT, a, 0), at(WELL_SHAFT, b, 0), at(WELL_SHAFT, b, KERB_HIGH), at(WELL_SHAFT, a, KERB_HIGH)],
+               (-math.sin(mid), 0, -math.cos(mid)), "stone", scale=ROUGH)
+        p.face([at(WELL_SHAFT, a, KERB_HIGH), at(KERB_OUT, a, KERB_HIGH), at(KERB_OUT, b, KERB_HIGH), at(WELL_SHAFT, b, KERB_HIGH)],
+               (0, 1, 0), "plaster")
+    for a, sign in ((a0, -1), (a1, 1)):
+        p.face([at(WELL_SHAFT, a, 0), at(KERB_OUT, a, 0), at(KERB_OUT, a, KERB_HIGH), at(WELL_SHAFT, a, KERB_HIGH)],
+               (sign * math.cos(a), 0, -sign * math.sin(a)), "stone")
+
+
+KERB_STONES = 8
+KERB_JOINT = 0.015  # radians left between two of its stones
+
+
+def kerb_stone() -> Piece:
+    """One of the eight stones of the well's kerb, its origin at the well's middle, centred on +z; its top
+    worn pale. It stands inside the seals' ring, where no one walks."""
+    p = Piece("kerb_stone")
+    half = math.pi / KERB_STONES - KERB_JOINT
+    kerb_sector(p, -half, half)
+    p.colliders.append(("world", [(r * math.sin(a), y, r * math.cos(a)) for r in (WELL_SHAFT, KERB_OUT) for a in (-half, 0.0, half)
+                                  for y in (0.0, KERB_HIGH)]))
+    return p
+
+
+def kerb_stone_cracked() -> Piece:
+    """The same kerb stone cracked across as the seal closes: two halves with a gap between them, one sunk
+    and leaning out, a chip fallen at its foot. Shown in the whole one's place; it blocks what it did."""
+    p = Piece("kerb_stone_cracked")
+    half = math.pi / KERB_STONES - KERB_JOINT
+    kerb_sector(p, -half, -0.04, steps=2)
+    kerb_sector(p, 0.02, half, drop=0.09, lean=0.07, steps=2)
+    prism(p, [(0.15, 1.36), (0.32, 1.33), (0.3, 1.47), (0.18, 1.5)], 0.0, 0.08, "stone")
+    prism(p, [(-0.1, 1.33), (0.02, 1.31), (0.0, 1.42)], 0.0, 0.05, "stone")
+    p.colliders.append(("world", [(r * math.sin(a), y, r * math.cos(a)) for r in (WELL_SHAFT, KERB_OUT) for a in (-half, 0.0, half)
+                                  for y in (0.0, KERB_HIGH)]))
+    return p
+
+
+def seal_rim(p: Piece) -> None:
+    """A seal-stone's round rim of dressed stone, set in the floor and standing a finger above it."""
+    p.lathe([(-0.04, SEAL_RADIUS), (0.025, SEAL_RADIUS)], 12, "plaster")
+    annulus(p, 0.025, 0.27, SEAL_RADIUS, 12, "plaster")
+    p.lathe([(0.01, 0.27), (0.025, 0.27)], 12, "stone", inward=True)
+
+
+def seal_stone() -> Piece:
+    """A closed seal: a round stone set in the floor, its rim pale, its face a little sunk, waiting for its
+    sign (`seal_glow`, laid on it at 0.012). Flush with the floor: it blocks nothing."""
+    p = Piece("seal_stone")
+    seal_rim(p)
+    p.face([(0.27 * math.cos(2 * math.pi * i / 12), 0.01, 0.27 * math.sin(2 * math.pi * i / 12)) for i in range(12)], (0, 1, 0), "stone")
+    return p
+
+
+def seal_stone_open() -> Piece:
+    """The ninth seal, open: the rim of a seal-stone round a dark socket a hand deep, where its sign lies
+    unlit (`seal_glow`, laid at the socket's floor, -0.11). It blocks nothing."""
+    p = Piece("seal_stone_open")
+    seal_rim(p)
+    p.lathe([(-0.12, 0.27), (0.01, 0.27)], 12, "stone", inward=True)
+    p.face([(0.27 * math.cos(2 * math.pi * i / 12), -0.12, 0.27 * math.sin(2 * math.pi * i / 12)) for i in range(12)], (0, 1, 0), "iron")
+    return p
+
+
+def seal_glow() -> Piece:
+    """A seal's sign, which glows (the seal material, the kit's emission): a ring and six strokes about a
+    point, lying flat at its origin. A room drives the ninth's glow (`FightClockGlow`)."""
+    p = Piece("seal_glow")
+    annulus(p, 0.0, 0.17, 0.21, 12, "seal")
+    for k in range(6):
+        a = 2 * math.pi * k / 6
+        c, sn = math.cos(a), math.sin(a)
+        w = 0.016
+        corners = [(0.05, -w), (0.15, -w), (0.15, w), (0.05, w)]
+        p.face([(x * c - z * sn, 0.0, x * sn + z * c) for x, z in corners], (0, 1, 0), "seal")
+    p.face([(0.03 * math.cos(2 * math.pi * i / 6), 0.0, 0.03 * math.sin(2 * math.pi * i / 6)) for i in range(6)], (0, 1, 0), "seal")
+    return p
+
+
+def conduit_mouth() -> Piece:
+    """The side of the vault the old conduit leaves by: undressed stone, pierced by a low round-headed
+    mouth 1.6 m wide, its arch springing at `ARCH_SPRING`; the arch's ring is left open for its stones
+    (`arch_stone`, five, placed one by one so each can fall), and the seat they lie in shows once they are
+    gone. Floored through, as a doorway is (its threshold on the walls' layer, so a click passes through it as
+through the cut wall)."""
+    p = Piece("conduit_mouth")
+    hw, z, top = VAULT_HALF, WALL_HALF, VAULT_WALL
+    steps = 10
+    arc = [(ARCH_OUT * math.cos(math.pi * k / steps), ARCH_SPRING + ARCH_OUT * math.sin(math.pi * k / steps)) for k in range(steps + 1)]
+    # The face: beside the opening, and above the ring, in strips that follow its curve.
+    p.face([(-hw, 0, z), (-ARCH_OUT, 0, z), (-ARCH_OUT, top, z), (-hw, top, z)], (0, 0, 1), "stone", scale=ROUGH)
+    p.face([(ARCH_OUT, 0, z), (hw, 0, z), (hw, top, z), (ARCH_OUT, top, z)], (0, 0, 1), "stone", scale=ROUGH)
+    for (xa, ya), (xb, yb) in zip(arc, arc[1:]):
+        p.face([(xb, yb, z), (xa, ya, z), (xa, top, z), (xb, top, z)], (0, 0, 1), "stone", scale=ROUGH)
+    for sign in (-1, 1):  # the jambs' faces, below the ring's springing
+        x0, x1 = sorted((sign * ARCH_IN, sign * ARCH_OUT))
+        p.face([(x0, 0, z), (x1, 0, z), (x1, ARCH_SPRING, z), (x0, ARCH_SPRING, z)], (0, 0, 1), "stone", scale=ROUGH)
+        x = sign * ARCH_IN
+        p.face([(x, 0, -z), (x, 0, z), (x, ARCH_SPRING, z), (x, ARCH_SPRING, -z)], (-sign, 0, 0), "stone", scale=ROUGH)
+        x0, x1 = sorted((sign * ARCH_IN, sign * ARCH_OUT))
+        p.face([(x0, ARCH_SPRING, -z), (x1, ARCH_SPRING, -z), (x1, ARCH_SPRING, z), (x0, ARCH_SPRING, z)], (0, 1, 0), "stone")
+    for (xa, ya), (xb, yb) in zip(arc, arc[1:]):  # the seat the ring lies in
+        mid = ((xa + xb) / 2, (ya + yb) / 2 - ARCH_SPRING, 0)
+        p.face([(xa, ya, -z), (xb, yb, -z), (xb, yb, z), (xa, ya, z)], mul(mid, -1), "iron")
+    rough_blocks(p, -hw, -ARCH_OUT - 0.15, 0.0, top, z, 3)
+    rough_blocks(p, ARCH_OUT + 0.15, hw, 0.0, top, z, 4)
+    p.face([(-hw, top, -z), (hw, top, -z), (hw, top, z), (-hw, top, z)], (0, 1, 0), "stone", scale=ROUGH)
+    for sign in (-1, 1):
+        x = sign * hw
+        p.face([(x, 0, -z), (x, 0, z), (x, top, z), (x, top, -z)], (sign, 0, 0), "stone", scale=ROUGH)
+    p.box((-ARCH_IN, -0.1, -z), (ARCH_IN, 0.0, z), "stone", skip=("-y",), scale=ROUGH)  # the threshold
+    p.collider((-ARCH_IN, -0.1, -z), (ARCH_IN, 0.0, z), "walls")
+    p.collider((-hw, 0, -z), (-ARCH_IN, top, z), "walls")
+    p.collider((ARCH_IN, 0, -z), (hw, top, z), "walls")
+    p.collider((-ARCH_IN, ARCH_SPRING + ARCH_IN, -z), (ARCH_IN, top, z), "walls")
+    return p
+
+
+def arch_stone() -> Piece:
+    """One of the five voussoirs of the conduit's arch, of pale dressed stone against the vault's rough,
+    so the way out is found: a wedge of the ring (`ARCH_IN` to `ARCH_OUT`), standing a little proud of the
+    wall's face. Its origin is its middle, its ring's radius along +y (it can fall). It blocks nothing."""
+    p = Piece("arch_stone")
+    span = math.pi / ARCH_STONES / 2 - 0.012
+    mid_r = (ARCH_IN + ARCH_OUT) / 2
+    z0, z1 = -WALL_HALF, WALL_HALF + 0.04
+
+    def at(r, a, z):
+        return (r * math.sin(a), r * math.cos(a) - mid_r, z)
+
+    corners = [(ARCH_IN, -span), (ARCH_OUT, -span), (ARCH_OUT, span), (ARCH_IN, span)]
+    for z, out in ((z1, (0, 0, 1)), (z0, (0, 0, -1))):
+        p.face([at(r, a, z) for r, a in corners], out, "plaster")
+    for (r0, a0), (r1, a1) in zip(corners, corners[1:] + corners[:1]):
+        if r0 == r1:  # the extrados or the soffit
+            a = (a0 + a1) / 2
+            out = mul((math.sin(a), math.cos(a), 0), 1 if r0 == ARCH_OUT else -1)
+        else:  # a joint face, looking round the ring
+            out = mul((math.cos(a0), -math.sin(a0), 0), 1 if a0 > 0 else -1)
+        p.face([at(r0, a0, z0), at(r1, a1, z0), at(r1, a1, z1), at(r0, a0, z1)], out, "plaster")
+    return p
+
+
+def passage(name: str = "passage", closed: bool = False) -> Piece:
+    """Two metres of a narrow passage of undressed stone leading out of the vault along z (+z toward the
+    vault): its floor, 2 m wide, and its rough sides, `VAULT_WALL` high; `closed` ends it at -z with a
+    rough wall (a recess)."""
+    p = Piece(name)
+    hw, t, top = PASSAGE_HALF, PASSAGE_WALL, VAULT_WALL
+    p.box((-hw, -0.1, -1), (hw, 0, 1), "stone", skip=("-y",), scale=ROUGH)
+    # On the walls' layer, as its sides are: cut with them, a click passes to the floor's plane.
+    p.collider((-hw, -0.1, -1), (hw, 0, 1), "walls")
+    for sign in (-1, 1):
+        x_in, x_out = sign * hw, sign * (hw + t)
+        p.face([(x_in, 0, -1), (x_in, 0, 1), (x_in, top, 1), (x_in, top, -1)], (-sign, 0, 0), "stone", scale=ROUGH)
+        lo, hi = sorted((x_in, x_out))
+        p.face([(lo, top, -1), (hi, top, -1), (hi, top, 1), (lo, top, 1)], (0, 1, 0), "stone", scale=ROUGH)
+        p.collider((lo, 0, -1), (hi, top, 1), "walls")
+    if closed:
+        p.face([(-hw - t, 0, -1), (hw + t, 0, -1), (hw + t, top, -1), (-hw - t, top, -1)], (0, 0, 1), "stone", scale=ROUGH)
+        rough_blocks(p, -hw, hw, 0.0, top, -1, 5)
+        p.face([(-hw - t, top, -1 - t), (hw + t, top, -1 - t), (hw + t, top, -1), (-hw - t, top, -1)], (0, 1, 0), "stone", scale=ROUGH)
+        p.collider((-hw - t, 0, -1 - t), (hw + t, top, -1), "walls")
+    return p
+
+
+FIRST_LOCK_PIECES = [vault_floor, vault_wall, vault_door, vault_pier, vault_rib, vault_block, rubble, well_shaft, kerb_stone,
+                     kerb_stone_cracked, seal_stone, seal_stone_open, seal_glow, conduit_mouth, arch_stone, passage,
+                     lambda: passage("passage_end", True)]
+
+
 CAVE_PIECES = [cistern_pier, cistern_arch, collapsed_arch, water_surface, water_steps, ledge, lock_plinth, wheel_goth, wheel_moor,
                wheel_castile, wheel_glow, last_door, door_bar, lambda: door_bar("door_bar_iron", "iron"), hung_locks, niche, inscribed_wall, candle, lamp, hall_floor, doorway_block,
                fallen_block, stepping_stone, flotsam, water_ring, screen_wall]
@@ -1800,7 +2160,7 @@ PIECES = [floor_slab, lambda: wall("wall", "stone"), lambda: wall("wall_brick", 
           arch_round, arch_segmental, vault_barrel, door_frame, door_leaf, stair_down, forge, embers, anvil, rack, barrel, bench, bars,
           sconce, lock_seal, house_front, house_front_b, window_glow, street_floor, lambda: street_floor("street_floor_b"),
           lambda: street_floor("street_floor_c"), street_drain, eave, well, cart, school_door, river_wall,
-          gate_arch, gate_leaf] + CAVE_PIECES
+          gate_arch, gate_leaf] + CAVE_PIECES + FIRST_LOCK_PIECES
 
 
 # ---- writing them --------------------------------------------------------------------------------

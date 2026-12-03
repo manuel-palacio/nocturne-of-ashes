@@ -71,8 +71,27 @@ const BOUNDS: Dictionary = {
 	"screen_wall": [Vector3(-1.04, 0, -0.29), Vector3(1.04, 2.28, 0.29)],
 	"doorway_block": [Vector3(-1, 0, -1.52), Vector3(1, 3, 1.52)],
 	"fallen_block": [Vector3(-0.65, 0, -0.25), Vector3(0.65, 0.5, 0.25)],
+	"vault_floor": [Vector3(-9, -0.1, -9), Vector3(9, 0, 9)],
+	"vault_wall": [Vector3(-1.79, 0, -0.25), Vector3(1.79, 3, 0.29)],
+	"vault_door": [Vector3(-1.79, -0.1, -0.25), Vector3(1.79, 3, 0.31)],
+	"vault_pier": [Vector3(-0.51, 0, -0.51), Vector3(0.51, 3.25, 0.53)],
+	"vault_rib": [Vector3(-0.18, -0.72, -0.8), Vector3(0.18, 0.86, 0.81)],
+	"vault_block": [Vector3(-0.32, -0.17, -0.22), Vector3(0.32, 0.24, 0.22)],
+	"rubble": [Vector3(-0.68, 0, -0.38), Vector3(0.6, 0.18, 0.38)],
+	"well_shaft": [Vector3(-0.83, -1.6, -0.83), Vector3(0.83, 0, 0.83)],
+	"kerb_stone": [Vector3(-0.46, 0, 0.79), Vector3(0.46, 0.62, 1.24)],
+	"kerb_stone_cracked": [Vector3(-0.46, 0, 0.79), Vector3(0.49, 0.62, 1.5)],
+	"seal_stone": [Vector3(-0.36, -0.04, -0.36), Vector3(0.36, 0.025, 0.36)],
+	"seal_stone_open": [Vector3(-0.36, -0.12, -0.36), Vector3(0.36, 0.025, 0.36)],
+	"seal_glow": [Vector3(-0.21, 0, -0.21), Vector3(0.21, 0, 0.21)],
+	"conduit_mouth": [Vector3(-1.79, -0.1, -0.25), Vector3(1.79, 3, 0.3)],
+	"arch_stone": [Vector3(-0.34, -0.21, -0.25), Vector3(0.34, 0.12, 0.29)],
+	"passage": [Vector3(-1.4, -0.1, -1), Vector3(1.4, 3, 1)],
+	"passage_end": [Vector3(-1.4, -0.1, -1.4), Vector3(1.4, 3, 1)],
 }
-## Pieces that block nothing: the vault and the eaves are overhead, the sconce, the seal and a burning
+## Pieces that block nothing (in the first lock: its ribs and loose blocks are overhead and fall, the
+## rubble is a hand high, and the well's shaft, the seals and the arch's stones stand where no one
+## walks): the vault and the eaves are overhead, the sconce, the seal and a burning
 ## window's glow lie flat on a wall, the embers lie in the forge's pan, and a door's own body
 ## (`scenes/rooms/door.tscn`) does the door's blocking. In the Cave: the arch between cistern piers is
 ## overhead, the water's face and the ledge's edge are drawn over what blocks (the bed, the floor), a
@@ -80,7 +99,8 @@ const BOUNDS: Dictionary = {
 ## candle and the lamp lie on what holds them.
 const OPEN: Array[String] = ["vault_barrel", "door_leaf", "sconce", "lock_seal", "embers", "eave", "window_glow",
 	"cistern_arch", "water_surface", "ledge", "wheel_goth", "wheel_moor", "wheel_castile", "wheel_glow", "door_bar", "door_bar_iron",
-	"hung_locks", "candle", "lamp", "fallen_block", "stepping_stone", "flotsam", "water_ring"]
+	"hung_locks", "candle", "lamp", "fallen_block", "stepping_stone", "flotsam", "water_ring",
+	"vault_rib", "vault_block", "rubble", "well_shaft", "seal_stone", "seal_stone_open", "seal_glow", "arch_stone"]
 ## Blocking pieces a click passes through, to whatever lies beyond: the wall nearest the camera is
 ## not drawn, a grille is seen through, and a click on the stairwell means the floor. The others stop a
 ## click where they stand.
@@ -90,7 +110,7 @@ const OPEN: Array[String] = ["vault_barrel", "door_leaf", "sconce", "lock_seal",
 ## blocks, cut like walls; a click on a lock's plinth reaches its wheel.
 const CLICK_THROUGH: Array[String] = ["wall", "wall_brick", "wall_corner", "door_frame", "bars", "stair_down",
 	"house_front", "house_front_b", "school_door", "river_wall", "gate_arch", "gate_leaf", "lock_plinth", "last_door",
-	"niche", "inscribed_wall", "doorway_block"]
+	"niche", "inscribed_wall", "doorway_block", "vault_wall", "vault_door", "vault_pier", "conduit_mouth", "passage", "passage_end"]
 ## The click ray tests only this layer (`Picker`).
 const WORLD_LAYER: int = 0b001
 const WALLS_LAYER: int = 0b100
@@ -100,7 +120,7 @@ const UNIT_RADIUS: float = 0.35
 const UNIT_HEIGHT: float = 1.8
 ## Where the pieces stand in the physics tests, one per spot, far enough apart not to touch.
 const SPACING: float = 12.0
-const MATERIALS: Array[String] = ["stone", "brick", "plaster", "wood", "iron", "ember", "water", "brass"]
+const MATERIALS: Array[String] = ["stone", "brick", "plaster", "wood", "iron", "ember", "water", "brass", "seal"]
 ## The water's effective glow at most: its emission's brightness times its energy.
 const WATER_GLOW: float = 0.25
 const MAX_TEXTURE: int = 1024
@@ -353,7 +373,7 @@ func test_the_kit_materials_share_the_embers_flags_and_give_off_no_light() -> vo
 		assert_eq(material.emission_operator, BaseMaterial3D.EMISSION_OP_MULTIPLY, material_name)
 		assert_eq(material.normal_enabled, ember.normal_enabled, material_name)
 		assert_eq(material.texture_filter, ember.texture_filter, material_name)
-		if material_name == "ember":
+		if material_name == "ember" or material_name == "seal":
 			continue
 		if material_name == "water":
 			# The water's faint glow lifts it off black where no light reaches: its colour times its energy
@@ -368,7 +388,8 @@ func test_the_kit_materials_share_the_embers_flags_and_give_off_no_light() -> vo
 
 ## Each opening's half-width between its colliders: the arch bays' jambs stand 4 cm into the opening,
 ## the door frame's reveals do not.
-const OPENING_HALF: Dictionary = {"arch_horseshoe": 0.56, "arch_round": 1.56, "arch_segmental": 2.56, "door_frame": 0.7}
+const OPENING_HALF: Dictionary = {"arch_horseshoe": 0.56, "arch_round": 1.56, "arch_segmental": 2.56, "door_frame": 0.7,
+	"vault_door": 0.8, "conduit_mouth": 0.8}
 
 
 func test_a_unit_walks_through_the_openings_off_centre_too() -> void:
