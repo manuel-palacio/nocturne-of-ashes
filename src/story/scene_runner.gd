@@ -113,6 +113,10 @@ var _scripted_seconds: float = 0.0
 var _then_resource: Resource
 var _then_cue: String = ""
 var _chapter_ends: bool = false
+## Whether the conversation running asked for the end of the story's first part (`end_story()`).
+var _story_ends: bool = false
+## Ends the story's first part, as `Main.end_story()`; set by `Main`.
+var end_the_story: Callable
 ## The scripted fight's sequel waits for its end: the resource and the cue.
 var _sequel_resource: Resource
 var _sequel_cue: String = ""
@@ -189,7 +193,7 @@ func record_ending(state: GameState, room_id: StringName) -> bool:
 		state.replay = {}
 	# A conversation that ends the chapter takes no checkpoint of its own: the next chapter's first is
 	# a frame away, and one taken now would hold the room it ends in, its story over.
-	if _chapter_ends:
+	if _chapter_ends or _story_ends:
 		return false
 	if _fight.is_empty():
 		return true
@@ -234,6 +238,7 @@ func conversation_ended() -> void:
 			_world_hold.let_go(unit as Unit, false)
 	_hud.hide_story_card()
 	var chapter_ends: bool = _chapter_ends
+	var story_ends: bool = _story_ends
 	var fight: Array[StringName] = _fight.duplicate()
 	var scripted: bool = _scripted
 	var seconds: float = _scripted_seconds
@@ -244,6 +249,10 @@ func conversation_ended() -> void:
 	# not end, in the last chapter or a skirmish, leaves no dark behind; a new room clears it at once).
 	if _hud.fade() > 0.0:
 		_lift_fade()
+	if story_ends:
+		if end_the_story.is_valid():
+			end_the_story.call_deferred()
+		return
 	if chapter_ends:
 		_finish_chapter.call_deferred()
 		return
@@ -970,14 +979,23 @@ func end_chapter() -> void:
 	_chapter_ends = true
 
 
+## Asks for the end of the story's first part once the conversation ends (`Main.end_story()`): the state
+## rests after the end and the closing screen shows. Asked with a fight, it is refused at once.
+func end_story() -> void:
+	if not _fight.is_empty():
+		_refuse_both()
+		return
+	_story_ends = true
+
+
 ## One conversation asked for both a fight and the end of the chapter: a writer's error.
 static func _refuse_both() -> void:
-	push_error("A conversation asked for both a fight and the end of the chapter; only one can follow it")
+	push_error("A conversation asked for both a fight and the end of the chapter or the story; only one can follow it")
 
 
-## Whether a fight may be asked for: not by a conversation that ends the chapter.
+## Whether a fight may be asked for: not by a conversation that ends the chapter or the story.
 func _fight_allowed() -> bool:
-	if _chapter_ends:
+	if _chapter_ends or _story_ends:
 		_refuse_both()
 		return false
 	return true
@@ -1305,6 +1323,7 @@ func _forget_asked() -> void:
 	_then_resource = null
 	_then_cue = ""
 	_chapter_ends = false
+	_story_ends = false
 
 
 func _wake(names: Array[StringName]) -> void:

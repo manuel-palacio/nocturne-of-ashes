@@ -435,3 +435,13 @@ msgstr "Al margen"
 
 msgid "%s stands aside from this fight."
 msgstr "%s se mantiene al margen de esta lucha."
+
+# The closing screen, after the story's last card
+msgid "The first part of the story is complete."
+msgstr "La primera parte de la historia ha concluido."
+
+msgid "Thank you for playing."
+msgstr "Gracias por jugar."
+
+msgid "Begin again"
+msgstr "Volver a empezar"

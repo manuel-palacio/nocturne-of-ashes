@@ -14,6 +14,11 @@ extends Node3D
 ## names it) starts its moments, and the `SceneRunner` stages them for its conversations. Ending a chapter (`finish_chapter()`) hands the
 ## state over to the next, the Fragua, and records the prologue as finished, after which the title's
 ## New game offers both beginnings.
+## The story's first part ends when a conversation asks for it (`end_story()`): the state rests "after
+## the end" (`GameState.after_the_end`, saved), the end is recorded beside the save as the prologue's is
+## (`Chapters.STORY_END`), and the closing screen (`EndScreen`) shows, holding the world and the input.
+## Continue on a save after the end shows that screen, not a room; its Begin again gives way to the
+## title, offering the two beginnings at once.
 ## Where the story rests for now, the room whose `Room.story_rests` is set (the story's last built),
 ## once its fight is over and its `Room.rests_after` flag set, the HUD's closing card says so, once,
 ## holding the world as the controls card does; it waits for the pause, a conversation and the controls
@@ -58,6 +63,8 @@ const FIRST_HALL: StringName = &"vault"
 const REST_SHOWN_FLAG: StringName = &"rest_shown"
 ## The reason the world is held while the story card is open.
 const STORY_CARD_HOLD: StringName = &"story_card"
+## The reason the world is held while the closing screen is open.
+const END_HOLD: StringName = &"the_end"
 ## Shown on coming back to where the story rests once the closing card has been seen, unless the room
 ## has its own (`Room.rest_notice`, as the hall of the locks has): the line of the first hall, where the
 ## story rested in earlier builds.
@@ -172,6 +179,8 @@ var _scripts: Dictionary = {}  # StringName -> ChapterScript
 var _context: ChapterContext
 ## Only the story scene has one.
 @onready var _title: TitleScreen = get_node_or_null(^"TitleLayer/TitleScreen")
+## The closing screen; only the story scene has one.
+@onready var _end_screen: EndScreen = get_node_or_null(^"TitleLayer/EndScreen")
 
 
 func _enter_tree() -> void:
@@ -217,6 +226,9 @@ func _ready() -> void:
 	add_child(_scene)
 	_scene.setup(_party, _encounter, _world_hold, hud, func() -> Room: return room, talk, finish_chapter)
 	_scene.rig = rig
+	_scene.end_the_story = end_story
+	if _end_screen != null:
+		_end_screen.begin_again_chosen.connect(_begin_again)
 	_conversation.setup(dialogue, input, _party, _encounter, _world_hold, _scene)
 	var context := ChapterContext.new()
 	_context = context
@@ -276,7 +288,7 @@ func _process(_delta: float) -> void:
 	if _closing_due:
 		_open_closing_when_free()
 	# While talking, the dialogue box has the keys; while a card is open, the card has them.
-	if is_title_open() or is_talking() or _is_card_open():
+	if is_title_open() or is_end_open() or is_talking() or _is_card_open():
 		return
 	# Polled rather than read from events, so presses made with Input.action_press count too.
 	if not player.is_alive() and hud.is_fallen_answerable() and Input.is_action_just_pressed(&"confirm"):
@@ -449,7 +461,7 @@ func is_paused() -> bool:
 ## The page was hidden, or the window lost focus: pauses as Space does, unless a conversation, the
 ## controls or closing card, the fall prompt or the title is showing, or there is no room yet.
 func page_hidden() -> void:
-	if room == null or is_title_open() or is_talking() or _is_card_open():
+	if room == null or is_title_open() or is_end_open() or is_talking() or _is_card_open():
 		return
 	set_paused(true)
 
@@ -467,10 +479,49 @@ func is_title_open() -> bool:
 	return _title != null and _title.is_open()
 
 
+## Whether the closing screen is open (`end_story()`).
+func is_end_open() -> bool:
+	return _end_screen != null and _end_screen.is_open()
+
+
+## Ends the story's first part, as a conversation asked (`SceneRunner.end_story()`): the state rests
+## after the end and is saved, the end is recorded beside the save, and the closing screen shows. Only
+## in the story.
+func end_story() -> void:
+	if boot != Boot.STORY or _end_screen == null:
+		return
+	state.after_the_end = true
+	checkpoint()
+	if store != null:
+		store.record_finished(Chapters.STORY_END)
+	_open_end()
+
+
+## Shows the closing screen, holding the world and the input until Begin again.
+func _open_end() -> void:
+	_closing_due = false
+	_put_closing_away()
+	hud.hide_story_card()
+	input.cancel_targeting()
+	input.enabled = false
+	_world_hold.set_held(END_HOLD, true)
+	_end_screen.open()
+
+
+## Begin again, on the closing screen: the title, offering the two beginnings at once. Escape takes
+## them back to the title, whose Continue shows the closing screen again.
+func _begin_again() -> void:
+	_end_screen.close()
+	_world_hold.set_held(&"title", true)
+	_world_hold.set_held(END_HOLD, false)
+	_title.open(store != null and store.has_save(), true, true)
+	_title.offer_beginnings()
+
+
 ## Whether something holds the screen over the room: the title, a conversation, the controls or closing
 ## card, or the fall prompt. The hints wait and the fight's reading aids hide meanwhile.
 func _is_screen_taken() -> bool:
-	return is_title_open() or is_talking() or _is_card_open() or hud.is_fallen_shown()
+	return is_title_open() or is_end_open() or is_talking() or _is_card_open() or hud.is_fallen_shown()
 
 
 ## Whether a card is open over the game: the controls, the closing or the story card.
@@ -572,9 +623,20 @@ func _play(from: GameState) -> void:
 	if _warmup.is_warming():
 		_warmup.go_on_behind(_world_hold.is_held)
 		_title.show_preparing(false)
+	# A save that rests after the end shows the closing screen, held as the title held the world.
+	if from.after_the_end and boot == Boot.STORY and _end_screen != null:
+		state = from
+		_open_end()
+		if is_title_open():
+			_title.close()
+			_world_hold.set_held(&"title", false)
+		return
 	if is_title_open():
 		_title.close()
 		_world_hold.set_held(&"title", false)
+	if is_end_open():
+		_end_screen.close()
+		_world_hold.set_held(END_HOLD, false)
 	state = from
 	_left_mid_fight.clear()
 	if not rooms.has(state.room):
@@ -678,7 +740,8 @@ func _open_title() -> void:
 	_world_hold.set_held(&"title", true)
 	input.enabled = false
 	var saved: GameState = store.load_state() if store.has_save() else null
-	_title.open(saved != null, store.has_finished(Chapters.PROLOGUE), saved != null and not saved.mortal)
+	_title.open(saved != null, store.has_finished(Chapters.PROLOGUE) or store.has_finished(Chapters.STORY_END),
+			saved != null and not saved.mortal)
 	_title.show_storage_warning(not store.keeps_saves())
 	# Behind the title, the rooms' shaders are compiled while the player reads it, a little a frame: the
 	# street a new game begins in first, so a New game pressed early finds it ready soonest.
@@ -698,7 +761,8 @@ func _open_title() -> void:
 ## all at once and holds Firefox for seconds. The other rooms follow behind the game as on any start.
 func _continue() -> void:
 	var saved: GameState = store.load_state() if store != null and store.has_save() else null
-	var scene: Variant = ROOMS.get(saved.room) if saved != null else null
+	# A save after the end enters no room: nothing to wait for.
+	var scene: Variant = ROOMS.get(saved.room) if saved != null and not saved.after_the_end else null
 	if scene != null and _warmup.is_warming() and _warmup.is_cold(scene):
 		_title.hold_for_continue(true)
 		_warmup.first(scene)

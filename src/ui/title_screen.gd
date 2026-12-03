@@ -125,6 +125,13 @@ func is_asking() -> bool:
 	return _yes_button.visible
 
 
+## Offers the two beginnings at once, in New game's place, as after the question (Begin again on the
+## closing screen); Escape takes them back to the title.
+func offer_beginnings() -> void:
+	_offers_beginnings = true
+	_show_answers([_quarter_button, _fragua_button], tr("Where to begin?"))
+
+
 ## Whether it offers the two beginnings.
 func is_offering_beginnings() -> bool:
 	return _quarter_button.visible

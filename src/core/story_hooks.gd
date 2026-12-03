@@ -450,6 +450,14 @@ func end_chapter() -> void:
 	_scene.end_chapter()
 
 
+## When the conversation ends, the story's first part ends: the save rests after the end and the
+## closing screen shows: `do end_story()`.
+func end_story() -> void:
+	if not _stages():
+		return
+	_scene.end_story()
+
+
 func _stages() -> bool:
 	return not _revoked and _scene != null
 

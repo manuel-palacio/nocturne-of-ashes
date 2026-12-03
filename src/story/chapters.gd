@@ -17,6 +17,9 @@ const STARTS: Dictionary = {
 }
 ## The chapter that is the prologue: finishing it is recorded on this browser (`SaveStore`).
 const PROLOGUE: StringName = QUARTER
+## Recorded beside the save, as a finished chapter is (`SaveStore.record_finished()`), once the story's
+## first part has been played to its end (`Main.end_story()`): the title offers both beginnings after it.
+const STORY_END: StringName = &"story_end"
 ## Each chapter's own script (a `ChapterScript`), by its file, for the chapters that have one; a chapter
 ## without one is played by its rooms and their characters alone. The Fragua's owns only the rooms below
 ## the first hall: the haven and the vault play by themselves.

@@ -8,7 +8,8 @@ extends RefCounted
 ## mortal mode, the followers and the counts are optional there, so saves made before them still load (in the
 ## Fragua, not mortal, nobody following). So is `replay`, the conversation to play again on entering
 ## a room: one that staged a scripted fight whose sequel has not run yet. So are the counts (`count()`),
-## whole numbers by name, such as a lock's wrong tries.
+## whole numbers by name, such as a lock's wrong tries. So is `after_the_end`: the story's first part
+## has been played to its end, and the save rests there.
 
 signal conscience_changed(value: int)
 signal flag_changed(key: StringName)
@@ -77,6 +78,9 @@ var mortal: bool = false
 ## staged has had its sequel: `{"room": …, "dialogue": a dialogue file's path, "cue": …}`, all
 ## strings; empty for none.
 var replay: Dictionary = {}
+## Whether the story's first part has been played to its end (`Main.end_story()`): Continue shows the
+## closing screen, and nothing is played from this state. Written only once true.
+var after_the_end: bool = false
 
 var _flags: Dictionary = {}  # StringName -> true
 var _joined: Dictionary = {}  # StringName -> true
@@ -272,7 +276,7 @@ func to_dict() -> Dictionary:
 	keys.sort()
 	for key: StringName in keys:
 		counts[String(key)] = _counts[key]
-	return {
+	var data: Dictionary = {
 		"version": VERSION,
 		"conscience": conscience,
 		"chapter": String(chapter),
@@ -287,6 +291,9 @@ func to_dict() -> Dictionary:
 		"gifts": gifts,
 		"vitals": vitals_data,
 	}
+	if after_the_end:
+		data["after_the_end"] = true
+	return data
 
 
 ## The state `data` describes, or null when `data` is not a dictionary from `to_dict()` of this
@@ -298,7 +305,8 @@ func to_dict() -> Dictionary:
 ## new game's room when it does not. The optional fields: a missing `chapter` is the Fragua, as is an
 ## unknown one; a missing `mortal` is false; a missing `following` is nobody, and unknown followers
 ## are dropped; a missing `counts` is none, and one not a table of whole numbers by name makes the
-## data unusable; any of them of the wrong type makes the data unusable. A flag renamed since
+## data unusable; a missing `after_the_end` is false; any of them of the wrong type makes the data
+## unusable. A flag renamed since
 ## (`RENAMED_FLAGS`) is read under its new name.
 static func from_dict(data: Variant) -> GameState:
 	if not data is Dictionary:
@@ -325,6 +333,9 @@ static func from_dict(data: Variant) -> GameState:
 	var following_value: Variant = d.get("following", [])
 	var replay_value: Variant = d.get("replay", {})
 	var counts_value: Variant = d.get("counts", {})
+	var end_value: Variant = d.get("after_the_end", false)
+	if not end_value is bool:
+		return null
 	if not counts_value is Dictionary:
 		return null
 	for key: Variant in counts_value:
@@ -341,6 +352,7 @@ static func from_dict(data: Variant) -> GameState:
 	state.entry = StringName(entry_value)
 	state.chapter = StringName(chapter_value) if Chapters.has(StringName(chapter_value)) else Chapters.FRAGUA
 	state.mortal = mortal_value
+	state.after_the_end = end_value
 	for key: String in ["room", "dialogue", "cue"]:
 		if not (replay_value as Dictionary).is_empty():
 			state.replay[key] = String(replay_value[key])
