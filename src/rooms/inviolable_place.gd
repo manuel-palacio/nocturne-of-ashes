@@ -58,8 +58,11 @@ static func keeps(unit: Unit) -> bool:
 
 ## Puts `unit` back at the edge of every place it stands inside, unless it is that place's keeper; a
 ## keeper who has left her place (`BODY` beyond its edge) is its keeper no more. Called by every unit
-## after it moves.
-static func keep_out(unit: Unit) -> void:
+## after it moves, with where it stood before the move (`before`): a unit whose move ended inside is
+## put back there, where it stood lawfully; one already inside before it moved (set down by a teleport,
+## a scene's walk) is put at the place's edge, at the nearest point of the room's navigation map to it,
+## so never into a wall beside the place.
+static func keep_out(unit: Unit, before: Vector3 = Vector3(NAN, NAN, NAN)) -> void:
 	if _all.is_empty():
 		return
 	for place: InviolablePlace in _all:
@@ -72,6 +75,15 @@ static func keep_out(unit: Unit) -> void:
 			continue
 		if away.length() >= place.radius:
 			continue
+		if not is_nan(before.x) and not place.has_point(before):
+			unit.global_position = Vector3(before.x, unit.global_position.y, before.z)
+			continue
 		var direction: Vector2 = away.normalized() if away.length() > 0.001 else Vector2(0.0, -1.0)
-		var edge: Vector2 = Vector2(centre.x, centre.z) + direction * place.radius
-		unit.global_position = Vector3(edge.x, unit.global_position.y, edge.y)
+		var edge2: Vector2 = Vector2(centre.x, centre.z) + direction * place.radius
+		var edge := Vector3(edge2.x, unit.global_position.y, edge2.y)
+		var world: World3D = unit.get_world_3d()
+		if world != null and NavigationServer3D.map_get_iteration_id(world.navigation_map) > 0:
+			var snapped: Vector3 = NavigationServer3D.map_get_closest_point(world.navigation_map, edge)
+			if not place.has_point(snapped) and Vector2(snapped.x - edge.x, snapped.z - edge.z).length() < place.radius * 2.0 + 1.0:
+				edge = Vector3(snapped.x, unit.global_position.y, snapped.z)
+		unit.global_position = edge

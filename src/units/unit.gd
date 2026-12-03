@@ -208,9 +208,10 @@ func _physics_process(delta: float) -> void:
 	var was_on_floor: bool = is_on_floor()
 	if not was_on_floor:
 		velocity.y -= _gravity * delta
+	var before: Vector3 = global_position
 	_move_body(_separation.push())
 	# Nobody stands inside an inviolable place but the one the scene keeps there.
-	InviolablePlace.keep_out(self)
+	InviolablePlace.keep_out(self, before)
 	_mover.after_move(delta, was_on_floor)
 
 

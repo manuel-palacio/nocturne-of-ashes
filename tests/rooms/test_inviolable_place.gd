@@ -143,6 +143,66 @@ func test_no_enemy_is_pushed_or_set_into_it() -> void:
 	assert_lt(_flat(_elena().global_position, place.global_position), 0.3, "and she is not pushed")
 
 
+## A wall standing tangent to the place, on its east side, as a room's wall may stand.
+func _tangent_wall() -> StaticBody3D:
+	var wall := StaticBody3D.new()
+	wall.collision_layer = 0b100
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.6, 2.0, 4.0)
+	shape.shape = box
+	wall.add_child(shape)
+	main.room.add_child(wall)
+	wall.global_position = place.global_position + Vector3(place.radius + 0.3, 1.0, 0)
+	return wall
+
+
+## Whether a unit's body at `at` overlaps `wall`.
+func _in_wall(at: Vector3) -> bool:
+	var query := PhysicsShapeQueryParameters3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.35
+	capsule.height = 1.8
+	query.shape = capsule
+	query.collision_mask = 0b100
+	query.transform = Transform3D(Basis(), at + Vector3(0, 0.95, 0))
+	return not main.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+## A unit whose move would end inside the place, beside a wall tangent to it, is put back where it stood
+## before the move (it stood there lawfully), not on the circle's edge, which lies in the wall.
+func test_a_move_into_it_beside_a_wall_is_undone() -> void:
+	await _boot()
+	_tangent_wall()
+	await wait_physics_frames(2)
+	encounter.wake(NAMES)
+	var guard: Unit = encounter.enemy_named(&"EnemySpawnGuard")
+	(guard.get_node("Brain") as CombatBrain).enabled = false
+	var before: Vector3 = place.global_position + Vector3(0.5, 0, place.radius + 0.2)
+	assert_false(place.has_point(before), "it stood outside")
+	guard.global_position = place.global_position + Vector3(place.radius - 0.1, 0, 0)
+	InviolablePlace.keep_out(guard, before)
+	assert_almost_eq(_flat(guard.global_position, before), 0.0, 0.001, "back where it stood")
+	assert_false(_in_wall(guard.global_position), "not in the wall")
+
+
+## A unit set down inside (a teleport) beside that wall is put at the edge on the room's floor, never in
+## the wall.
+func test_a_unit_set_inside_beside_a_wall_is_put_on_the_floor_not_in_it() -> void:
+	await _boot()
+	_tangent_wall()
+	await wait_physics_frames(2)
+	encounter.wake(NAMES)
+	var guard: Unit = encounter.enemy_named(&"EnemySpawnGuard")
+	(guard.get_node("Brain") as CombatBrain).enabled = false
+	guard.global_position = place.global_position + Vector3(place.radius - 0.15, 0, 0.05)
+	await wait_physics_frames(2)
+	assert_gte(_flat(guard.global_position, place.global_position), place.radius - 0.01, "put out")
+	var map: RID = main.get_world_3d().navigation_map
+	assert_lt(_flat(NavigationServer3D.map_get_closest_point(map, guard.global_position), guard.global_position), 0.1,
+			"on the room's floor")
+
+
 func test_no_enemy_targets_her() -> void:
 	await _boot()
 	await _kneel()
