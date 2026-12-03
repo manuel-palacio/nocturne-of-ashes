@@ -65,6 +65,9 @@ const REST_NOTICE: String = "The vault is quiet. The story rests here, for now."
 const REGROUPED_NOTICE: String = "The vault's guard has closed ranks again."
 ## In place of `REGROUPED_NOTICE` in any room but the vault.
 const REGROUPED_NOTICE_ELSEWHERE: String = "The guard has closed ranks again."
+## Shown on entering the first hall quiet while Gonzalo's word at the foot of the stair below has not
+## been said (a returning player, the story's old resting place behind him): where it goes on.
+const STAIR_DOWN_NOTICE: String = "A stair leads down beyond the west door."
 ## Shown on coming back to a room after a fall, once falls have tired its guard (`guard_strength()`).
 const TIRING_NOTICE: String = "The guard is tiring."
 ## Shown on coming back through a door to a room whose guard falls have tired, in place of
@@ -618,6 +621,9 @@ func _enter(room_id: StringName, entry_name: StringName, through_door: bool = fa
 			hud.show_notice(_rest_notice())
 		else:
 			_closing_due = true
+	elif (boot == Boot.STORY and room_id == FIRST_HALL and _encounter.is_cleared()
+			and not state.has_flag(CaveDescent.STAIR_SPOKEN)):
+		hud.show_notice(STAIR_DOWN_NOTICE)
 	room_started.emit()
 
 

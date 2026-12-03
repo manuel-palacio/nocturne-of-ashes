@@ -40,6 +40,9 @@ msgstr "La guardia ha vuelto a cerrar filas."
 msgid "The guard is tiring."
 msgstr "La guardia se cansa."
 
+msgid "A stair leads down beyond the west door."
+msgstr "Tras la puerta oeste, una escalera baja."
+
 msgid "The guard has closed ranks, and tires."
 msgstr "La guardia ha cerrado filas, y se cansa."
 

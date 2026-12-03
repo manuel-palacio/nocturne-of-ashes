@@ -54,6 +54,24 @@ func test_at_the_closing_card_the_vault_is_quiet() -> void:
 	assert_false(main.state.has_flag(Main.REST_SHOWN_FLAG), "the card was not yet closed")
 
 
+## A returning player is told where the story goes on: on entering the cleared first hall while
+## Gonzalo's word at the stair's foot has not been said, a notice says a stair leads down beyond the
+## west door; once each visit, and not once the word has been said.
+func test_at_the_closing_card_a_notice_points_to_the_stair_down() -> void:
+	await _continue("at_the_closing_card.json")
+	assert_eq(main.hud.notice(), "A stair leads down beyond the west door.")
+	main.hud.show_notice("")
+	await wait_physics_frames(2)
+	main.reload_checkpoint()
+	await wait_physics_frames(3)
+	assert_eq(main.hud.notice(), "A stair leads down beyond the west door.", "again on the next visit")
+	main.state.set_flag(CaveDescent.STAIR_SPOKEN)
+	main.checkpoint()
+	main.reload_checkpoint()
+	await wait_physics_frames(3)
+	assert_ne(main.hud.notice(), "A stair leads down beyond the west door.", "not once the stair's word is said")
+
+
 func test_after_the_closing_card_the_vault_is_quiet() -> void:
 	await _continue("after_the_closing_card.json")
 	assert_eq(main.room.room_id, &"vault")
