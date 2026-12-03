@@ -60,8 +60,9 @@ test('the test parameters do nothing: a save survives ?probe=1&fresh=1 and there
   const visitor = await page.screenshot({ clip: MENU });
   expect(errors).toEqual([]);
 
-  // The crafted link: the same title, the save untouched, no probe.
-  errors = await visit(page, '?probe=1&fresh=1');
+  // The crafted link, with the probe's test aids and states too (wade, at): the same title, the save
+  // untouched, no probe.
+  errors = await visit(page, '?probe=1&fresh=1&wade=1&at=wardens');
   expect(await page.evaluate(() => typeof window.nocturneProbe)).toBe('undefined');
   expect(await page.evaluate(() => window.nocturneStarted)).toBeUndefined();
   expect(await page.evaluate(() => window.nocturneState)).toBeUndefined();
