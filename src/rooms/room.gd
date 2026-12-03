@@ -86,6 +86,13 @@ const BESIDE_NPC: float = 2.0
 ## enemy is awake (`Encounter`). Off, the room keeps the vault's rule: its whole guard comes back until
 ## all of it has fallen at once.
 @export var remembers_fallen: bool = false
+## Seconds the room's fight lasts at most: a fight with a clock (`Encounter`), won when the clock runs
+## out with enemies still standing; 0 for a fight without one. The clock runs only while the fight is
+## live (an enemy awake, the fight not over) and the world is not held, and is saved nowhere.
+@export var fight_clock: float = 0.0
+## The enemy marker of the fight's centre, whose fall wins the fight at once, whatever stands besides
+## (`Encounter`); empty for none.
+@export var fight_centre: StringName = &""
 ## What the HUD says once the room's fight is over; empty for the game's own ("The vault is quiet",
 ## `Hud.VAULT_QUIET`). English source text, translated when shown.
 @export var cleared_notice: String = ""

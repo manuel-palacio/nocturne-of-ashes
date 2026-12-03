@@ -615,6 +615,25 @@ func fall(figure_name: String) -> void:
 	unit.take_hit(unit.stats.health * 100 + 1000)
 
 
+## Sends every enemy still standing in the room's fight away to the mark `mark_name`, as `leave()` sends
+## one (out of the fight at once, gone the first moment nobody sees it): after a fight won by its clock
+## or its centre (`Encounter.remaining()`), the rest withdraw.
+func withdraw_remaining(mark_name: String) -> void:
+	if mark(mark_name) == null:
+		push_error("A conversation asked the rest to withdraw to %s: there is no such mark" % mark_name)
+		return
+	for enemy: Unit in _encounter.remaining():
+		if enemy.has_meta(&"marker"):
+			leave(String(enemy.get_meta(&"marker")), mark_name)
+
+
+## Fells every enemy still standing in the room's fight where it stands, as `fall()` fells one.
+func fell_remaining() -> void:
+	for enemy: Unit in _encounter.remaining():
+		if enemy.has_meta(&"marker"):
+			fall(String(enemy.get_meta(&"marker")))
+
+
 ## The figure `figure_name` lets its weapon go: it is no longer drawn (`UnitVisual.drop_weapon()`), as
 ## the boy throws down his sword. Only what is drawn; until a reload.
 func disarm(figure_name: String) -> void:

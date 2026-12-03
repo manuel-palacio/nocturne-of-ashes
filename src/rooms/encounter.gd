@@ -18,11 +18,28 @@ extends Node
 ## under a tenth of its health, no party member under 1, and it ends by rule, once Álvar is under a
 ## tenth of his health or its time is up: they stand down, Álvar stops, and `scripted_fight_ended` is
 ## emitted, at the end of that frame. No one falls in it, so there is no fall prompt and no reload.
+##
+## A room can give its fight a clock and a centre (`Room.fight_clock`, `Room.fight_centre`): the clock
+## runs, on game time, only while the fight is live (an enemy awake, the fight not over) and nothing
+## holds it (`paused`, which the world held sets; Álvar down); its share run is `clock_progress()`,
+## which a piece of the room shows (`FightClockGlow`). The fight is won (`fight_won`) when the clock
+## runs out or the centre falls, whichever comes first, once: in the tick both happen, by the centre.
+## Then the room is cleared as by its last enemy's fall, and every enemy still standing stands down
+## where it is, its brain off, for the scene to send away or fell (`remaining()`;
+## `SceneRunner.withdraw_remaining()`, `fell_remaining()`). The clock is saved nowhere: a reload
+## begins the fight, and its clock, again.
 
 ## The room's last enemy fell. Not emitted for a room entered already cleared.
 signal cleared
 ## A scripted fight ended by its rule; emitted at the end of the frame it ended in.
 signal scripted_fight_ended
+## The fight with a clock or a centre was won, `reason` `WON_BY_CLOCK` or `WON_BY_CENTRE`; emitted once,
+## before `cleared`.
+signal fight_won(reason: StringName)
+
+## Why a fight with a clock or a centre was won (`fight_won`).
+const WON_BY_CLOCK: StringName = &"clock"
+const WON_BY_CENTRE: StringName = &"centre"
 
 const CRUSADER: PackedScene = preload("res://scenes/units/crusader.tscn")
 const SERGEANT: PackedScene = preload("res://scenes/units/crusader_sergeant.tscn")
@@ -85,6 +102,16 @@ var _turned_a_blow: bool = false
 ## The enemies of the scripted fight under way, and its seconds left; empty and negative when none.
 var _scripted: Array[Unit] = []
 var _scripted_left: float = -1.0
+## The room's clock (`Room.fight_clock`) and centre (`Room.fight_centre`), the seconds the clock has run
+## and whether the fight they end has been won.
+var _clock_length: float = 0.0
+var _centre_marker: StringName = &""
+var _clock_run: float = 0.0
+var _won: bool = false
+
+
+func _ready() -> void:
+	add_to_group(&"encounter")
 
 
 ## Follows `party`'s falls and selection. Called once, before anything else connects to `party`, so the
@@ -109,6 +136,10 @@ func begin(room: Room, state: GameState, parent: Node) -> void:
 	_scripted_left = -1.0
 	_shot_at_party = false
 	_turned_a_blow = false
+	_clock_length = maxf(room.fight_clock, 0.0)
+	_centre_marker = room.fight_centre
+	_clock_run = 0.0
+	_won = false
 	_cleared_flag = StringName("%s_cleared" % room.room_id)
 	_room_id = room.room_id
 	_remembers = room.remembers_fallen
@@ -346,6 +377,44 @@ func _end_scripted_fight() -> void:
 	scripted_fight_ended.emit.call_deferred()
 
 
+## Whether the room's fight has a clock or a centre that can end it (`Room.fight_clock`,
+## `Room.fight_centre`).
+func has_clock() -> bool:
+	return _clock_length > 0.0 or not _centre_marker.is_empty()
+
+
+## The seconds the room's clock lasts; 0 for a fight without one.
+func room_clock() -> float:
+	return _clock_length
+
+
+## The share of the clock run, from 0 to 1: 1 once it has run out; 0 for a fight without a clock.
+func clock_progress() -> float:
+	if _clock_length <= 0.0:
+		return 0.0
+	return clampf(_clock_run / _clock_length, 0.0, 1.0)
+
+
+## Whether the fight with a clock or a centre has been won.
+func is_won() -> bool:
+	return _won
+
+
+## The enemy of the room's centre marker; null for none.
+func centre() -> Unit:
+	return enemy_named(_centre_marker) if not _centre_marker.is_empty() else null
+
+
+## The enemies still standing and in the fight (not waiting for the story, not sent away): after a fight
+## won by its clock or its centre, those the scene sends away or fells.
+func remaining() -> Array[Unit]:
+	var standing: Array[Unit] = []
+	for enemy: Unit in enemies:
+		if is_instance_valid(enemy) and enemy.is_alive() and not is_staged(enemy):
+			standing.append(enemy)
+	return standing
+
+
 ## True from the fall of the room's last enemy, or from entering a cleared room, until the next fight.
 func is_cleared() -> bool:
 	return _cleared
@@ -446,11 +515,14 @@ func _advance(delta: float) -> void:
 	if not _cleared and not _alerted:
 		if enemies_alive() < enemies.size() or _since_first_blow >= ALERT_TIME:
 			_alert()
-	if not _cleared and (enemies_awake() == 0 if _remembers else enemies_alive() == 0):
+	var won_by: StringName = _run_clock(delta)
+	if not _cleared and (not won_by.is_empty() or (enemies_awake() == 0 if _remembers else enemies_alive() == 0)):
 		_cleared = true
 		_state.set_flag(_cleared_flag)
 		if _remembers:
 			_remember_the_fallen()
+		if not won_by.is_empty():
+			fight_won.emit(won_by)
 		cleared.emit()
 		_party.revive_fallen()
 	if fight_is_on():
@@ -459,6 +531,36 @@ func _advance(delta: float) -> void:
 	_calm_for += delta
 	if _calm_for >= calm_time:
 		_party.revive_fallen()
+
+
+## Runs the room's clock while the fight is live, and returns why the fight was won this tick, if it
+## was: by its centre's fall first, else by the clock; empty otherwise, and ever after the first.
+func _run_clock(delta: float) -> StringName:
+	if _won or not has_clock():
+		return &""
+	var centre_unit: Unit = centre()
+	var live: bool = not _cleared and enemies_awake() > 0
+	if centre_unit != null and not centre_unit.is_alive() and not is_staged(centre_unit):
+		return _win(WON_BY_CENTRE)
+	if not live:
+		return &""
+	if _clock_length > 0.0:
+		_clock_run += delta
+		if _clock_run >= _clock_length:
+			_clock_run = _clock_length
+			return _win(WON_BY_CLOCK)
+	return &""
+
+
+## The fight is won: every enemy still standing stands down where it is.
+func _win(reason: StringName) -> StringName:
+	_won = true
+	for enemy: Unit in remaining():
+		var brain := enemy.get_node_or_null(^"Brain") as CombatBrain
+		if brain != null:
+			brain.enabled = false
+		enemy.stop()
+	return reason
 
 
 ## Keeps in the state the marker of every enemy that has fallen, so none stands there again.

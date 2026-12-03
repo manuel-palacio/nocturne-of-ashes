@@ -8,8 +8,8 @@ extends RefCounted
 ##
 ## The staging calls take time, and the conversation waits for each before its next line, its box
 ## hidden meanwhile: `walk`, `linger`, `fade_out`, `fade_in`, `card`, `bring`, `swing`, `slide`,
-## `run_off`, `walk_out`, `step_away`; `leave` sends a figure away without waiting for it, and `pose`, `release`,
-## `face`, `fall`, `disarm`, `sheathe`, `shift_view`, `close_view` and `end_scene` act at once. While one runs the hooks
+## `run_off`, `walk_out`, `step_away`; `leave` and `withdraw_remaining` send figures away without waiting for
+## them, and `pose`, `release`, `face`, `fall`, `fell_remaining`, `disarm`, `sheathe`, `shift_view`, `close_view` and `end_scene` act at once. While one runs the hooks
 ## are busy (`is_busy()`), and the runner's watchdog waits with them. If the conversation is stopped
 ## or goes wrong meanwhile, the call returns at once and nothing it began is left (`SceneRunner`).
 ## `fight`, `scripted_fight` and `end_chapter` take effect when the conversation has ended. Never use
@@ -292,6 +292,21 @@ func fall(figure: String) -> void:
 	if not _stages():
 		return
 	_scene.fall(figure)
+
+
+## Sends every enemy still standing in the fight away to `mark`, out of the fight, once a fight with a
+## clock or a centre is won: `do withdraw_remaining("Mark_Stair")`.
+func withdraw_remaining(mark: String) -> void:
+	if not _stages():
+		return
+	_scene.withdraw_remaining(mark)
+
+
+## Fells every enemy still standing in the fight: `do fell_remaining()`.
+func fell_remaining() -> void:
+	if not _stages():
+		return
+	_scene.fell_remaining()
 
 
 ## `figure` lets its weapon go, no longer drawn: `do disarm("EnemySpawnBoy")`.
