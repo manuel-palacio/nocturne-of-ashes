@@ -249,7 +249,9 @@ parameters that need it do nothing, and the game starts as for any visitor (`src
 - `at=vault` — with `probe=1` and `fresh=1`: starts in the vault as if the Fragua were finished.
 - `at=flooded_gallery`, `at=hall_of_locks` — with them: starts in that room below the first hall, the
   first hall cleared; `at=last_door`: in the hall of the locks as its end leaves it, where the story
-  rests.
+  rests; `at=wardens`: in the hall with its four wardens awake.
+- `wade=1` — with `probe=1`: the companions are left in the flooded gallery's water when its fight is
+  won, so each of its conversations walks them out of it.
 - `skirmish=1` — plays the vault skirmish with the whole party, with no title and no save.
 - `lang=es` — shows the game in Spanish; `lang=en` in English, whatever the browser's language ([Languages](#languages)).
 

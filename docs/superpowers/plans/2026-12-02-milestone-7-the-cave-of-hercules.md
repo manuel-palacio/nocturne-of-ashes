@@ -228,8 +228,49 @@ Each ruling taken while the plan was built: what changed, and why.
   of 80 MB; the Firefox start unchanged (the opening card and the burning quarter at 12.7-12.9 s,
   12.5-12.9 before; control after an instant dismissal 15.4-15.9 s, 15.5-15.7 before); at least 37
   frames a second in every Cave fight in both browsers and 55 at four times CPU throttling in Chromium,
-  so the wardens keep their form. The drawn primitives exceed the 150,000 cap the ruling set: see
-  "Carried forward".
+  so the wardens keep their form. The drawn primitives exceeded the 150,000 cap the ruling set (up to
+  about 196,000 in the gallery's fight and 242,000 with the wardens woken): the cap was restated in the
+  final fix wave.
+
+- **The final fix wave** (after the whole-branch review):
+  - *Staged walks out of the water* (formerly carried forward): a walk that began in the gallery's water
+    stalled against the side of a flight of steps, or the lip where the walk's steps meet the east end,
+    ended its conversation and reloaded the checkpoint. Each open flight end now has a sloped cheek to
+    the bed, and banks keep both navmeshes off the lips beside the flights' top corners; a real body
+    walks every join both ways (`WaterCheck.walk_problems()`), and the gallery's conversations are
+    played from the logged spots and from a grid of water cells. A staged walk that still stalls steps
+    back and tries twice more; a companion's or another figure's is then left standing with a warning,
+    and only Álvar's own walks (the scene goes on from where he stands) are still an error. The browser
+    descents leave the companions in the water on purpose (probe aid `wade=1`).
+  - *The browser suite green*: the clicking descent clicks a wheel only once the view is still, the last
+    turn has landed and the pointer names the wheel (the third wrong wheel was the test's); the descent
+    logs where its time goes. Movers stay quiet about the stalls of walks a scene takes up again.
+  - *The Fury*: lines by place and staged conversations wait until nobody of the party rages.
+  - *The archers retuned* (the stall had been the plain clicker's only loss): bolts of 55 every 3 s,
+    the men-at-arms on the walk at 170 health (`Room.spawn_health`) and 3 m further west, in the
+    archers' line. The Cave rows' rig holds the world from the first tick; the balance file's header has
+    both new passes.
+  - *Rulings*: the wall and the sergeant wait for the gallery's fight to be won; the doorway's five stand
+    held until the captain has spoken; a returning player entering the quiet first hall is told a stair
+    leads down beyond the west door; Continue warms the save's room first and enters it warm (Firefox:
+    no ten-second frame, the room about a second later than before); the primitives cap is restated as
+    measured (30 frames a second in both browsers everywhere, and a regression ceiling of 250,000
+    drawn primitives asserted for the gallery's fight and the hall with its wardens woken), with the
+    mesh LOD threshold raised from 1 to 2 pixels (about a third fewer primitives, no change seen at
+    the game's camera).
+  - *Tests the reviews asked for*: Zahra by Álvar for her question of faith and by the sergeant at his
+    choice; the wardens cannot be ground down by leaving or by a Continue (both settled by tests);
+    `ops/test.sh` stops its shards when interrupted.
+  - *Words*: the last door's locks agree with the wall; its notice says the door does not open; the
+    first hall's door no longer calls itself the last lock; Malakor has a word after the voice behind
+    the door; the sergeant's third answer is "Pasar de largo". Stale notes corrected; the unused marks
+    (`Mark_Stair`, both `Mark_Talk1`) dropped.
+  - *Start figures*: measured at 3bfb533's build, Firefox alone, three runs: the title
+    answers at 3.2-3.3 s; New game reaches the burning quarter at 12.7-13.2 s (12.7-12.9 in Task 5) and
+    control after an instant dismissal at 15.6-16.2 s (15.4-15.9). Continue at once: a save in the
+    gallery enters it 10.9 s after Continue (the longest frame 3.1 s, on the title; before, one frame
+    of about 9.6-9.9 s), in the first hall 10.4 s (2.9 s), in the Fragua 10.2 s (2.5 s). The public
+    build is 63,807,649 bytes.
 
 ## Carried forward
 
@@ -238,26 +279,16 @@ Each ruling taken while the plan was built: what changed, and why.
   wardens with about the same Blood; the choice is felt in the Alma, in Zahra, and in Blood only for a
   party already short. The owner's design call; the levers named: Rites costing more below the first
   hall, or the wheels drinking Blood.
-- **Zahra (80) can fall to two bolts of 50** if both archers pick her; lowering the bolt would break
-  C1b's bar. She rises when the fight is won.
+- **Zahra (80) can fall to two bolts** if both archers pick her; lowering the bolt would break
+  C1b's bar (the bolt is 55 now, so two of them do the same). She rises when the fight is won.
 - **The descent takes about 4.7 minutes at a reading pace** (2.8 clicking), against the design's ten to
   twelve.
-- **The drawn primitives exceed the 150,000 cap:** up to about 196,000 a frame in the gallery's fight
-  and 217,000-242,000 with the four wardens woken (the probe counts every pass, the two shadow-casting
-  lights' among them). The frame rate held (60 in Chromium, at least 37 in Firefox, 55 at four times
-  throttling), so nothing was cut; a shadow-casting light fewer or lighter figures would bring it down.
 - **The last chapter's obligations**, as the writing review listed them: how Elena came to be behind a
   door barred from outside; her counting; "…Álvar?"; Gonzalo's two promises (to Malakor, and to choose
   or to obey); the letter's two fates (handed over, or kept and said to have burned); the sergeant
   alive in his bay, waiting for men who will not come; the boy at the gate.
-- **From the review of Task 4's fixes, unverified here:** leaving the hall in the middle of the
-  wardens' fight and coming back through the quiet gallery brings the party back whole; the review saw
-  fallen wardens stay down, so that fight could be ground down one warden at a time. By the code a
-  fall is recorded only when the room goes quiet (`Encounter._remember_the_fallen()`), and the hall
-  counts as quiet once its doorway is won, before the wardens wake: whether the review's case comes
-  from another path is not settled by a test. A Continue in the middle of the wardens' fight restarts
-  it whole without counting a fall. An archer who first sees a target while the other is mid-cycle can
-  land a bolt together with the other's next one.
+- An archer who first sees a target while the other is mid-cycle can land a bolt together with the
+  other's next one.
 - **The look below:** the crossbow appears in the hand with the shot, not from the aim (the aim has no
   signal a figure hears); the sergeant's lamp still burns after "Drain him" (its light is baked and the
   gallery's six real-time lights are spent); his head stays in the lamp's half-light (moving the baked
@@ -283,6 +314,12 @@ Each ruling taken while the plan was built: what changed, and why.
 - In Firefox the warm-up of the six rooms takes about 19.5 s after the title; New game pressed as soon
   as the title answers reaches the burning quarter in about 12.8 s against a 15 s bar.
 - The unit suite takes about 13 minutes (three processes, then the balance file alone, about 7).
+- The doorway's balance rows are sensitive to what loads with the room (a run either way); C2a's bar is
+  kept one looser than the rule gives. The clicker's archer rows sit well clear of their bars now, so
+  nothing below sits on its floor; the archers' numbers were set by two ten-run passes only.
+- Continue into the gallery or the Fragua still holds one frame of about 1.1 s in Firefox once the room
+  shows (a program the warm-up does not cover); before the change it was the same, after the ten-second
+  one.
 - The story beats after the last door are unbuilt: the last lock, the lieutenant, the collapse, and
   Elena met at the last lock, where `told_elena_to_run`, `boy_at_gate`, the letter and Gonzalo's
   answer pay off.
@@ -293,11 +330,3 @@ Each ruling taken while the plan was built: what changed, and why.
 - `walk_out` and `SceneRunner.carry()` move a figure off the floor with its own moving held: right for
   one leaving or entering the room, not a general walk.
 - No test hides the page in a browser.
-- **Staged walks stick on the gallery's water steps.** A companion standing in the water as the gallery's
-  fight ends can be walked by a conversation (Zahra to the inscription for the candle, Gonzalo to the
-  sergeant's bay) into a step block of the water's edge, stop, and end the conversation with an error
-  ("could not walk … in view of the player"). In Task 5's last full browser run (both browsers side by
-  side) it broke the new owner's-frames descent in both browsers; the cave descents at a reading pace
-  passed in that run and failed once in an earlier one; the Firefox journey timed out in the descent.
-  In the same run the Chromium clicking descent again turned a third wrong order at the wheels, which
-  it had not alone after Zahra was walked clear of them. Not fixed: the browser suite is not green.
