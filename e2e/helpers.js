@@ -179,19 +179,25 @@ const KINGS = ['goth', 'moor', 'castile'];
 const WHEEL_NODE = { goth: 'Wheel_Goth', moor: 'Wheel_Moor', castile: 'Wheel_Castile' };
 
 async function playTheDescent(page, pace, answers = {}, wrongOrders = [], each = null) {
-  const seen = { lines: [], rooms: [], fell: 0, choices: [] };
+  const seen = { lines: [], rooms: [], fell: 0, choices: [], wheelLog: [] };
   const orders = wrongOrders.map((order) => order.slice());
   let turning = null;
   let wrongBefore = 0;
   let lastLine = '';
   let lastPos = null;
   let stuck = 0;
+  let talkingBefore = false;
+  // What happened when, in seconds since the descent began, printed as it comes: where a run that
+  // times out spent its time.
+  const begun = Date.now();
+  const log = (what) => console.log(`[descent ${((Date.now() - begun) / 1000).toFixed(0)} s] ${what}`);
   for (let round = 0; round < 3000; round++) {
     const s = await state(page);
     if (each) await each(s);
-    if (s.closing) return seen;
-    if (seen.rooms[seen.rooms.length - 1] !== s.room) seen.rooms.push(s.room);
+    if (s.closing) { log('the closing card'); return seen; }
+    if (seen.rooms[seen.rooms.length - 1] !== s.room) { seen.rooms.push(s.room); log(`in ${s.room}`); }
     if (s.fallen) {
+      log(`Álvar fell in ${s.room}`);
       seen.fell += 1;
       await until(page, () => { window.nocturneProbe(); return window.nocturneState.fallen_ready; });
       await page.keyboard.press('Enter');
@@ -200,6 +206,8 @@ async function playTheDescent(page, pace, answers = {}, wrongOrders = [], each =
     }
     if (s.talking) {
       if (!s.line || s.line === lastLine) { await page.waitForTimeout(150); continue; }
+      if (!talkingBefore) log(`a conversation: ${s.speaker_name}: ${s.line}`);
+      talkingBefore = true;
       lastLine = s.line;
       seen.lines.push(s.line);
       await page.waitForTimeout(pace === 'reading' ? readingTime(s.line) * 1000 : 350);
@@ -209,6 +217,7 @@ async function playTheDescent(page, pace, answers = {}, wrongOrders = [], each =
       await page.waitForTimeout(150);
       continue;
     }
+    talkingBefore = false;
     lastLine = '';
     const alvar = s.party[0];
     const foe = s.foes.find((at) => usable(at, s.view));
@@ -231,9 +240,7 @@ async function playTheDescent(page, pace, answers = {}, wrongOrders = [], each =
       if (turning.wrong && lock.wrong > wrongBefore) { turning = null; continue; }
       while (turning.wheels.length > 0 && lock.turned.includes(turning.wheels[0])) turning.wheels.shift();
       if (turning.wheels.length === 0) { turning = null; continue; }
-      const at = s.people[WHEEL_NODE[turning.wheels[0]]];
-      if (at) await clickTowards(page, at);
-      await page.waitForTimeout(1300);
+      await turnWheel(page, turning.wheels[0], seen);
       continue;
     }
     let goal = descentGoal(s);
@@ -252,6 +259,76 @@ async function playTheDescent(page, pace, answers = {}, wrongOrders = [], each =
     await page.waitForTimeout(goal ? 900 : 400);
   }
   throw new Error('the descent did not reach the last door');
+}
+
+// What the pointer's label says over each wheel, in English and Spanish ("Turn the Goths' wheel").
+const WHEEL_LABEL = { goth: /goth|godos/i, moor: /moor|moros/i, castile: /castile|castilla/i };
+
+// The lock's state as a short key: what is turned and how many wrong tries.
+const lockKey = (s) => {
+  const lock = (s.wheels || {}).hall_of_locks_wheels || { turned: [], wrong: 0 };
+  return `${lock.turned.join(',')}|${lock.wrong}|${lock.open}`;
+};
+
+// Clicks the wheel `id` once, as a person does who looks before clicking: first waits until the
+// view is still (the wheel's screen point steady) and Álvar has stopped, the last click's walk and
+// turn done; reads the state again, puts the pointer on the wheel and clicks only when its label names
+// that wheel (Zahra or Gonzalo standing in front, the pointer names them; it waits a moment and tries
+// again on the next round). Then waits for the click's result to land: the lock's turned or wrong
+// count changed, or Álvar stopped. Each click and what it turned is logged with the time.
+async function turnWheel(page, id, seen) {
+  const box = await page.locator('canvas').boundingBox();
+  let s = await state(page);
+  let at = s.people[WHEEL_NODE[id]];
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(200);
+    const again = await state(page);
+    const next = again.people[WHEEL_NODE[id]];
+    const still = at && next && Math.hypot(next[0] - at[0], next[1] - at[1]) < 2;
+    const stopped = s.pos && again.pos && Math.hypot(again.pos[0] - s.pos[0], again.pos[1] - s.pos[1]) < 0.02;
+    s = again;
+    at = next;
+    if (still && stopped) break;
+  }
+  if (s.talking || !at) { await page.waitForTimeout(300); return; }
+  if (!usable(at, s.view)) { await clickTowards(page, at); await page.waitForTimeout(900); return; }
+  // The pointer on the wheel, at a few points of it, until its label names that wheel.
+  let aim = null;
+  let hover = '';
+  for (const [dx, dy] of [[0, 0], [0, -15], [0, -30], [-15, -10], [15, -10]]) {
+    await page.mouse.move(box.x + at[0] + dx, box.y + at[1] + dy);
+    await page.waitForTimeout(150);
+    hover = (await state(page)).hover || '';
+    if (WHEEL_LABEL[id].test(hover)) { aim = [at[0] + dx, at[1] + dy]; break; }
+  }
+  if (!aim) {
+    seen.wheelLog.push(`${(Date.now() / 1000).toFixed(1)} ${id}: the pointer says "${hover}", not clicked`);
+    console.log(`[wheel] ${seen.wheelLog[seen.wheelLog.length - 1]}`);
+    // Someone stands in front of it: a step on bare ground below it, toward the camera, and look again.
+    for (const dy of [70, 100, 130]) {
+      await page.mouse.move(box.x + at[0], box.y + at[1] + dy);
+      await page.waitForTimeout(150);
+      if (!((await state(page)).hover || '')) { await page.mouse.click(box.x + at[0], box.y + at[1] + dy); break; }
+    }
+    await page.waitForTimeout(900);
+    return;
+  }
+  const before = lockKey(s);
+  await page.mouse.click(box.x + aim[0], box.y + aim[1]);
+  const clicked = Date.now();
+  let after = before;
+  let last = s.pos;
+  for (let i = 0; i < 40; i++) {
+    await page.waitForTimeout(250);
+    const now = await state(page);
+    after = lockKey(now);
+    if (after !== before || now.talking) break;
+    const moved = last && now.pos ? Math.hypot(now.pos[0] - last[0], now.pos[1] - last[1]) : 1;
+    last = now.pos;
+    if (i > 2 && moved < 0.01) break;
+  }
+  seen.wheelLog.push(`${(clicked / 1000).toFixed(1)} ${id}: clicked; lock ${before} -> ${after} after ${((Date.now() - clicked) / 1000).toFixed(1)} s`);
+  console.log(`[wheel] ${seen.wheelLog[seen.wheelLog.length - 1]}`);
 }
 
 // Where Álvar walks on to below the first hall, out of a fight.
