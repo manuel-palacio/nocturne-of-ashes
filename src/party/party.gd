@@ -224,6 +224,14 @@ func leader_in_fury() -> bool:
 	return leader != null and leader.is_in_fury()
 
 
+## Whether any member of the party is in the Fury.
+func anyone_in_fury() -> bool:
+	for member: Unit in members:
+		if is_instance_valid(member) and member.is_in_fury():
+			return true
+	return false
+
+
 ## Whether the leader is held by something of his own that leaving would break: the Fury, or a feed of
 ## his, walking to it or drinking. A companion's feed does not hold the party (`call_off_feeds()`).
 func is_busy() -> bool:

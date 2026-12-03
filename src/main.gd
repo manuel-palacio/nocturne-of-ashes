@@ -219,7 +219,10 @@ func _ready() -> void:
 	context.state = func() -> GameState: return state
 	context.room = func() -> Room: return room
 	context.talk = talk
-	context.free = func() -> bool: return boot == Boot.STORY and not _paused and not _is_screen_taken() and _conversation.can_talk()
+	# A chapter's moments wait while anyone of the party rages: a conversation would walk them, and a
+	# walk in the Fury becomes an attack on a companion.
+	context.free = func() -> bool: return (boot == Boot.STORY and not _paused and not _is_screen_taken()
+			and _conversation.can_talk() and not _party.anyone_in_fury())
 	context.checkpoint = checkpoint
 	context.keep = keep
 	for chapter: StringName in Chapters.ORDER:

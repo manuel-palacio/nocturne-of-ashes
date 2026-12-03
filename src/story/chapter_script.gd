@@ -9,7 +9,9 @@ extends Node
 ## chapter's opening is still to come (`opening_due()`), and is called each physics tick (`tick()`),
 ## from its own `_physics_process`, while there is a state, a room and a leader.
 ## Writing one: extend this, list the rooms it owns in `rooms` (none: all), override those three,
-## and start the chapter's moments as conversations (`_talk`) once `_free` answers true.
+## and start the chapter's moments as conversations (`_talk`) once `_free` answers true: the story
+## running, not paused, nothing holding the screen, a conversation allowed, and nobody of the party in
+## the Fury.
 ##
 ## Lines by place: a script declares them in `place_lines` (`PlaceLine`: a room, a mark, a conversation,
 ## the flag it sets, what must come first) and calls `say_by_place()` from its `tick()` where they fit
