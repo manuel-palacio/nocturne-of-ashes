@@ -250,23 +250,36 @@ func test_a_follower_nudged_a_little_beyond_its_place_stays_and_one_far_off_walk
 	assert_lt(Arena.flat(nudged.global_position, leader.global_position), 4.0)
 
 
+## Counted in physics frames, not in seconds of the process: under load (the suite's shards side by
+## side) physics falls behind the clock, and a wait in seconds would end before the walk it waits for.
 func test_a_follow_walk_begun_behind_a_walking_leader_is_finished_after_it_stops() -> void:
 	var leader: Unit = arena.spawn(Arena.ALVAR, Vector3(-4, 0, 4))
 	var follower: Unit = arena.spawn(Arena.ZAHRA, Vector3(-4, 0, 4.85), true)
-	(follower.get_node("Brain") as CombatBrain).leader = leader
-	await wait_seconds(1.0)
+	var brain := follower.get_node("Brain") as CombatBrain
+	brain.leader = leader
+	await wait_physics_frames(60)
 	assert_eq(follower.current_order(), Unit.Order.NONE)
 	# Slow enough that the brain thinks at least once while the gap is past 4 m and the leader still
 	# walks, and the follow walk is still under way when the leader stops.
 	leader.move_speed = 1.0
 	follower.move_speed = 1.0
+	# The brain's think phase pinned as the order is given, so every run thinks at the same moments.
+	brain._since_thought = 0.0
 	leader.order_move(Vector3(-4, 0, 0.15))
-	await wait_for_signal(leader.arrived, 6.0)
+	await wait_physics_frames(2)
+	for frame: int in 360:
+		if not leader.is_moving():
+			break
+		await wait_physics_frames(1)
+	assert_false(leader.is_moving(), "the leader stopped")
 	# The leader stops within its arrival distance of the point, about 4.4 m from where the follower
 	# stood: inside the 5 m band for a leader standing still.
 	assert_eq(follower.current_order(), Unit.Order.MOVE, "the follow walk began while the leader walked")
-	await wait_seconds(3.0)
-	assert_eq(follower.current_order(), Unit.Order.NONE)
+	for frame: int in 360:
+		if follower.current_order() == Unit.Order.NONE:
+			break
+		await wait_physics_frames(1)
+	assert_eq(follower.current_order(), Unit.Order.NONE, "the follow walk ended")
 	assert_lte(Arena.flat(follower.global_position, leader.global_position), 4.0)
 	assert_gte(Arena.flat(follower.global_position, leader.global_position), 2.5)
 	assert_push_warning_count(0)
