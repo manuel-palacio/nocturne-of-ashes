@@ -38,6 +38,8 @@ const FALLS: int = 6
 const ARCH_STONES: int = 5
 const KERB_STONES: int = 8
 const DUST: Array[String] = ["Dust_Kerb", "Dust_Vault", "Dust_Arch"]
+## The camera turns at which the arch's side of the vault, with its stones, is cut away.
+const ARCH_CUT_AT: Array[int] = [2]
 ## How far to either side of the open seal, on the fight's south band, it stays on screen.
 const SIDEWAYS_SEEN: float = 4.2
 
@@ -482,7 +484,10 @@ func test_the_cameras_focus_stays_in_the_room_at_every_turn() -> void:
 
 
 ## From the fight's ground, at every turn: the ring (its nine seals and the well), seen whole from the
-## ground on the camera's side of it, and the way in and the arch, each from the ground before it.
+## ground on the camera's side of it, and the way in, each from the ground before it; the arch too,
+## drawn, at every turn but `ARCH_CUT_AT`, where the camera looks at its side's back and that side is cut
+## away with its stones (a scene that must show the arch holds the camera at a turn that shows it:
+## `SceneRunner.turn_view()`).
 func test_from_the_fights_ground_the_ring_the_way_in_and_the_arch_are_seen() -> void:
 	await _story_in()
 	var room: Room = main.room
@@ -500,7 +505,17 @@ func test_from_the_fights_ground_the_ring_the_way_in_and_the_arch_are_seen() -> 
 			main.rig.snap_to_target()
 			await wait_physics_frames(1)
 			for thing: Vector3 in check[1]:
+				if thing == arch and turn in ARCH_CUT_AT:
+					continue
 				assert_true(_on_screen(thing), "turn %d: from %s, %s is seen" % [turn, check[0], thing])
+			if check[1].has(arch):
+				# Seen means drawn: its side of the vault is not cut away at that turn, with its stones and
+				# the falling pieces in it.
+				await wait_physics_frames(2)
+				for k: int in ARCH_STONES:
+					var stone := room.find_child("ArchStone%d" % (k + 1), true, false) as Node3D
+					assert_eq(stone.is_visible_in_tree(), not turn in ARCH_CUT_AT,
+							"turn %d: arch stone %d %s" % [turn, k + 1, "cut away" if turn in ARCH_CUT_AT else "drawn"])
 		main.rig.rotate_by(PI / 2)
 
 
