@@ -27,8 +27,10 @@ func after_each() -> void:
 	main = null
 
 
-func _boot(declare: Callable, configure: Callable = Callable()) -> void:
+func _boot(declare: Callable, configure: Callable = Callable(), following: bool = false) -> void:
 	var state: GameState = PageBoot.haven_finished()
+	if following:
+		state.follow(&"elena")
 	state.room = CaveBench.ROOM_ID
 	state.entry = &"start"
 	main = Story.boot(self, state, false, {CaveBench.ROOM_ID: CaveBench.scene(configure)})
@@ -180,6 +182,38 @@ func test_a_line_across_the_way_is_said_by_any_route() -> void:
 		assert_false(main.is_talking(), "before the line, at z %s" % side)
 		await _stand(Vector3(-4, 0, side))
 		assert_true(main.is_talking(), "past it, at z %s" % side)
+		Story.finish(main)
+		main.queue_free()
+		main = null
+		await wait_physics_frames(2)
+
+
+## A line across the way is said too when a companion of the party has gone past it with the leader
+## near (within `ChapterScript.PAST_WITH_LEADER`), as a player who walks a companion ahead and follows
+## behind; not when the leader is far off; and a follower walking with the party, who is no member of it,
+## does not take its place.
+func test_a_line_across_the_way_is_said_when_a_companion_passes_it_with_the_leader_near() -> void:
+	var across: Callable = func(script: Lines) -> void:
+		var line: PlaceLine = _line("Mark_Line2", "beyond", &"said_beyond")
+		line.past = Vector3.RIGHT
+		script.place_lines = [line]
+	for case: String in ["near", "far", "follower"]:
+		await _boot(across, Callable(), case == "follower")
+		var mark: Vector3 = _mark("Mark_Line2")
+		var behind: float = 3.0 if case != "far" else ChapterScript.PAST_WITH_LEADER + 3.0
+		for member: Unit in main.party:
+			if member != main.player:
+				(member.get_node("Brain") as CombatBrain).enabled = false
+				# Past the line, or, with a follower ahead, behind the leader.
+				member.global_position = Vector3(mark.x + 1.5, 0, 0) if case != "follower" else Vector3(mark.x - behind - 1.0, 0, 1.0)
+		if case == "follower":
+			assert_eq(main.followers().size(), 1, "a follower")
+			var elena: Follower = main.followers()[0]
+			(elena.get_node("Brain") as CombatBrain).enabled = false
+			elena.global_position = Vector3(mark.x + 1.5, 0, 0)
+		await _stand(Vector3(mark.x - behind, 0, 0))
+		await wait_physics_frames(4)
+		assert_eq(main.is_talking(), case == "near", "%s: said only with a companion past and the leader near" % case)
 		Story.finish(main)
 		main.queue_free()
 		main = null

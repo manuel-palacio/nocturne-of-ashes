@@ -327,6 +327,27 @@ func test_the_east_end_says_the_wall_first_whatever_the_way_and_once_after_a_rel
 	assert_false((main.room.find_child("OnDoor") as Door).is_locked(main.state))
 
 
+## A player who walks Zahra ahead to the candle's niche and follows with Álvar a few steps behind hears
+## the wall read: a line across the way is said once a companion has passed it with the leader near.
+func test_a_companion_walked_to_the_candle_with_alvar_behind_reads_the_wall() -> void:
+	await _boot(Descent.below(&"flooded_gallery", [&"cave_stair_spoken", CaveDescent.FAITH_ASKED]))
+	for marker: StringName in CaveDescent.GALLERY_FIGHT:
+		_encounter().enemy_named(marker).take_hit(Arena.LETHAL)
+	await wait_physics_frames(3)
+	var talk3: Vector3 = (main.room.find_child("Mark_Talk3") as Node3D).global_position
+	var zahra: Unit = null
+	for member: Unit in main.party:
+		if member.member_id == &"zahra":
+			zahra = member
+	(zahra.get_node("Brain") as CombatBrain).enabled = false
+	zahra.global_position = talk3 + Vector3(1.5, 0, 0)
+	main.player.global_position = talk3 + Vector3(-3.0, 0, 0)
+	await wait_until(func() -> bool: return main.is_talking(), 3.0)
+	assert_true(main.is_talking(), "the wall's line begins")
+	await CaveWay.talk_through(self, main)
+	assert_true(main.state.has_flag(&"cave_wall_read"), "the wall read")
+
+
 ## Fought from the dry way round, past the candle's niche: the wall's line waits while the fight is on
 ## and is still said once it is won, before the sergeant.
 func test_a_fight_from_the_dry_way_round_leaves_the_wall_to_be_read_after() -> void:

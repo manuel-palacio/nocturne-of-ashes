@@ -8,7 +8,8 @@ extends RefCounted
 ## The leader has come to the mark when he stands within `radius` of it, flat, or, when `past` is set
 ## (a flat direction), when he stands on the far side of the line through the mark across `past`: a
 ## line across the way that cannot be gone round, for a line that must not be missed whatever route
-## is taken. The world is quiet when no enemy awake stands within `quiet_radius` of him and no enemy is
+## is taken; or when a companion of the party has crossed it with the leader near
+## (`ChapterScript.PAST_WITH_LEADER`). The world is quiet when no enemy awake stands within `quiet_radius` of him and no enemy is
 ## attacking or shooting at anyone (`Encounter.fight_is_on()`), and nothing holds the screen. A line is
 ## due once every flag of `needs_flags` is set and every enemy of `needs_down` (by its marker's name)
 ## has fallen, and until it is said.

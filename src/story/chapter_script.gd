@@ -21,6 +21,10 @@ extends Node
 ## world quiet, never during a fight, once.
 
 ## When false nothing happens by itself (the tests that play one fight alone).
+## A companion who has gone past a line across the way says it when the leader is this near him, flat,
+## in metres (`PlaceLine.past`).
+const PAST_WITH_LEADER: float = 6.0
+
 var enabled: bool = true
 ## The chapter this script is for, one of `Chapters.ORDER`.
 var chapter: StringName
@@ -141,7 +145,10 @@ func _is_due(line: PlaceLine, state: GameState) -> bool:
 	return true
 
 
-## Whether the leader has come to the mark of `line` in `room` (`PlaceLine`).
+## Whether the leader has come to the mark of `line` in `room` (`PlaceLine`). A line across the way is
+## come to too when any member of the party (not a follower: a mortal Álvar's company is no member) has
+## gone past it standing in the fight, with the leader within `PAST_WITH_LEADER` of him: a player who
+## walks a companion ahead and follows a few steps behind.
 func _at_mark(line: PlaceLine, room: Room) -> bool:
 	var place := room.get_node_or_null(NodePath(line.mark)) as Node3D
 	if place == null:
@@ -149,7 +156,15 @@ func _at_mark(line: PlaceLine, room: Room) -> bool:
 	var leader: Vector3 = _party.leader.global_position
 	if line.past != Vector3.ZERO:
 		var across := Vector3(line.past.x, 0.0, line.past.z)
-		return (leader - place.global_position).dot(across) >= 0.0
+		if (leader - place.global_position).dot(across) >= 0.0:
+			return true
+		for member: Unit in _party.members:
+			if member == _party.leader or not member.is_alive() or member.standing_out:
+				continue
+			if (member.global_position - place.global_position).dot(across) >= 0.0 \
+					and SceneRunner.flat(member.global_position, leader) <= PAST_WITH_LEADER:
+				return true
+		return false
 	return SceneRunner.flat(leader, place.global_position) <= line.radius
 
 
