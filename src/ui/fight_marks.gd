@@ -856,7 +856,20 @@ func _word_for(unit: Unit, stilled: bool) -> String:
 	var weapon := unit.get_node_or_null(^"Ranged") as RangedAttack
 	if weapon != null and weapon.since_shot() < SHOT_WORD_TIME:
 		return _shooting
+	var aimed: String = _aimed_word(unit)
+	if not aimed.is_empty():
+		return aimed
 	return _rite_word(unit)
+
+
+## The name of a Rite an enemy with Rites of her own is announcing at `unit` (her Eye, seen coming at
+## the member she is about to still), for the tell's length; empty for none.
+func _aimed_word(unit: Unit) -> String:
+	for node: Node in get_tree().get_nodes_in_group(&"units"):
+		var gifts := node.get_node_or_null(^"Gifts") as GiftUser
+		if gifts != null and not gifts.pays_blood and gifts.announced() >= 0 and gifts.announced_target() == unit:
+			return tr(gifts.gift(gifts.announced()).display_name)
+	return ""
 
 
 ## For an enemy with Rites of her own: the name of the Rite she announces, else of the Rite on her

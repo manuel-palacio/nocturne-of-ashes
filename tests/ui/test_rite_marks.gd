@@ -83,6 +83,23 @@ func test_alvars_own_sinew_shows_no_word() -> void:
 	assert_eq(marks.word(main.player), "", "the party's Rites show as they always did")
 
 
+## The member her Eye is announced at is marked with the Rite's name for the tell's length, and not after.
+func test_the_member_she_is_about_to_still_is_marked_while_it_is_seen_coming() -> void:
+	main.set_paused(false)
+	var eye: int = (her.get_node("Brain") as RiteBrain).eye_index()
+	var zahra: Unit = main.party[1]
+	zahra.global_position = main.player.global_position + Vector3(1, 0, 0)
+	await wait_physics_frames(1)
+	assert_eq(marks.word(zahra), "", "nothing yet")
+	assert_true(_gifts().announce(eye, zahra, 5.0))
+	await wait_process_frames(2)
+	assert_eq(marks.word(zahra), "Baleful Eye", "marked as its target")
+	assert_eq(marks.word(main.player), "", "and only she")
+	_gifts()._announced = -1
+	await wait_process_frames(2)
+	assert_eq(marks.word(zahra), "", "the tell over, the mark goes")
+
+
 func test_a_member_she_stills_is_marked_stilled() -> void:
 	main.set_paused(false)
 	var eye: int = (her.get_node("Brain") as RiteBrain).eye_index()
