@@ -20,6 +20,10 @@ static var _all: Array[InviolablePlace] = []
 
 ## How far the place reaches from its node, flat, in metres.
 @export var radius: float = 1.5
+## Where inside it the scene sets its keeper (`SceneRunner.keep_in_place()`), from its node, in the
+## room's axes: the place's middle by default; elsewhere when the place is wider than her task (the first
+## lock's ring, with the well at its middle and Elena at the ninth seal).
+@export var seat: Vector3 = Vector3.ZERO
 
 ## The figure the scene keeps inside; null for none. Cleared once she has left the place, after the scene
 ## let her go.
@@ -33,6 +37,11 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	_all.erase(self)
+
+
+## Where the scene sets its keeper, in the world (`seat`).
+func seat_point() -> Vector3:
+	return global_position + seat
 
 
 ## Whether `point` lies within the place, flat.

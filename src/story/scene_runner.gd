@@ -766,7 +766,7 @@ func restore(state: GameState) -> void:
 		_kept[unit] = [place, brain != null and brain.enabled]
 		if brain != null:
 			brain.enabled = false
-		unit.global_position = place.global_position
+		unit.global_position = place.seat_point()
 		place.keeper = unit
 		unit.stop()
 		visual.posed = StringName(parts[2])
@@ -797,13 +797,13 @@ func keep_in_place(figure_name: String, place_name: String, clip_name: String) -
 	if brain != null:
 		brain.enabled = false
 	if _hud.fade() >= 0.99:
-		unit.global_position = place.global_position
+		unit.global_position = place.seat_point()
 	elif not place.has_point(unit.global_position):
-		await _walk_to(unit, place.global_position, -1.0)
+		await _walk_to(unit, place.seat_point(), -1.0)
 		if generation != _generation or not is_instance_valid(unit):
 			return
 		_world_hold.let_go(unit, true)
-		await carry(unit, place.global_position, func(_u: Unit) -> bool: return false,
+		await carry(unit, place.seat_point(), func(_u: Unit) -> bool: return false,
 				func() -> bool: return generation == _generation)
 		if is_instance_valid(unit):
 			_world_hold.let_go(unit, false)

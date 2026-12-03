@@ -208,7 +208,9 @@ func test_nothing_inside_the_ring_is_walkable() -> void:
 		assert_true(place.has_point(seal.global_position), "seal %d inside the place" % (k + 1))
 		assert_false(place.has_point(NavigationServer3D.map_get_closest_point(map, seal.global_position)),
 				"no walking at seal %d" % (k + 1))
-	assert_true(place.has_point((room.find_child("Mark_Elena", true, false) as Node3D).global_position), "Elena's mark inside")
+	var elena: Vector3 = (room.find_child("Mark_Elena", true, false) as Node3D).global_position
+	assert_true(place.has_point(elena), "Elena's mark inside")
+	assert_lt(_flat(place.seat_point()).distance_to(_flat(elena)), 0.05, "the scene sets her there, at the ninth seal, not in the well")
 	for degrees: float in range(0, 360, 15):
 		assert_false(_on_mesh(room, _band(place.radius - 0.1, degrees), 0.05), "nothing walkable at the place's edge, %d°" % degrees)
 

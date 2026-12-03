@@ -62,6 +62,16 @@ func test_the_scene_sets_her_at_her_task_inside_and_she_stays() -> void:
 	assert_eq(visual.posed, &"sit")
 
 
+## A place wider than her task sets her at its seat (`InviolablePlace.seat`), not its middle; a fall or a
+## reload sets her there again.
+func test_she_is_set_at_the_places_seat() -> void:
+	await _boot()
+	place.seat = Vector3(0.6, 0, -0.5)
+	await _kneel()
+	assert_lt(_flat(_elena().global_position, place.global_position + place.seat), 0.1, "at its seat")
+	assert_eq(place.keeper, _elena())
+
+
 func test_her_task_outlasts_a_conversation() -> void:
 	await _boot()
 	await _kneel()

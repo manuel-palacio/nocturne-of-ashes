@@ -726,6 +726,7 @@ energy = 1.25
 [node name="Place_Seal" type="Marker3D" parent="." unique_id=1147559660]
 script = ExtResource("e22")
 radius = 3.4
+seat = Vector3(0, 0, -2.3)
 
 [node name="Rubble" type="Node3D" parent="." unique_id=1644609727]
 
