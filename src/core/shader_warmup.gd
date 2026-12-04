@@ -336,6 +336,19 @@ func _dust_in(room: Room) -> void:
 	puff.emitting = true
 
 
+## Whether `room` (an instance) shows something only at a scene's moment that its warm-up draws and the
+## game's own drawing of the room does not: dust it raises (`Dust_*`), a stone's cracked twin, a piece
+## shown while a place is kept. A room entered before its turn in the warm-up with such things is warmed
+## still, behind the game (`Main`), or their first sight compiles their shaders then.
+static func shows_later(room: Node) -> bool:
+	if not room.find_children("Dust_*", "Node3D", true, false).is_empty():
+		return true
+	for node: Node in room.find_children("*", "Node3D", true, false):
+		if not (node as Node3D).visible and (String(node.name).ends_with("Cracked") or node is ShownWhileKept):
+			return true
+	return false
+
+
 ## Whether `thing` belongs to a person's figure (under a `UnitVisual`) inside `room`.
 static func _in_figure(thing: Node, room: Node) -> bool:
 	var node: Node = thing.get_parent()

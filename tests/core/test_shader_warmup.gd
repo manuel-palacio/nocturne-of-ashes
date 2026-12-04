@@ -384,3 +384,55 @@ func test_a_new_game_while_continue_waits_is_not_reloaded_by_the_warm_up() -> vo
 	assert_eq(main.room.room_id, &"quarter_street", "not thrown back to the old save")
 	assert_eq(reloads[0], 0, "nothing reloaded once the warm-up drew the gallery")
 	store.clear()
+
+
+## A returning player's commonest way: Continue into the hall at the last door and click through the
+## door's talk at once. The first lock is drawn next while the door's moment holds the world; entered
+## before its turn all the same, it is warmed behind the game during the talk at the well (dropped, its
+## dust and cracked stones would be drawn first at the collapse). Never while the player has control.
+func test_the_first_lock_is_warmed_in_the_talks_when_clicked_through_from_the_hall() -> void:
+	var store := SaveStore.new()
+	store.path = "user://test_warmup_%d.json" % randi()
+	store.clear()
+	store.save(PageBoot.at_the_last_door())
+	main = GAME.instantiate()
+	main.store = store
+	main.opening_enabled = false
+	add_child_autofree(main)
+	var warmup := main.find_child("ShaderWarmup") as ShaderWarmup
+	var title := main.find_child("TitleScreen") as TitleScreen
+	var lock: Variant = Main.ROOMS[&"first_lock"]
+	var drawn_free: Array[StringName] = []
+	var lock_steps: Array[int] = [0]
+	warmup.stepped.connect(func(_done: int, _total: int) -> void:
+		var view: SubViewport = warmup.view()
+		if view == null:
+			return
+		var id: StringName = (view.get_child(0) as Room).room_id
+		if id == &"first_lock":
+			lock_steps[0] += 1
+		if not main.find_child("WorldHold").is_held():
+			drawn_free.append(id))
+	title.continue_chosen.emit()
+	await wait_until(func() -> bool: return main.room != null and main.is_talking(), 20.0)
+	assert_eq(main.room.room_id, &"hall_of_locks", "Continue into the hall, the door's moment on")
+	assert_eq(warmup._waiting.front() if not warmup._waiting.is_empty() else null, lock, "the first lock next")
+	# Clicked through at once: every line gone on from the frame it shows.
+	await wait_until(func() -> bool:
+		if main.is_talking():
+			main.dialogue.advance()
+		return main.room.room_id == &"first_lock" and main.state.has_flag(LastLock.WELL_SPOKEN) and not main.is_talking(), 60.0)
+	assert_true(main.state.has_flag(LastLock.WELL_SPOKEN), "through the well's talk")
+	assert_false(warmup.is_cold(lock), "the first lock warmed by then")
+	assert_eq(lock_steps[0], ShaderWarmup.STEPS_PER_ROOM, "drawn whole, once")
+	assert_eq(drawn_free, [] as Array[StringName], "nothing drawn while the player has control")
+	store.clear()
+
+
+## A room entered before its turn that shows nothing later is dropped from the warm-up, as before: the
+## game draws it.
+func test_a_room_with_nothing_shown_later_is_dropped_when_entered() -> void:
+	for case: Array in [[&"first_lock", true], [&"vault", false], [&"hall_of_locks", false]]:
+		var room: Node = Main.room_scene(case[0]).instantiate()
+		assert_eq(ShaderWarmup.shows_later(room), case[1], String(case[0]))
+		room.free()

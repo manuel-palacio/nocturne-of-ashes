@@ -23,3 +23,6 @@ var keep: Callable
 ## Takes the party on to a room at an entry, as a door does (`Main.enter_room()`), at the end of the
 ## frame: the hall of the locks' last door, once the story has opened it, leads the party through.
 var enter: Callable
+## Has the warm-up draw a room next, while the world is held, as `Main.warm_next()`: the room the party
+## is about to enter (the first lock, as the last door's moment plays).
+var warm_next: Callable

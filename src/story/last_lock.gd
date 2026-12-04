@@ -128,6 +128,10 @@ func _at_the_open_door(state: GameState) -> void:
 		return
 	if not state.has_flag(LAST_DOOR_OPEN):
 		if _all_standing():
+			# While the door's moment holds the world, the room beyond is warmed next: a player who clicks
+			# through it may come in before the room's turn.
+			if _warm_next.is_valid():
+				_warm_next.call(FIRST_LOCK)
 			_talk.call(DIALOGUE, "opens")
 		return
 	if not _sent_through and _enter.is_valid():

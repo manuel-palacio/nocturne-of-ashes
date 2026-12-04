@@ -242,6 +242,7 @@ func _ready() -> void:
 	context.keep = keep
 	context.hints = _hints
 	context.enter = func(room_id: StringName, entry: StringName) -> void: enter_room.call_deferred(room_id, entry)
+	context.warm_next = warm_next
 	for chapter: StringName in Chapters.ORDER:
 		var script: ChapterScript = Chapters.script_for(chapter)
 		if script == null:
@@ -524,6 +525,13 @@ func _begin_again() -> void:
 	_title.offer_beginnings()
 
 
+## Has the warm-up draw the room `room_id` next, if it is still to be drawn: a chapter's script that
+## knows the party is about to enter it (the last door's moment, while its talk holds the world).
+func warm_next(room_id: StringName) -> void:
+	if rooms.has(room_id) and _warmup.is_warming():
+		_warmup.first(rooms[room_id])
+
+
 ## Whether something holds the screen over the room: the title, a conversation, the controls or story
 ## card, or the fall prompt. The hints wait and the fight's reading aids hide meanwhile.
 func _is_screen_taken() -> bool:
@@ -663,7 +671,13 @@ func _enter(room_id: StringName, entry_name: StringName, through_door: bool = fa
 	input.cancel_targeting()
 	_clear_units()
 	_load_room(room_id)
-	_warmup.drop(rooms[room_id])
+	# The game draws the room itself now; but what it shows only at a scene's moment (its dust, a cracked
+	# stone) is still to be warmed: such a room, entered before its turn, is drawn next behind the game,
+	# while the world is held (its first conversation), not dropped.
+	if _warmup.is_cold(rooms[room_id]) and ShaderWarmup.shows_later(room):
+		_warmup.first(rooms[room_id])
+	else:
+		_warmup.drop(rooms[room_id])
 	var arrived_at: StringName = _spawn_party(entry_name)
 	_encounter.guard_strength = guard_strength()
 	_encounter.begin(room, state, _units)

@@ -48,6 +48,7 @@ var _free: Callable
 var _checkpoint: Callable
 var _keep: Callable
 var _enter: Callable
+var _warm_next: Callable
 ## Where a script declares its rooms' own hints (`Hints.declare()`), as it begins each room; null where
 ## there is none.
 var _hints: Hints
@@ -66,6 +67,7 @@ func setup(for_chapter: StringName, context: ChapterContext) -> void:
 	_checkpoint = context.checkpoint
 	_keep = context.keep
 	_enter = context.enter
+	_warm_next = context.warm_next
 	_hints = context.hints
 
 
