@@ -1105,3 +1105,147 @@ func test_a_first_lock_without_elena_following_brings_her_back() -> void:
 	assert_eq(why, "done", "her talk at the well said")
 	assert_true(main.state.following().has(&"elena"), "she follows again")
 	assert_true(way.talked.has("well"))
+
+
+# --- The fight that cannot be spoiled, in the real room (fix round 1: B5) ---
+
+## Through a whole fight (L4: Sancha and her four, Gonzalo aside), played by the party's own brains with
+## nobody falling: Elena is never an enemy's target, of a blow or of the Eye; Gonzalo aside is never a
+## target and never struck.
+func test_elena_and_gonzalo_aside_are_never_targets_through_a_whole_fight() -> void:
+	await _to_the_fight({"gonzalo": "obey", "letter": "handed"})
+	var encounter: Encounter = _encounter()
+	for member: Unit in main.party:
+		member.health_floor = 1
+	var elena: Unit = _scene().figure("elena")
+	var gonzalo: Unit = null
+	for member: Unit in main.party:
+		if member.member_id == &"gonzalo":
+			gonzalo = member
+	assert_not_null(gonzalo)
+	var gonzalo_health: int = gonzalo.stats.health
+	var seen: Dictionary = {"frames": 0, "on_elena": 0, "on_gonzalo": 0, "eye": 0}
+	var watch := func() -> void:
+		seen.frames += 1
+		for enemy: Unit in encounter.enemies:
+			if not is_instance_valid(enemy) or not enemy.is_alive():
+				continue
+			if enemy.attack_target() == elena:
+				seen.on_elena += 1
+			if enemy.attack_target() == gonzalo:
+				seen.on_gonzalo += 1
+			var brain := enemy.get_node_or_null(^"Brain") as RiteBrain
+			if brain != null and (brain.holding().has(elena) or brain.holding().has(gonzalo)):
+				seen.eye += 1
+	get_tree().physics_frame.connect(watch)
+	VaultFight.speed_up()
+	await LockWay.new(main, LockWay.End.NONE).play(self, 150.0, func(w: LockWay) -> bool: return encounter.is_won())
+	VaultFight.slow_down()
+	get_tree().physics_frame.disconnect(watch)
+	assert_true(encounter.is_won(), "the whole fight played, to the seal")
+	assert_gt(seen.frames, 1000)
+	assert_eq(seen.on_elena, 0, "Elena never a blow's target")
+	assert_eq(seen.on_gonzalo, 0, "Gonzalo aside never a blow's target")
+	assert_eq(seen.eye, 0, "neither ever stilled by her Eye")
+	assert_eq(gonzalo.stats.health, gonzalo_health, "Gonzalo never struck")
+
+
+## Gonzalo aside in his recess never blocks a way: a body walks past the recess's mouth both ways along
+## the fight's ground, by the navmesh, without coming to a stop.
+func test_gonzalo_aside_blocks_no_way() -> void:
+	await _to_the_fight({"gonzalo": "obey", "letter": "kept"})
+	for enemy: Unit in _encounter().enemies:
+		var brain := enemy.get_node_or_null(^"Brain") as CombatBrain
+		if brain != null:
+			brain.enabled = false
+	var zahra: Unit = null
+	for member: Unit in main.party:
+		if member.member_id == &"zahra":
+			zahra = member
+	var aside: Vector3 = (main.room.find_child("Mark_GonzaloAside", true, false) as Node3D).global_position
+	# Either side of the recess's mouth on the fight's ground, 5 m apart, the recess between.
+	var inward: Vector3 = -Vector3(aside.x, 0, aside.z).normalized()
+	var mouth: Vector3 = aside + inward * 2.6
+	var across: Vector3 = inward.cross(Vector3.UP).normalized() * 2.5
+	for leg: Array in [[mouth - across, mouth + across], [mouth + across, mouth - across]]:
+		zahra.global_position = leg[0]
+		await wait_physics_frames(2)
+		zahra.order_move(leg[1], Unit.Issuer.SYSTEM)
+		var waited: int = 0
+		while SceneRunner.flat(zahra.global_position, leg[1]) > 0.6 and waited < 600:
+			await wait_physics_frames(1)
+			waited += 1
+		assert_lt(SceneRunner.flat(zahra.global_position, leg[1]), 0.6, "walked past the recess from %s" % leg[0])
+
+
+## The clock's rule, in the real room: it runs on game time while the fight is live (an enemy awake, not
+## won), Álvar standing and the world not held. A conversation holds the world, so the clock with it; a
+## member in the Fury still fights, and the clock runs on; with Álvar down it waits.
+func test_the_clock_holds_through_a_conversation_and_runs_through_the_fury() -> void:
+	await _to_the_fight({"gonzalo": "choose", "letter": "kept"})
+	var encounter: Encounter = _encounter()
+	for enemy: Unit in encounter.enemies:
+		var brain := enemy.get_node_or_null(^"Brain") as CombatBrain
+		if brain != null:
+			brain.enabled = false
+	await wait_seconds(0.5)
+	var before: float = encounter.clock_progress()
+	assert_gt(before, 0.0, "running")
+	# A conversation holds the world for its talk (`Conversation.talk()`: `WorldHold.TALK`), as here.
+	var hold := main.find_child("WorldHold", true, false) as WorldHold
+	hold.set_held(WorldHold.TALK, true)
+	await wait_seconds(1.0)
+	assert_almost_eq(encounter.clock_progress(), before, 0.002, "held through a conversation")
+	hold.set_held(WorldHold.TALK, false)
+	await wait_physics_frames(3)
+	var zahra: Unit = main.party[1]
+	zahra.stats.spend_blood(zahra.stats.blood - 2)
+	assert_true(zahra.is_in_fury())
+	before = encounter.clock_progress()
+	await wait_seconds(1.0)
+	assert_gt(encounter.clock_progress(), before + 0.005, "runs on through a member's Fury")
+	main.player.take_hit(Arena.LETHAL)
+	await wait_physics_frames(2)
+	before = encounter.clock_progress()
+	await wait_seconds(1.0)
+	assert_almost_eq(encounter.clock_progress(), before, 0.002, "waits while Álvar is down")
+
+
+## The stair is refused while the fight is on, the chapter script playing the room: the clock's own words,
+## the party stays.
+func test_the_stair_is_refused_in_the_fight_with_the_story_on() -> void:
+	await _to_the_fight({"gonzalo": "choose", "letter": "kept"})
+	for enemy: Unit in _encounter().enemies:
+		var brain := enemy.get_node_or_null(^"Brain") as CombatBrain
+		if brain != null:
+			brain.enabled = false
+	var door := main.room.find_child("BackDoor", true, false) as Door
+	main.player.global_position = door.global_position + Vector3(0, 0, -1.0)
+	await wait_physics_frames(2)
+	door.use(main.player)
+	await wait_physics_frames(3)
+	assert_eq(main.hud.notice(), Travel.CLOCK_TEXT)
+	assert_eq(main.room.room_id, LastLock.FIRST_LOCK, "the party stays")
+
+
+## Nothing of the last lock shows before it: in the prologue's rooms and the Fragua's, none of its hints,
+## flags or rules (the camera's lean, the seal's bar).
+func test_nothing_of_the_lock_shows_in_the_prologue_or_the_fragua() -> void:
+	var states: Array[GameState] = [Chapters.beginning(Chapters.first()), PageBoot.haven_finished()]
+	var gate: GameState = Chapters.beginning(Chapters.first())
+	gate.room = &"gate_way"
+	states.append(gate)
+	for state: GameState in states:
+		await _boot(state)
+		await wait_physics_frames(20)
+		var where: StringName = main.room.room_id
+		var hints := main.get_node("Hints") as Hints
+		for id: StringName in [&"lock_seal", &"lock_eye", &"lock_seal_near"]:
+			assert_false(hints.order().has(id), "%s: no %s" % [where, id])
+		assert_eq(main.state.flags_with_prefix(&"lock_"), [] as Array[StringName], "%s: none of its flags" % where)
+		assert_eq(main.state.flags_with_prefix(&"kept:"), [] as Array[StringName], "%s: no one kept" % where)
+		assert_null(main.rig.lean_toward.call(), "%s: no lean" % where)
+		assert_false((main.find_child("FightMarks", true, false) as FightMarks).seal_bar_shown(), "%s: no seal's bar" % where)
+		Story.finish(main)
+		main.queue_free()
+		await wait_process_frames(2)
