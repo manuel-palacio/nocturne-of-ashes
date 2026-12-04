@@ -868,7 +868,9 @@ func test_below_a_plain_clicker_wins_each_fight_within_three_falls() -> void:
 #   L2a  answerer wins >= 9               10 / 9  (her fall 9 / 8)                 >= 7
 #   L3a  answerer wins >= 9               10 / 10 (the clock 10 / 10)              >= 7
 #   L4a  answerer wins >= 9               10 / 10 (the clock 10 / 10)              >= 6
-#   L1-4 the answerer's end by her fall   (L1, L2) / the clock (L3, L4) >= 7       the fight's shape
+#   L1-4 the answerer's end by her fall   (L1, L2) / the clock (L3, L4), by the     the fight's shape
+#        file's rule (`LOCK_END_SHARES`): L1 >= 9, L2 >= 7, L3 >= 9, L4 >= 9,
+#        held under the row's replay as its wins are
 #   L1f  clicker within 3 falls >= 9      10 / 10 (falls 1 1 1 1 2 1 1 1 1 1 /     >= 9
 #                                                  1 1 1 1 1 1 1 1 1 2)
 #   L2f  clicker within 3 falls >= 9      10 / 10 (2 1 2 2 2 1 1 1 2 1 /           >= 9
@@ -916,10 +918,11 @@ const LOCK_STATES: Dictionary = {
 const AT_THE_WELL: Dictionary = {&"alvar": 10, &"zahra": 10, &"gonzalo": 30}
 ## The answerer's share of wins, at least, by state (the table above).
 const LOCK_BARS: Dictionary = {"L1": 0.9, "L2": 0.9, "L3": 0.9, "L4": 0.9}
-## How the answerer's fight ends in each state, at least `LOCK_END_SHARE` of the time: her fall (the
-## encounter's `WON_BY_CENTRE`) with Gonzalo, the seal's clock without him.
+## How the answerer's fight ends in each state, at least `LOCK_END_SHARES` of the time: her fall (the
+## encounter's `WON_BY_CENTRE`) with Gonzalo, the seal's clock without him. Each share is the file's bar:
+## one run looser than the worse of the two measured passes.
 const LOCK_ENDS: Dictionary = {"L1": "centre", "L2": "centre", "L3": "clock", "L4": "clock"}
-const LOCK_END_SHARE: float = 0.7
+const LOCK_END_SHARES: Dictionary = {"L1": 0.9, "L2": 0.7, "L3": 0.9, "L4": 0.9}
 
 ## The game time of the talk to the fight: the door's moment, Elena's talk and Sancha's, at most.
 const LOCK_TALK_LIMIT: float = 240.0
@@ -1062,10 +1065,16 @@ func _lock_row(label: String, state: String, kind: VaultFight.Kind, misses: Call
 	return runs
 
 
+## The answerer's bars in `state`: his wins, and how his fight ends (`LOCK_ENDS`, `LOCK_END_SHARES`), both
+## under the row's replay.
 static func _lock_answerer_misses(state: String) -> Callable:
 	return func(runs: Array[Dictionary]) -> Array[String]:
+		var by: String = LOCK_ENDS[state]
+		var ended_so: int = runs.filter(func(r: Dictionary) -> bool: return r.outcome == "cleared" and r.by == by).size()
 		return _failed([[_count(runs, "cleared") >= _at_least(LOCK_BARS[state], runs.size()),
-				"%s the answerer wins %d of 10 at least" % [state, roundi(LOCK_BARS[state] * 10)]]])
+				"%s the answerer wins %d of 10 at least" % [state, roundi(LOCK_BARS[state] * 10)]],
+				[ended_so >= _at_least(LOCK_END_SHARES[state], runs.size()),
+				"%s the answerer's fight ends by %s %d of 10 at least" % [state, by, roundi(LOCK_END_SHARES[state] * 10)]]])
 
 
 static func _lock_clicker_misses(runs: Array[Dictionary]) -> Array[String]:
@@ -1081,12 +1090,9 @@ static func _first_tries(runs: Array[Dictionary]) -> int:
 func _lock_state_rows(state: String) -> void:
 	var answered: Array[Dictionary] = await _lock_row("%sa %s, answerer" % [state, state], state, VaultFight.Kind.PLAYER,
 			_lock_answerer_misses(state), false, PLAYER_RUNS)
+	# His wins, and how his fight ends, the fight's shape: with Gonzalo (L1, L2) by her fall, without him
+	# (L3, L4) by the seal's clock (`LOCK_ENDS`, `LOCK_END_SHARES`), both held through the replay.
 	assert_eq(_lock_answerer_misses(state).call(answered), [] as Array[String], state)
-	# How the answerer's fight ends, the fight's shape: with Gonzalo (L1, L2) by her fall, without him (L3,
-	# L4) by the seal's clock, in at least 7 of 10 (`LOCK_ENDS`).
-	var by: String = LOCK_ENDS[state]
-	var ended_so: int = answered.filter(func(r: Dictionary) -> bool: return r.outcome == "cleared" and r.by == by).size()
-	assert_gte(ended_so, _at_least(LOCK_END_SHARE, answered.size()), "%s: the answerer's fight ends by %s" % [state, by])
 	var clicked: Array[Dictionary] = await _lock_row("%sf %s, clicker, falls until a win" % [state, state], state,
 			VaultFight.Kind.SPAM, _lock_clicker_misses, true)
 	assert_eq(_lock_clicker_misses(clicked), [] as Array[String], state)
