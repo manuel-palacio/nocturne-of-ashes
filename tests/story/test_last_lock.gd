@@ -29,6 +29,12 @@ const STATES: Array[Dictionary] = [
 ]
 
 var main: Main
+## The fights' starts played so far, by answers and Alma (`_to_the_fight()`): a member, as GUT runs every
+## test of the file on one instance.
+var _fight_starts: Dictionary = {}
+## The story's flags at the end of the four states' plays, by index in `STATES` (the Spanish play is held
+## against the English one).
+var _played_flags: Dictionary = {}
 
 
 func after_each() -> void:
@@ -337,12 +343,28 @@ func _assert_the_end() -> void:
 	assert_true(main.state.has_flag(LastLock.COLLAPSED))
 
 
+## The saves the last build left at the last door (the card open, and closed after): each goes on through
+## the door; the first plays on to the end with the lines its answers call for (the second, with the same
+## answers, only as far as the new room).
 func test_a_save_resting_at_the_last_door_goes_on_through_it_to_the_end() -> void:
 	for file: String in ["at_the_closing_card.json", "after_the_closing_card.json"]:
 		var state: GameState = _fixture(file)
 		assert_not_null(state, file)
 		await _boot(state)
 		assert_eq(main.room.room_id, LockWay.HALL, "%s: at the last door" % file)
+		if file == "after_the_closing_card.json":
+			# The second, the same answers: it goes on through the door into the new room, as the first.
+			VaultFight.speed_up()
+			var through := LockWay.new(main, LockWay.End.NONE)
+			await through.play(self, 60.0, func(w: LockWay) -> bool: return w.main.room.room_id == LastLock.FIRST_LOCK)
+			VaultFight.slow_down()
+			assert_eq(through.talked, ["opens"] as Array[String], "%s: the door's moment" % file)
+			assert_eq(main.room.room_id, LastLock.FIRST_LOCK, "%s: through the door" % file)
+			assert_true(main.state.following().has(&"elena"), "%s: Elena with them" % file)
+			Story.finish(main)
+			main.queue_free()
+			await wait_process_frames(2)
+			continue
 		var way: LockWay = await _play_to_the_end()
 		assert_eq(way.talked, ["opens", "well", "sancha", "collapse"] as Array[String], "%s: Gonzalo chose, so no stair" % file)
 		assert_eq(way.lines[0], "Zahra: Iron, on the far side. Someone is drawing a bar.", "%s: the door first" % file)
@@ -416,6 +438,7 @@ func test_the_four_states_play_whole_to_the_end() -> void:
 		if index % 2 == 1:
 			assert_true(main.state.has_flag(LastLock.SANCHA_BLED), "%s: felled, she bled" % why)
 		_assert_the_end()
+		_played_flags[index] = _story_flags()
 		Story.finish(main)
 		main.queue_free()
 		await wait_process_frames(2)
@@ -455,7 +478,20 @@ func test_no_staged_figure_is_drawn_before_her_entrance() -> void:
 
 
 ## Plays to the fight (its conversation over, the fight live) in a state with `answers`.
+## To the fight's start with `answers` and Alma `alma`: the first time for them, played from the last
+## door through the door's moment and the talks; after that, booted from the checkpoint that play left
+## at the fight's start (Sancha's talk said, her fight woken, Elena kept at the seal, Gonzalo aside if he
+## obeys), as a reload there brings it, the party at the way in.
 func _to_the_fight(answers: Dictionary, alma: int = 7) -> void:
+	var key: String = "%s|%d" % [answers, alma]
+	if _fight_starts.has(key):
+		await _boot(GameState.from_dict(_fight_starts[key]))
+		for frame: int in 60:
+			if _encounter().enemies_awake() > 0 and not main.is_talking():
+				break
+			await wait_physics_frames(1)
+		await wait_physics_frames(3)
+		return
 	await _boot(LockWay.at_the_door(answers, alma))
 	VaultFight.speed_up()
 	var way := LockWay.new(main, LockWay.End.NONE)
@@ -463,6 +499,7 @@ func _to_the_fight(answers: Dictionary, alma: int = 7) -> void:
 			and not w.main.is_talking() and w._encounter().enemies_awake() > 0))
 	VaultFight.slow_down()
 	await wait_physics_frames(3)
+	_fight_starts[key] = (main.get(&"_last_checkpoint") as Dictionary).duplicate(true)
 
 
 func _encounter() -> Encounter:
@@ -698,31 +735,37 @@ func test_a_save_made_mid_fight_continues_in_the_fight() -> void:
 ## so in the box.
 func test_the_spanish_plays_the_same_story() -> void:
 	var answers: Dictionary = STATES[1]
-	var flags: Dictionary = {}
-	for language: String in ["en", "es"]:
-		Language.apply(language)
+	# The English play of this state, from the four states' test (played before in the file), or now.
+	if not _played_flags.has(1):
 		await _boot(LockWay.at_the_door(answers, 6))
-		var speaker_shown: Array[String] = []
-		var way := LockWay.new(main, LockWay.End.CENTRE)
-		way.each_step = func(w: LockWay) -> void:
-			var label := w.main.hud.find_child("SpeakerLabel", true, false) as Label
-			if label != null and label.visible and w.main.dialogue.speaker().contains("Sancha"):
-				if not speaker_shown.has(label.text):
-					speaker_shown.append(label.text)
-		VaultFight.speed_up()
-		var why: String = await way.play(self, 400.0)
-		VaultFight.slow_down()
-		assert_eq(why, "ended", language)
-		assert_eq(speaker_shown, ["Doña Sancha"] as Array[String], "%s: her name in the box" % language)
-		flags[language] = main.state.flags_with_prefix(&"").filter(func(f: StringName) -> bool: return not String(f).begins_with("hint_"))
-		if language == "es":
-			assert_false(way.lines_with("Así que este es el fraile que forjó en la puerta del Tajo.").is_empty(), "in Spanish")
-			assert_true(way.lines_with("So this is the friar").is_empty(), "nothing left in English")
-			assert_false(way.cards.filter(func(c: String) -> bool: return c.begins_with("El largo sueño.")).is_empty(), "the card in Spanish")
+		await _play_to_the_end(LockWay.End.CENTRE)
+		_played_flags[1] = _story_flags()
 		Story.finish(main)
 		main.queue_free()
 		await wait_process_frames(2)
-	assert_eq(flags.es, flags.en, "the same flags")
+	Language.apply("es")
+	await _boot(LockWay.at_the_door(answers, 6))
+	var speaker_shown: Array[String] = []
+	var way := LockWay.new(main, LockWay.End.CENTRE)
+	way.each_step = func(w: LockWay) -> void:
+		var label := w.main.hud.find_child("SpeakerLabel", true, false) as Label
+		if label != null and label.visible and w.main.dialogue.speaker().contains("Sancha"):
+			if not speaker_shown.has(label.text):
+				speaker_shown.append(label.text)
+	VaultFight.speed_up()
+	var why: String = await way.play(self, 400.0)
+	VaultFight.slow_down()
+	assert_eq(why, "ended", "es")
+	assert_eq(speaker_shown, ["Doña Sancha"] as Array[String], "es: her name in the box")
+	assert_false(way.lines_with("Así que este es el fraile que forjó en la puerta del Tajo.").is_empty(), "in Spanish")
+	assert_true(way.lines_with("So this is the friar").is_empty(), "nothing left in English")
+	assert_false(way.cards.filter(func(c: String) -> bool: return c.begins_with("El largo sueño.")).is_empty(), "the card in Spanish")
+	assert_eq(_story_flags(), _played_flags[1], "the same flags as the English play")
+
+
+## The state's flags but the hints' (taught as they come): what the story recorded.
+func _story_flags() -> Array:
+	return main.state.flags_with_prefix(&"").filter(func(f: StringName) -> bool: return not String(f).begins_with("hint_"))
 
 
 ## The room's two hints, each once, at its moment: holding until the seal closes as the fight begins,
