@@ -4,7 +4,8 @@ extends Node
 ## weapon is wound up first (`windup`): the blow is begun (`swung`), seen coming, and lands only after
 ## the windup, on a target still within reach then (`attack_range` and `WINDUP_REACH`); one who walked
 ## away takes nothing, and a striker stilled or fallen meanwhile strikes nothing. Either way the
-## cooldown runs from then.
+## cooldown runs from then. A blow wound up for a fight that is over is dropped (`cancel()`): it never
+## lands.
 
 ## The blow landed: `amount` is the damage dealt.
 signal hit(target: Unit, amount: int)
@@ -43,6 +44,14 @@ func _physics_process(delta: float) -> void:
 ## Whether a blow is being wound up.
 func is_winding() -> bool:
 	return _winding
+
+
+## Drops the blow being wound up, if any: it never lands. Called when the striker's fight is over for
+## good (a fight won, a figure sent away or staged), so nobody is struck after it.
+func cancel() -> void:
+	_winding = false
+	_windup_left = 0.0
+	_winding_at = null
 
 
 ## True when `target` is within `attack_range`, measured flat on the ground plane.

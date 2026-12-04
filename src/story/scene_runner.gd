@@ -393,6 +393,7 @@ func leave(figure_name: String, mark_name: String) -> void:
 	var brain := unit.get_node_or_null(^"Brain") as CombatBrain
 	if brain != null:
 		brain.enabled = false
+	Encounter.stand_down(unit)
 	_world_hold.let_go(unit, true)
 	unit.order_move(_on_navmesh(place.global_position), Unit.Issuer.SYSTEM)
 	_leaving[unit] = true

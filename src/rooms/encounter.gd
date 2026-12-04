@@ -25,7 +25,7 @@ extends Node
 ## which a piece of the room shows (`FightClockGlow`). The fight is won (`fight_won`) when the clock
 ## runs out or the centre falls, whichever comes first, once: in the tick both happen, by the centre.
 ## Then the room is cleared as by its last enemy's fall, and every enemy still standing stands down
-## where it is, its brain off, for the scene to send away or fell (`remaining()`;
+## where it is, its brain off and any blow it was winding dropped (`MeleeAttack.cancel()`), for the scene to send away or fell (`remaining()`;
 ## `SceneRunner.withdraw_remaining()`, `fell_remaining()`). The clock is saved nowhere: a reload
 ## begins the fight, and its clock, again.
 
@@ -354,6 +354,7 @@ func _stage(enemy: Unit, in_place: bool = true) -> void:
 	var brain := enemy.get_node_or_null(^"Brain") as CombatBrain
 	if brain != null:
 		brain.enabled = false
+	stand_down(enemy)
 	_show_staged(enemy, in_place)
 
 
@@ -588,8 +589,17 @@ func _win(reason: StringName) -> StringName:
 		var brain := enemy.get_node_or_null(^"Brain") as CombatBrain
 		if brain != null:
 			brain.enabled = false
-		enemy.stop()
+		stand_down(enemy)
 	return reason
+
+
+## `enemy` is out of the fight for good: it stops, and a blow it was winding never lands
+## (`MeleeAttack.cancel()`).
+static func stand_down(enemy: Unit) -> void:
+	enemy.stop()
+	var melee := enemy.get_node_or_null(^"Melee") as MeleeAttack
+	if melee != null:
+		melee.cancel()
 
 
 ## Keeps in the state the marker of every enemy that has fallen, so none stands there again.

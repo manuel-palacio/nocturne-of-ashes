@@ -128,6 +128,34 @@ func test_a_clock_run_out_wins_the_fight_with_enemies_standing() -> void:
 	assert_signal_emit_count(encounter, "fight_won", 1, "once")
 
 
+## A blow wound up as the clock runs out never lands: the win drops it (`MeleeAttack.cancel()`), so
+## nobody falls after the fight is over.
+func test_a_blow_wound_up_as_the_clock_runs_out_never_lands() -> void:
+	await _boot()
+	encounter.wake(NAMES)
+	_hold_them_off()
+	var zahra: Unit = main.party[1]
+	var centre: Unit = encounter.enemy_named(&"EnemySpawnCentre")
+	var melee := centre.get_node("Melee") as MeleeAttack
+	melee.windup = 0.6
+	centre.global_position = zahra.global_position + Vector3(0.8, 0, 0)
+	zahra.stats.health = 1
+	main.player.health_floor = 0
+	encounter._clock_run = encounter.room_clock() - 0.1
+	await wait_physics_frames(1)
+	melee._cooldown_left = 0.0
+	melee.try_hit(zahra)
+	assert_true(melee.is_winding(), "her blow is wound up")
+	await wait_until(func() -> bool: return encounter.is_won(), 1.0)
+	assert_true(encounter.is_won(), "won by the clock mid-wind-up")
+	assert_false(melee.is_winding(), "the blow is dropped at the win")
+	watch_signals(melee)
+	await wait_seconds(1.0)
+	assert_signal_not_emitted(melee, "hit", "no blow lands after the win")
+	assert_true(zahra.is_alive(), "nobody falls")
+	assert_gte(zahra.stats.health, 1, "untouched (she may mend, never lose)")
+
+
 func test_the_centres_fall_wins_it_first() -> void:
 	await _boot()
 	watch_signals(encounter)
