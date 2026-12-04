@@ -134,6 +134,10 @@ spawn_dresses = {
 &"EnemySpawnForged4": ExtResource("e2")
 }
 staged_spawns = Array[StringName]([&"EnemySpawnSancha", &"EnemySpawnForged1", &"EnemySpawnForged2", &"EnemySpawnForged3", &"EnemySpawnForged4"])
+spawn_unless = {
+&"EnemySpawnForged3": &"kept_letter",
+&"EnemySpawnForged4": &"kept_letter"
+}
 floor_rect = Rect2(-9.5, -9.5, 19, 25)
 camera_far_fraction = 0.3
 camera_distance = 38.0

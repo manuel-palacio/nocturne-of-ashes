@@ -144,6 +144,9 @@ func _first_lock() -> void:
 			&"EnemySpawnForged3": FORGED_BLOW, &"EnemySpawnForged4": FORGED_BLOW})
 	room.set("spawn_dresses", {&"EnemySpawnForged2": load(DRESS % "blood_forged_shorn"),
 			&"EnemySpawnForged4": load(DRESS % "blood_forged_shorn")})
+	# With the letter kept Sancha comes with two: the other two never stand in the stair's passage, where,
+	# unseen, they would hold the stair after the win.
+	room.set("spawn_unless", {&"EnemySpawnForged3": &"kept_letter", &"EnemySpawnForged4": &"kept_letter"})
 	var floor_node := _group(region, "Floor")
 	_piece(floor_node, "vault_floor", "Vault", Vector3.ZERO)
 

@@ -511,7 +511,7 @@ func test_no_staged_figure_is_drawn_before_her_entrance() -> void:
 	assert_eq(drawn_early, [] as Array[String], "nobody of the stair drawn before the entrance")
 	var encounter := main.find_child("Encounter") as Encounter
 	for marker: StringName in [&"EnemySpawnForged3", &"EnemySpawnForged4"]:
-		assert_false((encounter.enemy_named(marker).get_node("Visual") as Node3D).visible, "%s never comes, never drawn" % marker)
+		assert_null(encounter.enemy_named(marker), "%s never comes: not in the room at all" % marker)
 
 
 ## Plays to the fight (its conversation over, the fight live) in a state with `answers`.
@@ -961,6 +961,28 @@ func test_nobody_leaves_by_the_stair_before_the_end() -> void:
 	assert_eq(main.room.room_id, LastLock.FIRST_LOCK, "not up the stair in the Fury after the win")
 	main.state.set_flag(LastLock.COLLAPSED)
 	assert_false(stair.is_locked(main.state), "it opens to nobody before the collapse")
+
+
+## With the letter kept Sancha comes with two: the two who never come are not in the room at all, so
+## after the win nobody unseen in the stair's passage keeps the party from it ("Not while they are upon
+## you"): the stair says what the story says.
+func test_with_the_letter_kept_nobody_unseen_holds_the_stair_after_the_win() -> void:
+	await _to_the_fight({"gonzalo": "choose", "letter": "kept"})
+	var encounter: Encounter = _encounter()
+	assert_null(encounter.enemy_named(&"EnemySpawnForged3"), "the third never stands there")
+	assert_null(encounter.enemy_named(&"EnemySpawnForged4"), "nor the fourth")
+	assert_eq(encounter.enemies.size(), 3, "Sancha and two")
+	(main.get_node("Chapter_fragua") as ChapterScript).enabled = false
+	encounter._clock_run = encounter.room_clock()
+	await wait_until(func() -> bool: return encounter.is_won() and not _scene().anyone_leaving(), 20.0)
+	var stair := main.room.find_child("BackDoor") as Door
+	main.player.global_position = stair.global_transform * stair.use_mark_position()
+	await wait_physics_frames(2)
+	stair.use(main.player)
+	await wait_physics_frames(3)
+	assert_ne(main.hud.notice(), Travel.FIGHT_TEXT, "nobody upon him")
+	assert_eq(main.hud.notice(), stair.locked_text_for(main.state), "the story's word on the stair")
+	assert_eq(main.room.room_id, LastLock.FIRST_LOCK)
 
 
 ## Nothing of the last lock leaks back: its hints and its script's moments belong to the first lock; a
