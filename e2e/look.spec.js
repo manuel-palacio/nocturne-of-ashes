@@ -270,6 +270,49 @@ test('Continue pressed as soon as the title answers enters the first lock', { ta
   expect(lock).toBeLessThan(LOCK_CONTINUE_BOUND);
 });
 
+// A returning player's commonest way: Continue into the hall as soon as the title answers, the door's talk
+// clicked through at once, played on at a clicking pace to the collapse. The first lock may be entered
+// before its turn in the warm-up; it is warmed in the talks (the door's, then the well's), so no frame
+// from the well to the card holds the page.
+test('Continue into the hall, clicked through at once: no frame held from the well to the card', { tag: '@alone' }, async ({ page }) => {
+  test.setTimeout(420000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.addInitScript(() => {
+    window.__frames = [];
+    const tick = () => { window.__frames.push(performance.now()); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+  await page.goto('/?probe=1&fresh=1&at=last_door');
+  await expect.poll(async () => {
+    const text = await savedText(page);
+    return text && JSON.parse(text).room;
+  }, { timeout: 60000 }).toBe('hall_of_locks');
+  await page.goto('/?probe=1&title=1');
+  await pageTimeWhen(page, answers.toString(), 60000);
+  await page.keyboard.press('Enter');
+  let from = null;
+  for (let i = 0; i < 2000 && from === null; i++) {
+    const s = await state(page);
+    if (s.room === 'first_lock' && !s.title) from = await page.evaluate(() => performance.now());
+    else if (s.talking && s.line) await page.keyboard.press('Enter');
+    else await page.waitForTimeout(50);
+  }
+  expect(from).not.toBeNull();
+  let to = null;
+  await playTheLastLock(page, 'clicking', async (s) => {
+    if (to === null && s.card) to = await page.evaluate(() => performance.now());
+  });
+  expect(to).not.toBeNull();
+  const longest = await page.evaluate(([since, until]) => {
+    const t = window.__frames.filter((x) => x >= since && x <= until);
+    let worst = 0;
+    for (let i = 1; i < t.length; i++) worst = Math.max(worst, t[i] - t[i - 1]);
+    return Math.round(worst);
+  }, [from, to]);
+  console.log(`[${test.info().project.name}] Continue into the hall, clicked through: from the well to the card ${((to - from) / 1000).toFixed(1)} s, the longest frame ${longest} ms`);
+  expect(longest).toBeLessThan(500);
+});
+
 // A save resting after the end: Continue as soon as the title answers shows the closing screen.
 test('Continue on a save after the end shows the closing screen', { tag: '@alone' }, async ({ page }) => {
   test.setTimeout(150000);
