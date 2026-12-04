@@ -12,6 +12,9 @@ extends Control
 ##   (`GiftUser.announce()`), the Rite's name while it is seen coming, and for one with a Rite of her own
 ##   on her (her Iron Sinew), its name while it lasts;
 ## - over each bolt in flight, a pale streak, so it is seen coming;
+## - in a fight with a clock (`Room.fight_clock`), over the figure the scene keeps at the room's place
+##   (`InviolablePlace.keepers()`: Elena at the ninth seal), a slim gold bar with her name, filling as
+##   the clock runs, so what is being held for is seen where the eye is; gone once the fight is won;
 ## - by the pointer, a label naming what a left click there would act on and what it would do, and a
 ##   ring at the feet of the fighter it would act on. Both come from `PlayerInput.intent_at()`, the
 ##   decision the click itself carries out, so they cannot disagree with it. Out of a fight the label
@@ -78,6 +81,11 @@ const WORD_SIZE: int = 14
 const NAME_SIZE: int = 15
 const TEXT_COLOUR: Color = Color(0.95, 0.9, 0.8)
 const NAME_COLOUR: Color = Color(0.95, 0.76, 0.4)
+## The clock fight's bar over the kept figure: the seals' gold filling it, a pale frame; and how far up
+## her height her head is, kneeling.
+const SEAL_GOLD: Color = Color(1.0, 0.82, 0.5)
+const SEAL_FRAME: Color = Color(0.9, 0.88, 0.8, 0.95)
+const SEAL_HEAD: float = 0.7
 const TEXT_OUTLINE: Color = Color(0.0, 0.0, 0.0)
 ## Pixels kept between two nudged marks, and between a bar and what is beside it.
 const GAP: float = 1.0
@@ -217,6 +225,12 @@ var _taken: Callable = Callable()
 var _clickable_at: Callable = Callable()
 
 ## The marks of this frame: the first `_count` of `_pool`.
+## The clock fight's mark (`seal_bar_shown()`): its bar, its fill, the name over it and where.
+var _seal_shown: bool = false
+var _seal_bar: Rect2 = Rect2()
+var _seal_share: float = 0.0
+var _seal_name: String = ""
+var _seal_name_at: Vector2 = Vector2.ZERO
 var _pool: Array[Mark] = []
 var _count: int = 0
 var _fight_on: bool = false
@@ -317,6 +331,24 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 	_cost_usec += Time.get_ticks_usec() - started
 	_cost_frames += 1
+
+
+## Whether the clock fight's bar is drawn over the figure kept at the room's place.
+func seal_bar_shown() -> bool:
+	return _seal_shown
+
+
+func seal_bar_rect() -> Rect2:
+	return _seal_bar
+
+
+## How far the bar is filled, from 0 to 1: the share of the clock run.
+func seal_bar_share() -> float:
+	return _seal_share
+
+
+func seal_name() -> String:
+	return _seal_name
 
 
 ## Whether the room has a fight on: living enemies.
@@ -510,6 +542,7 @@ func _place() -> void:
 	_hover_text = ""
 	_ring_unit = null
 	_ring_ground = null
+	_seal_shown = false
 	_showing = _input != null and _encounter != null and not (_covered.is_valid() and _covered.call())
 	_fight_on = _encounter != null and _encounter.enemies_awake() > 0
 	var camera: Camera3D = get_viewport().get_camera_3d()
@@ -541,6 +574,7 @@ func _place() -> void:
 		if not _encounter.is_staged(enemy):
 			_add(enemy, true, camera, width)
 	_nudge()
+	_place_seal(camera, width)
 	# Only the HUD's parts near the marks need be looked at for each.
 	var all: Rect2 = _pool[0].whole if _count > 0 else Rect2()
 	for i: int in range(1, _count):
@@ -554,6 +588,31 @@ func _place() -> void:
 		if _near_rects.any(mark.whole.intersects):
 			mark.drawn = false
 		_place_stem(mark)
+
+
+## The clock fight's bar over the kept figure, while the fight with a clock is on and not won, unless
+## it would fall under a part of the HUD.
+func _place_seal(camera: Camera3D, width: float) -> void:
+	if _encounter.room_clock() <= 0.0 or _encounter.is_won():
+		return
+	var kept: Array[Unit] = InviolablePlace.keepers()
+	if kept.is_empty():
+		return
+	var keeper: Unit = kept[0]
+	# Kneeling at her task: her head is about two thirds of her height up.
+	var top: Vector3 = keeper.global_position + Vector3.UP * _height_of(keeper) * SEAL_HEAD
+	if camera.is_position_behind(top):
+		return
+	var head: Vector2 = camera.unproject_position(top)
+	var bar_width: float = width * NAMED_WIDTH
+	var bar_height: float = maxf(clampf(BAR_SIZE.y * width / BAR_SIZE.x, 4.0, 7.0), BAR_MIN_REAL * _per_real)
+	_seal_bar = Rect2(head.x - bar_width / 2.0, head.y - BAR_ABOVE - bar_height, bar_width, bar_height)
+	_seal_share = _encounter.clock_progress()
+	_seal_name = tr(keeper.display_name) if not keeper.display_name.is_empty() else String(keeper.name)
+	var name_size: Vector2 = _text_size(_seal_name, _name_size)
+	_seal_name_at = Vector2(head.x - name_size.x / 2.0, _seal_bar.position.y - 3.0)
+	var whole := Rect2(_seal_name_at.x, _seal_name_at.y - name_size.y, name_size.x, name_size.y).merge(_seal_bar)
+	_seal_shown = not _taken_rects.any(whole.intersects)
 
 
 ## Adds the mark of `unit`, if it has one (alive, in front of the camera, and hurt or with a word, a
@@ -1098,6 +1157,13 @@ func _draw() -> void:
 		if not mark.name.is_empty():
 			draw_string_outline(_font, mark.name_at, mark.name, HORIZONTAL_ALIGNMENT_LEFT, -1, _name_size, 4, TEXT_OUTLINE)
 			draw_string(_font, mark.name_at, mark.name, HORIZONTAL_ALIGNMENT_LEFT, -1, _name_size, NAME_COLOUR)
+	if _seal_shown:
+		var inner: Rect2 = _seal_bar.grow(-1.0)
+		draw_rect(_seal_bar, SEAL_FRAME)
+		draw_rect(inner, BAR_BACK)
+		draw_rect(Rect2(inner.position, Vector2(inner.size.x * _seal_share, inner.size.y)), SEAL_GOLD)
+		draw_string_outline(_font, _seal_name_at, _seal_name, HORIZONTAL_ALIGNMENT_LEFT, -1, _name_size, 4, TEXT_OUTLINE)
+		draw_string(_font, _seal_name_at, _seal_name, HORIZONTAL_ALIGNMENT_LEFT, -1, _name_size, TEXT_COLOUR)
 	_draw_pointer()
 	_cost_usec += Time.get_ticks_usec() - started
 

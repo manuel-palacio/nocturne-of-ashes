@@ -952,3 +952,75 @@ func test_the_wells_talk_moves_and_nobody_stands_under_the_box() -> void:
 	assert_true(seen.kerb, "she turns to the kerb for the casket")
 	assert_eq(seen.low, [], "nobody under the box")
 	assert_gt((seen.shifts as Dictionary).size(), 1, "more than one framing: %s" % [seen.shifts.keys()])
+
+
+# --- The seal's progress where the eye is (fix round 1: S4) ---
+
+## Over Elena kneeling at the ninth seal, in the fight's marks, a slim bar with her name fills with the
+## clock while the fight is on, and is gone once it is won; past three quarters of the clock the hint
+## band says once that the seal is almost shut (in Spanish too).
+func test_the_seals_bar_fills_over_elena_and_the_last_quarter_is_said_once() -> void:
+	await _seals_bar_in("en")
+
+
+func test_the_seals_bar_and_the_last_quarter_in_spanish() -> void:
+	await _seals_bar_in("es")
+
+
+func _seals_bar_in(language: String) -> void:
+	Language.apply(language)
+	await _to_the_fight({"gonzalo": "obey", "letter": "kept"})
+	var marks := main.find_child("FightMarks", true, false) as FightMarks
+	var encounter: Encounter = _encounter()
+	for enemy: Unit in encounter.enemies:
+		var brain := enemy.get_node_or_null(^"Brain") as CombatBrain
+		if brain != null:
+			brain.enabled = false
+	for step: int in 180:
+		await wait_physics_frames(1)
+		if marks.is_showing() and marks.is_fight_on():
+			break
+	await wait_physics_frames(2)
+	assert_true(marks.is_showing(), "%s: the fight's marks on show (covered by %s)" % [language, main.hud.fade()])
+	assert_true(marks.seal_bar_shown(), "%s: the seal's bar shown in the fight" % language)
+	assert_eq(marks.seal_name(), "Elena", language)
+	var elena: Unit = _scene().figure("elena")
+	var over: Vector2 = main.rig.camera().unproject_position(elena.global_position)
+	assert_lt(marks.seal_bar_rect().get_center().distance_to(over + Vector2(0, -marks.seal_bar_rect().size.y)), 120.0,
+			"%s: over her kneeling figure" % language)
+	assert_lt(marks.seal_bar_rect().end.y, over.y, "%s: above her" % language)
+	var hint := main.find_child("HintLabel", true, false) as Label
+	var said: Array[String] = []
+	var near_text: String = "The seal is almost shut." if language == "en" else "El sello está a punto de cerrarse."
+	var was_shown: bool = false
+	for share: float in [0.3, 0.6, 0.74, 0.8, 0.9]:
+		encounter._clock_run = encounter.room_clock() * share
+		await wait_physics_frames(2)
+		assert_almost_eq(marks.seal_bar_share(), share, 0.03, "%s: the bar at %.2f of the clock" % [language, share])
+		for step: int in 90:
+			await wait_physics_frames(1)
+			var shown: bool = hint != null and hint.is_visible_in_tree() and hint.text == near_text
+			if shown and not was_shown:
+				said.append("%.2f" % share)
+			was_shown = shown
+	assert_eq(said.size(), 1, "%s: said once: %s" % [language, said])
+	assert_true(said.is_empty() or float(said[0]) > 0.75, "%s: past three quarters" % language)
+	encounter._clock_run = encounter.room_clock()
+	await wait_physics_frames(3)
+	assert_false(marks.seal_bar_shown(), "%s: gone once won" % language)
+	Language.apply("en")
+
+
+## Every other room's fight has no seal's bar: a fight with no clock shows none.
+func test_a_fight_without_a_clock_shows_no_seals_bar() -> void:
+	var state := GameState.fragua_beginning()
+	await _boot(state)
+	var marks := main.find_child("FightMarks", true, false) as FightMarks
+	main.enter_room(&"vault")
+	await wait_physics_frames(5)
+	var encounter: Encounter = _encounter()
+	for enemy: Unit in encounter.enemies:
+		encounter.wake([StringName(enemy.name)])
+	for step: int in 30:
+		await wait_physics_frames(1)
+		assert_false(marks.seal_bar_shown())

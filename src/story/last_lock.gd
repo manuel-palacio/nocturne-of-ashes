@@ -52,6 +52,9 @@ const LANDING_CLEAR: float = 1.5
 ## The room's two hints (`Hints.declare()`), English source texts.
 const EYE_HINT: String = "A companion stilled by her eye is freed when any of you strikes her."
 const SEAL_HINT: String = "Hold until the ninth seal closes."
+const SEAL_NEAR_HINT: String = "The seal is almost shut."
+## The share of the clock past which the seal's last stretch is said.
+const SEAL_NEAR: float = 0.75
 
 ## The figures walked in at Sancha's entrance in this visit: drawn from then on.
 var _entering: Array[StringName] = []
@@ -185,17 +188,24 @@ func _clear_the_landings() -> void:
 			enemy.global_position = landing.global_position + away * LANDING_CLEAR
 
 
-## The first lock's two hints, in its fight: how a companion stilled by Sancha's eye is freed, before
-## stone; holding until the ninth seal closes, first of all.
+## The first lock's hints, in its fight: how a companion stilled by Sancha's eye is freed, before
+## stone; holding until the ninth seal closes, first of all; and, past three quarters of the clock, that
+## the seal is almost shut.
 func _declare_lock_hints() -> void:
 	if _hints == null:
 		return
 	_hints.declare(HintRule.make(&"lock_seal", SEAL_HINT, _fight_live, &"move", false, true))
 	_hints.declare(HintRule.make(&"lock_eye", EYE_HINT, _someone_stilled, &"stone", false, true))
+	_hints.declare(HintRule.make(&"lock_seal_near", SEAL_NEAR_HINT, _seal_nearly_shut, &"move", false, true))
 
 
 func _fight_live() -> bool:
 	return _encounter.has_clock() and not _encounter.is_won() and _encounter.enemies_awake() > 0
+
+
+## Whether the fight is live with its clock past `SEAL_NEAR`.
+func _seal_nearly_shut() -> bool:
+	return _fight_live() and _encounter.clock_progress() > SEAL_NEAR
 
 
 ## Whether Sancha holds a member of the party stilled by her eye.

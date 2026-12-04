@@ -42,6 +42,15 @@ func _exit_tree() -> void:
 	_all.erase(self)
 
 
+## The figures kept in the places of the tree now (Elena at the ninth seal), in no order.
+static func keepers() -> Array[Unit]:
+	var kept: Array[Unit] = []
+	for place: InviolablePlace in _all:
+		if is_instance_valid(place.keeper) and place.keeper.is_alive():
+			kept.append(place.keeper)
+	return kept
+
+
 ## Where the scene sets its keeper, in the world (`seat`).
 func seat_point() -> Vector3:
 	return global_position + seat

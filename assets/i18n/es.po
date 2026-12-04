@@ -457,6 +457,9 @@ msgstr "Un compañero paralizado por su ojo queda libre en cuanto alguno de los 
 msgid "Hold until the ninth seal closes."
 msgstr "Resiste hasta que se cierre el noveno sello."
 
+msgid "The seal is almost shut."
+msgstr "El sello está a punto de cerrarse."
+
 msgid "Not now. Elena is at the well."
 msgstr "Ahora no. Elena está junto al pozo."
 
