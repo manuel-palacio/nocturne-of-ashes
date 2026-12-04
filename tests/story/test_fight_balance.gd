@@ -826,3 +826,208 @@ func test_below_a_plain_clicker_wins_each_fight_within_three_falls() -> void:
 	for row: Array in rows:
 		var runs: Array[Dictionary] = await _falls_row(row[0], row[1], row[2])
 		assert_gte(_won_within(runs), _at_least(FALLS_SHARE, runs.size()), row[0])
+
+
+# --- The last lock: Doña Sancha's fight at the ninth seal ---
+#
+# Elena kneels at the ninth seal; the party holds the well until the seal closes (`Room.fight_clock`) or
+# Sancha falls; only Álvar's fall loses it. Four states, each a row group: L1 Gonzalo with them (told to
+# choose), the letter kept (Sancha with two Blood-Forged); L2 with him, the letter handed over (four);
+# L3 Gonzalo standing out (told to obey: a party of two), the letter kept; L4 standing out, handed over.
+# Each run starts from the last door (`LockWay.at_the_door()`), talks through the door's moment, Elena's
+# talk and Sancha's (`LockWay`, `End.NONE`) until her fight is live, and plays it from where the talk
+# leaves everyone, the party moved within `VaultFight.JITTER`. The party comes with the Blood the careful
+# scripted descent leaves it (`AT_THE_WELL`) and whole in health (it catches its breath as Sancha's talk
+# begins). Two people play each state, as a person would, only through clicks, keys and panel presses:
+#
+# - the answerer (`VaultFight.Kind.PLAYER` with `LockPlayers.answerer()` and `answerer_watch()`): steps
+#   any member out of her wound-up blow half a second after it is seen, into the open ground round the
+#   ring; strikes her when one of the party is stilled (by Tab or a panel when Álvar is the stilled one);
+#   while her Iron Sinew is on and she is after him, meets it with his own when he can pay, else keeps
+#   away; his Baleful Eye on her while she is after a companion with it; fights her men, not her, while
+#   any stands; feeds when short (the kind's own rules). He need not fell her.
+# - the plain clicker (`Kind.SPAM`): the nearest foe every 1.2 s, nothing else; at each fall the real
+#   restart (`Main.reload_checkpoint()`: the guard tires from the first fall, `Room.tires_from_fall`)
+#   until he wins, or `MOST_FALLS`. His first-try wins are recorded, not barred.
+#
+# Bars (the brief's): the answerer wins at least 7 of 10 in L1-L3 and 6 in L4; the plain clicker is
+# through within three falls (`FALLS_BAR`) in at least 9 of 10. Tables: below, by the file's rule.
+
+## The fight's four states, each a row group: Gonzalo with them (told to choose) or standing out (told to
+## obey); the letter kept (Sancha comes with two Blood-Forged) or handed over (with four).
+const LOCK_STATES: Dictionary = {
+	"L1": {"gonzalo": "choose", "letter": "kept"},
+	"L2": {"gonzalo": "choose", "letter": "handed"},
+	"L3": {"gonzalo": "obey", "letter": "kept"},
+	"L4": {"gonzalo": "obey", "letter": "handed"},
+}
+## The party's Blood as the careful scripted descent (`Descent.careful()`) leaves it at the last door,
+## whatever the sergeant's answer: Álvar's spent on Iron Sinew against the wardens, the companions' as
+## the Cave left them. Their health is whole: they catch their breath as Sancha's talk begins
+## (`LastLock`).
+const AT_THE_WELL: Dictionary = {&"alvar": 10, &"zahra": 10, &"gonzalo": 30}
+## The answerer's share of wins, at least, by state.
+const LOCK_BARS: Dictionary = {"L1": 0.7, "L2": 0.7, "L3": 0.7, "L4": 0.6}
+
+## The game time of the talk to the fight: the door's moment, Elena's talk and Sancha's, at most.
+const LOCK_TALK_LIMIT: float = 240.0
+
+
+static func _lock_state(label: String) -> GameState:
+	return LockWay.at_the_door(LOCK_STATES[label], GameState.CONSCIENCE_START)
+
+
+## The party's Blood set as the descent leaves it (`AT_THE_WELL`) as it enters the first lock: a save
+## resting at the last door would bring it as it stood at the door.
+static func _as_the_descent_leaves_them(on: Main) -> void:
+	for member: Unit in on.party:
+		if AT_THE_WELL.has(member.member_id):
+			member.stats.blood = AT_THE_WELL[member.member_id]
+
+
+## Each member of the party who fights moved within `VaultFight.JITTER` of where the talk left him, by
+## `rng` (not one standing out, nor the enemies, who come in by the stair's narrow passage).
+static func _jitter_the_party(on: Main, rng: RandomNumberGenerator) -> void:
+	for member: Unit in on.party:
+		if member.standing_out:
+			continue
+		var angle: float = rng.randf() * TAU
+		var radius: float = sqrt(rng.randf()) * VaultFight.JITTER
+		member.global_position += Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+
+
+## The answerer's rules: `LockPlayers.answerer()` before the kind's own, `LockPlayers.answerer_watch()`.
+static func _lock_answerer() -> Array:
+	return [LockPlayers.answerer(), LockPlayers.answerer_watch()]
+
+
+## One fight at the well in state `label`, by `kind` (with the answerer's rules for `PLAYER`), from the
+## talk's end, seeded with `seed_value`; with `falls`, a plain clicker's fall answered by the real
+## restart (the guard tired by the room's rule, the party moved within `VaultFight.JITTER` of where it
+## comes back) until he wins or `MOST_FALLS`. The outcome as
+## `VaultFight.play()` gives it, with `falls`, `by` ("clock", "centre", "" when not won) and the time
+## over all tries.
+func _lock_fight(label: String, kind: VaultFight.Kind, seed_value: int, falls_on: bool = false) -> Dictionary:
+	if is_instance_valid(main):
+		Story.finish(main)
+		main.queue_free()
+		await wait_physics_frames(2)
+	seed(seed_value)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	main = Story.boot(self, _lock_state(label))
+	main.set_paused(true)
+	await wait_physics_frames(3)
+	await VaultFight.settle(self, main)
+	VaultFight.speed_up()
+	var way := LockWay.new(main, LockWay.End.NONE)
+	var arrived: Array[bool] = [false]
+	way.each_step = func(w: LockWay) -> void:
+		if not arrived[0] and w.main.room.room_id == LastLock.FIRST_LOCK:
+			arrived[0] = true
+			_as_the_descent_leaves_them(w.main)
+	await way.play(self, LOCK_TALK_LIMIT, func(w: LockWay) -> bool: return (w.main.state.has_flag(LastLock.SANCHA_SPOKE)
+			and not w.main.is_talking() and w._encounter().enemies_awake() > 0))
+	VaultFight.slow_down()
+	var by: Array[StringName] = [&""]
+	var encounter := main.find_child("Encounter") as Encounter
+	encounter.fight_won.connect(func(reason: StringName) -> void: by[0] = reason)
+	_jitter_the_party(main, rng)
+	var falls: int = 0
+	var time: float = 0.0
+	while true:
+		VaultFight.speed_up()
+		var script := VaultFight.new(main, kind)
+		if kind == VaultFight.Kind.PLAYER:
+			var given: Array = _lock_answerer()
+			script.first = given[0]
+			script.watch = given[1]
+		var result: Dictionary = await script.play(self, LIMIT)
+		VaultFight.slow_down()
+		time += result.time
+		if not falls_on or result.outcome != "fall" or falls >= MOST_FALLS:
+			result.falls = falls
+			result.time = time
+			result.by = String(by[0]) if result.outcome == "cleared" else ""
+			return result
+		falls += 1
+		main.reload_checkpoint()
+		main.set_paused(true)
+		await wait_physics_frames(3)
+		await VaultFight.settle(self, main)
+		_jitter_the_party(main, rng)
+	return {}
+
+
+static func _lock_line(label: String, runs: Array[Dictionary]) -> String:
+	var won: Array[Dictionary] = runs.filter(func(r: Dictionary) -> bool: return r.outcome == "cleared")
+	return "%s | by her fall %d | falls %s" % [_table_line(label, runs),
+		won.filter(func(r: Dictionary) -> bool: return r.by == "centre").size(),
+		" ".join(runs.map(func(r: Dictionary) -> String: return "%s%d" % [r.outcome.left(1), r.falls]))]
+
+
+## Plays a lock row (or returns it, played before in this run), prints its line; a row that misses its
+## bar is played once more, as `_row()` does, and the second play is the row's.
+func _lock_row(label: String, state: String, kind: VaultFight.Kind, misses: Callable, falls_on: bool,
+		runs_in_suite: int = RUNS) -> Array[Dictionary]:
+	if _played.has(label):
+		return _played[label]
+	var play := func() -> Array[Dictionary]:
+		var runs: Array[Dictionary] = []
+		for run: int in _runs(runs_in_suite):
+			runs.append(await _lock_fight(state, kind, _seed_base() + run, falls_on))
+		return runs
+	var runs: Array[Dictionary] = await play.call()
+	gut.p(_lock_line(label, runs))
+	var missed: Array[String] = misses.call(runs)
+	if not missed.is_empty():
+		gut.p("BALANCE | %s | first play missed: %s | replaying once" % [label, "; ".join(missed)])
+		runs = await play.call()
+		gut.p(_lock_line(label + " (replay)", runs))
+		missed = misses.call(runs)
+		gut.p("BALANCE | %s | replay %s" % [label, "missed: " + "; ".join(missed) if not missed.is_empty() else "held every bar"])
+	_played[label] = runs
+	return runs
+
+
+static func _lock_answerer_misses(state: String) -> Callable:
+	return func(runs: Array[Dictionary]) -> Array[String]:
+		return _failed([[_count(runs, "cleared") >= _at_least(LOCK_BARS[state], runs.size()),
+				"%s the answerer wins %d of 10 at least" % [state, roundi(LOCK_BARS[state] * 10)]]])
+
+
+static func _lock_clicker_misses(runs: Array[Dictionary]) -> Array[String]:
+	return _failed([[_won_within(runs) >= _at_least(FALLS_SHARE, runs.size()),
+			"the plain clicker is through within %d falls 9 of 10" % FALLS_BAR]])
+
+
+## The first-try wins of a falls row: those won with no fall.
+static func _first_tries(runs: Array[Dictionary]) -> int:
+	return runs.filter(func(r: Dictionary) -> bool: return r.outcome == "cleared" and r.falls == 0).size()
+
+
+func _lock_state_rows(state: String) -> void:
+	var answered: Array[Dictionary] = await _lock_row("%sa %s, answerer" % [state, state], state, VaultFight.Kind.PLAYER,
+			_lock_answerer_misses(state), false, PLAYER_RUNS)
+	assert_eq(_lock_answerer_misses(state).call(answered), [] as Array[String], state)
+	var clicked: Array[Dictionary] = await _lock_row("%sf %s, clicker, falls until a win" % [state, state], state,
+			VaultFight.Kind.SPAM, _lock_clicker_misses, true, PLAYER_RUNS)
+	assert_eq(_lock_clicker_misses(clicked), [] as Array[String], state)
+	gut.p("BALANCE | %s | first try: answerer %d of %d, clicker %d of %d" % [state, _count(answered, "cleared"),
+			answered.size(), _first_tries(clicked), clicked.size()])
+
+
+func test_l1_with_gonzalo_the_letter_kept() -> void:
+	await _lock_state_rows("L1")
+
+
+func test_l2_with_gonzalo_the_letter_handed_over() -> void:
+	await _lock_state_rows("L2")
+
+
+func test_l3_gonzalo_out_the_letter_kept() -> void:
+	await _lock_state_rows("L3")
+
+
+func test_l4_gonzalo_out_the_letter_handed_over() -> void:
+	await _lock_state_rows("L4")

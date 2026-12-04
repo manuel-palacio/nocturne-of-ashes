@@ -10,17 +10,37 @@ extends RefCounted
 ##
 ## - `answerer()`: who answers her. When one of the party stands stilled, a member free to act strikes
 ##   her, which frees him (the selected member if he is free; else a free one's panel pressed, she
-##   clicked, Álvar's panel pressed again). While her Iron Sinew is on her, Álvar spends Blood on it
-##   when he can pay (his Baleful Eye on her), else keeps away from her (`KEEP_AWAY`). Otherwise the
-##   kind's own rules.
-## - `answerer_watch()`: steps back `STEP_BACK` from her blow seen wound up at the selected member,
-##   `REACTION` after he saw it begin.
+##   clicked, Álvar's panel pressed again). While her Iron Sinew is on her: if she is after Álvar, he
+##   meets it with his own Iron Sinew when he can pay, else keeps away from her (`KEEP_AWAY`); if she is
+##   after a companion, his Baleful Eye on her when he can pay. Otherwise the kind's own rules (feeding
+##   when short, a companion sent to feed, Iron Sinew, the nearest foe).
+## - `answerer_watch()`: steps back `STEP_BACK` from her blow seen wound up at any member of the party,
+##   `REACTION` after he saw it begin (the selected member clicked away; another through his panel),
+##   into the open ground round the ring (`away_from()`), not into the stair's dead end.
 
 ## Seconds a person takes to see a blow coming and move.
 const REACTION: float = 0.5
 const STEP_BACK: float = 2.5
 ## While her Iron Sinew is on her and Álvar cannot pay, he keeps this far from her, flat.
 const KEEP_AWAY: float = 4.0
+## The fight's open ground in the first lock: the band round the ring of seals, between these distances
+## from the well, flat. A step away from her is taken into it (not into the stair's dead end).
+const BAND_INNER: float = 4.3
+const BAND_OUTER: float = 8.2
+
+
+## Where `member` steps to get `distance` away from `her`: straight away from her if that is open ground,
+## else the nearest turn of it (45 and 90 degrees either way, then back) that is.
+static func away_from(member: Unit, her: Unit, distance: float) -> Vector3:
+	var away: Vector3 = member.global_position - her.global_position
+	away.y = 0.0
+	away = away.normalized() if away.length() > 0.01 else Vector3.BACK
+	for turn: float in [0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0]:
+		var point: Vector3 = member.global_position + away.rotated(Vector3.UP, deg_to_rad(turn)) * distance
+		var from_well: float = Vector2(point.x, point.z).length()
+		if from_well >= BAND_INNER and from_well <= BAND_OUTER:
+			return point
+	return member.global_position + away * distance
 
 
 ## The named enemy standing in the fight (the one whose name shows over her wide bar); null for none.
@@ -75,28 +95,56 @@ static func answerer() -> Callable:
 			main.input.press_member(alvar)
 			return sent
 		var sinew: String = TranslationServer.translate("Iron Sinew")
-		if word(fight, her) == sinew and main.selected == alvar and not alvar.is_stunned():
-			if fight.rite_on(&"baleful_eye", her):
+		if main.selected != alvar or alvar.is_stunned():
+			return false
+		if word(fight, her) != sinew:
+			return _at_the_men(fight, her)
+		# Her Sinew on and she is after him: he meets it with his own while he can pay, else keeps away.
+		if her.attack_target() == alvar:
+			if not alvar.has_effect(&"iron_sinew") and fight.rite_on(&"iron_sinew"):
 				return true
-			if Arena.flat(alvar.global_position, her.global_position) < KEEP_AWAY:
-				var away: Vector3 = alvar.global_position - her.global_position
-				away.y = 0.0
-				away = away.normalized() if away.length() > 0.01 else Vector3.BACK
-				return fight.click_ground(her.global_position + away * (KEEP_AWAY + 1.0))
+			if not alvar.has_effect(&"iron_sinew") and Arena.flat(alvar.global_position, her.global_position) < KEEP_AWAY:
+				return fight.click_ground(away_from(alvar, her, KEEP_AWAY))
+			return false
+		# She is after one of his companions with it: his Baleful Eye on her, while he can pay.
+		var victim: Unit = her.attack_target()
+		if victim != null and main.party.has(victim) and not her.is_stunned() and fight.rite_on(&"baleful_eye", her):
+			return true
+		return _at_the_men(fight, her)
+
+
+## While any of her men stands, Álvar fights them, not her (they are mortal, and a meal; she need not
+## fall): with no target, or with her as his target, a click on the nearest of them. Whether he clicked.
+static func _at_the_men(fight: VaultFight, her: Unit) -> bool:
+	var alvar: Unit = fight.main.player
+	if alvar.is_in_fury() or alvar.feed_target() != null or alvar.is_stunned():
 		return false
+	var current: Unit = alvar.attack_target()
+	if current != null and current != her and current.is_alive():
+		return false
+	var best: Unit = null
+	for enemy: Unit in fight.main.enemies:
+		if enemy == her or not enemy.is_alive() or Feeder.is_held(enemy):
+			continue
+		var encounter := fight.main.find_child("Encounter") as Encounter
+		if encounter.is_staged(enemy):
+			continue
+		if best == null or Arena.flat(enemy.global_position, alvar.global_position) < Arena.flat(best.global_position, alvar.global_position):
+			best = enemy
+	return best != null and fight.click_unit(best)
 
 
-## Steps back from her wound-up blow at the selected member, once he has seen it begin.
+## Steps back from her wound-up blow at a member of the party, once he has seen it begin: the selected
+## member clicked away; another by his panel pressed, the ground clicked, Álvar's panel pressed again.
 static func answerer_watch() -> Callable:
 	var seen_at: Array[float] = [-1.0]
 	return func(fight: VaultFight) -> void:
 		var her: Unit = centre(fight)
-		var selected: Unit = fight.main.selected
-		if her == null or selected == null or not selected.is_alive() or selected.is_stunned():
-			seen_at[0] = -1.0
-			return
-		var melee := her.get_node_or_null(^"Melee") as MeleeAttack
-		if melee == null or not melee.is_winding() or her.attack_target() != selected:
+		var main: Main = fight.main
+		var melee := her.get_node_or_null(^"Melee") as MeleeAttack if her != null else null
+		var aimed: Unit = her.attack_target() if melee != null and melee.is_winding() else null
+		if aimed == null or not main.party.has(aimed) or not aimed.is_alive() or aimed.is_stunned() \
+				or aimed.is_in_fury() or aimed.standing_out:
 			seen_at[0] = -1.0
 			return
 		if seen_at[0] < 0.0:
@@ -104,8 +152,10 @@ static func answerer_watch() -> Callable:
 			return
 		if fight.clock() - seen_at[0] < REACTION:
 			return
-		seen_at[0] = -1.0
-		var away: Vector3 = selected.global_position - her.global_position
-		away.y = 0.0
-		away = away.normalized() if away.length() > 0.01 else Vector3.BACK
-		fight.click_ground(selected.global_position + away * STEP_BACK)
+		seen_at[0] = INF
+		var selected: Unit = main.selected
+		if aimed != selected:
+			main.input.press_member(aimed)
+		fight.click_ground(away_from(aimed, her, STEP_BACK))
+		if aimed != selected and selected != null:
+			main.input.press_member(selected)
