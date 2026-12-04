@@ -97,6 +97,20 @@ func test_a_piece_dropped_over_a_figure_is_an_error() -> void:
 	assert_push_error("stands under")
 
 
+## A fallen body lying under a landing is no error: the dead are not standing there.
+func test_a_piece_dropped_over_a_fallen_body_is_no_error() -> void:
+	await _boot()
+	var zahra: Unit = main.party[1]
+	zahra.global_position = Vector3(_landing().x, 0, _landing().z)
+	main.calm_time = 10000.0
+	zahra.take_hit(Arena.LETHAL)
+	await wait_physics_frames(2)
+	assert_false(zahra.is_alive(), "she lies fallen there")
+	await runner.drop("Fall_Block1", "Landing_Block1", 0.2)
+	await wait_physics_frames(1)
+	assert_push_error_count(0, "no error for a body")
+
+
 func test_a_drop_of_nothing_is_an_error() -> void:
 	await _boot()
 	await runner.drop("Nothing", "Landing_Block1", 0.2)

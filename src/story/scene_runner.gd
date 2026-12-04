@@ -1020,8 +1020,8 @@ func _still() -> void:
 ## `landing_name` over `seconds`, falling ever faster and turning a little, and returns once it has
 ## landed, in a puff of dust (`DustPuff`). A piece drops once. From the moment it begins to fall it
 ## stops nothing (its bodies leave every physics layer), and the floor one walks is the room's baked
-## navigation, which it never changes: nobody is trapped or boxed in by it. A figure standing within
-## `DROP_CLEAR` of the landing is an error, for the scene drops stones only where nobody stands, or
+## navigation, which it never changes: nobody is trapped or boxed in by it. A living figure standing
+## within `DROP_CLEAR` of the landing is an error (a fallen body is not), for the scene drops stones only where nobody stands, or
 ## after they have gone. A reset sets a falling piece down at its landing at once: nothing is left
 ## falling (and a reload brings the room back whole).
 func drop(piece_name: String, landing_name: String, seconds: float) -> void:
@@ -1034,7 +1034,8 @@ func drop(piece_name: String, landing_name: String, seconds: float) -> void:
 	if _dropped.has(piece):
 		return
 	for unit: Node in get_tree().get_nodes_in_group(&"units") + _party.followers:
-		if unit is Unit and flat((unit as Unit).global_position, landing.global_position) <= DROP_CLEAR:
+		# The fallen lie there: a body under a stone is no one standing in its way.
+		if unit is Unit and (unit as Unit).is_alive() and flat((unit as Unit).global_position, landing.global_position) <= DROP_CLEAR:
 			push_error("%s stands under %s's landing" % [unit.name, piece_name])
 	_dropped[piece] = true
 	_unblock(piece)
