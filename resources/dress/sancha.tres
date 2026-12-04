@@ -18,4 +18,4 @@ script = ExtResource("1_dress")
 palette = ExtResource("2_palette")
 head = ExtResource("head")
 gear = Array[ExtResource("3_piece")]([ExtResource("gear_surcoat_chest"), ExtResource("gear_surcoat_abdomen"), ExtResource("gear_mail_sleeve_l"), ExtResource("gear_mail_sleeve_r"), ExtResource("gear_skirt_long"), ExtResource("gear_mantle_lined"), ExtResource("gear_circlet"), ExtResource("gear_sword")])
-height = 1.76
+height = 1.82

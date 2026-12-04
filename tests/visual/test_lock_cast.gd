@@ -1,8 +1,9 @@
 # tests/visual/test_lock_cast.gd
 extends GutTest
 ## Who stands at the well of the first lock: Doña Sancha, the first Malakor forged, of the Blood-Forged
-## and above them (their near-black, a long mantle lined in a cold silver-grey that no one else wears,
-## pale hair under a steel circlet, a head of her own), fighting with Task 1's Rite brain; and Elena at
+## and above them (their near-black, a long mantle lined in a pale cold silver-grey that no one else
+## wears, shown as a collar, a broad band down her back and a hem, iron-grey hair under a bright circlet,
+## a head of her own), fighting with Task 1's Rite brain; and Elena at
 ## the ninth seal, kneeling at her task (`kneel`), the casket set down open on the kerb while she kneels
 ## and shut in her hand again once she rises.
 
@@ -18,9 +19,19 @@ const LINING_APART: float = 0.12
 const LINING_PALE: float = 0.55
 ## Her near-black: the Blood-Forged's, within this of their surcoat's luminance.
 const NEAR_BLACK: float = 0.04
-## In her 256 px portrait, at least this many pixels of her pale hair or the circlet's steel (pale,
-## little saturated) above the eyes.
-const PORTRAIT_PALE: int = 900
+## In her 256 px portrait, found from the top of her head down the middle third of the picture: her face
+## sampled `PORTRAIT_FACE` rows below the top of her head (its cheeks, for their brightness); under her
+## crown (`PORTRAIT_CROWN` rows from the top) at least `PORTRAIT_HAIR` pixels of her iron-grey hair, grey
+## (saturation under `PORTRAIT_GREY`, where skin is warmer) and darker than her face by `PORTRAIT_STEP`, so
+## her head reads as hair, not bare; and within `PORTRAIT_BAND` rows of the top at least `PORTRAIT_CIRCLET`
+## pixels of the circlet, grey and paler than her face by as much.
+const PORTRAIT_FACE: Vector2i = Vector2i(85, 97)
+const PORTRAIT_CROWN: Vector2i = Vector2i(3, 20)
+const PORTRAIT_BAND: int = 45
+const PORTRAIT_GREY: float = 0.18
+const PORTRAIT_STEP: float = 0.08
+const PORTRAIT_HAIR: int = 300
+const PORTRAIT_CIRCLET: int = 100
 
 var main: Main
 
@@ -134,13 +145,30 @@ func test_she_speaks_with_her_own_portrait_showing_her_mark() -> void:
 	var image: Image = texture.get_image()
 	if image.is_compressed():
 		image.decompress()
-	var pale: int = 0
-	for y: int in 110:
-		for x: int in image.get_width():
+	var columns: Vector2i = Vector2i(image.get_width() / 3, image.get_width() * 2 / 3)
+	var top: int = 0
+	while top < image.get_height() and image.get_pixel(image.get_width() / 2, top).v <= 0.25:
+		top += 1
+	var face: float = 0.0
+	var count: int = 0
+	for y: int in range(top + PORTRAIT_FACE.x, top + PORTRAIT_FACE.y):
+		for x: int in range(image.get_width() / 2 - 12, image.get_width() / 2 + 12):
+			face += image.get_pixel(x, y).v
+			count += 1
+	face /= maxf(count, 1)
+	var hair: int = 0
+	var circlet: int = 0
+	for y: int in range(top, top + PORTRAIT_BAND):
+		for x: int in range(columns.x, columns.y):
 			var pixel: Color = image.get_pixel(x, y)
-			if pixel.s < 0.3 and pixel.v > 0.45:
-				pale += 1
-	assert_gt(pale, PORTRAIT_PALE, "her pale hair and circlet: %d pixels" % pale)
+			if pixel.s >= PORTRAIT_GREY:
+				continue
+			if y >= top + PORTRAIT_CROWN.x and y < top + PORTRAIT_CROWN.y and pixel.v < face - PORTRAIT_STEP:
+				hair += 1
+			elif pixel.v > face + PORTRAIT_STEP:
+				circlet += 1
+	assert_gt(hair, PORTRAIT_HAIR, "her grey hair, darker than her face (%.2f): %d pixels" % [face, hair])
+	assert_gt(circlet, PORTRAIT_CIRCLET, "her circlet, paler than her face: %d pixels" % circlet)
 
 
 ## Elena has a kneeling clip; held in it she is low (her head well below standing) and her casket is out

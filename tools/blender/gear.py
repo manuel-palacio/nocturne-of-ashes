@@ -30,7 +30,7 @@ characters scale the whole model, gear and all.
 | skirt_short, apron | DEF-hips | the wearer's palette (`skirt`) |
 | mantle | DEF-spine.003 | the wearer's palette (`tunic`) |
 | mantle_lined | DEF-spine.003 | the wearer's palette, its own squares (`tunic`; the lining `stubble`) |
-| circlet | DEF-head | own (steel) |
+| circlet | DEF-head | own (linen-pale, steel inside) |
 
 `resources/gear/<piece>.tres` holds that table for the game.
 
@@ -355,8 +355,12 @@ def mantle() -> Piece:
 
 # Sancha's long mantle: the mantle's cut, to her ankles, its lining (the stubble square, which no
 # woman's head paints) turned out over her shoulders as a broad collar down to `LINING_TURNED`, so it
-# shows from above, and inside all the way down, so it shows where the mantle parts.
+# shows from above, and inside all the way down, so it shows where the mantle parts. Outside, a broad
+# band of it runs down the middle of the back (`LINING_BAND` degrees either side) and it edges the hem
+# (the lowest stretch, from `LINING_HEM` down), so she is told from her men from behind and above too.
 LINING_TURNED = 1.3
+LINING_BAND = 24.0
+LINING_HEM = 0.38
 
 
 def mantle_lined() -> Piece:
@@ -373,7 +377,12 @@ def mantle_lined() -> Piece:
                                -max(z - MANTLE_BACK, 0.0) * (1 - MANTLE_HUG[1]) * share))
     for i, face in enumerate(p.faces):
         top = max(p.verts[v][1] for v in face)
-        p.colours[i] = STUBBLE if top > LINING_TURNED else TUNIC
+        # How far round from the middle of the back the face lies, in degrees.
+        x = sum(p.verts[v][0] for v in face) / len(face)
+        z = sum(p.verts[v][2] for v in face) / len(face)
+        round_from_back = abs(math.degrees(math.atan2(x, z)))
+        banded = round_from_back < LINING_BAND or top <= LINING_HEM
+        p.colours[i] = STUBBLE if top > LINING_TURNED or banded else TUNIC
     outside = len(p.faces)
     p.two_sided()
     for i in range(outside, len(p.faces)):
@@ -382,8 +391,9 @@ def mantle_lined() -> Piece:
 
 
 def circlet() -> Piece:
-    """A plain steel circlet round the head over the hair, above the brow: a band with its top and its
-    inside, so it catches the light from above."""
+    """A bright circlet round the head over the hair, above the brow: a band with its top and its
+    inside, so it catches the light from above; its outside and top polished pale (the gear palette's
+    palest square), so it reads from the game's camera on her dark hair."""
     p = Piece("circlet", "DEF-head", False)
     sides, low, high = 16, 1.772, 1.797
     outer, inner = (0.08, 0.108), (0.073, 0.101)
@@ -397,11 +407,11 @@ def circlet() -> Piece:
         j = (i + 1) % sides
         a = 2 * math.pi * (i + 0.5) / sides
         out = (math.sin(a), 0.0, math.cos(a))
-        p.face([rings["out_low"][i], rings["out_low"][j], rings["out_high"][j], rings["out_high"][i]], out, STEEL)
-        p.face([rings["out_high"][i], rings["out_high"][j], rings["in_high"][j], rings["in_high"][i]], (0, 1, 0), STEEL)
-        p.face([rings["in_high"][i], rings["in_high"][j], rings["in_low"][j], rings["in_low"][i]], mul(out, -1), DARK_STEEL)
+        p.face([rings["out_low"][i], rings["out_low"][j], rings["out_high"][j], rings["out_high"][i]], out, LINEN)
+        p.face([rings["out_high"][i], rings["out_high"][j], rings["in_high"][j], rings["in_high"][i]], (0, 1, 0), LINEN)
+        p.face([rings["in_high"][i], rings["in_high"][j], rings["in_low"][j], rings["in_low"][i]], mul(out, -1), STEEL)
     # A small square boss at the brow.
-    p.box((0.0, (low + high) / 2, cz - outer[1] - 0.004), (0.026, 0.03, 0.01), STEEL)
+    p.box((0.0, (low + high) / 2, cz - outer[1] - 0.004), (0.026, 0.03, 0.01), LINEN)
     return p
 
 

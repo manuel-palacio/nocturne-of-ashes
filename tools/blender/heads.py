@@ -174,7 +174,7 @@ HEADS = {
                     nose=(0.026, 0.017, 1.654), brows=(0.009, -0.003), hair="cropped", hair_thick=0.003,
                     hairline=(1.772, 1.705, 1.6), beard="full", moustache=True),
     # Doña Sancha: older than Elena, long-faced and hard, the cheeks a little fallen, lines from nose to
-    # mouth, the mouth thin and set, straight level brows; pale ash hair going grey, drawn back from the
+    # mouth, the mouth thin and set, straight level brows; iron-grey hair, drawn back from the
     # brow and bound in a knot at the back of the head (under her circlet).
     "sancha": Head(width=0.073, jaw=0.054, cheek=0.008, hollow=0.005, chin=0.097, chin_y=1.582, face=0.11, back=0.104,
                    brow=0.005, square=2.2, nose=(0.023, 0.011, 1.652), mouth=(0.019, 0.0040, 1.623),
