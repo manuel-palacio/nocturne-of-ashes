@@ -81,14 +81,6 @@ func begin_room(_room_entered: Room, _state_now: GameState) -> void:
 	_reached_in = 0
 
 
-## The room `room` has just been entered with its fight already won by its clock or its centre's fall
-## (`Encounter.won_flag()`): a reload or a page closed after the win, before the story ended. Called
-## after `begin_room()`, once the room has started; a script whose room's win is followed by a scene (the
-## last lock's collapse) plays that scene again from here. Nothing by default.
-func room_begins_won(_room_entered: Room, _state_now: GameState) -> void:
-	pass
-
-
 ## The conversation at the cue `cue` of `resource` has just ended in an error, in this chapter; the
 ## last checkpoint is reloaded next (`Main`). A script whose moment could fail again each time it is
 ## played (the last lock's collapse) counts it here. Nothing by default.

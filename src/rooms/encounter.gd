@@ -146,7 +146,7 @@ func begin(room: Room, state: GameState, parent: Node) -> void:
 	_remembers = room.remembers_fallen
 	var was_cleared: bool = state.has_flag(_cleared_flag)
 	# A fight won by its clock or its centre's fall stays won: nobody stands there again, and what follows
-	# the win is the chapter script's to play again (`ChapterScript.room_begins_won()`).
+	# the win is the chapter script's to play again, from its tick (`is_won()`: `LastLock`).
 	if state.has_flag(won_flag(room.room_id)):
 		_won = true
 		_cleared = true
