@@ -422,6 +422,16 @@ func centre() -> Unit:
 	return enemy_named(_centre_marker) if not _centre_marker.is_empty() else null
 
 
+## Where the camera leans toward in this room's fight (`CameraRig.lean_toward`): its named centre's
+## place while she stands in the live fight (awake, not won); null otherwise, and always in a room
+## without a named centre.
+func lean_point() -> Variant:
+	var her: Unit = centre()
+	if her == null or _won or not her.is_alive() or is_staged(her) or enemies_awake() == 0:
+		return null
+	return her.global_position
+
+
 ## The enemies still standing and in the fight (not waiting for the story, not sent away): after a fight
 ## won by its clock or its centre, those the scene sends away or fells.
 func remaining() -> Array[Unit]:

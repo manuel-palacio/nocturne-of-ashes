@@ -340,3 +340,45 @@ func test_the_way_out_is_refused_while_the_clock_fight_is_on() -> void:
 	door.use(main.player)
 	await wait_physics_frames(6)
 	assert_eq(main.room.room_id, &"hall_of_locks", "up the stair once the clock fight is won and nothing else bars it")
+
+
+## In a fight with a named centre the camera leans toward her while the fight is live, and not before
+## it, nor once she is down (`Encounter.lean_point()`, `CameraRig.lean_toward`).
+func test_the_camera_leans_toward_the_centre_only_while_her_fight_is_live() -> void:
+	await _boot()
+	assert_null(encounter.lean_point(), "waiting for the story: nothing to lean toward")
+	encounter.wake(NAMES)
+	_hold_them_off()
+	await wait_physics_frames(3)
+	var centre: Unit = encounter.enemy_named(&"EnemySpawnCentre")
+	assert_eq(encounter.lean_point(), centre.global_position, "her place while the fight is live")
+	assert_true(main.rig.lean_toward.is_valid(), "the camera reads it")
+	await wait_seconds(1.5)
+	var toward: Vector3 = centre.global_position - main.rig.target.global_position
+	toward.y = 0.0
+	assert_gt(main.rig.lean().dot(toward.normalized()), 0.2, "leaning toward her")
+	centre.take_hit(Arena.LETHAL)
+	await wait_physics_frames(2)
+	assert_null(encounter.lean_point(), "off once she is down")
+	await wait_seconds(3.0)
+	assert_lt(main.rig.lean().length(), 0.05, "eased back")
+
+
+## A room's fight without a named centre (every other room) never leans the camera: its focus is the
+## selected member's, as before.
+func test_a_fight_without_a_centre_never_leans_the_camera() -> void:
+	await _boot()
+	main.enter_room(&"vault")
+	await wait_physics_frames(3)
+	for enemy: Unit in encounter.enemies:
+		encounter.wake([StringName(enemy.name)])
+	for step: int in 60:
+		await wait_physics_frames(1)
+		assert_null(encounter.lean_point())
+		assert_eq(main.rig.lean(), Vector3.ZERO)
+	for room_id: StringName in Main.ROOMS:
+		if room_id == &"first_lock":
+			continue
+		var room: Room = Main.room_scene(room_id).instantiate()
+		assert_eq(room.fight_centre, &"", "%s has no named centre: its camera is as before" % room_id)
+		room.free()

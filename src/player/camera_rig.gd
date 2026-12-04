@@ -11,6 +11,16 @@ extends Node3D
 ## party panels are, is held further off when `panel_reserve_px` asks for it, so the feet of a unit by
 ## that wall are drawn right of the panels, at any turn (the dark beyond the wall goes under them); its
 ## selection ring, wider than the feet, may still touch the panels' edge.
+##
+## In a fight with a named centre (`lean_toward`, which `Main` gives the room's `Encounter.lean_point()`),
+## the focus leans from the target toward that centre by up to `LEAN_MAX`, never past the midpoint
+## between them (the room's look-ahead counted), smoothed in and out (`LEAN_SHARPNESS`), so the one followed and the one fought are
+## both seen above the HUD's bottom band; the player's turn and zoom are untouched.
+
+## How far, in metres, the focus leans toward a fight's centre at most.
+const LEAN_MAX: float = 3.0
+## How quickly the lean comes and goes: a gentler follow than the target's own.
+const LEAN_SHARPNESS: float = 2.5
 
 @export var pitch_degrees: float = 50.0
 @export var distance: float = 12.0
@@ -47,6 +57,10 @@ var shake_offset: Vector3 = Vector3.ZERO:
 		if is_node_ready():
 			_place_camera()
 var target: Node3D
+## Where the fight's named centre stands (a `Vector3`), or null when there is none to lean toward.
+var lean_toward: Callable = Callable()
+## The lean now, in the world's axes, smoothed toward `_lean_for()`.
+var _lean: Vector3 = Vector3.ZERO
 ## The distance the camera was set up with, which a room without a distance of its own returns it to.
 var _base_distance: float = 0.0
 ## Whether the distance now is one a room set.
@@ -79,8 +93,29 @@ func set_room_view(room_distance: float, ahead: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target):
 		return
+	_lean = _lean.lerp(_lean_for(target.global_position), 1.0 - exp(-LEAN_SHARPNESS * delta))
 	var weight: float = 1.0 - exp(-follow_sharpness * delta)
 	global_position = global_position.lerp(focus_for(target.global_position), weight)
+
+
+## The lean on the focus now, in the world's axes (zero with no centre).
+func lean() -> Vector3:
+	return _lean
+
+
+## The lean wanted with the target at `point`: from where the focus would be (the room's look-ahead
+## and a scene's shift with it) toward the midpoint between the target and the centre, `LEAN_MAX` at
+## most and never past that midpoint; none without a centre.
+func _lean_for(point: Vector3) -> Vector3:
+	var centre: Variant = lean_toward.call() if lean_toward.is_valid() else null
+	if not centre is Vector3:
+		return Vector3.ZERO
+	var base: Vector3 = point + focus_shift.rotated(Vector3.UP, rotation.y)
+	if look_ahead != 0.0:
+		base += Vector3(-sin(rotation.y), 0.0, -cos(rotation.y)) * look_ahead
+	var toward: Vector3 = (point + (centre as Vector3)) / 2.0 - base
+	toward.y = 0.0
+	return toward.limit_length(LEAN_MAX)
 
 
 ## Holds the focus point inside `floor_rect` (world x and z) shrunk by the margins, from now on, as
@@ -97,6 +132,7 @@ func focus_for(point: Vector3) -> Vector3:
 		point += Vector3(-sin(rotation.y), 0.0, -cos(rotation.y)) * look_ahead
 	# Written for the unturned camera, it turns with the camera, as the look-ahead does.
 	point += focus_shift.rotated(Vector3.UP, rotation.y)
+	point += _lean
 	if not _bounds.has_area():
 		return point
 	var lo: Vector2 = _bounds.position + Vector2(margin_toward(Vector2.LEFT), margin_toward(Vector2.UP))
@@ -167,6 +203,7 @@ func zoom_by(steps: int) -> void:
 
 func snap_to_target() -> void:
 	if is_instance_valid(target):
+		_lean = _lean_for(target.global_position)
 		global_position = focus_for(target.global_position)
 	_place_camera()
 

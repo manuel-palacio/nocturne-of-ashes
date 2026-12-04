@@ -198,6 +198,8 @@ func _ready() -> void:
 	_world_hold.setup(_units, _encounter)
 	# First, so the feed marks are right before anyone else hears of a fall or a selection.
 	_encounter.watch(_party)
+	# In a fight with a named centre the camera leans toward her (no other room has one).
+	rig.lean_toward = _encounter.lean_point
 	_encounter.cleared.connect(room_cleared.emit)
 	input.select_requested.connect(select)
 	input.select_next_requested.connect(select_next)

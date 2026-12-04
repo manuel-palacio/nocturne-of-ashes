@@ -94,3 +94,64 @@ func test_a_scenes_shift_turns_with_the_camera() -> void:
 	toward_camera.y = 0.0
 	var shifted: Vector3 = rig.focus_for(target.global_position) - target.global_position
 	assert_almost_eq(shifted.normalized().dot(toward_camera.normalized()), 1.0, 0.001, "toward the camera, as written")
+
+
+# --- Leaning toward a fight's named centre (`lean_toward`) ---
+
+## Steps the rig's physics `seconds` long at 60 a second.
+func _run_for(seconds: float) -> void:
+	for step: int in roundi(seconds * 60.0):
+		rig._physics_process(1.0 / 60.0)
+
+func test_with_no_centre_the_focus_is_the_target_as_before() -> void:
+	target.global_position = Vector3(2, 0, 1)
+	_run_for(2.0)
+	assert_almost_eq(rig.global_position, Vector3(2, 0, 1), Vector3.ONE * 0.01)
+	assert_almost_eq(rig.lean(), Vector3.ZERO, Vector3.ONE * 0.001)
+
+func test_it_leans_toward_a_far_centre_by_three_metres_at_most() -> void:
+	rig.lean_toward = func() -> Variant: return Vector3(0, 0, 10)
+	_run_for(4.0)
+	assert_almost_eq(rig.lean(), Vector3(0, 0, CameraRig.LEAN_MAX), Vector3.ONE * 0.02, "three metres toward her")
+	assert_almost_eq(rig.global_position, Vector3(0, 0, 3), Vector3.ONE * 0.05)
+
+func test_it_never_leans_past_the_midpoint_between_them() -> void:
+	rig.lean_toward = func() -> Variant: return Vector3(2, 0, 0)
+	_run_for(4.0)
+	assert_almost_eq(rig.lean(), Vector3(1, 0, 0), Vector3.ONE * 0.02, "half way to a centre 2 m off")
+
+func test_the_lean_is_smoothed_and_eases_off_when_the_centre_is_gone() -> void:
+	var centre: Array = [Vector3(0, 0, 10)]
+	rig.lean_toward = func() -> Variant: return centre[0]
+	_run_for(0.1)
+	assert_between(rig.lean().z, 0.05, 1.5, "not at once")
+	_run_for(4.0)
+	centre[0] = null
+	_run_for(0.1)
+	assert_between(rig.lean().z, 0.5, 2.99, "eased off, not cut")
+	_run_for(4.0)
+	assert_almost_eq(rig.lean(), Vector3.ZERO, Vector3.ONE * 0.02, "gone")
+
+func test_the_players_turn_and_zoom_are_untouched() -> void:
+	rig.rotate_by(PI / 2)
+	rig.zoom_by(2)
+	rig.lean_toward = func() -> Variant: return Vector3(-10, 0, 0)
+	_run_for(4.0)
+	assert_almost_eq(rig.rotation.y, PI / 2, 0.0001)
+	assert_almost_eq(rig.distance, 14.0, 0.0001)
+	# The lean is in the world's axes: toward her whatever the turn.
+	assert_almost_eq(rig.lean(), Vector3(-CameraRig.LEAN_MAX, 0, 0), Vector3.ONE * 0.02)
+
+func test_the_lean_follows_the_target_and_snaps_with_it() -> void:
+	rig.lean_toward = func() -> Variant: return Vector3(0, 0, 10)
+	_run_for(4.0)
+	target.global_position = Vector3(0, 0, 9)
+	rig.snap_to_target()
+	assert_almost_eq(rig.global_position, Vector3(0, 0, 9.5), Vector3.ONE * 0.05, "at most half way, snapped")
+
+func test_a_rooms_look_ahead_is_counted_so_the_focus_comes_to_the_midpoint() -> void:
+	rig.look_ahead = 2.0
+	rig.lean_toward = func() -> Variant: return Vector3(0, 0, 1.5)
+	_run_for(4.0)
+	assert_almost_eq(rig.lean(), Vector3(0, 0, 2.75), Vector3.ONE * 0.02, "the look-ahead's 2 m back, and half way to her")
+	assert_almost_eq(rig.global_position, Vector3(0, 0, 0.75), Vector3.ONE * 0.05, "the focus at the midpoint")
