@@ -21,7 +21,9 @@ extends CaveDescent
 ## Elena speaks, at any turn of the camera or width of the window. Once the fight is won (by the clock or
 ## Sancha's fall) those still standing go back up the stair; once they are gone Gonzalo, if he stood
 ## aside, follows them with his line (`GONZALO_WENT_UP`, a checkpoint: the party is two), and the collapse plays and ends the
-## story (`COLLAPSED`, then the closing screen). A reload or a page closed after the win finds the room
+## story (`COLLAPSED`, then the closing screen). A collapse that goes wrong is played again from the
+## win's checkpoint, at most twice in a session; then its plain ending (`COLLAPSE_PLAIN`: the dark, his
+## last line, the card) plays in its place. A reload or a page closed after the win finds the room
 ## won (`Encounter.won_flag()`) and plays what follows the win again, whole.
 
 const FIRST_LOCK: StringName = &"first_lock"
@@ -45,6 +47,11 @@ const KEPT_LETTER: StringName = &"kept_letter"
 const SANCHA: StringName = &"EnemySpawnSancha"
 const FORGED: Array[StringName] = [&"EnemySpawnForged1", &"EnemySpawnForged2", &"EnemySpawnForged3", &"EnemySpawnForged4"]
 const FORGED_WITH_THE_LETTER_KEPT: int = 2
+## The collapse's cues: the scene, and the plain ending played in its place once it has gone wrong
+## `COLLAPSE_TRIES` times in the session (`conversation_failed()`).
+const COLLAPSE: StringName = &"collapse"
+const COLLAPSE_PLAIN: StringName = &"collapse_plain"
+const COLLAPSE_TRIES: int = 2
 ## Where those still standing when the fight is won go: up the stair, out of view.
 const STAIR_OUT: StringName = &"Mark_StairOut"
 ## The landings of the pieces the collapse drops, kept clear of anyone lying fallen there.
@@ -64,6 +71,8 @@ var _entering: Array[StringName] = []
 ## Whether the party has been sent on through the open last door in this visit to the hall.
 var _sent_through: bool = false
 var _lock_dialogue: Resource
+## How many times the collapse, or its plain ending, has gone wrong in this session.
+var _collapse_failures: int = 0
 
 
 func _init() -> void:
@@ -143,8 +152,13 @@ func _first_lock(state: GameState) -> void:
 		if gonzalo_here and not state.has_flag(TOLD_TO_CHOOSE) and not state.has_flag(GONZALO_WENT_UP):
 			_talk.call(lock_dialogue(), "stair")
 			return
-		_clear_the_landings()
-		_talk.call(lock_dialogue(), "collapse")
+		if _collapse_failures < COLLAPSE_TRIES:
+			_clear_the_landings()
+			_talk.call(lock_dialogue(), String(COLLAPSE))
+		elif _collapse_failures == COLLAPSE_TRIES:
+			_talk.call(lock_dialogue(), String(COLLAPSE_PLAIN))
+		else:
+			_end_without_words(state)
 		return
 	if _encounter.enemies_awake() > 0:
 		return
@@ -159,6 +173,26 @@ func _first_lock(state: GameState) -> void:
 		_entering = [SANCHA]
 		_entering.append_array(FORGED.slice(0, FORGED_WITH_THE_LETTER_KEPT if state.has_flag(KEPT_LETTER) else FORGED.size()))
 		_talk.call(lock_dialogue(), "sancha")
+
+
+## The collapse (or its plain ending) went wrong: counted, so that the reload that follows plays the
+## plain ending after the second time (`COLLAPSE_TRIES`), and nothing staged after that: an error that
+## recurs never plays the collapse round and round.
+func conversation_failed(resource: Resource, cue: String) -> void:
+	if resource == _lock_dialogue and StringName(cue) in [COLLAPSE, COLLAPSE_PLAIN]:
+		_collapse_failures += 1
+
+
+## Even the plain ending went wrong: the story ends without a word, with what the collapse sets (the
+## party Álvar alone, Elena gone, the vault fallen).
+func _end_without_words(state: GameState) -> void:
+	state.leave(&"zahra")
+	state.leave(&"gonzalo")
+	state.unfollow(&"elena")
+	state.set_flag(COLLAPSED)
+	_scene.darken()
+	if _scene.end_the_story.is_valid():
+		_scene.end_the_story.call()
 
 
 ## Sancha and the Blood-Forged wait in the stair's passage, which the way in and the ninth seal look into:

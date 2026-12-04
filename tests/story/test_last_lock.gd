@@ -691,6 +691,57 @@ func test_a_reload_at_every_stage_finishes_once() -> void:
 	assert_false(main.is_talking())
 
 
+## A collapse that goes wrong is played again from the win's checkpoint; one that goes wrong a second
+## time in the session is not played a third: the plain ending follows (the dark, Álvar's last line by
+## his Alma, what the collapse sets, the card, the end). The test's hook: a figure standing under the
+## first stone's landing, put back at each start of the room, so each collapse pushes an error.
+func test_a_collapse_that_fails_twice_ends_plainly_once() -> void:
+	await _to_the_fight({"gonzalo": "choose", "letter": "kept"}, 6)
+	var put_under := func() -> void:
+		var landing := main.room.find_child("Landing_Fall5", true, false) as Node3D
+		var blocker: Unit = Encounter.CRUSADER.instantiate()
+		blocker.name = &"TestBlocker"
+		main.find_child("Units").add_child(blocker)
+		(blocker.get_node("Brain") as CombatBrain).enabled = false
+		blocker.global_position = Vector3(landing.global_position.x, main.player.global_position.y, landing.global_position.z)
+	put_under.call()
+	main.room_started.connect(put_under)
+	_encounter()._clock_run = _encounter().room_clock()
+	await wait_physics_frames(2)
+	var failures: Array[int] = [0]
+	(main.find_child("Conversation", true, false) as Conversation).failed.connect(func() -> void: failures[0] += 1)
+	var way: LockWay = await _play_to_the_end(LockWay.End.NONE)
+	main.room_started.disconnect(put_under)
+	assert_eq(failures[0], 2, "the collapse went wrong twice, and no more")
+	assert_eq(get_errors().filter(func(e: Variant) -> bool: return e.contains_text("stands under Fall5's landing")).size(), 2,
+			"the hook's two errors")
+	assert_push_error_count(2, "and nothing else")
+	assert_eq(way.lines.count("Elena: Novem. It is shut."), 2, "the collapse begun twice")
+	assert_eq(way.talked.count("collapse_plain"), 1, "then the plain ending, once")
+	assert_eq(way.lines.count("Álvar: Elena."), 1, "his last line said once, by his Alma")
+	assert_eq(way.cards.filter(func(card: String) -> bool: return card.begins_with("The Long Sleep.")).size(), 1,
+			"the card once")
+	assert_true(not way.cards.is_empty() and way.cards[-1].contains("and Zahra and Gonzalo after her"),
+			"the card the collapse would show")
+	_assert_the_end()
+	assert_false(main.is_talking(), "nothing plays again")
+
+
+## Were the plain ending to go wrong too, the story ends without a word: what the collapse sets, the
+## closing screen, once.
+func test_a_plain_ending_gone_wrong_too_ends_without_words() -> void:
+	await _to_the_fight({"gonzalo": "choose", "letter": "kept"}, 6)
+	(main._scripts[Chapters.FRAGUA] as LastLock)._collapse_failures = LastLock.COLLAPSE_TRIES + 1
+	_encounter()._clock_run = _encounter().room_clock()
+	VaultFight.speed_up()
+	var way := LockWay.new(main, LockWay.End.NONE)
+	var why: String = await way.play(self, 60.0)
+	VaultFight.slow_down()
+	assert_eq(why, "ended")
+	assert_eq(way.talked, [] as Array[String], "nothing said")
+	_assert_the_end()
+
+
 ## Clicks, keys and the pause pressed all through the collapse change nothing: it ends once.
 func test_clicks_and_keys_during_the_collapse_change_nothing() -> void:
 	await _to_the_fight({"gonzalo": "choose", "letter": "kept"})

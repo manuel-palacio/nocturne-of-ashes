@@ -235,6 +235,18 @@ do drop("ArchStone1", "Landing_ArchStone1", 0.5)
 do drop("ArchStone5", "Landing_ArchStone5", 0.5)
 do drop("ArchStone2", "Landing_ArchStone2", 0.4)
 do drop("ArchStone4", "Landing_ArchStone4", 0.4)
+=> collapse_end
+
+~ collapse_plain
+do fade_out(0.0)
+do release_place("elena")
+do leave_party("zahra")
+if has_joined("gonzalo")
+	do leave_party("gonzalo")
+do unfollow("elena")
+=> collapse_end
+
+~ collapse_end
 do fade_out(1.5)
 if conscience() >= 8
 	Álvar: In manus tuas, Domine. I held what I could. Hold the rest. [ID:lock_4c0101]

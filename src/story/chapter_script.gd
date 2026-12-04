@@ -89,6 +89,13 @@ func room_begins_won(_room_entered: Room, _state_now: GameState) -> void:
 	pass
 
 
+## The conversation at the cue `cue` of `resource` has just ended in an error, in this chapter; the
+## last checkpoint is reloaded next (`Main`). A script whose moment could fail again each time it is
+## played (the last lock's collapse) counts it here. Nothing by default.
+func conversation_failed(_resource: Resource, _cue: String) -> void:
+	pass
+
+
 ## Whether the chapter's opening is still to come in the room the party is in: nothing may be taught
 ## (`Hints`) before it.
 func opening_due() -> bool:

@@ -31,6 +31,9 @@ var _room: Room
 var _state: GameState
 ## True while `stop()` ends a conversation, so that end is not reported as `ended`.
 var _stopping: bool = false
+## The conversation last started and its cue (`last_talk()`): what a failure (`failed`) was in.
+var _last_resource: Resource
+var _last_cue: String = ""
 
 
 ## Called once by `Main`, before any room. `scene` stages what the conversations ask for.
@@ -54,6 +57,8 @@ func talk(resource: Resource, title: String) -> void:
 	# Held at once, even from the physics step of the unit using someone: held units stay in the
 	# physics space. Held before the start, so a conversation that ends at once releases it.
 	_world_hold.set_held(WorldHold.TALK, true)
+	_last_resource = resource
+	_last_cue = title
 	_runner.start(resource, title, StoryHooks.new(_state, func() -> Unit: return _party.leader, _scene))
 
 
@@ -70,6 +75,11 @@ func play_opening(enabled: bool) -> void:
 func can_talk() -> bool:
 	return (not _runner.is_running() and _state != null and not _encounter.fight_is_on()
 			and _party.leader_alive())
+
+
+## The conversation last started, `[resource, cue]`: the one a `failed` just emitted was in.
+func last_talk() -> Array:
+	return [_last_resource, _last_cue]
 
 
 func is_talking() -> bool:

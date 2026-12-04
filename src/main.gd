@@ -134,6 +134,9 @@ var _continue_into: Variant = null
 var _last_checkpoint: Dictionary = {}
 ## Whether the last checkpoint could not be written.
 var _last_write_failed: bool = false
+## Whether a conversation has just gone wrong and its checkpoint's reload is due (at the end of the
+## frame): no chapter moment starts meanwhile, in a world the failed conversation left half-staged.
+var _reload_due: bool = false
 ## Held so the page's `visibilitychange` callback stays alive; on the web only.
 var _visibility_callback: JavaScriptObject
 ## The rooms left in this play through a door with their fight begun (an enemy hurt or fallen) and
@@ -231,7 +234,7 @@ func _ready() -> void:
 	context.talk = talk
 	# A chapter's moments wait while anyone of the party rages: a conversation would walk them, and a
 	# walk in the Fury becomes an attack on a companion.
-	context.free = func() -> bool: return (boot == Boot.STORY and not _paused and not _is_screen_taken()
+	context.free = func() -> bool: return (boot == Boot.STORY and not _paused and not _reload_due and not _is_screen_taken()
 			and _conversation.can_talk() and not _party.anyone_in_fury())
 	context.checkpoint = checkpoint
 	context.keep = keep
@@ -251,6 +254,7 @@ func _ready() -> void:
 	# normal end, once it is in the state and its checkpoint is taken.
 	_conversation.ended.connect(_on_conversation_ended)
 	_conversation.failed.connect(_scene.reset)
+	_conversation.failed.connect(_tell_the_script_a_talk_failed)
 	_conversation.failed.connect(reload_checkpoint, CONNECT_DEFERRED)
 	room_started.connect(func() -> void: _conversation.play_opening(opening_enabled))
 	room_started.connect(func() -> void: _scene.replay_if_due(state, room.room_id))
@@ -367,6 +371,16 @@ func _on_conversation_ended() -> void:
 	else:
 		_keep_replay()
 	_scene.conversation_ended()
+
+
+## A conversation went wrong: the chapter's script hears which (`ChapterScript.conversation_failed()`)
+## before the checkpoint is reloaded.
+func _tell_the_script_a_talk_failed() -> void:
+	_reload_due = true
+	var script: ChapterScript = _chapter_script()
+	if script != null:
+		var last: Array = _conversation.last_talk()
+		script.conversation_failed(last[0], last[1])
 
 
 ## Writes the state's `replay` into the last checkpoint and saves it, nothing else of the state, as
@@ -634,6 +648,7 @@ func _play(from: GameState) -> void:
 ## characters, with Álvar selected and nothing paused or targeted. `through_door`: the party came by
 ## `enter_room()`, not by a reload or a restart, which picks the tired guard's line.
 func _enter(room_id: StringName, entry_name: StringName, through_door: bool = false) -> void:
+	_reload_due = false
 	_conversation.stop()
 	_scene.reset()
 	hud.hide_story_card()
