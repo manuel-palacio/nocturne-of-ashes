@@ -309,6 +309,9 @@ func test_the_way_out_is_refused_while_the_clock_fight_is_on() -> void:
 	state.set_flag(&"vault_cleared")
 	state.room = &"first_lock"
 	state.entry = Room.START
+	# The room's own rules alone: no chapter script plays it (the Fragua's would bring Elena and play the
+	# collapse once the fight is won; `test_last_lock.gd` refuses the stair with the story on).
+	state.chapter = Chapters.QUARTER
 	for marker: StringName in [&"EnemySpawnSancha", &"EnemySpawnForged1", &"EnemySpawnForged2", &"EnemySpawnForged3",
 			&"EnemySpawnForged4"]:
 		state.set_flag(Encounter.woken_flag(&"first_lock", marker))
