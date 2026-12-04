@@ -67,7 +67,9 @@ The ring of seals and the well are an `InviolablePlace` (`Place_Seal`): the bake
 navmesh with the agents' margin round it, so no path ends or passes inside the ring
 (`tests/rooms/test_room_places.gd` checks every room's places). The place's `seat` is where a scene
 sets Elena, at the ninth seal. The kerb, the seals and the well stand outside the region the bake reads;
-the passages' sides are cut with their wall and their floors are pieces of their own, so they stay.
+the passages' sides are cut with their wall and their floors are pieces of their own, so they stay
+(but the recess's floor, cut with its side: a companion standing aside reads as stepped back into the
+dark at the turn that cuts that side away).
 The pieces a scene breaks are named: `Kerb1..8` (each with a hidden `Kerb<n>Cracked`, shown by `do
 crack(...)`), `Fall1..6` and `ArchStone1..5` (each with a `Landing_<name>`, dropped by `do drop(...)`),
 and the dust's sources `Dust_Kerb`, `Dust_Vault`, `Dust_Arch` (`do dust(...)`). The ninth seal's sign is

@@ -161,9 +161,6 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0
 [node name="Stair3" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1462841415 instance=ExtResource("e4")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 14.5)
 
-[node name="Recess" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1405984822 instance=ExtResource("e4")]
-transform = Transform3D(-0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, -0.70710677, -7.424621, 0, 7.424621)
-
 [node name="Conduit1" type="Node3D" parent="NavigationRegion3D/Floor" unique_id=1241741208 instance=ExtResource("e4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -10.5)
 
@@ -281,6 +278,9 @@ transform = Transform3D(-0.5555702, 0, 0.83146966, 0, 1, 0, -0.83146966, 0, -0.5
 transform = Transform3D(-0.5555702, 0, 0.83146966, 0, 1, 0, -0.83146966, 0, -0.5555702, -6.8596244, 3.1, 4.583454)
 
 [node name="Recess" type="Node3D" parent="NavigationRegion3D/Walls/Side6" unique_id=401623137 instance=ExtResource("e12")]
+transform = Transform3D(-0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, -0.70710677, -7.424621, 0, 7.424621)
+
+[node name="RecessFloor" type="Node3D" parent="NavigationRegion3D/Walls/Side6" unique_id=1796790147 instance=ExtResource("e4")]
 transform = Transform3D(-0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, -0.70710677, -7.424621, 0, 7.424621)
 
 [node name="Side7" type="Node3D" parent="NavigationRegion3D/Walls" unique_id=308229518]

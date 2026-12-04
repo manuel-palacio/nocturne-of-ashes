@@ -183,7 +183,10 @@ func _first_lock() -> void:
 	# The recess off the south-west side, where a companion who stands out of the fight waits.
 	var aside: Vector3 = _outward(ASIDE_SIDE)
 	_piece(sides[ASIDE_SIDE], "passage_end", "Recess", aside * (WALL_LINE + 0.25 + 1.0), _facing(-aside))
-	_piece(floor_node, "passage_floor", "Recess", aside * (WALL_LINE + 0.25 + 1.0), _facing(-aside))
+	# Its floor is cut with its side (unlike the stair's and the conduit's, which are the way in and out):
+	# at the turns that cut that side away, a companion standing aside reads as a figure stepped back into
+	# the dark beyond the room, not on a lit square floating in it. Only its drawing stops.
+	_piece(sides[ASIDE_SIDE], "passage_floor", "RecessFloor", aside * (WALL_LINE + 0.25 + 1.0), _facing(-aside))
 	# The conduit north: its first length walkable, under the arch's stones' landings; the rest dark,
 	# off the floor one walks, cut with the north side.
 	_piece(sides[CONDUIT_SIDE], "passage", "Conduit1", Vector3(0, 0, -(WALL_LINE + 0.25 + 1.0)))
