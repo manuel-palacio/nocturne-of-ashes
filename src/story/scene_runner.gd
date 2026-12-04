@@ -283,8 +283,10 @@ func is_staging() -> bool:
 
 ## Walks the figure `figure_name` to the mark `mark_name`, the world held or not, and returns once it
 ## is there (set down there if it takes too long). `mark_name` may also name a figure: the walk then
-## stops `WALK_BESIDE` short of it, on the walker's side, as Malakor comes to stand over Álvar.
-func walk(figure_name: String, mark_name: String) -> void:
+## stops `WALK_BESIDE` short of it, on the walker's side, as Malakor comes to stand over Álvar. It is
+## there within `within` metres (`ARRIVED` unless a scene needs a figure on its very mark, as Álvar
+## against the arch's jamb).
+func walk(figure_name: String, mark_name: String, within: float = ARRIVED) -> void:
 	var unit: Unit = figure(figure_name)
 	var place: Node3D = mark(mark_name)
 	var other: Unit = figure(mark_name) if place == null else null
@@ -293,7 +295,7 @@ func walk(figure_name: String, mark_name: String) -> void:
 				"there is no such figure" if unit == null else "there is no such mark"])
 		return
 	var point: Vector3 = place.global_position if place != null else _beside(other, unit)
-	await _walk_to(unit, point, -1.0)
+	await _walk_to(unit, point, -1.0, within)
 
 
 ## Waits `seconds` of game time (`_clock`): a gap with no frames is not counted.
@@ -615,6 +617,25 @@ func shift_view(x: float, z: float) -> void:
 		rig.snap_to_target()
 
 
+## Centres the view on the mark `mark_name` from where the one the camera follows stands now: the shift
+## (`shift_view()`) that brings the focus there, the room's look-ahead counted, at the turn the camera
+## has (hold one first with `turn_view()`). The shift stays as the one followed walks; call it again
+## after a walk to centre again. Put back as `shift_view()`'s is.
+func view_on(mark_name: String) -> void:
+	var place: Node3D = mark(mark_name)
+	if rig == null or place == null or not is_instance_valid(rig.target):
+		push_error("A conversation asked to centre the view on %s: %s" % [mark_name,
+				"there is no camera" if rig == null else "there is no such mark" if place == null else "nobody is followed"])
+		return
+	var ahead := Vector3(-sin(rig.rotation.y), 0.0, -cos(rig.rotation.y)) * rig.look_ahead
+	var shift: Vector3 = place.global_position - rig.target.global_position - ahead
+	shift.y = 0.0
+	shift_view(0.0, 0.0)
+	rig.focus_shift = shift.rotated(Vector3.UP, -rig.rotation.y)
+	if _hud.fade() >= 0.99:
+		rig.snap_to_target()
+
+
 ## Brings the camera to `metres` from its focus (within its zoom range), as a scene comes in closer on
 ## two people talking; the distance it had is given back when the scene is over (`_release_all()`) and
 ## on a reload or a new game (`reset()`).
@@ -644,14 +665,16 @@ func turn_view(turn: int) -> void:
 	rig.snap_to_target()
 
 
-## Turns the figure `figure_name` to face the figure `toward_name`, where it stands.
+## Turns the figure `figure_name` to face the figure `toward_name`, where it stands, or the mark of that
+## name.
 func face(figure_name: String, toward_name: String) -> void:
 	var unit: Unit = figure(figure_name)
 	var other: Unit = figure(toward_name)
-	if unit == null or other == null or unit == other:
+	var place: Node3D = mark(toward_name) if other == null else null
+	if unit == null or (other == null and place == null) or unit == other:
 		push_error("A conversation asked %s to face %s: there is no such figure" % [figure_name, toward_name])
 		return
-	unit.face(other.global_position)
+	unit.face(other.global_position if other != null else place.global_position)
 
 
 ## Fells the enemy `figure_name` where it stands: it falls as anyone falls and lies there, and counts
@@ -1275,7 +1298,7 @@ func is_leaving(unit: Unit) -> bool:
 	return _leaving.has(unit)
 
 
-func _walk_to(unit: Unit, point: Vector3, allowed: float) -> void:
+func _walk_to(unit: Unit, point: Vector3, allowed: float, within: float = ARRIVED) -> void:
 	var generation: int = _generation
 	# A figure kept out of sight until its moment (`QuarterNight`'s ambushers in the gate's dark) is
 	# seen once it walks.
@@ -1309,7 +1332,7 @@ func _walk_to(unit: Unit, point: Vector3, allowed: float) -> void:
 	var stalls_left: int = STALL_RETRIES
 	var tried_from: Vector3 = unit.global_position
 	while generation == _generation and is_instance_valid(unit) and unit.is_alive():
-		if flat(unit.global_position, point) <= ARRIVED:
+		if flat(unit.global_position, point) <= within:
 			break
 		var dropped: bool = unit.current_order() != Unit.Order.MOVE
 		# A walk its mover dropped short after getting somewhere (a stall: someone in the way for a

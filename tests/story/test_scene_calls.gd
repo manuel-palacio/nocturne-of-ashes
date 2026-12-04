@@ -904,3 +904,31 @@ func test_carry_takes_a_figure_straight_to_a_point_and_gives_its_moving_back() -
 		var source: String = FileAccess.get_file_as_string(path)
 		assert_eq(source.count("global_position +="), 1 if path.ends_with("scene_runner.gd") else 0,
 				"%s moves bodies by hand only in carry()" % path.get_file())
+
+
+## A scene can centre the view on a mark from wherever the one followed stands (the ninth seal as the
+## last lock's fight is won): the focus comes to the mark, at the turn held, the room's look-ahead
+## counted; put back when the conversation ends.
+func test_view_on_centres_the_focus_on_a_mark_until_the_scene_is_over() -> void:
+	await _boot()
+	main.rig.look_ahead = 1.5
+	await _talk("view_on")
+	await wait_seconds(1.5)
+	var mark: Vector3 = _mark("Mark_B").global_position
+	assert_almost_eq(_flat(main.rig.global_position, mark), 0.0, 0.15, "the focus on the mark")
+	await _advance()
+	await wait_physics_frames(3)
+	assert_false(main.is_talking())
+	assert_eq(main.rig.focus_shift, Vector3.ZERO, "put back")
+
+
+## A figure can be turned to face a mark as well as a figure.
+func test_face_turns_a_figure_toward_a_mark() -> void:
+	await _boot()
+	await _talk("face_mark")
+	await wait_physics_frames(3)
+	var toward: Vector3 = _mark("Mark_B").global_position - main.player.global_position
+	toward.y = 0.0
+	var forward: Vector3 = -main.player.global_transform.basis.z
+	forward.y = 0.0
+	assert_gt(forward.normalized().dot(toward.normalized()), 0.95, "facing the mark")

@@ -342,3 +342,13 @@ Smith: Closer.
 do turn_view(0)
 Smith: Look there.
 => END
+
+~ view_on
+do view_on("Mark_B")
+Smith: Look at that.
+=> END
+
+~ face_mark
+do face("alvar", "Mark_B")
+Smith: That way.
+=> END

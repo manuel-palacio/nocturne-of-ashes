@@ -178,11 +178,11 @@ func is_near(figure: String, mark: String, metres: float) -> bool:
 ## Walks `figure` (a member's or a follower's id, or an enemy's marker name) to the room's node named
 ## `mark`, or to stand beside the figure named `mark`, and waits until it is there:
 ## `do walk("elena", "Mark_Gate")`, `do walk("EnemySpawnMalakor", "alvar")`.
-func walk(figure: String, mark: String) -> void:
+func walk(figure: String, mark: String, within: float = SceneRunner.ARRIVED) -> void:
 	if not _stages():
 		return
 	_begin()
-	await _scene.walk(figure, mark)
+	await _scene.walk(figure, mark, within)
 	_end()
 
 
@@ -288,7 +288,14 @@ func shift_view(x: float, z: float) -> void:
 	_scene.shift_view(x, z)
 
 
-## Turns `figure` to face the figure `toward`: `do face("elena", "alvar")`.
+## Centres the view on the mark `mark` while the scene lasts: `do view_on("Seal9")`.
+func view_on(mark: String) -> void:
+	if not _stages():
+		return
+	_scene.view_on(mark)
+
+
+## Turns `figure` to face the figure (or the mark) `toward`: `do face("elena", "alvar")`.
 func face(figure: String, toward: String) -> void:
 	if not _stages():
 		return
