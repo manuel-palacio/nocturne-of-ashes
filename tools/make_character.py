@@ -158,6 +158,7 @@ CLIPS = {
     "sit_talk": ("Sitting_Talking_Loop", True),
     "feed": ("PickUp_Table", True),
     "kneel": ("Fixing_Kneeling", True),
+    "brace": ("Push_Loop", True),
 }
 # Loops made from a stretch of a library clip: game name: (first key, last key, slowed by[, every]).
 # The keys are played forward then back, so the ends meet; with `every`, only every so many keys are
