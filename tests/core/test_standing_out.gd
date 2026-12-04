@@ -256,6 +256,49 @@ func _gonzalo_leaves() -> void:
 	await wait_physics_frames(3)
 
 
+## His walk out held up in view short of the floor's end (walls round him here; men in his way in the
+## first lock): he is taken out in a moment's dark, never left standing there, never carried through
+## what holds him; the dark lifts and the party is two.
+func test_a_walk_out_held_up_in_view_takes_him_out_in_a_moments_dark() -> void:
+	await _boot()
+	var gonzalo: Unit = await _gonzalo_out()
+	var at: Vector3 = main.player.global_position + Vector3(2.5, 0, 0)
+	at.y = gonzalo.global_position.y
+	gonzalo.global_position = at
+	for wall: Array in [[Vector3(0, 1, 0.9), Vector3(2.2, 2, 0.3)], [Vector3(0, 1, -0.9), Vector3(2.2, 2, 0.3)],
+			[Vector3(0.9, 1, 0), Vector3(0.3, 2, 2.2)], [Vector3(-0.9, 1, 0), Vector3(0.3, 2, 2.2)]]:
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = wall[1]
+		shape.shape = box
+		body.add_child(shape)
+		main.room.add_child(body)
+		body.global_position = Vector3(at.x, 0, at.z) + (wall[0] as Vector3)
+	await wait_physics_frames(3)
+	assert_true(runner.in_view(gonzalo.global_position), "he stands in view")
+	var seen: Dictionary = {"dark": false, "carried": false}
+	var id: int = gonzalo.get_instance_id()
+	var watch := func() -> void:
+		if main.hud.fade() >= 0.99:
+			seen.dark = true
+		var him := instance_from_id(id) as Unit
+		if him != null and (him.get_node(^"Visual") as Node3D).visible and not him.is_physics_processing():
+			seen.carried = true
+	get_tree().physics_frame.connect(watch)
+	await runner.walk_out("gonzalo", "Mark_Withdraw")
+	get_tree().physics_frame.disconnect(watch)
+	assert_false((gonzalo.get_node(^"Visual") as Node3D).visible, "not left standing in the room")
+	assert_lt(SceneRunner.flat(gonzalo.global_position, (main.room.find_child("Mark_Withdraw") as Node3D).global_position), 0.1,
+			"gone beyond, to the mark")
+	assert_true(seen.dark, "taken out in a moment's dark")
+	assert_false(seen.carried, "never carried through what held him")
+	assert_lt(main.hud.fade(), 0.01, "the dark lifted")
+	main.state.leave(&"gonzalo")
+	await wait_physics_frames(3)
+	assert_eq(main.party.size(), 2)
+
+
 func test_he_walks_out_and_the_party_is_two() -> void:
 	await _boot()
 	await _gonzalo_out()

@@ -65,6 +65,9 @@ const RUN_OFF_LIMIT: float = 8.0
 const FAR_ON: float = 1000.0
 ## How many times a figure sent away is run on out of view before it is given up on: hidden and removed.
 const RUN_ON_TRIES: int = 3
+## A figure walked out (`walk_out()`) whose walk stalls in view short of the floor's end (someone in the
+## way) is taken out in a moment's dark: the screen fades out and back over this many seconds each.
+const STALLED_OUT_FADE: float = 0.3
 ## A follower brought to Álvar stands this far from him. She is set down there at once only while the
 ## screen is dark or both she and that place are off screen; otherwise she walks there, from the
 ## last unseen point of her way when she starts off screen.
@@ -561,7 +564,9 @@ func is_near(figure_name: String, mark_name: String, metres: float) -> bool:
 ## (`_unseen()`); at the mark still in view (the camera turned, or a wide window), on along the same way
 ## until out of view. Out of view it has left the room: it is no longer drawn, so no later turn of the
 ## camera finds it standing there (until a reload). Returns then, or, still seen after the time such a
-## walk needs, where it is.
+## walk needs, where it is. A walk that stalls in view short of the floor's end (someone in the way)
+## takes the figure out in a moment's dark instead (`STALLED_OUT_FADE`): never left standing in the room,
+## nor carried through whoever held it up.
 func walk_out(figure_name: String, mark_name: String) -> void:
 	var unit: Unit = figure(figure_name)
 	var place: Node3D = mark(mark_name)
@@ -570,8 +575,14 @@ func walk_out(figure_name: String, mark_name: String) -> void:
 				"there is no such figure" if unit == null else "there is no such mark"])
 		return
 	var generation: int = _generation
-	await _walk_to(unit, place.global_position, -1.0)
+	var floor_end: Vector3 = _on_navmesh(place.global_position)
+	await _walk_to(unit, place.global_position, -1.0, ARRIVED, true)
 	if generation != _generation or not is_instance_valid(unit) or not unit.is_alive():
+		return
+	if flat(unit.global_position, floor_end) > ENDED_NEAR and not _unseen(unit.global_position, unit.global_position):
+		# Stalled in view short of the floor's end: never left standing there, nor carried through
+		# whoever holds it up; it is gone in a moment's dark.
+		await _take_out_in_the_dark(unit, place.global_position, generation)
 		return
 	_world_hold.let_go(unit, true)
 	var there: Vector3 = place.global_position
@@ -596,6 +607,28 @@ func walk_out(figure_name: String, mark_name: String) -> void:
 			# Still seen after the time such a walk needs: not left drawn beyond its mark.
 			push_warning("%s could not walk out of view: it is at %s" % [unit.name, unit.global_position])
 		visual.visible = false
+
+
+## Takes `unit`, whose walk out stalled in view, out of the room in a moment's dark: the screen fades
+## out, it is set at `point` (beyond the floor) and no longer drawn, and the screen fades back.
+func _take_out_in_the_dark(unit: Unit, point: Vector3, generation: int) -> void:
+	await fade_out(STALLED_OUT_FADE)
+	if generation != _generation or not is_instance_valid(unit):
+		return
+	unit.velocity = Vector3.ZERO
+	unit.global_position = point
+	var visual := unit.get_node_or_null(^"Visual") as Node3D
+	if visual != null:
+		visual.visible = false
+	await fade_in(STALLED_OUT_FADE)
+
+
+## Whether any figure sent away (`leave()`, `withdraw_remaining()`) is still on its way out of the room.
+func anyone_leaving() -> bool:
+	for unit: Variant in _leaving.keys():
+		if is_instance_valid(unit):
+			return true
+	return false
 
 
 ## Walks the figure `figure_name` `metres` straight away from the figure `from_name`, as one steps
@@ -1309,7 +1342,9 @@ func is_leaving(unit: Unit) -> bool:
 	return _leaving.has(unit)
 
 
-func _walk_to(unit: Unit, point: Vector3, allowed: float, within: float = ARRIVED) -> void:
+## Walks `unit` to `point` as the scene's walks go (see the constants above); with `quiet`, a figure
+## other than Álvar left standing short of it in view gives no warning (its caller takes it on).
+func _walk_to(unit: Unit, point: Vector3, allowed: float, within: float = ARRIVED, quiet: bool = false) -> void:
 	var generation: int = _generation
 	# A figure kept out of sight until its moment (`QuarterNight`'s ambushers in the gate's dark) is
 	# seen once it walks.
@@ -1377,7 +1412,7 @@ func _walk_to(unit: Unit, point: Vector3, allowed: float, within: float = ARRIVE
 				# Álvar's place is what the scene goes on from.
 				push_error("%s could not walk to %s in view of the player: %s at %s" % [unit.name, point, why,
 						unit.global_position])
-			else:
+			elif not quiet:
 				# Left standing where it is: not worth ending the conversation over.
 				push_warning("%s could not walk to %s in view of the player (%s); left standing at %s" % [unit.name,
 						point, why, unit.global_position])
