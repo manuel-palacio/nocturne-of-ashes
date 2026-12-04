@@ -240,14 +240,17 @@ func _fill(view: SubViewport, room: PackedScene) -> void:
 	for node: Node in instance.find_children("*", "Interactable", true, false):
 		node.remove_from_group(&"interactables")
 		node.process_mode = Node.PROCESS_MODE_DISABLED
-	# What it hides until a scene's moment (a stone's cracked twin, the casket set down open, someone in
-	# a doorway) is drawn too, in its place under its lights, and held so: its first sight in the game
-	# would link its programs then. Its lights stay as they are.
+	# What a scene shows in its place at a moment, hidden till then, is drawn too and held so, under the
+	# room's lights: a stone's cracked twin (`SceneRunner.crack()`, `<piece>Cracked`) and a piece shown
+	# while a place is kept (`ShownWhileKept`, the casket set down open). Its first sight in the game
+	# would link its programs then. Other hidden things stay hidden (drawing the hall's wheel glows held a
+	# Continue into the hall a second longer).
 	for node: Node in instance.find_children("*", "Node3D", true, false):
 		var hidden := node as Node3D
-		if not hidden.visible and not hidden is Light3D:
-			hidden.visible = true
-			hidden.process_mode = Node.PROCESS_MODE_DISABLED
+		if hidden.visible or not (String(hidden.name).ends_with("Cracked") or hidden is ShownWhileKept):
+			continue
+		hidden.visible = true
+		hidden.process_mode = Node.PROCESS_MODE_DISABLED
 	# The kinds of enemy it puts on its floor are loaded now too, not on its first spawn.
 	if instance is Room:
 		Encounter.load_kinds(instance as Room)
