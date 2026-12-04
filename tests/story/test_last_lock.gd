@@ -449,6 +449,38 @@ func test_the_four_states_play_whole_to_the_end() -> void:
 		await wait_process_frames(2)
 
 
+## Whether Sancha fell is kept (`LastLock.SANCHA_FELL`), into the save after the end: felled for the
+## win; withdrawn untouched by the clock's; and cut down as she goes up the stair after the clock's (she
+## bled then too).
+func test_whether_sancha_fell_is_kept_after_the_end() -> void:
+	for how: String in ["felled", "withdrew", "cut down leaving"]:
+		await _to_the_fight({"gonzalo": "choose", "letter": "kept"}, 3)
+		var encounter: Encounter = _encounter()
+		var sancha: Unit = encounter.centre()
+		if how == "felled":
+			sancha.take_hit(Arena.LETHAL)
+		else:
+			encounter._clock_run = encounter.room_clock()
+		await wait_until(func() -> bool: return encounter.is_won(), 1.0)
+		await wait_physics_frames(2)
+		if how == "cut down leaving":
+			assert_true(_scene().is_leaving(sancha), "she withdraws")
+			assert_false(main.state.has_flag(LastLock.SANCHA_FELL), "not fallen yet")
+			sancha.take_hit(Arena.LETHAL, main.player)
+			await wait_physics_frames(2)
+			assert_true(main.store.load_state().has_flag(LastLock.SANCHA_FELL), "her fall kept at once")
+		var way: LockWay = await _play_to_the_end(LockWay.End.NONE)
+		var fell: bool = how != "withdrew"
+		assert_eq(main.state.has_flag(LastLock.SANCHA_FELL), fell, "%s: kept" % how)
+		assert_eq(main.store.load_state().has_flag(LastLock.SANCHA_FELL), fell, "%s: in the save after the end" % how)
+		assert_eq(main.state.has_flag(LastLock.SANCHA_BLED), fell, "%s: bled" % how)
+		assert_eq(way.lines_with("Sancha's. Still warm.").size(), 1 if fell else 0, "%s: the low last line" % how)
+		_assert_the_end()
+		Story.finish(main)
+		main.queue_free()
+		await wait_process_frames(2)
+
+
 ## Until Sancha's entrance begins (the walk after Gonzalo hears mail on the stair), no staged figure of
 ## the stair's passage is drawn, whatever the camera's turn; with the letter kept the two who do not come
 ## are never drawn.

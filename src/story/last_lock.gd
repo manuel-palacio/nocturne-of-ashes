@@ -34,6 +34,9 @@ const GONZALO_WENT_UP: StringName = &"gonzalo_went_up"
 const COLLAPSED: StringName = &"lock_collapsed"
 ## Set as the fight is won if Sancha was wounded or fell in it: her blood is on the stone.
 const SANCHA_BLED: StringName = &"sancha_bled"
+## Set when Sancha is dead at the win, or falls as she withdraws after it: kept after the end, for what
+## comes later.
+const SANCHA_FELL: StringName = &"sancha_fell"
 ## What the player decided earlier that this room answers.
 const TOLD_TO_CHOOSE: StringName = &"gonzalo_told_to_choose"
 const KEPT_LETTER: StringName = &"kept_letter"
@@ -170,8 +173,9 @@ func _keep_the_stair_unseen() -> void:
 			visual.visible = not (enemy.is_alive() and _encounter.is_staged(enemy))
 
 
-## The fight is won: whether Sancha bled in it is kept for the end (her blood on the stone), and those
-## still standing go back up the stair.
+## The fight is won: whether Sancha bled in it is kept for the end (her blood on the stone), and whether
+## she fell (`SANCHA_FELL`: dead at the win, or cut down as she withdraws), and those still standing go
+## back up the stair.
 func _on_fight_won(_reason: StringName) -> void:
 	var room: Room = _room.call() if _room.is_valid() else null
 	var state: GameState = _state.call() if _state.is_valid() else null
@@ -180,7 +184,19 @@ func _on_fight_won(_reason: StringName) -> void:
 	var sancha: Unit = _encounter.enemy_named(SANCHA)
 	if sancha != null and (not sancha.is_alive() or sancha.stats.health < sancha.stats.max_health):
 		state.set_flag(SANCHA_BLED)
+	if sancha != null and not sancha.is_alive():
+		state.set_flag(SANCHA_FELL)
+	elif sancha != null and not sancha.died.is_connected(_on_sancha_fell_leaving):
+		sancha.died.connect(_on_sancha_fell_leaving, CONNECT_ONE_SHOT)
 	_scene.withdraw_remaining(String(STAIR_OUT))
+
+
+## Sancha, withdrawing after the win, is cut down on her way: she fell, and bled; kept at once, as the
+## win's checkpoint is already taken.
+func _on_sancha_fell_leaving(_unit: Unit) -> void:
+	_keep.call(func(kept: GameState) -> void:
+		kept.set_flag(SANCHA_FELL)
+		kept.set_flag(SANCHA_BLED))
 
 
 ## Anyone lying fallen where the collapse drops a stone is moved off it first (a stone is never dropped
