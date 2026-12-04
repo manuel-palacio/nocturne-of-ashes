@@ -480,9 +480,9 @@ test.describe('the frames for the owner', () => {
       else if (lock && lock.turned.length > 0 && !lock.open) await take('wheels', 300);
       else if (s.room === 'hall_of_locks' && s.foes.length > 0 && woken) await take('wardens', 1500);
     });
-    await take('card', 500);
-    expect((await state(page)).closing).toBe(true);
-    expect(taken.sort()).toEqual(['archers', 'candle', 'card', 'door', 'doorway', 'gonzalo', 'sergeant', 'stair', 'wardens', 'wheels']);
+    // No closing card at the last door now: the door opens from within on its moment.
+    expect((await state(page)).closing).toBe(false);
+    expect(taken.sort()).toEqual(['archers', 'candle', 'door', 'doorway', 'gonzalo', 'sergeant', 'stair', 'wardens', 'wheels']);
     expect(errors).toEqual([]);
   });
 
