@@ -140,7 +140,7 @@ camera_distance = 38.0
 camera_look_ahead = 2.0
 tires_from_fall = 1
 enemy_feed_value = 10
-fight_clock = 90.0
+fight_clock = 75.0
 fight_centre = &"EnemySpawnSancha"
 aside_mark = &"Mark_GonzaloAside"
 

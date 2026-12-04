@@ -11,7 +11,7 @@
 
 [sub_resource type="Resource" id="Resource_stats"]
 script = ExtResource("2_stats")
-max_health = 400
+max_health = 2000
 
 [sub_resource type="Resource" id="Resource_eye"]
 script = ExtResource("6_eye")
@@ -26,7 +26,7 @@ cast_range = 8.0
 script = ExtResource("7_sinew")
 duration = 6.0
 speed_multiplier = 1.2
-damage_dealt_multiplier = 1.5
+damage_dealt_multiplier = 1.6
 id = &"iron_sinew"
 display_name = "Iron Sinew"
 cooldown = 15.0
@@ -37,13 +37,14 @@ stats = SubResource("Resource_stats")
 move_speed = 3.4
 display_name = "Doña Sancha"
 named = true
+feed_below = 0.05
 
 [node name="Visual" parent="." index="1"]
 dress = ExtResource("8_dress")
 
 [node name="Melee" parent="." index="4"]
-damage = 14
-cooldown = 2.2
+damage = 20
+cooldown = 3.0
 windup = 0.9
 plants = true
 

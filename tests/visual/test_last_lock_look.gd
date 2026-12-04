@@ -167,7 +167,7 @@ func test_every_marker_and_named_piece_is_there() -> void:
 		assert_eq((room.find_child("Kerb%d" % (k + 1), true, false) as Node3D).get_meta(SceneRunner.CRACKS_WITH, &""),
 				StringName("Kerb%d" % (k % KERB_STONES + 2 if k + 1 < KERB_STONES else 1)), "kerb %d cracks with the next" % (k + 1))
 	assert_eq(room.find_children("*", "InviolablePlace", true, false).size(), 1, "one inviolable place")
-	assert_eq(room.fight_clock, 90.0, "the fight's clock")
+	assert_between(room.fight_clock, 75.0, 105.0, "the fight's clock, within the plan's range (tuned by the balance rows)")
 	assert_eq(room.fight_centre, &"EnemySpawnSancha", "its centre")
 	assert_false(room.remembers_fallen, "a reload restarts the fight whole")
 	assert_eq(room.tires_from_fall, 1, "its guard tires from the first fall")

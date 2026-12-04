@@ -49,8 +49,9 @@ const NINTH_POOL: float = 0.9
 const CONDUIT_LENGTHS: int = 8
 ## The stair's passage from the hall runs south from the way in this many 2 m lengths.
 const STAIR_LENGTHS: int = 3
-## The fight's clock, in seconds (the plan's 90; Task 4 tunes it between 75 and 105).
-const FIGHT_CLOCK: float = 90.0
+## The fight's clock, in seconds (the plan's 90, tuned within 75-105 by the scripted players of the
+## balance file's rows L1-L4: at 75 a party of two that answers Doña Sancha holds to the end).
+const FIGHT_CLOCK: float = 75.0
 ## The Blood-Forged here are the ambush's, mortal now to a vampire's blade: ordinary enemies, not the
 ## prologue's unbeatable ones (their scene's health).
 const FORGED_HEALTH: int = 40
