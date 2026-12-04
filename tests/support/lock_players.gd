@@ -5,8 +5,7 @@ extends RefCounted
 ## the calls a person makes: a click on a foe or the ground, a Rite's key, a press on a party panel. What
 ## they see is what a player sees: her name over her wide bar (`Unit.named`), the words under the bars
 ## (`FightMarks.word()`: "Stilled" on one of the party, the name of a Rite she announces or bears), a
-## blow wound up (the swing), where everyone stands. No balance rows are measured with these yet: the
-## last lock's rows are Task 4's, which tunes the numbers by them.
+## blow wound up (the swing), where everyone stands. The balance file's rows L1-L4 play them.
 ##
 ## - `answerer()`: who answers her. When one of the party stands stilled, a member free to act strikes
 ##   her, which frees him (the selected member if he is free; else a free one's panel pressed, she
@@ -17,9 +16,19 @@ extends RefCounted
 ## - `answerer_watch()`: steps back `STEP_BACK` from her blow seen wound up at any member of the party,
 ##   `REACTION` after he saw it begin (the selected member clicked away; another through his panel),
 ##   into the open ground round the ring (`away_from()`), not into the stair's dead end.
+## - `slow_answerer()` and `slow_answerer_watch()`: a decent newcomer, as the browser's player plays
+##   (`playTheLastLock` in `e2e/helpers.js`), with a `VaultFight.Kind.SPAM` cadence (a round every 1.2 s):
+##   Álvar kept selected; Iron Sinew whenever it is off and he can pay; a marked foe clicked, to feed,
+##   while his Blood is short of full; else one of her men not stilled, else her. He steps out of her
+##   blow only when it is at Álvar, `SLOW_REACTION` after he saw it begin, and acts again only
+##   `SLOW_PAUSE` after; he never frees a stilled companion and never uses the Baleful Eye.
 
 ## Seconds a person takes to see a blow coming and move.
 const REACTION: float = 0.5
+## The slow answerer's: seconds to see her blow at Álvar coming and move, and the pause after the step
+## before his next round.
+const SLOW_REACTION: float = 0.8
+const SLOW_PAUSE: float = 0.8
 const STEP_BACK: float = 2.5
 ## While her Iron Sinew is on her and Álvar cannot pay, he keeps this far from her, flat.
 const KEEP_AWAY: float = 4.0
@@ -159,3 +168,55 @@ static func answerer_watch() -> Callable:
 		fight.click_ground(away_from(aimed, her, STEP_BACK))
 		if aimed != selected and selected != null:
 			main.input.press_member(selected)
+
+
+## The slow answerer's round (`LockPlayers`): always his, so the kind's own rules never act. Whether he
+## did anything is not asked: the round is spent.
+static func slow_answerer() -> Callable:
+	return func(fight: VaultFight) -> bool:
+		var main: Main = fight.main
+		var alvar: Unit = main.player
+		if main.selected != alvar:
+			main.input.press_member(alvar)
+			return true
+		if alvar.is_in_fury() or alvar.is_stunned():
+			return true
+		if not alvar.has_effect(&"iron_sinew"):
+			fight.rite_on(&"iron_sinew")
+		var her: Unit = centre(fight)
+		var encounter := main.find_child("Encounter") as Encounter
+		var meal: Unit = null
+		var man: Unit = null
+		for enemy: Unit in main.enemies:
+			if not enemy.is_alive() or encounter.is_staged(enemy) or Feeder.is_held(enemy):
+				continue
+			if meal == null and alvar.stats.blood < alvar.stats.max_blood and enemy.has_feed_mark():
+				meal = enemy
+			if man == null and enemy != her and not enemy.is_stunned():
+				man = enemy
+		var foe: Unit = meal if meal != null else man if man != null else her
+		fight.click_unit(foe)
+		return true
+
+
+## The slow answerer's eye on her blow: at Álvar only, stepped out of `SLOW_REACTION` after it was seen
+## begin, with a click on the ground away from her; his next round waits `SLOW_PAUSE`.
+static func slow_answerer_watch() -> Callable:
+	var seen_at: Array[float] = [-1.0]
+	return func(fight: VaultFight) -> void:
+		var her: Unit = centre(fight)
+		var main: Main = fight.main
+		var alvar: Unit = main.player
+		var melee := her.get_node_or_null(^"Melee") as MeleeAttack if her != null else null
+		if melee == null or melee.winding_at() != alvar or alvar.is_stunned() or alvar.is_in_fury() \
+				or main.selected != alvar:
+			seen_at[0] = -1.0
+			return
+		if seen_at[0] < 0.0:
+			seen_at[0] = fight.clock()
+			return
+		if fight.clock() - seen_at[0] < SLOW_REACTION:
+			return
+		seen_at[0] = INF
+		fight.click_ground(away_from(alvar, her, STEP_BACK))
+		fight.wait_before_acting(SLOW_PAUSE)

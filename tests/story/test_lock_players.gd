@@ -75,3 +75,55 @@ func test_he_steps_back_from_her_blow_seen_coming() -> void:
 	assert_eq(main.player.current_order(), Unit.Order.MOVE, "he moves out of it")
 	await wait_seconds(0.6)
 	assert_gt(Arena.flat(main.player.global_position, her.global_position), Arena.flat(before, her.global_position))
+
+
+## The slow answerer steps out of her blow at Álvar only, and only once he has seen it a while
+## (`LockPlayers.SLOW_REACTION`); a blow at a companion he leaves be.
+func test_the_slow_answerer_steps_out_late_and_only_for_alvar() -> void:
+	await _boot()
+	(main.party[1].get_node("Brain") as CombatBrain).enabled = false
+	var melee := her.get_node("Melee") as MeleeAttack
+	var watch: Callable = LockPlayers.slow_answerer_watch()
+	# A blow at Zahra: nothing.
+	main.party[1].global_position = her.global_position + Vector3(1.0, 0, 0)
+	melee._cooldown_left = 0.0
+	melee.windup = 5.0
+	melee.try_hit(main.party[1])
+	for step: int in 20:
+		watch.call(fight)
+		fight._clock += 0.1
+	assert_ne(main.player.current_order(), Unit.Order.MOVE, "not for a companion")
+	melee.cancel()
+	# A blow at Álvar: seen, then, 0.8 s later, a step away.
+	main.player.global_position = her.global_position + Vector3(0, 0, -1.2)
+	await wait_physics_frames(2)
+	melee._cooldown_left = 0.0
+	melee.try_hit(main.player)
+	var moved_after: Array[float] = [-1.0]
+	var started: float = fight.clock()
+	for step: int in 12:
+		watch.call(fight)
+		if moved_after[0] < 0.0 and main.player.current_order() == Unit.Order.MOVE:
+			moved_after[0] = fight.clock() - started
+		fight._clock += 0.1
+	assert_between(moved_after[0], LockPlayers.SLOW_REACTION, LockPlayers.SLOW_REACTION + 0.2, "he steps out, late")
+
+
+## A round of the slow answerer: Álvar selected, Iron Sinew called, and her man clicked before her.
+func test_the_slow_answerers_round() -> void:
+	await _boot()
+	var man: Unit = Encounter.CRUSADER.instantiate()
+	main.find_child("Units").add_child(man)
+	man.global_position = main.player.global_position + Vector3(2, 0, 0)
+	main.enemies.append(man)
+	main.state.learn(&"alvar", &"iron_sinew")
+	main.player.stats.blood = main.player.stats.max_blood
+	main.select(main.party[1])
+	await wait_physics_frames(2)
+	var round: Callable = LockPlayers.slow_answerer()
+	assert_true(round.call(fight))
+	assert_eq(main.selected, main.player, "Álvar first")
+	assert_true(round.call(fight))
+	await wait_physics_frames(3)
+	assert_true(main.player.has_effect(&"iron_sinew"), "Iron Sinew")
+	assert_eq(main.player.attack_target(), man, "her man, not her")

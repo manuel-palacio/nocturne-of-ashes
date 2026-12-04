@@ -952,7 +952,8 @@ static func _lock_answerer() -> Array:
 ## comes back) until he wins or `MOST_FALLS`. The outcome as
 ## `VaultFight.play()` gives it, with `falls`, `by` ("clock", "centre", "" when not won) and the time
 ## over all tries.
-func _lock_fight(label: String, kind: VaultFight.Kind, seed_value: int, falls_on: bool = false) -> Dictionary:
+func _lock_fight(label: String, kind: VaultFight.Kind, seed_value: int, falls_on: bool = false,
+		rules: Array = []) -> Dictionary:
 	if is_instance_valid(main):
 		Story.finish(main)
 		main.queue_free()
@@ -975,8 +976,8 @@ func _lock_fight(label: String, kind: VaultFight.Kind, seed_value: int, falls_on
 	while true:
 		VaultFight.speed_up()
 		var script := VaultFight.new(main, kind)
-		if kind == VaultFight.Kind.PLAYER:
-			var given: Array = _lock_answerer()
+		var given: Array = rules if not rules.is_empty() else _lock_answerer() if kind == VaultFight.Kind.PLAYER else []
+		if not given.is_empty():
 			script.first = given[0]
 			script.watch = given[1]
 		var result: Dictionary = await script.play(self, LIMIT)
@@ -1033,13 +1034,13 @@ static func _lock_line(label: String, runs: Array[Dictionary]) -> String:
 ## Plays a lock row (or returns it, played before in this run), prints its line; a row that misses its
 ## bar is played once more, as `_row()` does, and the second play is the row's.
 func _lock_row(label: String, state: String, kind: VaultFight.Kind, misses: Callable, falls_on: bool,
-		runs_in_suite: int = RUNS) -> Array[Dictionary]:
+		runs_in_suite: int = RUNS, rules: Array = []) -> Array[Dictionary]:
 	if _played.has(label):
 		return _played[label]
 	var play := func() -> Array[Dictionary]:
 		var runs: Array[Dictionary] = []
 		for run: int in _runs(runs_in_suite):
-			runs.append(await _lock_fight(state, kind, _seed_base() + run, falls_on))
+			runs.append(await _lock_fight(state, kind, _seed_base() + run, falls_on, rules))
 		return runs
 	var runs: Array[Dictionary] = await play.call()
 	gut.p(_lock_line(label, runs))
@@ -1100,3 +1101,52 @@ func test_l3_gonzalo_out_the_letter_kept() -> void:
 
 func test_l4_gonzalo_out_the_letter_handed_over() -> void:
 	await _lock_state_rows("L4")
+
+
+# --- The slow answerer: a decent newcomer's odds, recorded, not barred ---
+#
+# `LockPlayers.slow_answerer()`: as the browser's player plays, a round every 1.2 s, Álvar kept selected,
+# Iron Sinew whenever he can pay, a marked foe fed on while his Blood is short, else her men, else her;
+# her blow stepped out of only when it is at Álvar, 0.8 s after it is seen. At each fall the real
+# restart, as the plain clicker's rows. Played only when the environment asks (`FIGHT_SLOW`), with the
+# file's runs: no bar holds it, so the suite does not spend its minutes on it.
+#
+# Measured with her wind-up at 0.9 s (ten runs, these rows alone, seeds 1000 / 1010): first try won
+#   L1  2 / 0 (falls before the win: 0 1 1 1 1 1 1 1 1 0 / 1 in every run)
+#   L2  0 / 0 (1 1 1 1 2 1 1 1 1 1 / 1 in every run)
+#   L3  0 / 0 (2 in every run, both passes)
+#   L4  0 / 0 (2 in every run, both passes)
+# every run through by the third try; won by her fall in nearly all (the tired guard's). Fewer than 3 of 10
+# in L1: by the fix wave's ruling her wind-up is lengthened and measured again (below).
+
+
+## The slow answerer's rules (`LockPlayers.slow_answerer()`, `slow_answerer_watch()`).
+static func _lock_slow() -> Array:
+	return [LockPlayers.slow_answerer(), LockPlayers.slow_answerer_watch()]
+
+
+func _slow_row(state: String) -> void:
+	if not OS.get_environment("FIGHT_SLOW").is_valid_int():
+		pending("recorded only when FIGHT_SLOW is set")
+		return
+	var runs: Array[Dictionary] = await _lock_row("%ss %s, slow answerer, falls until a win" % [state, state], state,
+			VaultFight.Kind.SPAM, func(_runs: Array[Dictionary]) -> Array[String]: return [] as Array[String], true,
+			RUNS, _lock_slow())
+	gut.p("BALANCE | %s | slow answerer first try %d of %d" % [state, _first_tries(runs), runs.size()])
+	assert_eq(runs.size(), _runs(), "%s: played" % state)
+
+
+func test_l1_slow_answerer_recorded() -> void:
+	await _slow_row("L1")
+
+
+func test_l2_slow_answerer_recorded() -> void:
+	await _slow_row("L2")
+
+
+func test_l3_slow_answerer_recorded() -> void:
+	await _slow_row("L3")
+
+
+func test_l4_slow_answerer_recorded() -> void:
+	await _slow_row("L4")

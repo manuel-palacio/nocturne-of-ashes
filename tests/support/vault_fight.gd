@@ -321,6 +321,11 @@ func _sergeant_to_stare_down(alvar: Unit, gift: Gift) -> Unit:
 	return best
 
 
+## Holds the person's next round for at least `seconds` from now (one who has just stepped aside).
+func wait_before_acting(seconds: float) -> void:
+	_next_act = maxf(_next_act, _clock + seconds)
+
+
 ## Game time played, in seconds.
 func clock() -> float:
 	return _clock
