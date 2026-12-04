@@ -178,7 +178,6 @@ func test_every_marker_and_named_piece_is_there() -> void:
 	assert_eq(room.fight_centre, &"EnemySpawnSancha", "its centre")
 	assert_false(room.remembers_fallen, "a reload restarts the fight whole")
 	assert_eq(room.tires_from_fall, 1, "its guard tires from the first fall")
-	assert_false(room.story_rests, "the story's resting place is still the hall's (Task 4 moves it)")
 
 
 func test_the_enemies_wait_staged_with_their_kinds() -> void:

@@ -8,6 +8,9 @@ extends GutTest
 ## (a scene runner's walk, the gate's wait and a doc line).
 
 const SAVES: String = "res://tests/fixtures/saves/vault_end/"
+## The flag that build set when its closing card, then in the first hall, was closed: a save keeps it,
+## and nothing reads it now.
+const REST_SHOWN_FLAG: StringName = &"rest_shown"
 
 var main: Main
 
@@ -43,7 +46,6 @@ func test_mid_vault_continues_at_the_vaults_door_with_its_guard_standing() -> vo
 	assert_eq(main.party.size(), 3)
 	assert_false(main.is_cleared())
 	assert_eq(main.enemies_alive(), main.enemies.size())
-	assert_false(main.is_closing_open())
 
 
 func test_at_the_closing_card_the_vault_is_quiet() -> void:
@@ -51,7 +53,7 @@ func test_at_the_closing_card_the_vault_is_quiet() -> void:
 	assert_eq(main.room.room_id, &"vault")
 	assert_true(main.is_cleared())
 	assert_eq(main.state.chapter, Chapters.FRAGUA)
-	assert_false(main.state.has_flag(Main.REST_SHOWN_FLAG), "the card was not yet closed")
+	assert_false(main.state.has_flag(REST_SHOWN_FLAG), "the card was not yet closed")
 
 
 ## A returning player is told where the story goes on: on entering the cleared first hall while
@@ -76,7 +78,7 @@ func test_after_the_closing_card_the_vault_is_quiet() -> void:
 	await _continue("after_the_closing_card.json")
 	assert_eq(main.room.room_id, &"vault")
 	assert_true(main.is_cleared())
-	assert_true(main.state.has_flag(Main.REST_SHOWN_FLAG))
+	assert_true(main.state.has_flag(REST_SHOWN_FLAG))
 
 
 func _west_door() -> Door:
@@ -86,33 +88,29 @@ func _west_door() -> Door:
 ## The way down: from the quiet first hall its west door is the stair down, to the gallery below, and
 ## on from there to the hall of the locks, whose last door opens from within: the story rests nowhere on
 ## the way, and goes on through the door into the first lock, where a reload comes back.
-func _goes_down_to_the_card() -> void:
-	assert_false(main.is_closing_open(), "the first hall rests no more")
+func _goes_down_through_the_last_door() -> void:
 	assert_eq(_west_door().shown_name(), "The stair down")
 	_west_door().use(main.player)
 	await wait_physics_frames(5)
 	assert_eq(main.room.room_id, &"flooded_gallery")
 	assert_eq(main.state.entry, &"from_vault")
 	assert_eq(main.party.size(), 3, "the whole party goes down")
-	assert_false(main.is_closing_open(), "the story goes on below")
 	await CaveWay.from_the_gallery_to_the_last_door(self, main)
 	assert_eq(main.room.room_id, LastLock.FIRST_LOCK, "through the last door, opened from within")
-	assert_false(main.is_closing_open(), "no card at the last door now")
 	assert_true(main.state.has_flag(CaveDescent.LAST_DOOR_OPEN))
 	main.reload_checkpoint()
 	await wait_physics_frames(3)
 	assert_eq(main.room.room_id, LastLock.FIRST_LOCK, "and a reload comes back there")
-	assert_false(main.is_closing_open(), "never")
 
 
 func test_at_the_closing_card_the_stair_leads_down() -> void:
 	await _continue("at_the_closing_card.json")
-	await _goes_down_to_the_card()
+	await _goes_down_through_the_last_door()
 
 
 func test_after_the_closing_card_the_stair_leads_down() -> void:
 	await _continue("after_the_closing_card.json")
-	await _goes_down_to_the_card()
+	await _goes_down_through_the_last_door()
 
 
 func test_mid_vault_the_west_door_is_still_the_retreat() -> void:

@@ -3,8 +3,8 @@
 // Íñigo in Spanish, read from the box; a Spanish browser gets Spanish with no parameter, and `?lang=en`
 // forces English over it. Then the frames in Spanish for the owner, from Chromium only
 // (build/shots/es-<frame>.png): the title and its question, the controls card, the waking, Íñigo, the
-// captive's choices, Zahra's longest line, Malakor's letter, the vault's hints, the closing card, and
-// the longest line, the title, the controls and the closing card again at 800 × 500; then, in a fight
+// captive's choices, Zahra's longest line, Malakor's letter, the vault's hints, the last door's first
+// line, and the longest line, the title, the controls and the door's line again at 800 × 500; then, in a fight
 // played badly, the Rites and door hints a good one does not bring.
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
@@ -188,7 +188,6 @@ test.describe('the frames in Spanish', () => {
     const below = await open(page, 'probe=1&fresh=1&at=last_door&lang=es');
     await until(page, () => { window.nocturneProbe(); const t = window.nocturneState; return t.talking && t.line !== ''; });
     await page.waitForTimeout(500);
-    expect((await state(page)).closing).toBe(false);
     await shot('door');
     await size(800, 500);
     await shot('door-800x500');

@@ -113,7 +113,6 @@ func _run() -> void:
 	_main.queue_free()
 	await _frames(3)
 	await _boot(hall)
-	_main.hud.hide_closing()
 	_still()
 	await _at(_mark("Mark_Door") + Vector3(0, 0, 1.5), "lock-room-door-open")
 	_main.store.clear()

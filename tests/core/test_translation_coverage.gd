@@ -29,7 +29,7 @@ const SAME_IN_BOTH: Array[String] = ["Alma", "No", "No.", "Ah.", "Malakor", "Zah
 	"...quinque, sex, septem, octo..."]
 ## Exported properties of scenes and resources whose text reaches `tr()` in code.
 const TEXT_PROPERTIES: Array[String] = ["display_name", "locked_text", "later_text", "tiring_notice", "cleared_notice",
-	"then_display_name", "rest_notice", "closing_hint"]
+	"then_display_name"]
 ## Node properties the engine translates by itself while the node's automatic translation is on.
 const NODE_TEXT_PROPERTIES: Array[String] = ["text", "tooltip_text", "placeholder_text"]
 ## Static text set in a scene on a node whose automatic translation is off, shown as written: the

@@ -78,7 +78,6 @@ func _run() -> void:
 	root.add_child(_main)
 	for frame: int in 40:
 		await process_frame
-	_main.hud.hide_closing()
 	var encounter := _main.find_child("Encounter", true, false) as Encounter
 	if args.has("wake"):
 		for enemy: Unit in _main.enemies:

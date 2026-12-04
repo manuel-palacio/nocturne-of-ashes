@@ -434,7 +434,6 @@ test.describe('the frames for the owner', () => {
     await use(page, 'WestDoor', (t) => t.room === 'flooded_gallery');
     await page.waitForTimeout(800);
     await page.screenshot({ path: frame('gallery') });
-    expect((await state(page)).closing).toBe(false);
     // At the last door, its fight over and its wheels open (`at=last_door`): no card now; the door opens
     // from within, its first line on show.
     const below = await open(page, 'probe=1&fresh=1&at=last_door&calm=1');
@@ -442,7 +441,6 @@ test.describe('the frames for the owner', () => {
     await page.waitForTimeout(500);
     const door = await state(page);
     expect(door.room).toBe('hall_of_locks');
-    expect(door.closing).toBe(false);
     await page.screenshot({ path: frame('door') });
     expect(errors).toEqual([]);
     expect(below).toEqual([]);
@@ -480,8 +478,6 @@ test.describe('the frames for the owner', () => {
       else if (lock && lock.turned.length > 0 && !lock.open) await take('wheels', 300);
       else if (s.room === 'hall_of_locks' && s.foes.length > 0 && woken) await take('wardens', 1500);
     });
-    // No closing card at the last door now: the door opens from within on its moment.
-    expect((await state(page)).closing).toBe(false);
     expect(taken.sort()).toEqual(['archers', 'candle', 'door', 'doorway', 'gonzalo', 'sergeant', 'stair', 'wardens', 'wheels']);
     expect(errors).toEqual([]);
   });

@@ -167,7 +167,6 @@ func test_feeding_the_sergeant_and_telling_gonzalo_to_choose() -> void:
 	var on := LockWay.new(main, LockWay.End.NONE)
 	await on.play(self, 60.0, func(w: LockWay) -> bool: return w.main.room.room_id == LastLock.FIRST_LOCK)
 	assert_eq(main.room.room_id, LastLock.FIRST_LOCK, "through the last door")
-	assert_false(main.is_closing_open(), "no card at the door")
 	assert_true(main.state.following().has(&"elena"), "Elena with them")
 	main.reload_checkpoint()
 	await wait_physics_frames(4)

@@ -316,19 +316,13 @@ static func said_of(way: LockWay) -> Array[String]:
 	return said
 
 
-## Plays from here to the closing screen at speed, noting whether the closing card of the last build ever
-## showed; returns the helper.
+## Plays from here to the closing screen at speed; returns the helper.
 func _play_to_the_end(ending: LockWay.End = LockWay.End.CLOCK, limit: float = 400.0) -> LockWay:
 	VaultFight.speed_up()
 	var way := LockWay.new(main, ending)
-	var card_seen: Array[bool] = [false]
-	way.each_step = func(_w: LockWay) -> void:
-		if main.is_closing_open():
-			card_seen[0] = true
 	var why: String = await way.play(self, limit)
 	VaultFight.slow_down()
 	assert_eq(why, "ended", "played to the closing screen: talked %s" % [way.talked])
-	assert_false(card_seen[0], "the last build's closing card never shows")
 	return way
 
 
@@ -419,7 +413,6 @@ func test_a_fresh_descent_hears_the_voice_and_the_door_opens_straight_on() -> vo
 	assert_gte(at, 0, "the voice: %s" % [way.said])
 	assert_eq(way.said[at + 1], "door|Zahra: Iron, on the far side. Someone is drawing a bar.", "straight on, in the same moment")
 	assert_true(seen_in_the_doorway[0], "Elena seen in the doorway")
-	assert_false(main.is_closing_open())
 	assert_true(main.state.following().has(&"elena"), "she follows")
 	await wait_physics_frames(10)
 	assert_eq(main.room.room_id, LastLock.FIRST_LOCK, "and the party goes through")

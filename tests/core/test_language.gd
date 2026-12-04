@@ -70,8 +70,6 @@ func test_texts_put_together_read_in_spanish() -> void:
 	main.hud.show_notice(PlayerInput.FULL_BLOOD_TEXT, ["Zahra"])
 	assert_eq(main.hud.find_child("NoticeLabel").text, "Zahra tiene la Sangre llena")
 	assert_eq(main.hud.find_child("ConscienceLabel").text, "Alma %d/10" % main.state.conscience)
-	main.hud.show_closing(8)
-	assert_string_contains((main.hud.find_child("ClosingCard") as ClosingCard).text(), "con el Alma que llevas (8 de 10)")
 	Story.finish(main)
 	TranslationServer.set_locale("en")
 	await wait_physics_frames(2)  # the HUD rebuilt in English frees what it built in Spanish

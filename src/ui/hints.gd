@@ -3,7 +3,7 @@ extends Node
 ## The fight's rules, taught once each at the moment they first apply: a hint is the HUD's notice, drawn
 ## in the hints' band (`Hud.show_hint()`), on show for `SHOW_TIME`, at most one every `GAP` seconds, the most urgent first (`ORDER`). A hint
 ## applies while its moment lasts (an enemy is marked, Álvar's Blood is under a third, ...): one that
-## falls due while the world is held by a conversation, the controls or closing card, the fall prompt
+## falls due while the world is held by a conversation, the controls or story card, the fall prompt
 ## or the title, or while another notice is up, waits; if its moment passes meanwhile it is dropped,
 ## and comes when it next applies. A hint on show is put away when one of those opens; it counts as
 ## seen only once it has been on show for `SEEN_AFTER`, so one put away sooner waits again and comes

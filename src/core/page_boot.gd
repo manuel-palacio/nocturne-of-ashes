@@ -125,8 +125,8 @@ static func wardens_awake() -> GameState:
 
 
 ## A story state at the last door: in the hall of the locks, its fights over (the wardens' too), its
-## wheels turned, the lock open, and the voice behind the door heard; where the story rests, its
-## closing card due.
+## wheels turned, the lock open, and the voice behind the door heard: where the last published build's
+## story rested, and where this one's door opens from within.
 static func at_the_last_door() -> GameState:
 	var state := below(&"hall_of_locks")
 	state.set_flag(&"hall_of_locks_cleared")

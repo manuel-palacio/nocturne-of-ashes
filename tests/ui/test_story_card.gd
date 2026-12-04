@@ -4,9 +4,9 @@ extends GutTest
 ## Enter, Space, Escape or a click only after its delay, its hint showing only then; translated; the
 ## page hidden behind it does not pause the game, and the key that closes it does nothing else.
 
-## Texts that have their Spanish in the interface's catalogue already.
-const TITLE: String = ClosingCard.HEADING
-const BODY: String = Main.REST_NOTICE
+## Texts that have their Spanish in the interface's catalogue already: the last lock's card.
+const TITLE: String = "The Long Sleep."
+const BODY: String = "Elena went out by the conduit with the casket shut, and Zahra after her. Under the stone, Álvar kept her name, and the city forgot the door."
 
 var main: Main
 

@@ -90,9 +90,8 @@ func careful() -> Descent:
 	return self
 
 
-## Plays on until `done(self)` holds, the voice behind the last door is heard ("heard"), the closing card
-## opens ("rested"), the party leaves the rooms below ("left"), or `limit` seconds of game time pass
-## ("timeout").
+## Plays on until `done(self)` holds, the voice behind the last door is heard ("heard"), the party
+## leaves the rooms below ("left"), or `limit` seconds of game time pass ("timeout").
 func play(test: GutTest, limit: float, done: Callable = Callable()) -> String:
 	_orders_left = wrong_orders.duplicate(true)
 	var ticks: int = roundi(STEP * BASE_TICKS)
@@ -103,8 +102,6 @@ func play(test: GutTest, limit: float, done: Callable = Callable()) -> String:
 		# first lock, `LastLock`).
 		if main.state.has_flag(CaveDescent.DOOR_HEARD):
 			return "heard"
-		if main.is_closing_open():
-			return "rested"
 		if not CaveDescent.BELOW.has(main.room.room_id):
 			return "left"
 		if rooms.is_empty() or rooms[-1] != main.room.room_id:

@@ -1,6 +1,6 @@
 class_name AnswerCard
 extends Control
-## What the cards that wait to be read share (the `ClosingCard`, the `StoryCard`): a card over the whole
+## What the cards that wait to be read share (the `StoryCard`): a card over the whole
 ## screen, closed by `confirm` (Enter), by `pause` (Space), by `cancel` (Escape), by a left click
 ## anywhere, or by `close()`. While open it takes every mouse button and the wheel, so nothing reaches
 ## the world or the controls behind it. It takes no keyboard focus. Whoever shows it holds the world

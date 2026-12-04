@@ -169,8 +169,6 @@ func test_the_west_door_is_cut_with_its_wall_and_can_still_be_used() -> void:
 	for enemy: Unit in story.enemies:
 		enemy.take_hit(Arena.LETHAL)
 	await wait_physics_frames(3)
-	# The story's vault, cleared, no longer holds the closing card: a stair leads down from it.
-	assert_false(story.is_closing_open())
 	var door := story.room.get_node("WestDoor") as Door
 	var leaf := door.get_node("Leaf") as Node3D
 	var frame := story.room.get_node("NavigationRegion3D/Walls/West/West6") as Node3D
@@ -200,7 +198,6 @@ func test_the_last_locks_seal_is_cut_with_its_wall_and_the_lock_can_still_be_use
 	for enemy: Unit in story.enemies:
 		enemy.take_hit(Arena.LETHAL)
 	await wait_physics_frames(3)
-	assert_false(story.is_closing_open())
 	var lock := story.room.get_node("LastLock") as Door
 	var seal := lock.get_node("Seal") as Node3D
 	var leaf := lock.get_node("Leaf") as Node3D

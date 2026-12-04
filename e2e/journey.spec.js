@@ -101,8 +101,7 @@ test('the story from New game to the closing screen, with Continue after a reloa
   expect(s.cleared).toBe(true);
   expect(s.enemies).toBe(0);
 
-  // The first hall holds no closing card now. The last lock does not yield.
-  expect(s.closing).toBe(false);
+  // The last lock does not yield.
   await use(page, 'LastLock', (t) => t.notice === 'The way on is the stair down.');
   await page.screenshot({ path: `build/e2e/journey-cleared-${test.info().project.name}.png` });
 
@@ -110,14 +109,12 @@ test('the story from New game to the closing screen, with Continue after a reloa
   await use(page, 'WestDoor', (t) => t.room === 'flooded_gallery');
   await page.waitForTimeout(1000);
   s = await state(page);
-  expect(s.closing).toBe(false);
   expect(s.party.length).toBe(3);
 
   // The descent, by play, to the last door: no card; the door opens from within, the party goes through.
   const descent = await playTheDescent(page, 'clicking', {});
   expect(descent.rooms).toEqual(['flooded_gallery', 'hall_of_locks']);
   s = await state(page);
-  expect(s.closing).toBe(false);
   expect(s.flags).toEqual(expect.arrayContaining(['sergeant_fed', 'gonzalo_told_to_choose', 'last_door_heard']));
   await page.screenshot({ path: `build/e2e/journey-door-${test.info().project.name}.png` });
   for (let i = 0; i < 40; i++) {
@@ -146,7 +143,6 @@ test('the story from New game to the closing screen, with Continue after a reloa
   expect(s.conscience).toBe(10);
   expect(s.flags).toEqual(expect.arrayContaining(['order_given', 'kept_letter', 'captive_spared', 'boy_spared', 'vault_cleared',
     'last_door_heard', 'last_door_open']));
-  expect(s.closing).toBe(false);
 
   // On to the end: Elena at the well, Sancha's fight (calm: her side stands), the collapse, the card,
   // the closing screen; and after a reload, the closing screen again.

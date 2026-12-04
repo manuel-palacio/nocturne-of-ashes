@@ -28,9 +28,6 @@ msgstr "La calle está en silencio"
 msgid "The looters are tiring."
 msgstr "Los saqueadores se cansan."
 
-msgid "The vault is quiet. The story rests here, for now."
-msgstr "La cripta está en silencio. La historia se detiene aquí, por ahora."
-
 msgid "The vault's guard has closed ranks again."
 msgstr "La guardia de la cripta ha vuelto a cerrar filas."
 
@@ -365,19 +362,6 @@ msgstr "Intro o clic, tras caer"
 
 msgid "Begin again from the last checkpoint"
 msgstr "Volver a empezar desde el último punto de control"
-
-# Closing card
-msgid "Here the descent rests"
-msgstr "Aquí se detiene el descenso"
-
-msgid "The last lock is not yet made. Your game is saved: when the story goes on, it goes on from here, with the Alma you carry (%d of 10)."
-msgstr "El último candado aún no está hecho. Tu partida está guardada: cuando la historia continúe, lo hará desde aquí, con el Alma que llevas (%d de 10)."
-
-msgid "The last lock is not yet made. This browser is not keeping saves: your progress, and the Alma you carry (%d of 10), last until the page is closed."
-msgstr "El último candado aún no está hecho. Este navegador no guarda las partidas: tu progreso, y el Alma que llevas (%d de 10), duran hasta que se cierre la página."
-
-msgid "Enter or click to stay in the vault"
-msgstr "Intro o clic para quedarte en la cripta"
 
 # Hints, shown once each as the fight's rules first apply
 msgid "Space pauses the fight: give your orders, then let it run."

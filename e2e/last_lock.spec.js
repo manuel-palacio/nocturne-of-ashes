@@ -151,7 +151,6 @@ test('L1: a save resting at the last door, Gonzalo beside them, the letter kept,
   let s = await state(page);
   expect(s.room).toBe('hall_of_locks');
   expect(s.flags).toEqual(expect.arrayContaining(['gonzalo_told_to_choose', 'kept_letter', 'last_door_heard']));
-  expect(s.closing).toBe(false);
   const frames = test.info().project.name === 'chromium' ? framer(page, 'l1') : null;
   const { seen, minutes } = await playToTheEnd(page, 'reading', frames, 2);
   console.log(`[${test.info().project.name}] L1 from the last door at a reading pace: ${minutes.toFixed(1)} min, `

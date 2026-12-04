@@ -4,7 +4,7 @@ extends GutTest
 ## scene's `swing`), and once the story has opened it (`CaveDescent.LAST_DOOR_OPEN`) it stands open on
 ## every return and leads on to the first lock. Until the voice behind it is heard it stays shut, says
 ## what it says, and no party gets through it, by its use or on foot; once heard, it opens from within
-## (`LastLock`, tested in `test_last_lock.gd`) and the story no longer rests at it.
+## (`LastLock`, tested in `test_last_lock.gd`).
 
 var main: Main
 
@@ -54,13 +54,6 @@ func test_until_the_story_opens_it_the_door_stays_shut_and_nobody_gets_through()
 	await wait_seconds(3.0)
 	assert_gt(main.player.global_position.z, -7.0, "nobody walks through it")
 	assert_eq(main.room.room_id, &"hall_of_locks")
-
-
-func test_the_story_rests_at_it_no_more() -> void:
-	await _at_the_door()
-	await wait_physics_frames(5)
-	assert_false(main.hud.is_closing_open(), "no closing card at the last door")
-	assert_false(main.room.story_rests)
 
 
 func test_opened_by_the_story_it_stands_open_and_leads_to_the_first_lock() -> void:

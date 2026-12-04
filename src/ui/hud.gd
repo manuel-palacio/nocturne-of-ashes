@@ -5,8 +5,7 @@ extends CanvasLayer
 ## game notice mid-screen, or a hint (`show_hint()`) in its band in the lower third, above the Gift bar.
 ## Clicks on panels and Gift buttons go out through its signals. Its `?` button in the lower right
 ## corner opens the `ControlsCard`; whoever owns the HUD holds the world while the card is open
-## (`controls_toggled`), and the dialogue box reads no keys meanwhile. Its `ClosingCard`, opened by
-## `show_closing()` where the story rests, is held for the same way (`closing_toggled`), and so is its
+## (`controls_toggled`), and the dialogue box reads no keys meanwhile. So is its
 ## `StoryCard` (`show_story_card()`, `story_card_toggled`), over the dialogue box, which reads no keys
 ## while it is open. The cleared line waits while a conversation is open, goes once a fight is on again,
 ## and fades out
@@ -25,8 +24,6 @@ signal gift_chosen(index: int)
 signal fallen_pressed
 ## The controls card opened (`open` true) or closed.
 signal controls_toggled(open: bool)
-## The closing card opened (`open` true) or closed.
-signal closing_toggled(open: bool)
 ## The story card opened (`open` true) or closed.
 signal story_card_toggled(open: bool)
 
@@ -73,7 +70,7 @@ var _notice_held: bool = false
 ## Seconds the cleared line has been on show.
 var _cleared_for: float = 0.0
 ## When the fall prompt showed, in milliseconds of `Time.get_ticks_msec()`: timed by the clock, as the
-## closing card's delay is.
+## story card's delay is.
 var _fallen_at: int = 0
 
 @onready var _party_column: VBoxContainer = %PartyColumn
@@ -97,7 +94,6 @@ var _awake_at_cleared: int = 0
 @onready var _dialogue_box: DialogueBox = %DialogueBox
 @onready var _controls_button: Button = %ControlsButton
 @onready var _controls_card: ControlsCard = %ControlsCard
-@onready var _closing_card: ClosingCard = %ClosingCard
 @onready var _story_card: StoryCard = %StoryCard
 @onready var _fade: ColorRect = %Fade
 @onready var _fight_marks: FightMarks = %FightMarks
@@ -110,7 +106,6 @@ func _ready() -> void:
 	_fallen_label.gui_input.connect(_on_fallen_label_input)
 	_controls_button.pressed.connect(_controls_card.toggle)
 	_controls_card.toggled.connect(_on_controls_toggled)
-	_closing_card.toggled.connect(closing_toggled.emit)
 	_story_card.toggled.connect(_on_story_card_toggled)
 	_show_texts()
 	hide_fallen()
@@ -311,27 +306,6 @@ func hide_cleared() -> void:
 
 func is_controls_open() -> bool:
 	return _controls_card.is_open()
-
-
-## Opens the closing card, with `alma`, the Alma carried, in its text, in place of the cleared line it
-## would show through. It says the game is saved only when `saved` is true; `hint`, an English source
-## text, says how to go on in place of the card's own line (empty: its own).
-func show_closing(alma: int, saved: bool = true, hint: String = "") -> void:
-	hide_cleared()
-	_closing_card.open(alma, saved, hint)
-
-
-## Whether the closing card is open and would close on a key or a click now.
-func is_closing_answerable() -> bool:
-	return _closing_card.accepts_answer()
-
-
-func hide_closing() -> void:
-	_closing_card.close()
-
-
-func is_closing_open() -> bool:
-	return _closing_card.is_open()
 
 
 ## Darkens the screen under the dialogue box and the cards to `alpha`, from 0 (none) to 1 (black).

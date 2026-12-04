@@ -118,7 +118,6 @@ func test_a_fall_in_the_wardens_fight_keeps_the_doorways_won() -> void:
 	await wait_physics_frames(5)
 	var awake: Array[Unit] = _awake()
 	assert_eq(awake.size(), 4, "the fall restarts only the wardens' fight")
-	assert_false(main.is_closing_open(), "the story does not rest while they are awake")
 	for enemy: Unit in awake:
 		assert_true(CaveDescent.WARDENS.has(enemy.get_meta(&"marker")), "%s is a warden" % enemy.get_meta(&"marker"))
 	await CaveWay.fell_the_awake(self, main)

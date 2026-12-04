@@ -120,8 +120,6 @@ func _write_state(_args: Array) -> void:
 		"line": _main.dialogue.line_text(),
 		"choices": _main.dialogue.choice_texts(),
 		"notice": _main.hud.notice(),
-		"closing": _main.is_closing_open(),
-		"closing_ready": _main.hud.is_closing_answerable(),
 		"fallen_ready": _main.hud.is_fallen_answerable(),
 		"title": title,
 		# The title still says the rooms are being prepared (their shaders compiled behind it).

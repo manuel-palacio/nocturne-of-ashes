@@ -94,7 +94,6 @@ test('the descent from the stair to the last door, at a reading pace', async ({ 
   console.log(`[${test.info().project.name}] the descent at a reading pace: ${minutes.toFixed(1)} min, ${seen.lines.length} lines, falls ${seen.fell}`);
   const s = await state(page);
   expect(s.room).toBe('hall_of_locks');
-  expect(s.closing).toBe(false);
   expect(seen.rooms).toEqual(['flooded_gallery', 'hall_of_locks']);
   expect(s.conscience).toBe(7);
   expect(s.flags).toEqual(expect.arrayContaining(['cave_wall_read', 'sergeant_fed', 'gonzalo_told_to_choose',
@@ -115,7 +114,6 @@ test('the descent at a clicking pace, the sergeant left, two wrong orders at the
   const minutes = (Date.now() - begun) / 60000;
   console.log(`[${test.info().project.name}] the descent at a clicking pace: ${minutes.toFixed(1)} min, falls ${seen.fell}`);
   const s = await state(page);
-  expect(s.closing).toBe(false);
   expect(s.conscience).toBe(8);
   expect(s.flags).toEqual(expect.arrayContaining(['sergeant_left', 'zahra_said_the_order', 'last_door_heard']));
   expect(s.flags).not.toContain('gonzalo_told_to_choose');
@@ -133,7 +131,6 @@ test('the descent in Spanish, at a clicking pace, the sergeant drained', async (
     [['moor'], ['castile']], frames);
   await frames(await state(page));
   const s = await state(page);
-  expect(s.closing).toBe(false);
   expect(s.flags).toEqual(expect.arrayContaining(['sergeant_drained', 'gonzalo_told_to_choose', 'last_door_heard']));
   expect(seen.lines).toContain('Elena sí sabría.');
   expect(seen.lines).toContain('¿...Álvar?');

@@ -19,10 +19,6 @@ extends Node3D
 ## (`Chapters.STORY_END`), and the closing screen (`EndScreen`) shows, holding the world and the input.
 ## Continue on a save after the end shows that screen, not a room; its Begin again gives way to the
 ## title, offering the two beginnings at once.
-## Where the story rests for now, the room whose `Room.story_rests` is set (the story's last built),
-## once its fight is over and its `Room.rests_after` flag set, the HUD's closing card says so, once,
-## holding the world as the controls card does; it waits for the pause, a conversation and the controls
-## card to close first.
 ##
 ## When the page is hidden (on the web: the document's `visibilitychange`; elsewhere: the window losing
 ## focus) the world pauses as Space pauses it, unless a conversation, a card, the fall prompt or the
@@ -59,17 +55,10 @@ const ROOMS: Dictionary = {
 
 ## The first hall, whose guard closing ranks has a line of its own (`REGROUPED_NOTICE`).
 const FIRST_HALL: StringName = &"vault"
-## The flag a published build set when its closing card, then in the first hall, was closed. Nothing
-## sets it now; the card's place keeps its own (`rest_shown_flag()`).
-const REST_SHOWN_FLAG: StringName = &"rest_shown"
 ## The reason the world is held while the story card is open.
 const STORY_CARD_HOLD: StringName = &"story_card"
 ## The reason the world is held while the closing screen is open.
 const END_HOLD: StringName = &"the_end"
-## Shown on coming back to where the story rests once the closing card has been seen, unless the room
-## has its own (`Room.rest_notice`, as the hall of the locks has): the line of the first hall, where the
-## story rested in earlier builds.
-const REST_NOTICE: String = "The vault is quiet. The story rests here, for now."
 ## Shown on coming back to a room left with its fight begun and enemies standing: they are restored.
 const REGROUPED_NOTICE: String = "The vault's guard has closed ranks again."
 ## In place of `REGROUPED_NOTICE` in any room but the vault.
@@ -143,12 +132,8 @@ var _paused: bool = false
 var _continue_into: Variant = null
 ## The state at the last checkpoint, as `GameState.to_dict()`, for a reload when the store has none.
 var _last_checkpoint: Dictionary = {}
-## Whether the closing card is due, waiting for the pause, a conversation or the controls card to end.
-var _closing_due: bool = false
-## Whether the last checkpoint could not be written, so the closing card does not say the game is saved.
+## Whether the last checkpoint could not be written.
 var _last_write_failed: bool = false
-## True while the closing card is closed by a room change rather than by the player.
-var _closing_put_away: bool = false
 ## Held so the page's `visibilitychange` callback stays alive; on the web only.
 var _visibility_callback: JavaScriptObject
 ## The rooms left in this play through a door with their fight begun (an enemy hurt or fallen) and
@@ -215,7 +200,6 @@ func _ready() -> void:
 	hud.gift_chosen.connect(input.press_gift)
 	hud.fallen_pressed.connect(reload_checkpoint)
 	hud.controls_toggled.connect(_on_controls_toggled)
-	hud.closing_toggled.connect(_on_closing_toggled)
 	hud.story_card_toggled.connect(_on_story_card_toggled)
 	selection_changed.connect(hud.show_selected)
 	pause_changed.connect(hud.set_paused)
@@ -294,8 +278,6 @@ func _process(_delta: float) -> void:
 		_continue_into = null
 		_title.hold_for_continue(false)
 		reload_checkpoint()
-	if _closing_due:
-		_open_closing_when_free()
 	# While talking, the dialogue box has the keys; while a card is open, the card has them.
 	if is_title_open() or is_end_open() or is_talking() or _is_card_open():
 		return
@@ -385,9 +367,6 @@ func _on_conversation_ended() -> void:
 	else:
 		_keep_replay()
 	_scene.conversation_ended()
-	# The last conversation of the story's last room may be what lets it rest (`Room.rests_after`).
-	if _is_story_rest() and not state.has_flag(rest_shown_flag(room.room_id)) and not hud.is_closing_open():
-		_closing_due = true
 
 
 ## Writes the state's `replay` into the last checkpoint and saves it, nothing else of the state, as
@@ -468,7 +447,7 @@ func is_paused() -> bool:
 
 
 ## The page was hidden, or the window lost focus: pauses as Space does, unless a conversation, the
-## controls or closing card, the fall prompt or the title is showing, or there is no room yet.
+## controls or story card, the fall prompt or the title is showing, or there is no room yet.
 func page_hidden() -> void:
 	if room == null or is_title_open() or is_end_open() or is_talking() or _is_card_open():
 		return
@@ -508,8 +487,6 @@ func end_story() -> void:
 
 ## Shows the closing screen, holding the world and the input until Begin again.
 func _open_end() -> void:
-	_closing_due = false
-	_put_closing_away()
 	hud.hide_story_card()
 	input.cancel_targeting()
 	input.enabled = false
@@ -527,20 +504,15 @@ func _begin_again() -> void:
 	_title.offer_beginnings()
 
 
-## Whether something holds the screen over the room: the title, a conversation, the controls or closing
+## Whether something holds the screen over the room: the title, a conversation, the controls or story
 ## card, or the fall prompt. The hints wait and the fight's reading aids hide meanwhile.
 func _is_screen_taken() -> bool:
 	return is_title_open() or is_end_open() or is_talking() or _is_card_open() or hud.is_fallen_shown()
 
 
-## Whether a card is open over the game: the controls, the closing or the story card.
+## Whether a card is open over the game: the controls or the story card.
 func _is_card_open() -> bool:
-	return hud.is_controls_open() or hud.is_closing_open() or hud.is_story_card_open()
-
-
-## Whether the closing card, saying the story rests here, is open.
-func is_closing_open() -> bool:
-	return hud.is_closing_open()
+	return hud.is_controls_open() or hud.is_story_card_open()
 
 
 ## True from the fall of the room's last enemy, or from entering a cleared room, until the next round.
@@ -664,7 +636,6 @@ func _play(from: GameState) -> void:
 func _enter(room_id: StringName, entry_name: StringName, through_door: bool = false) -> void:
 	_conversation.stop()
 	_scene.reset()
-	_put_closing_away()
 	hud.hide_story_card()
 	set_paused(false)
 	input.cancel_targeting()
@@ -700,12 +671,7 @@ func _enter(room_id: StringName, entry_name: StringName, through_door: bool = fa
 					TIRING_NOTICE_TIME)
 		elif regrouped:
 			hud.show_notice(REGROUPED_NOTICE if room_id == FIRST_HALL else REGROUPED_NOTICE_ELSEWHERE)
-	if _is_story_rest():
-		if state.has_flag(rest_shown_flag(room_id)):
-			hud.show_notice(_rest_notice())
-		else:
-			_closing_due = true
-	elif (boot == Boot.STORY and room_id == FIRST_HALL and _encounter.is_cleared()
+	if (boot == Boot.STORY and room_id == FIRST_HALL and _encounter.is_cleared()
 			and not state.has_flag(CaveDescent.STAIR_SPOKEN)):
 		hud.show_notice(STAIR_DOWN_NOTICE)
 	# What the scenes set that must outlast a fall or a reload: a member standing aside, a figure kept at
@@ -880,68 +846,11 @@ func _on_controls_toggled(open: bool) -> void:
 		input.set_deferred(&"suspended", false)
 
 
-## Whether this is the story, in the room where it rests (`Room.story_rests`), its fight over and its
-## `Room.rests_after` flag set: where the story rests for now.
-func _is_story_rest() -> bool:
-	return (boot == Boot.STORY and room != null and room.story_rests and _encounter.is_cleared()
-			and (room.rests_after.is_empty() or state.has_flag(room.rests_after)))
-
-
-## The flag set when the closing card shown in the room `room_id` is closed, so it is shown once.
-static func rest_shown_flag(room_id: StringName) -> StringName:
-	return StringName("%s_rest_shown" % room_id)
-
-
-## What is shown on coming back to where the story rests: the room's own line, or the game's.
-func _rest_notice() -> String:
-	return room.rest_notice if not room.rest_notice.is_empty() else REST_NOTICE
-
-
 func _on_room_cleared() -> void:
 	_falls.erase(room.room_id)
-	if _is_story_rest():
-		_closing_due = true
-		_open_closing_when_free()
 
 
-## Opens the closing card once nothing else holds the screen: not on the title, in a conversation, over
-## the controls card, in the pause or after Álvar's fall. It says the game is saved only when the last
-## checkpoint where the story rests was written and the store keeps saves.
-func _open_closing_when_free() -> void:
-	if (is_title_open() or is_talking() or hud.is_controls_open() or _paused or player == null
-			or not player.is_alive()):
-		return
-	_closing_due = false
-	hud.show_closing(state.conscience, store != null and not _last_write_failed and store.keeps_saves(),
-			room.closing_hint)
-
-
-## Closes the closing card without counting it as seen, as a room change does; nothing is due after.
-func _put_closing_away() -> void:
-	_closing_due = false
-	if not hud.is_closing_open():
-		return
-	_closing_put_away = true
-	hud.hide_closing()
-	_closing_put_away = false
-
-
-## The closing card holds the world and the input as the controls card does. Dismissed by the player,
-## it is seen: the flag is set and saved, so it does not show again, and the line shown on coming back
-## to where the story rests (`_rest_notice()`) is shown at once, so a line stays on screen after the card.
-func _on_closing_toggled(open: bool) -> void:
-	_world_hold.set_held(&"closing", open)
-	if open:
-		input.suspended = true
-		return
-	input.set_deferred(&"suspended", false)
-	if not _closing_put_away:
-		state.set_flag(rest_shown_flag(room.room_id))
-		checkpoint()
-		hud.show_notice(_rest_notice())
-
-
-## The story card holds the world and the input as the closing card does; input comes back at the
+## The story card holds the world and the input as the controls card does; input comes back at the
 ## end of the frame it closes in, so the key that closed it does nothing else.
 func _on_story_card_toggled(open: bool) -> void:
 	_world_hold.set_held(STORY_CARD_HOLD, open)
