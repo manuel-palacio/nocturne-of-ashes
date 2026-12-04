@@ -1259,6 +1259,31 @@ func test_gonzalo_walks_up_the_stair_clear_of_her_men_withdrawing() -> void:
 	assert_eq(main.party.size(), 2, "and the party is two")
 
 
+## At "Novem. It is shut." the view is centred a metre south of where the party gathers by the seal
+## (`Mark_Talk3`), so that Álvar, his companions and Elena stand above the dialogue box at the game's
+## window (seen in the frames: centred on the mark itself, the nearest of them stood half under it), with
+## Gonzalo (L1) and without him (L4). The view's focus is held, not the pixels: the headless window frames
+## differently.
+func test_at_novem_the_view_keeps_them_above_the_box() -> void:
+	for answers: Dictionary in [{"gonzalo": "choose", "letter": "kept"}, {"gonzalo": "obey", "letter": "handed"}]:
+		await _to_the_fight(answers)
+		_encounter()._clock_run = _encounter().room_clock()
+		var gathered: Vector3 = (main.room.find_child("Mark_Talk3", true, false) as Node3D).global_position
+		var south: Array[float] = [INF]
+		var shown := func(_speaker: String, text: String, _choices: Array[String]) -> void:
+			if text == "Novem. It is shut.":
+				south[0] = main.rig.focus_for(main.rig.target.global_position).z - gathered.z
+		main.dialogue.line_shown.connect(shown)
+		VaultFight.speed_up()
+		await LockWay.new(main, LockWay.End.NONE).play(self, 200.0, func(_w: LockWay) -> bool: return south[0] != INF)
+		VaultFight.slow_down()
+		main.dialogue.line_shown.disconnect(shown)
+		assert_almost_eq(south[0], 1.0, 0.2, "%s: the view centred a metre south of them at Novem" % [answers])
+		Story.finish(main)
+		main.queue_free()
+		await wait_process_frames(2)
+
+
 ## Gonzalo aside in his recess never blocks a way: a body walks past the recess's mouth both ways along
 ## the fight's ground, by the navmesh, without coming to a stop.
 func test_gonzalo_aside_blocks_no_way() -> void:

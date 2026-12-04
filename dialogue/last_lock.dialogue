@@ -187,7 +187,7 @@ else
 		do walk("gonzalo", "alvar")
 	do keep_in_place("elena", "Place_Seal", "kneel")
 	do fade_in(0.8)
-do view_on("Mark_Talk3")
+do view_on("Mark_Talk3", 0, 1.0)
 do face("alvar", "elena")
 do face("zahra", "elena")
 do shake(0.25, 2.0)
