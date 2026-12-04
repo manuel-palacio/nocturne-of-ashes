@@ -1087,3 +1087,21 @@ func test_the_doors_leaves_swing_clear_of_elena() -> void:
 	get_tree().physics_frame.disconnect(watch)
 	assert_lt(nearest[0], INF, "the leaves seen with her there")
 	assert_gt(nearest[0], 0.3, "no leaf within her body as it swings (nearest %.2f m)" % nearest[0])
+
+
+## A first lock entered without Elena following (no save is in that state; a hand-made one could be):
+## she follows again and her moments go on, rather than the room playing nothing (fix round 1: B6).
+func test_a_first_lock_without_elena_following_brings_her_back() -> void:
+	var state: GameState = LockWay.at_the_door({"gonzalo": "choose", "letter": "kept"}, 7)
+	state.set_flag(CaveDescent.LAST_DOOR_OPEN)
+	state.room = LastLock.FIRST_LOCK
+	state.unfollow(&"elena")
+	await _boot(state)
+	assert_eq(main.room.room_id, LastLock.FIRST_LOCK)
+	VaultFight.speed_up()
+	var way := LockWay.new(main, LockWay.End.NONE)
+	var why: String = await way.play(self, 120.0, func(w: LockWay) -> bool: return w.main.state.has_flag(LastLock.WELL_SPOKEN))
+	VaultFight.slow_down()
+	assert_eq(why, "done", "her talk at the well said")
+	assert_true(main.state.following().has(&"elena"), "she follows again")
+	assert_true(way.talked.has("well"))

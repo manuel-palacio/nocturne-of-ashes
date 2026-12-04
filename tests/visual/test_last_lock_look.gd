@@ -103,6 +103,10 @@ static func _band(r: float, degrees: float) -> Vector3:
 func _story_in() -> void:
 	var state: GameState = CaveWay.quiet(PageBoot.haven_finished())
 	state.set_flag(&"vault_cleared")
+	# The room and its camera alone: its talk taken as said (a first lock entered without Elena has her
+	# follow again and her talk begin), the fight not woken.
+	state.set_flag(LastLock.WELL_SPOKEN)
+	state.set_flag(LastLock.SANCHA_SPOKE)
 	state.room = &"first_lock"
 	state.entry = Room.START
 	main = Story.boot(self, state)

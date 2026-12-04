@@ -12,8 +12,8 @@ extends CaveDescent
 ## first lock: nobody is left wandering above with Elena at their heels.
 ##
 ## The first lock: each moment a conversation of `last_lock.dialogue`, said once, with no choices: every
-## branch comes from what the player chose before. Elena's at the well (`WELL_SPOKEN`, only with her
-## following: a test room without her has no moment); then Sancha's entrance, the order, Álvar's refusal,
+## branch comes from what the player chose before. Elena's at the well (`WELL_SPOKEN`; entered without
+## her following, she follows again first); then Sancha's entrance, the order, Álvar's refusal,
 ## Gonzalo's word and Zahra's reason (`SANCHA_SPOKE`), which ends in the fight with Elena kneeling at the
 ## ninth seal and Gonzalo, if he obeys, standing aside; the party has caught its breath as her talk begins
 ## (`CaveDescent._catch_breath()`: whole, its Blood as it is). Until her entrance Sancha and the Blood-Forged
@@ -121,9 +121,12 @@ func _at_the_open_door(state: GameState) -> void:
 
 
 func _first_lock(state: GameState) -> void:
-	# Every moment here is Elena's: a room entered without her following (a test of the room alone) has
-	# none.
-	if state.has_flag(COLLAPSED) or not _free.call() or _party.follower(&"elena") == null:
+	if state.has_flag(COLLAPSED) or not _free.call():
+		return
+	# Every moment here is Elena's: a room entered without her following (no save is in that state; a
+	# hand-made one could be) has her follow again, and her moments go on.
+	if _party.follower(&"elena") == null:
+		state.follow(&"elena")
 		return
 	if _encounter.is_won():
 		var gonzalo_here: bool = _party.members.any(func(member: Unit) -> bool: return member.member_id == &"gonzalo")
