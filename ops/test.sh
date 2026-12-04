@@ -6,12 +6,13 @@
 # With arguments, they replace the suite selection, e.g. ops/test.sh -gtest=res://tests/units/test_stats.gd,
 # and the run is one Godot process.
 #
-# The whole suite (no arguments) runs as `TEST_SHARDS` Godot processes side by side (3 by default),
+# The whole suite (no arguments) runs as `TEST_SHARDS` Godot processes side by side (5 by default:
+# six slowed a frame-timed test past its wait),
 # then the files in `ALONE` one after another with nothing beside them: most of the suite's time is
 # waiting on the game's clock, not computing, so the shards hardly slow each other; but the balance
 # file's scripted fights, sped up twelvefold, play out differently with another process beside them
 # (a run here and there, within their bars), so it runs alone and measures as its tables were
-# measured. The other files are dealt to the shards longest first, by the seconds each took alone
+# measured. The other files are dealt to the shards longest first, by the seconds each took in a shard
 # (`WEIGHTS`, about; any other file counts as 5), each to the shard with the least so far. Each
 # process's output is printed whole once it is done, then the checks above run on each. Interrupted,
 # it stops the shards too.
@@ -53,25 +54,47 @@ fi
 
 # Files run alone, after the shards.
 ALONE="tests/story/test_fight_balance.gd"
-# Seconds each slow file took alone on a quiet machine (the rest take under 10).
+# Seconds each slow file took in a shard of the whole suite on a quiet machine (the rest take under 8).
 WEIGHTS="
-tests/story/test_quarter.gd 190
-tests/story/test_cave.gd 160
-tests/story/test_last_lock.gd 160
-tests/story/test_scene_calls.gd 75
-tests/story/test_playability.gd 65
-tests/dialogue/test_conversations_es.gd 37
-tests/rooms/test_remembered_fights.gd 32
-tests/ui/test_fight_marks.gd 28
-tests/story/test_way_down.gd 25
+tests/story/test_quarter.gd 175
+tests/story/test_cave.gd 171
+tests/story/test_last_lock.gd 170
+tests/story/test_scene_calls.gd 88
+tests/rooms/test_remembered_fights.gd 78
+tests/rooms/test_inviolable_place.gd 49
+tests/rooms/test_timed_fight.gd 45
+tests/story/test_way_down.gd 40
+tests/story/test_cave_walks.gd 40
+tests/dialogue/test_conversations_es.gd 38
+tests/units/test_rite_enemy.gd 33
+tests/story/test_playability.gd 30
+tests/ui/test_fight_marks.gd 26
+tests/visual/test_cave_cast.gd 25
+tests/core/test_standing_out.gd 25
 tests/visual/test_unit_visual.gd 22
-tests/story/test_mortal.gd 20
-tests/visual/test_cave_cast.gd 20
 tests/story/test_hints.gd 19
+tests/story/test_mortal.gd 19
+tests/dialogue/test_conversations.gd 19
 tests/visual/test_loose_ends.gd 19
-tests/dialogue/test_conversations.gd 18
+tests/rooms/test_doors.gd 15
+tests/ui/test_party_hud.gd 15
+tests/story/test_collapse_calls.gd 14
+tests/units/test_follower.gd 13
+tests/core/test_loose_ends.gd 13
+tests/visual/test_quarter_look.gd 11
+tests/visual/test_last_lock_look.gd 11
+tests/visual/test_haven_look.gd 11
+tests/visual/test_cave_look.gd 11
+tests/story/test_scripted_fight.gd 11
+tests/ui/test_portraits_and_theme.gd 10
+tests/story/test_lines_by_place.gd 10
+tests/story/test_haven.gd 9
+tests/core/test_pause_and_selection_input.gd 9
+tests/units/test_unit_movement.gd 9
+tests/player/test_gift_input.gd 9
+tests/core/test_vault_end_saves.gd 9
 "
-shards="${TEST_SHARDS:-3}"
+shards="${TEST_SHARDS:-5}"
 [ "$shards" -ge 1 ] 2>/dev/null || shards=1
 expected=$(find tests -name 'test_*.gd' | wc -l | tr -d ' ')
 
