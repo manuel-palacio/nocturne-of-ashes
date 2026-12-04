@@ -2,7 +2,8 @@
 // The browser budget: frame rate with everyone on screen, the time a first load takes, and the frames
 // the owner is shown (build/e2e/look-<frame>-<browser>.png, 1280 × 720 at twice the pixel density).
 const { test, expect } = require('@playwright/test');
-const { state, open, until, talkThrough, use, fightAsThePlayer, playTheNight, playTheDescent, savedText } = require('./helpers');
+const { state, open, until, talkThrough, use, fightAsThePlayer, playTheNight, playTheDescent, savedText,
+  writeSave } = require('./helpers');
 const fs = require('fs');
 
 // Where a frame for the owner is saved, by the browser that drew it.
@@ -179,6 +180,12 @@ async function pageTimeWhen(page, fn, timeout) {
   return at;
 }
 
+// Continue at once into the first lock, warmed last, and to the closing screen from a save after the
+// end: measured in Firefox at about 18.3 s and 3.1 s (the closing screen shows as the title answers);
+// the bounds leave an honest margin.
+const LOCK_CONTINUE_BOUND = 22000;
+const END_CONTINUE_BOUND = 10000;
+
 const answers = () => {
   if (window.nocturneStarted !== true) return false;
   window.nocturneProbe();
@@ -232,6 +239,55 @@ test('Continue pressed as soon as the title answers enters the hall of the locks
   }).toString(), 60000);
   console.log(`title answers at ${(answered / 1000).toFixed(1)} s; Continue into the hall at ${(hall / 1000).toFixed(1)} s`);
   expect(hall).toBeLessThan(20000);
+});
+
+// A returning player who saved in the first lock, the room warmed last, presses Continue as soon as the
+// title answers: the save's room is warmed first and entered once drawn.
+test('Continue pressed as soon as the title answers enters the first lock', { tag: '@alone' }, async ({ page }) => {
+  test.setTimeout(240000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, 'probe=1&fresh=1&at=last_door');
+  // Through the door's moment, its lines gone on from, into the first lock, which saves on entering.
+  for (let i = 0; i < 300; i++) {
+    const s = await state(page);
+    if (s.room === 'first_lock') break;
+    if (s.talking && s.line) await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+  }
+  await expect.poll(async () => {
+    const text = await savedText(page);
+    return text && JSON.parse(text).room;
+  }, { timeout: 60000 }).toBe('first_lock');
+  await page.goto('/?probe=1&title=1');
+  const answered = await pageTimeWhen(page, answers.toString(), 60000);
+  await page.keyboard.press('Enter');
+  const lock = await pageTimeWhen(page, (() => {
+    window.nocturneProbe();
+    const s = window.nocturneState;
+    return !s.title && s.room === 'first_lock';
+  }).toString(), 60000);
+  console.log(`title answers at ${(answered / 1000).toFixed(1)} s; Continue into the first lock at ${(lock / 1000).toFixed(1)} s`);
+  expect(lock).toBeLessThan(LOCK_CONTINUE_BOUND);
+});
+
+// A save resting after the end: Continue as soon as the title answers shows the closing screen.
+test('Continue on a save after the end shows the closing screen', { tag: '@alone' }, async ({ page }) => {
+  test.setTimeout(150000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  // The page writes a save, which the save after the end then replaces.
+  await page.goto('/?probe=1&fresh=1&at=last_door');
+  await expect.poll(async () => (await savedText(page)) || '', { timeout: 60000 }).toContain('hall_of_locks');
+  await writeSave(page, fs.readFileSync('tests/fixtures/saves/the_end/after_the_end.json', 'utf8'));
+  await page.goto('/?probe=1&title=1');
+  const answered = await pageTimeWhen(page, answers.toString(), 60000);
+  await page.keyboard.press('Enter');
+  const end = await pageTimeWhen(page, (() => {
+    window.nocturneProbe();
+    const s = window.nocturneState;
+    return !s.title && s.end;
+  }).toString(), 60000);
+  console.log(`title answers at ${(answered / 1000).toFixed(1)} s; Continue to the closing screen at ${(end / 1000).toFixed(1)} s`);
+  expect(end).toBeLessThan(END_CONTINUE_BOUND);
 });
 
 // Once the title's warm-up is over, the street a new game begins in compiles nothing on first sight:
