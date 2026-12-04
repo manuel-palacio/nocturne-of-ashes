@@ -476,15 +476,22 @@ func test_a_plain_clicker_wins_the_way_to_the_gate_the_second_fight_closer() -> 
 #   row  bar (of 10)                              measured, seeds 1000 / 1010      target
 #   C1a  answerer clears >= 9                     10 / 10                          >= 7
 #   C1b  clicker clears >= 6 fewer than C1a       2 / 3 (gaps 8 / 7)               3 fewer
-#   C2a  holder clears >= 7 (**)                  9 / 10                           >= 7
+#   C2a  holder clears >= 7 (**)                  10 / 10                          >= 7
 #   C2b  clicker clears >= 7 fewer than C2a       0 / 0 (gaps 9 / 10)              3 fewer
 #   C3a  drank (60), careful clears >= 9          10 / 10                          >= 7
-#   C3c  clicker at 60 clears >= 4 fewer than C3a 5 / 4 (gaps 5 / 6)               3 fewer
-#   C3d  no Blood, kept moving clears >= 5        6 / 9                            >= 3
+#   C3c  clicker at 60 clears >= 3 fewer than C3a 6 / 5 (gaps 4 / 5)               3 fewer
+#   C3d  no Blood, kept moving clears >= 6        7 / 9                            >= 3
 #   C1t  clicker at the floor clears >= 9         10 / 10                          >= 8
 #   C2t  clicker at the floor clears >= 9         10 / 10                          >= 8
 #   C3t  clicker at the floor clears >= 9         10 / 10                          >= 8
 #   F1-3 clicker wins within 3 falls >= 9         10, 10, 10 / 10, 10, 10          >= 9
+#
+# Fix round 1 of milestone 8 measured the whole file again (ten runs, seeds 1000 / 1010, alone, 20.6 /
+# 20.2 min): the vault's and the night's rows as their tables, to the bar; C2a 10 / 10; C3c and C3d one
+# run more than recorded (6 / 5, 7 / 9: bars by the rule, C3c 3 fewer, C3d 6); F3: 2 0 0 2 2 0 0 0 0 2 /
+# 2 0 0 2 0 2 2 0 0 2. They moved at 586f316 (the last door's leaves made pieces of their own, the hall
+# rebuilt and rebaked around the wardens' ground), found by bisecting the Cave's rows from 23623eb to
+# e3242f2 (C3c 5 before it, 6 from it): a change of the room, not of the rules.
 #
 # (**) C2a's bar is kept one looser than the rule would now give (8): the doorway's rows moved by a run
 # with what is loaded with the room before (Task 5), and its target is 7. C2b's bar (7 fewer) is kept
@@ -527,9 +534,9 @@ func test_a_plain_clicker_wins_the_way_to_the_gate_the_second_fight_closer() -> 
 # stands for both.
 
 ## Each Cave row's bar: the share of runs it must clear at least.
-const CAVE_BARS: Dictionary = {"C1a": 0.9, "C2a": 0.7, "C3a": 0.9, "C3d": 0.5, "C1t": 0.9, "C2t": 0.9, "C3t": 0.9}
+const CAVE_BARS: Dictionary = {"C1a": 0.9, "C2a": 0.7, "C3a": 0.9, "C3d": 0.6, "C1t": 0.9, "C2t": 0.9, "C3t": 0.9}
 ## Each clicker's row clears at least this share fewer than its fight's careful player's.
-const CAVE_FEWER: Dictionary = {"C1b": 0.6, "C2b": 0.7, "C3c": 0.4}
+const CAVE_FEWER: Dictionary = {"C1b": 0.6, "C2b": 0.7, "C3c": 0.3}
 ## Álvar's Blood as the wardens wake for the party that gave the sergeant a drink (the scripted descents
 ## leave about 60; about 20 for one that left him, which row C3d's dry party stands for), and the
 ## companions'.
@@ -836,10 +843,10 @@ func test_below_a_plain_clicker_wins_each_fight_within_three_falls() -> void:
 # Sancha falls; only Álvar's fall loses it. Four states, each a row group: L1 Gonzalo with them (told to
 # choose), the letter kept (Sancha with two Blood-Forged); L2 with him, the letter handed over (four);
 # L3 Gonzalo standing out (told to obey: a party of two), the letter kept; L4 standing out, handed over.
-# Each run starts from the last door (`LockWay.at_the_door()`), talks through the door's moment, Elena's
-# talk and Sancha's (`LockWay`, `End.NONE`) until her fight is live, and plays it from where the talk
-# leaves everyone, the party moved within `VaultFight.JITTER`. The party comes with the Blood the careful
-# scripted descent leaves it (`AT_THE_WELL`) and whole in health (it catches its breath as Sancha's talk
+# Each state's fight start is played once from the last door (`LockWay.at_the_door()`: the door's moment,
+# Elena's talk and Sancha's, `LockWay`, `End.NONE`) and kept as its checkpoint; each run boots it as a
+# reload at the fight's start brings it (the party at the way in), the party moved within
+# `VaultFight.JITTER`. The party comes with the Blood the careful scripted descent leaves it (`AT_THE_WELL`) and whole in health (it catches its breath as Sancha's talk
 # begins). Two people play each state, as a person would, only through clicks, keys and panel presses:
 #
 # - the answerer (`VaultFight.Kind.PLAYER` with `LockPlayers.answerer()` and `answerer_watch()`): steps
@@ -857,26 +864,30 @@ func test_below_a_plain_clicker_wins_each_fight_within_three_falls() -> void:
 # plain clicker through within three falls (`FALLS_BAR`) in at least 9 of 10.
 #
 #   row  bar (of 10)                      measured, seeds 1000 / 1010              target
-#   L1a  answerer wins >= 9               10 / 10 (all by her fall, 51 / 50 s)     >= 7
-#   L2a  answerer wins >= 9               10 / 10 (all by her fall, 54 / 53 s)     >= 7
-#   L3a  answerer wins >= 9               10 / 10 (all by the clock)               >= 7
-#   L4a  answerer wins >= 9               10 / 10 (all by the clock)               >= 6
-#   L1f  clicker within 3 falls >= 9      10 / 10 (falls 2 2 2 2 2 2 1 1 2 2 /     >= 9
-#                                                  1 1 1 1 1 1 1 2 1 1)
-#   L2f  clicker within 3 falls >= 9      10 / 10 (2 1 2 2 2 2 1 2 2 2 /           >= 9
-#                                                  2 2 2 1 2 1 1 2 2 2)
-#   L3f  clicker within 3 falls >= 9      10 / 10 (3 in every run, both passes)    >= 9
-#   L4f  clicker within 3 falls >= 9      10 / 10 (3 in every run, both passes)    >= 9
+#   L1a  answerer wins >= 9               10 / 10 (her fall 10 / 10)               >= 7
+#   L2a  answerer wins >= 9               10 / 10 (her fall 7 / 8)                 >= 7
+#   L3a  answerer wins >= 9               10 / 10 (the clock 10 / 10)              >= 7
+#   L4a  answerer wins >= 9               10 / 10 (the clock 10 / 10)              >= 6
+#   L1-4 the answerer's end by her fall   (L1, L2) / the clock (L3, L4) >= 7       the fight's shape
+#   L1f  clicker within 3 falls >= 9      10 / 10 (falls 1 1 1 2 2 2 1 1 1 1 /     >= 9
+#                                                  1 1 1 1 1 1 1 1 1 1)
+#   L2f  clicker within 3 falls >= 9      10 / 10 (2 1 2 2 2 2 1 1 1 2 /           >= 9
+#                                                  1 1 2 1 1 1 1 2 1 1)
+#   L3f  clicker within 3 falls >= 9      10 / 10 (2 in every run, both passes)    >= 9
+#   L4f  clicker within 3 falls >= 9      10 / 10 (2 in every run, both passes)    >= 9
 #
-# Not bars, measured: the plain clicker's first try wins 0 of 10 in every state, both passes (the
-# answerer's 10); he wins by her fall once the guard has tired (L1, L2 at 0.8 or 0.6; L3, L4 only at the
-# floor, 0.4, with 40-87 health to spare). The answerer with Gonzalo fells her (a party of three cuts
-# her down in about 50 s of the helper's clock); without him he holds until the seal closes. The clock's
-# 75 s reads 64.3 s on the helper's clock (`VaultFight.clock()`, which counts six physics ticks a look
-# while seven pass). The answerer's runs differ little from seed to seed (the party's jitter is the only
-# variation; the fight then plays alike): five seeds sit on every bar here, so every row plays the full
-# ten in the suite.
-#
+# Measured in fix round 1 (whole file, alone, ten runs): each run reaches the fight from the checkpoint at
+# its start (`_lock_start()`: the talk played once per state, then booted as a reload there brings it,
+# the party at the way in); the guard here tires by 0.3 a fall (`Room.tiring_step`), so a party of two
+# that falls is through at the second fall (it was the third, at the floor, every run). Not bars,
+# measured: the plain clicker's first try wins 0 of 10 in every state, both passes (the answerer's 10);
+# tried for L1 and set back: her blow 16 (0 of 5), her blow 16 with 1600 health (0 of 5). He wins by her
+# fall once the guard has tired. The answerer with Gonzalo fells her (about 50 s of the helper's clock);
+# without him he holds until the seal closes (64.3 s on the helper's clock, which counts six physics
+# ticks a look while seven pass: the room's 75 s). The answerer's rows play the full ten in the suite (five
+# seeds sit on their bar of 9); the falls rows five, with the replay rule (their falls are clear of the
+# bar).
+
 # The numbers so measured: Doña Sancha (`scenes/units/sancha.tscn`) 2000 health, a meal only at a
 # twentieth of it (`Unit.feed_below`), a blow of 20 every 3 s wound up for 0.9 s with her feet planted
 # (`MeleeAttack.plants`: a step back half a second after the swing is seen escapes it), Iron Sinew x1.6
