@@ -2183,12 +2183,15 @@ def passage_floor() -> Piece:
 CASKET_SIZE = (0.21, 0.11, 0.14)  # across (x), high (y), front to back (z)
 CASKET_WALL = 0.012
 CASKET_LID_BACK = 20.0  # degrees past upright
+CASKET_SEAL_TOP = 0.1  # the seal's face, just under the rim (0.11)
 
 
 def casket_open() -> Piece:
     """The casket open where it is set down, its front toward +z: lead sides (iron), the lid thrown back
-    from its hinge along the back edge, and lying in it a pale round seal (plaster) with a ring and a
-    point of the seal material on it, as the nine seals' signs, which glows low gold. It blocks nothing."""
+    from its hinge along the back edge, and in it the ninth seal, a round stone filling it nearly to the
+    rim, of the seal material (the closed seals' pale gold and their low glow, so it reads from the
+    game's camera in the dark of the kerb), with a ring and a point of iron on it, as the seals' signs
+    are dark on their glow. It blocks nothing."""
     p = Piece("casket_open")
     hx, hy, hz = CASKET_SIZE[0] / 2, CASKET_SIZE[1], CASKET_SIZE[2] / 2
     w = CASKET_WALL
@@ -2198,10 +2201,10 @@ def casket_open() -> Piece:
         x0, x1 = sorted((side * hx, side * (hx - w)))
         p.box((x0, 0.0, -hz + w), (x1, hy, hz - w), "iron")
     p.box((-hx + w, 0.0, -hz + w), (hx - w, 0.066, hz - w), "iron", skip=("-y",))
-    p.lathe([(0.066, 0.05), (0.076, 0.05)], 12, "plaster", top=True)
-    annulus(p, 0.0765, 0.028, 0.038, 12, "seal")
-    p.face([(0.01 * math.cos(2 * math.pi * i / 6), 0.0765, 0.01 * math.sin(2 * math.pi * i / 6)) for i in range(6)],
-           (0, 1, 0), "seal")
+    p.lathe([(0.066, 0.054), (CASKET_SEAL_TOP, 0.054)], 12, "seal", top=True)
+    annulus(p, CASKET_SEAL_TOP + 0.0005, 0.028, 0.038, 12, "iron")
+    p.face([(0.01 * math.cos(2 * math.pi * i / 6), CASKET_SEAL_TOP + 0.0005, 0.01 * math.sin(2 * math.pi * i / 6))
+            for i in range(6)], (0, 1, 0), "iron")
     a = math.radians(CASKET_LID_BACK)
     hinge = (0.0, hy, -hz)
     along = (0.0, math.cos(a), -math.sin(a))
