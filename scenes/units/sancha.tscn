@@ -45,7 +45,7 @@ dress = ExtResource("8_dress")
 [node name="Melee" parent="." index="4"]
 damage = 20
 cooldown = 3.0
-windup = 0.9
+windup = 1.1
 plants = true
 
 [node name="Gifts" type="Node" parent="."]

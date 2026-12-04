@@ -865,16 +865,22 @@ func test_below_a_plain_clicker_wins_each_fight_within_three_falls() -> void:
 #
 #   row  bar (of 10)                      measured, seeds 1000 / 1010              target
 #   L1a  answerer wins >= 9               10 / 10 (her fall 10 / 10)               >= 7
-#   L2a  answerer wins >= 9               10 / 10 (her fall 7 / 8)                 >= 7
+#   L2a  answerer wins >= 9               10 / 9  (her fall 9 / 8)                 >= 7
 #   L3a  answerer wins >= 9               10 / 10 (the clock 10 / 10)              >= 7
 #   L4a  answerer wins >= 9               10 / 10 (the clock 10 / 10)              >= 6
 #   L1-4 the answerer's end by her fall   (L1, L2) / the clock (L3, L4) >= 7       the fight's shape
-#   L1f  clicker within 3 falls >= 9      10 / 10 (falls 1 1 1 2 2 2 1 1 1 1 /     >= 9
-#                                                  1 1 1 1 1 1 1 1 1 1)
-#   L2f  clicker within 3 falls >= 9      10 / 10 (2 1 2 2 2 2 1 1 1 2 /           >= 9
-#                                                  1 1 2 1 1 1 1 2 1 1)
+#   L1f  clicker within 3 falls >= 9      10 / 10 (falls 1 1 1 1 2 1 1 1 1 1 /     >= 9
+#                                                  1 1 1 1 1 1 1 1 1 2)
+#   L2f  clicker within 3 falls >= 9      10 / 10 (2 1 2 2 2 1 1 1 2 1 /           >= 9
+#                                                  1 1 1 1 1 1 1 2 1 2)
 #   L3f  clicker within 3 falls >= 9      10 / 10 (2 in every run, both passes)    >= 9
 #   L4f  clicker within 3 falls >= 9      10 / 10 (2 in every run, both passes)    >= 9
+#
+# Measured again in the final fix wave, her wind-up lengthened to 1.1 s (the whole file alone, ten runs,
+# 1000 / 1010, about 20 min a pass): every row of the file held its bar in both passes; the rows above as
+# shown; the older rows within a run of their records (B 7 / 8, C 4 / 5, E 10 / 9, F 10 / 6, C2a 9 / 10,
+# C3c 6 / 5, C3d 7 / 9). Before it (0.9 s) the L tables were: L2a her fall 7 / 8; L1f 1 1 1 2 2 2 1 1 1 1 /
+# 1 in every run; L2f 2 1 2 2 2 2 1 1 1 2 / 1 1 2 1 1 1 1 2 1 1.
 #
 # Measured in fix round 1 (whole file, alone, ten runs): each run reaches the fight from the checkpoint at
 # its start (`_lock_start()`: the talk played once per state, then booted as a reload there brings it,
@@ -889,8 +895,9 @@ func test_below_a_plain_clicker_wins_each_fight_within_three_falls() -> void:
 # bar).
 
 # The numbers so measured: Doña Sancha (`scenes/units/sancha.tscn`) 2000 health, a meal only at a
-# twentieth of it (`Unit.feed_below`), a blow of 20 every 3 s wound up for 0.9 s with her feet planted
-# (`MeleeAttack.plants`: a step back half a second after the swing is seen escapes it), Iron Sinew x1.6
+# twentieth of it (`Unit.feed_below`), a blow of 20 every 3 s wound up for 1.1 s with her feet planted
+# (`MeleeAttack.plants`: a step back half a second after the swing is seen escapes it, and one 0.8 s
+# after it, the slow answerer's, most of the time), Iron Sinew x1.6
 # for 6 s every 15 s, the Baleful Eye 4 s every 12 s; her men 40 health and a blow of 3 (`Room.spawn_health`,
 # `Room.spawn_blow`); a feed below worth 10 Blood (the Cave's); the seal's clock 75 s.
 
@@ -1117,7 +1124,14 @@ func test_l4_gonzalo_out_the_letter_handed_over() -> void:
 #   L3  0 / 0 (2 in every run, both passes)
 #   L4  0 / 0 (2 in every run, both passes)
 # every run through by the third try; won by her fall in nearly all (the tired guard's). Fewer than 3 of 10
-# in L1: by the fix wave's ruling her wind-up is lengthened and measured again (below).
+# in L1: by the fix wave's ruling her wind-up was lengthened to 1.1 s and measured again:
+#   L1  8 / 7 (falls 0 1 0 0 1 0 0 0 0 0 / 0 0 0 0 0 1 0 1 0 1)
+#   L2  0 / 0 (1 in every run, both passes)
+#   L3  0 / 0 (2 in every run, both passes)
+#   L4  0 / 0 (2 in every run, both passes)
+# So a decent newcomer who steps out of her blow at Álvar mostly wins L1 on the first try; with four of
+# her men (L2) or without Gonzalo (L3, L4) he falls once or twice and is through on the tired guard. Every
+# run won by the third try. The expert rows held (the table above).
 
 
 ## The slow answerer's rules (`LockPlayers.slow_answerer()`, `slow_answerer_watch()`).
