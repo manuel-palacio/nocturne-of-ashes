@@ -11,7 +11,7 @@ Play the latest milestone in a desktop browser: https://nocturne-of-ashes.fly.de
 Credits: [`CREDITS.md`](CREDITS.md), served beside the game as https://nocturne-of-ashes.fly.dev/credits.txt,
 with the licence texts it names, the engine's included, in https://nocturne-of-ashes.fly.dev/licenses.txt.
 
-Run the tests: `ops/test.sh` (about 13 minutes: three Godot processes side by side, then the balance
+Run the tests: `ops/test.sh` (about 19 minutes: five Godot processes side by side, then the balance
 file, `tests/story/test_fight_balance.gd`, alone, as its tables were measured)
 
 Build for the browser: `ops/build-web.sh` (the test flavour, into `build/web`) or
@@ -33,21 +33,25 @@ Check the browser build's budget: `ops/check-budget.sh` (after a browser build),
 is over 80 MB or a file other than the engine's `.wasm` is over 30 MB, and lists the ten largest assets
 in the pack. `e2e/look.spec.js` holds the frame rate (30 a second with everyone in view) and the first
 load (the title answering in under 20 s), New game pressed at once (the burning quarter within 15 s),
-and saves the frames to show of each browser's run as `build/e2e/look-*.png`, the night's moments
-among them (`look-night-*.png`) and the descent's below the first hall (`look-cave-*.png`).
+Continue pressed at once (into the hall of the locks within 20 s, the first lock within 22 s, and the
+closing screen on a save after the end), and saves the frames to show of each browser's run as
+`build/e2e/look-*.png`, the night's moments among them (`look-night-*.png`), the descent's below the
+first hall (`look-cave-*.png`) and the last lock's, played both ways (`look-lock-*.png`).
 What the game never loads (unused kit pieces, the npm files) is left out by the export preset's exclude
 filter. While the title is up, the rooms' shaders are compiled behind it a few at a time
 (`ShaderWarmup`), with "Preparing Toledo…" showing; the title keeps answering between steps. The
 street a new game begins in comes first, then the way to the gate, the Fragua, the vault, and last the
-two rooms below it, loaded only when their turn comes; a room with no people of its own is warmed with
-the party and its kinds of enemy standing in it. In Firefox the six take about twenty seconds; a game
+three rooms below it, loaded only when their turn comes; a room with no people of its own is warmed with
+the party and its kinds of enemy standing in it, and a room whose scenes raise dust or crack stones with
+a puff of its dust and its cracked stones. In Firefox the seven take about twenty seconds; a game
 begun once it is done starts at once, and one begun earlier goes on warming what is left only while
 its world is held (a card, a conversation, a pause), never before the street.
 
 - Design: [docs/superpowers/specs/2026-11-15-vertical-slice-design.md](docs/superpowers/specs/2026-11-15-vertical-slice-design.md); the characters' faces and clothes: [docs/superpowers/specs/2026-11-21-character-art-design.md](docs/superpowers/specs/2026-11-21-character-art-design.md)
-- Plans: [docs/superpowers/plans/2026-11-15-milestone-1-first-room.md](docs/superpowers/plans/2026-11-15-milestone-1-first-room.md), [docs/superpowers/plans/2026-11-16-milestone-2-party-and-blood.md](docs/superpowers/plans/2026-11-16-milestone-2-party-and-blood.md), [docs/superpowers/plans/2026-11-16-milestone-3-talk-and-choose.md](docs/superpowers/plans/2026-11-16-milestone-3-talk-and-choose.md), [docs/superpowers/plans/2026-11-16-milestone-4-toledos-look.md](docs/superpowers/plans/2026-11-16-milestone-4-toledos-look.md), [docs/superpowers/plans/2026-11-21-milestone-5a-faces-and-clothes.md](docs/superpowers/plans/2026-11-21-milestone-5a-faces-and-clothes.md), [docs/superpowers/plans/2026-11-24-milestone-5b-a-fight-that-matters.md](docs/superpowers/plans/2026-11-24-milestone-5b-a-fight-that-matters.md), [docs/superpowers/plans/2026-11-28-milestone-5c-a-fight-you-can-read.md](docs/superpowers/plans/2026-11-28-milestone-5c-a-fight-you-can-read.md), [docs/superpowers/plans/2026-11-29-milestone-6-the-burning-quarter.md](docs/superpowers/plans/2026-11-29-milestone-6-the-burning-quarter.md), [docs/superpowers/plans/2026-12-02-milestone-7-the-cave-of-hercules.md](docs/superpowers/plans/2026-12-02-milestone-7-the-cave-of-hercules.md)
+- Plans: [docs/superpowers/plans/2026-11-15-milestone-1-first-room.md](docs/superpowers/plans/2026-11-15-milestone-1-first-room.md), [docs/superpowers/plans/2026-11-16-milestone-2-party-and-blood.md](docs/superpowers/plans/2026-11-16-milestone-2-party-and-blood.md), [docs/superpowers/plans/2026-11-16-milestone-3-talk-and-choose.md](docs/superpowers/plans/2026-11-16-milestone-3-talk-and-choose.md), [docs/superpowers/plans/2026-11-16-milestone-4-toledos-look.md](docs/superpowers/plans/2026-11-16-milestone-4-toledos-look.md), [docs/superpowers/plans/2026-11-21-milestone-5a-faces-and-clothes.md](docs/superpowers/plans/2026-11-21-milestone-5a-faces-and-clothes.md), [docs/superpowers/plans/2026-11-24-milestone-5b-a-fight-that-matters.md](docs/superpowers/plans/2026-11-24-milestone-5b-a-fight-that-matters.md), [docs/superpowers/plans/2026-11-28-milestone-5c-a-fight-you-can-read.md](docs/superpowers/plans/2026-11-28-milestone-5c-a-fight-you-can-read.md), [docs/superpowers/plans/2026-11-29-milestone-6-the-burning-quarter.md](docs/superpowers/plans/2026-11-29-milestone-6-the-burning-quarter.md), [docs/superpowers/plans/2026-12-02-milestone-7-the-cave-of-hercules.md](docs/superpowers/plans/2026-12-02-milestone-7-the-cave-of-hercules.md), [docs/superpowers/plans/2026-12-03-milestone-8-the-last-lock.md](docs/superpowers/plans/2026-12-03-milestone-8-the-last-lock.md)
 - The burning quarter: [docs/superpowers/specs/2026-11-29-the-burning-quarter-design.md](docs/superpowers/specs/2026-11-29-the-burning-quarter-design.md)
 - The Cave of Hercules: [docs/superpowers/specs/2026-12-02-the-cave-of-hercules-design.md](docs/superpowers/specs/2026-12-02-the-cave-of-hercules-design.md)
+- The last lock: [docs/superpowers/specs/2026-12-03-the-last-lock-design.md](docs/superpowers/specs/2026-12-03-the-last-lock-design.md)
 
 ## Making the art
 
@@ -112,8 +116,13 @@ frame edges and the faces, and together they add only a few hundred kilobytes to
 
 ## Story so far
 
-The story is told in chapters (`src/story/chapters.gd`): the burning quarter, the prologue, then the
-Fragua.
+The first part of the story is complete, from the opening card to a closing screen that says so. It
+is told in chapters (`src/story/chapters.gd`): the burning quarter, the prologue, then the Fragua, whose
+script plays the Cave of Hercules and the last lock below it. A first play takes roughly half an hour
+at a reading pace (the night about three minutes, the descent below the first hall about five, the last
+lock about five, with the Fragua's talks and the fights between them); played through quickly with the
+enemies held still it takes about ten. A new game begins in the burning quarter; once the prologue has
+been played to its end, New game also offers to begin in the Fragua.
 
 **The burning quarter.** A new game opens on a card: Toledo, June 1212, crusaders from
 beyond the mountains loose in the city's Jewish quarter, and a knight-friar of Calatrava going in
@@ -147,10 +156,24 @@ sergeant waits in a bay by his lamp, and Álvar gives him a drink, drains him or
 hall's mouth a captain and four men hold a doorway; inside, three wheels must be turned in the kings'
 order (a wrong order costs Blood, and after two Zahra works it out), and the opening wakes four stone
 wardens from their niches, whom a plain blow barely marks but a Rite cuts. Before the last door
-Gonzalo says what Malakor asked of him, and behind it a voice is counting. This is where the story
-rests for now: a card says so, once, and that the game and its Alma are kept for when it goes on. A
-fall below restarts only the fight in progress; a fight won stays won; the way back up is always
-open.
+Gonzalo says what Malakor asked of him, and behind it a voice is counting. A fall below restarts only
+the fight in progress; a fight won stays won; the way back up is open until the last door.
+
+**The last lock.** The last bar is drawn from within, and Elena opens the door. Beyond it, in a round
+vault older than the hall, a well is ringed by nine seal-stones, eight of them closed; the lead casket
+she would not put down holds the ninth. At the well she answers what Álvar did (how they parted at the
+gate, the boy, the sergeant, the captive, the letter kept or handed to Malakor), and Zahra keeps count.
+Then Doña Sancha, the first Malakor forged, comes down the stair with two of the Blood-Forged, or four
+if Malakor read the letter, with her maker's order. Álvar refuses it. Gonzalo, told at the last door to
+choose or to obey, fights beside him or stands aside. While Elena kneels at the ninth seal the party
+holds the vault against Sancha, who stills a companion with her eye, strengthens her own blows and
+winds up a heavy one that can be stepped out of; the fight is won when the seal closes or she falls,
+and lost only if Álvar falls (it starts again, with a guard that tires). The seal shut, the vault comes
+down: Elena goes out by the conduit with the casket, Zahra with her, and Gonzalo if he fought (if he
+stood aside, he has gone back up to Malakor to tell him all of it); Álvar holds the failing arch. His
+last moment differs by his Alma, then the card "The Long Sleep." and the closing screen. A save after
+the end shows the closing screen again, with Begin again; a save from an earlier build that rested at
+the last door goes on through it.
 
 ## Controls
 
@@ -248,8 +271,8 @@ parameters that need it do nothing, and the game starts as for any visitor (`src
 - `frail=1` — with `probe=1`: Álvar's health is set to 1 when a room with enemies starts.
 - `at=vault` — with `probe=1` and `fresh=1`: starts in the vault as if the Fragua were finished.
 - `at=flooded_gallery`, `at=hall_of_locks` — with them: starts in that room below the first hall, the
-  first hall cleared; `at=last_door`: in the hall of the locks as its end leaves it, where the story
-  rests; `at=wardens`: in the hall with its four wardens awake.
+  first hall cleared; `at=last_door`: in the hall of the locks as its end leaves it, the voice behind
+  its last door heard, the door about to open; `at=wardens`: in the hall with its four wardens awake.
 - `wade=1` — with `probe=1`: the companions are left in the flooded gallery's water when its fight is
   won, so each of its conversations walks them out of it.
 - `skirmish=1` — plays the vault skirmish with the whole party, with no title and no save.

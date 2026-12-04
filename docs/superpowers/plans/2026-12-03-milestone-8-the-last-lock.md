@@ -125,3 +125,148 @@
 ### After the last task: put it online
 
 Once the final review's fixes are in and both suites are green, the controller runs `ops/deploy-fly.sh`, checks the live site (a new game still opens in the quarter; a save resting at the last door continues into the last lock and can be played to the closing screen), and reports with the frames and the English/Spanish table.
+
+---
+
+## Amendments made while building
+
+Each ruling taken while the plan was built, and each deviation from it: what changed, and why.
+
+- **The ninth seal lies at the ring's south**, not to the east or west: the view is about nine and a
+  half metres wide, and only at the south does the seal sit mid-frame from the fight's ground. Elena
+  kneels beside it to its north-west, so the camera sees the seal fill in front of her and her face.
+- **The rooms' and the flags' rules.** A companion standing aside and a figure kept at her task are
+  state in the save, put back when the room begins while its fight is woken and not won, so a fall or a
+  reload neither sets Gonzalo fighting nor Elena following; those flags name their room and apply only
+  there. A won fight records `<room>_won`, and a chapter script gets a hook to play again what follows
+  the win, so the collapse survives a reload. Every door is refused while the clock fight is on, and
+  the first lock's stair stays barred until the collapse has played: it never opens to the party.
+- **A `past` line by place fires when any member of the party has passed its mark** with the leader
+  within about six metres: a player who walks a companion ahead does not meet silence. It cost a rule
+  change in every chapter script (the prologue, with Álvar alone, plays as before).
+- **The camera leans toward a fight's named centre** while that fight is on, by up to three metres,
+  never past the midpoint, so Doña Sancha and the party are both above the hint and the Rite bar. No
+  other fight has a centre.
+- **The seal's progress is shown by Elena too:** a slim bar with her name over her, in the fight marks'
+  manner, and the line "The seal is almost shut." past three quarters of the clock, so a newcomer sees
+  that the fight is to be held.
+- **Doña Sancha's numbers,** set by the scripted players: 2,000 health, a meal only at a twentieth of
+  it; a blow of 20 every 3 s wound up for 0.9 s with her feet planted; Iron Sinew ×1.6 for 6 s every 15 s;
+  the Baleful Eye for 4 s every 12 s; the seal's clock 75 s; a feed worth 10 Blood (the Cave's). Three
+  mechanics were added for her, each tested: a striker who plants her feet through her wind-up
+  (`MeleeAttack.plants`: before it, she chased through her wind-up and the blow could not be stepped out
+  of); a foe who is a meal only below a share of her health (`Unit.feed_below`: at half, a two-second
+  feed felled her outright); and a room's own blow for a marker's enemy (`Room.spawn_blow`).
+- **The Blood-Forged here are ordinary men,** mortal to a vampire's blade as the spec says: 40 health
+  and a blow of 3, not the prologue's 1,500 and 7, which made them unkillable and no meal.
+- **The party catches its breath as Sancha's talk begins:** whole in health, its Blood as it came. A
+  straight-through descent met her with Zahra at a fifth of her health while a save resting at the door
+  came whole.
+- **The guard tires by 0.3 a fall here** (`Room.tiring_step`), from the first fall: a party of two that
+  falls to her is through at the second fall, not only at the tiring floor. Nothing changes for a
+  player who does not fall.
+- **The plain clicker never wins a first try** against Sancha (0 of 10 in every state, both passes).
+  Easing her blow changed nothing; the ruling stands: the hints teach and the guard tires, and he is
+  through within three falls every time (within two in every run of L3 and L4). Flagged to the owner.
+- **The words round:** the captive is answered in Zahra's count before the sergeant; the letter gives
+  Malakor something to use ("finish your master's work below"); the Spanish terms and tenses follow the
+  earlier chapters (`aljibe`, `candil`, `sótano`; the perfect for tonight); Gonzalo going up does not say
+  the seal is shut; Zahra's reasons come after Álvar's "No."; the low last moment is something said
+  ("Sancha's. Still warm."), and the high one opens in the Order's Latin ("In manus tuas, Domine.");
+  Elena's farewells say she does not know what he is now; Gonzalo's standing aside is obedience ("I stand
+  here."); Sancha uses the game's word ("the first he forged"); the card's Spanish title is "El largo
+  sueño."; and the well's long talk moves among the stones.
+- **Two clips were added from the already-credited CC0 animation library**: `kneel` (Elena at the
+  seal) and `brace` (Álvar holding the arch, against its east jamb, Elena turned back in the conduit's
+  mouth for their last words, the arch's stones falling behind them).
+- **The staging:** the door opens from within on the voice's moment and the hall leads the party
+  straight through; the first lock fades in; Sancha and her men wait in the stair's passage undrawn
+  until her entrance; the win is seen before any fade; at "Novem. It is shut." the view is centred a
+  metre south of the group, so all stand above the dialogue box.
+- **Once her fight is won, what follows waits until those of hers withdrawing are gone,** and a walk
+  out held up in view takes the figure away in a moment's dark: in the last browser runs Gonzalo,
+  standing aside, met her men on the stair after her fall and was left at the way in.
+- **Doña Sancha reads as the fight's centre from behind and above:** a broad band of her mantle's pale
+  lining down her back and a pale hem as well as the collar, iron-grey hair under a bright circlet, a
+  little taller; her portrait was rendered again and its test now finds her hair and her circlet. The
+  ninth seal in the open casket is of the seals' own glowing stone. The recess where Gonzalo stands
+  aside has its floor cut with its side, so he reads as stepped back into the dark.
+- **The closing card is gone:** no room of the story rests now, so the resting card, its room
+  properties, texts and tests went; saves from builds that rested at it load and go on.
+- **The warm-up draws the first lock's dust and the pieces its scenes show later** (the cracked kerb
+  stones, the open casket): played after the title, Firefox held a frame of about half a second at the
+  collapse's first dust and second crack. Other hidden things stay hidden: drawing the hall's wheel
+  glows held a Continue into the hall a second longer.
+- **The unit suite runs five shards** dealt by measured weights, and the last lock's 552 combinations
+  are read sixteen at a time; the balance file still runs alone, its rows unchanged (none can drop to
+  five runs without its five seeds sitting on its bar).
+- **History of the build.** Commits that were not green alone: fba75d7 (until 0acbb02) and bc34259
+  (until 586f316) in Task 2; 1b928fe (until ebddf12) in Task 3; ca0377b (until 6fbbf22 and e3242f2) in
+  Task 4; and 308dbfb, whose suite left one way-out test red until fdf05f9. None was rewritten. The
+  beat's words, door, staging and collapse went in as one `feat:` (ca0377b), green only together.
+- **The beat's length:** from the last door to the closing screen about five minutes at a reading pace
+  with no fall (4.8–6.3 in the browser runs, with up to one fall), three to four at a clicking pace,
+  against the design's eight to ten for a first play. It was not padded.
+- **The budget, measured** (Task 5): the public build 66,315,545 bytes (63,807,905 at the live build's
+  commit) of 80 MB. In the first lock, its fight and its collapse, at least 57 frames a second in
+  Chromium, at four times CPU throttling too, and at least 59 in Firefox after the title's warm-up;
+  at most 42,506 drawn primitives (the ceiling is 250,000). The Firefox start no slower: the title
+  answers at 3.0–3.3 s; New game reaches the burning quarter at 12.5–12.9 s (12.7–13.0 before);
+  Continue at once into the hall at 16.9–17.0 s (16.8–17.0 before), into the first lock at
+  18.2–18.7 s, and on a save after the end the closing screen shows at 3.1–3.2 s, as the title answers. The
+  seven rooms' warm-up ends at about 19.7 s, and the first lock entered after it holds no frame over
+  51 ms.
+
+## Carried forward
+
+- **The plain clicker never wins a first try against Sancha:** 0 of 10 in every state. He gets
+  through by the tiring guard, within two falls with Gonzalo or without. The owner's call.
+- **The beat runs about five minutes** at a reading pace, against the design's eight to ten.
+- **What the full game must now honour:** Malakor alive, and told by Gonzalo "all of it" if Gonzalo
+  obeyed and went back up the stair; Elena out by the conduit with the casket shut and the ninth seal
+  set, Zahra with her, and Gonzalo with her if he chose; Doña Sancha felled (her blood on the stone) or
+  withdrawn up the stair with her men when the seal closed; what is under the well unnamed ("Something
+  the kings were right to lock."); Álvar under the stone, keeping his prayers (Alma 8 and over), her name
+  (5 to 7) or the Blood (4 and under), and the city forgetting the door.
+- **The sergeant in his bay** is spoken of by Zahra but never met again: alive or drained, his fate
+  after the collapse is unsaid.
+- **The sergeant's drink is wasted on a party that arrives with full Blood;** Zahra (80) can fall to
+  two bolts; an archer who first sees a target while the other is mid-cycle can land a bolt with the
+  other's next one.
+- **The look below:** the crossbow appears in the hand with the shot, not from the aim (the aim has no
+  signal a figure hears); the sergeant's lamp still burns after "Drain him" (its light is baked); his
+  head stays in the lamp's half-light; the crossbowman aims one-handed.
+- **The look of the last lock:** the ninth seal in the open casket is about six pixels across at the
+  game's camera; Sancha's lining band is broad and reads from far off as a pale cape with dark sides; at
+  the default turn Gonzalo aside stands in the dark with no floor drawn under him; the hall's wheel glows
+  are not warmed (a first turn may hold a frame in Firefox: not measured).
+- **Balance:** the rows are sensitive to what is loaded with a room: in this task's first run the
+  doorway's C2a read 9 of 10 at seeds 1000–1009 against its recorded 10 (bar 7), with no change of
+  mine; the doorway's rows move by a run either way. In the last suite L2a ended by her fall in 8 of 10
+  at seeds 1000-1009 (recorded 7), and the same at Sancha's old height played alone: drift, its wins
+  unchanged. The answerer wins every run in every state of the last lock (bars of 9 are blunt there).
+- **Starts and frames in Firefox:** a page opened straight into the first lock (the tests' `at=`)
+  links the fight's and the collapse's programs on first sight (no title warm-up); a fall's reload
+  holds a frame of about half a second while the room loads again; Continue into the gallery or the
+  Fragua still holds one frame of about 1.1 s; a fight in the way to the gate dipped once to 35 frames a
+  second.
+- **The prologue:** the night takes about 3.2 minutes at a reading pace; the descent about 4.7; with
+  `boy_at_gate`, on the run answer Elena waits for the boy's line before she runs; told to run, she passes
+  close by Álvar; the street reads twice its width at the default turn, the setts lighter than the house
+  fronts, a black patch of ground at one turn of the way to the gate, the bearded Blood-Forged's eyes two
+  pale dots close up; the boy among the dead and Malakor at the gate are hard to pick out.
+- **The fights' reading:** feeds on the two sergeants decide each win in the vault, and the Fury is
+  rare; in a crush, party and enemy bars differ by their frame and stem colour only; a plain clicker who
+  clicks a foe he is feeding on breaks his own feed.
+- **Systems:** a brain's stalled walk does not warn, so tests cannot see an enemy stuck against a wall;
+  staged figures have no collision; an unrelated engine error during a long staging wait ends the
+  conversation (a test's own error did so in this task); a game notice replacing a hint within 1.5 s of
+  its showing counts the hint as seen; the probe's `foe_details` lists staged enemies too.
+- **Words and texts:** the first hall's sealed lock still says "The last lock does not yield. Not yet."
+  before the hall is cleared; the Alma changes silently at the boy's choice, and "Alma" is not explained
+  before the Turning; the browser page's own failure messages are in English only.
+- **Tests:** no test hides the page in a browser; `tests/units/test_separation.gd` has a wall-clock wait
+  that failed once under shard load; with six shards a frame-timed conversation test failed, so the
+  suite runs five. The unit suite takes about nineteen minutes (five shards of about five and a half,
+  then the balance file alone, about thirteen and a half).
+- **Sound** is the next milestone.
