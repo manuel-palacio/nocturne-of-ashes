@@ -52,21 +52,28 @@ static func band(alma: int) -> String:
 ## and `variants` (every part of a line that depends on an answer: what is not in `must` must not be said).
 static func oracle(answers: Dictionary, alma: int, bled: bool) -> Dictionary:
 	var must: Array[String] = ["Something the kings were right to lock.", "\"Nine. I have closed eight.\"",
-		"The last lock is this one, the ninth seal.", "Álvar: I died once for that casket.", "Elena: Novem. It is shut.",
+		"The last lock is not iron: it is this, the ninth seal.", "Tonight I set it.",
+		"Elena: It is what keeps it shut.", "Zahra: I keep count.", "Álvar: I died once for that casket.", "Elena: Novem. It is shut.",
 		"Álvar: Elena. The arch is going"]
 	var by: Dictionary = {
-		"gate": {"run": ["You told me to run, and I ran. I looked back once", "I am running again. I will not forget it, Álvar."],
-			"stay": ["I stayed behind you, as you said.", "I will not watch this. God keep you, Álvar."]},
-		"boy": {"run": ["Álvar: And let a boy run on the way", "Elena: Nor did I, of any blade that night."],
-			"gate": ["Elena: A boy barred the gate behind me", "Álvar: He had a sword when I found him."],
-			"cut": ["Zahra: And cut down a boy on the way", "Elena: There were boys with swords in the quarter"],
+		"gate": {"run": ["You told me to run, and I ran. I looked back once", "Elena: Again, then. I do not know what you are now."],
+			"stay": ["I stayed behind you, as you said.", "I watched you fall once. I will not watch this."]},
+		"boy": {"run": ["Álvar: And let a boy run on the way", "Elena: Nobody learned whose, that night."],
+			"gate": ["Elena: A boy barred the gate behind me", "Álvar: He had a sword when I found him. I sent him without it."],
+			"cut": ["Zahra: And cut down a boy on the way", "Elena: There were boys with swords in the quarter that night. I do not know which one he was."],
 			"none": []},
-		"sergeant": {"fed": ["Enough to walk on; he left him by his lamp."], "drained": ["with his leg crushed. To the last."],
-			"left": ["and thirsty as he was, left him his blood."]},
-		"letter": {"kept": ["Álvar: Your letter. I told Malakor it burned.", "Elena: He did both.", "Gonzalo: Mail, on the stair. Not many."],
-			"handed": ["Álvar: I gave it to Malakor.", "He knew where I would go.", "Gonzalo: Mail, on the stair. Many."]},
+		"captive": {"dead": ["Zahra: From a crusader in Malakor's cellar, with his leg broken. To the last."],
+			"spared": ["Zahra: Not from the crusader in Malakor's cellar. He left him breathing."],
+			"drunk": ["Zahra: From a crusader in Malakor's cellar: a little, and he stopped."]},
+		"sergeant": {"fed": ["Zahra: And from a sergeant of the crusaders, in the cistern, with his leg crushed. Enough to walk on"],
+			"drained": ["Zahra: And from a sergeant of the crusaders, in the cistern, with his leg crushed. To the last."],
+			"left": ["Zahra: And he walked past a sergeant", "and, thirsty as he was, left him his blood."]},
+		"letter": {"kept": ["Álvar: Your letter. I told Malakor it burned.", "finish your master's work below.", "Elena: He did both.",
+			"Then I trust the man who carried it", "Gonzalo: Mail, on the stair. Not many."],
+			"handed": ["Álvar: I gave it to Malakor.", "my master's work, below. He knew where I would go.",
+			"And you will not be the only ones he has sent down.", "Gonzalo: Mail, on the stair. Many."]},
 		"gonzalo": {"choose": ["Gonzalo: I said I would choose when it came. It has come, Sancha.", "and Zahra and Gonzalo after her."],
-			"obey": ["Gonzalo: I will do as I was told. Nobody told me", "Gonzalo: It is shut, then. I will tell him what I saw", "and Zahra after her."]},
+			"obey": ["Gonzalo: My order was that nobody reaches what is under there.", "Gonzalo: I go up. I will tell him what I saw", "and Zahra after her."]},
 	}
 	var variants: Array[String] = []
 	for kind: String in by:
@@ -79,19 +86,19 @@ static func oracle(answers: Dictionary, alma: int, bled: bool) -> Dictionary:
 		"high": {"left": "walk past a full cup in the cistern, thirsty. I stand beside",
 			"fed": "drink from the sergeant and stop, and leave him his lamp. I stand beside",
 			"drained": "cross yourself in the cistern when the bolts stopped, and mean it. I stand beside"},
-		"mid": {"fed": "drink from the sergeant, and stop. Half of you is Malakor's.",
-			"left": "leave the sergeant his blood, thirsty as you were.",
-			"drained": "cross yourself at the bolts, and then drain the sergeant."},
-		"low": {"drained": "drain the sergeant to the last. And now you tell his first no.",
-			"fed": "drink from a man who could not stand. And now you tell his first no.",
-			"left": "go down every stair he sent you down. And now you tell his first no."},
+		"mid": {"fed": "drink from the sergeant, and stop. Half of you is Malakor's. Which half said no to her? I stay to find out.",
+			"left": "leave the sergeant his blood, thirsty as you were. Half of you is Malakor's. Which half said no to her? I stay to find out.",
+			"drained": "cross yourself at the bolts, and then drain the sergeant. Which of the two said no to her? I stay to find out."},
+		"low": {"drained": "drain the sergeant to the last. And now you say no to the first he forged. Do you mean it? I stay to see.",
+			"fed": "drink from a man who could not stand. And now you say no to the first he forged. Do you mean it? I stay to see.",
+			"left": "go down every stair he sent you down. And now you say no to the first he forged. Do you mean it? I stay to see."},
 	}
 	for each: String in reasons:
 		for sergeant: String in reasons[each]:
 			variants.append(reasons[each][sergeant])
 	must.append(reasons[band(alma)][answers.get("sergeant")])
-	var lasts: Dictionary = {"high": "Álvar: Into your hands, Lord.", "low_bled": "Álvar: Sancha's blood is on the stone",
-		"low": "Álvar: There is blood on the stone by my hand"}
+	var lasts: Dictionary = {"high": "Álvar: In manus tuas, Domine. I held what I could.", "low_bled": "Álvar: Sancha's. Still warm.",
+		"low": "Álvar: Still warm."}
 	variants.append_array(lasts.values())
 	var last: String = band(alma) if band(alma) != "low" or not bled else "low_bled"
 	if lasts.has(last):
@@ -99,7 +106,7 @@ static func oracle(answers: Dictionary, alma: int, bled: bool) -> Dictionary:
 	var cards: Dictionary = {"high": "Álvar kept his prayers", "mid": "Álvar kept her name", "low": "Álvar kept the Blood"}
 	variants.append_array(cards.values())
 	must.append(cards[band(alma)])
-	return {"must": must, "variants": variants}
+	return {"must": must, "variants": variants, "by": by}
 
 
 ## Asserts `said` (lines, and the cards' bodies) holds what `oracle()` says for `answers`, `alma`, `bled`:
@@ -116,6 +123,17 @@ func assert_answered(said: Array[String], answers: Dictionary, alma: int, bled: 
 	for line: String in said:
 		assert_false(seen.has(line), "%s: said once: %s" % [why, line])
 		seen[line] = true
+	# Zahra's count in its order: the captive first, then the sergeant, then her close.
+	var at := func(part: String) -> int:
+		for index: int in said.size():
+			if said[index].contains(part):
+				return index
+		return -1
+	var captive: int = at.call((expected.by.captive[answers.get("captive")] as Array)[0])
+	var sergeant: int = at.call((expected.by.sergeant[answers.get("sergeant")] as Array)[0])
+	var close: int = at.call("Zahra: I keep count.")
+	assert_true(captive >= 0 and captive < sergeant and sergeant < close,
+		"%s: the captive, then the sergeant, then her count (%d, %d, %d)" % [why, captive, sergeant, close])
 	var reasons: int = said.filter(func(line: String) -> bool: return line.begins_with("Zahra: I watched you")).size()
 	assert_eq(reasons, 1, "%s: one reason from Zahra" % why)
 	if band(alma) == "mid":
@@ -279,6 +297,7 @@ static func answers_of(state: GameState) -> Dictionary:
 			else "left")
 	return {"gate": "run" if state.has_flag(&"told_elena_to_run") else "stay", "boy": boy,
 		"letter": "kept" if state.has_flag(&"kept_letter") else "handed", "sergeant": sergeant,
+		"captive": "dead" if state.has_flag(&"captive_dead") else "spared" if state.has_flag(&"captive_spared") else "drunk",
 		"gonzalo": "choose" if state.has_flag(&"gonzalo_told_to_choose") else "obey"}
 
 
@@ -697,9 +716,9 @@ func test_the_spanish_plays_the_same_story() -> void:
 		assert_eq(speaker_shown, ["Doña Sancha"] as Array[String], "%s: her name in the box" % language)
 		flags[language] = main.state.flags_with_prefix(&"").filter(func(f: StringName) -> bool: return not String(f).begins_with("hint_"))
 		if language == "es":
-			assert_false(way.lines_with("Así que este es el fraile que hizo en la puerta.").is_empty(), "in Spanish")
+			assert_false(way.lines_with("Así que este es el fraile que forjó en la puerta del Tajo.").is_empty(), "in Spanish")
 			assert_true(way.lines_with("So this is the friar").is_empty(), "nothing left in English")
-			assert_false(way.cards.filter(func(c: String) -> bool: return c.begins_with("El Largo Sueño.")).is_empty(), "the card in Spanish")
+			assert_false(way.cards.filter(func(c: String) -> bool: return c.begins_with("El largo sueño.")).is_empty(), "the card in Spanish")
 		Story.finish(main)
 		main.queue_free()
 		await wait_process_frames(2)

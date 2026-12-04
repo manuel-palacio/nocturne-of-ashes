@@ -176,8 +176,8 @@ test('L4: the probe at the last door, Gonzalo standing out, the letter handed ov
   console.log(`[${test.info().project.name}] L4 from the last door at a clicking pace: ${minutes.toFixed(1)} min, `
     + `${seen.lines.length} lines, falls ${seen.fell}, won by ${seen.won}`);
   expect(seen.lines).toContain('Mail, on the stair. Many.');
-  expect(seen.lines).toContain('I will do as I was told. Nobody told me to raise this against you, Álvar.');
-  expect(seen.lines).toContain('It is shut, then. I will tell him what I saw, Álvar. All of it.');
+  expect(seen.lines).toContain('My order was that nobody reaches what is under there. She is seeing to it. I stand here.');
+  expect(seen.lines).toContain('I go up. I will tell him what I saw, Álvar. All of it.');
   expect(gonzaloAside).toBe(true);
   s = await state(page);
   expect(s.flags).toContain('gonzalo_went_up');
@@ -196,6 +196,6 @@ test('the last lock in Spanish, L4, at a clicking pace', async ({ page }) => {
   expect(s.end).toBe(true);
   expect(s.flags).toEqual(expect.arrayContaining(['lock_well_spoken', 'lock_sancha_spoke', 'lock_collapsed']));
   expect(seen.lines).toContain('Novem. Está cerrado.');
-  expect(seen.cards[0]).toContain('El Largo Sueño.');
+  expect(seen.cards[0]).toContain('El largo sueño.');
   expect(errors).toEqual([]);
 });

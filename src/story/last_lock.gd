@@ -50,7 +50,7 @@ const LANDINGS: Array[StringName] = [&"Landing_Fall2", &"Landing_Fall5", &"Landi
 ## How far from a landing a fallen body is moved, in metres: beyond `SceneRunner.DROP_CLEAR`.
 const LANDING_CLEAR: float = 1.5
 ## The room's two hints (`Hints.declare()`), English source texts.
-const EYE_HINT: String = "Stilled by her eye, a companion is freed when any of you strikes her."
+const EYE_HINT: String = "A companion stilled by her eye is freed when any of you strikes her."
 const SEAL_HINT: String = "Hold until the ninth seal closes."
 
 ## The figures walked in at Sancha's entrance in this visit: drawn from then on.

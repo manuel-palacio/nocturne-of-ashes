@@ -449,22 +449,22 @@ msgid "Begin again"
 msgstr "Volver a empezar"
 
 msgid "The Long Sleep."
-msgstr "El Largo Sueño."
+msgstr "El largo sueño."
 
-msgid "Stilled by her eye, a companion is freed when any of you strikes her."
-msgstr "Si su ojo paraliza a un compañero, queda libre en cuanto cualquiera de los tuyos la golpea."
+msgid "A companion stilled by her eye is freed when any of you strikes her."
+msgstr "Un compañero paralizado por su ojo queda libre en cuanto alguno de los tuyos la golpea."
 
 msgid "Hold until the ninth seal closes."
 msgstr "Resiste hasta que se cierre el noveno sello."
 
 msgid "Not now. Elena is at the well."
-msgstr "Ahora no. Elena está en el pozo."
+msgstr "Ahora no. Elena está junto al pozo."
 
 msgid "Elena went out by the conduit with the casket shut, and Zahra and Gonzalo after her. Under the stone, Álvar kept his prayers, and the city forgot the door."
 msgstr "Elena salió por el conducto con la arqueta cerrada, y Zahra y Gonzalo tras ella. Bajo la piedra, Álvar guardó sus oraciones, y la ciudad olvidó la puerta."
 
 msgid "Elena went out by the conduit with the casket shut, and Zahra and Gonzalo after her. Under the stone, Álvar kept her name, and the city forgot the door."
-msgstr "Elena salió por el conducto con la arqueta cerrada, y Zahra y Gonzalo tras ella. Bajo la piedra, Álvar guardó su nombre, y la ciudad olvidó la puerta."
+msgstr "Elena salió por el conducto con la arqueta cerrada, y Zahra y Gonzalo tras ella. Bajo la piedra, Álvar guardó el nombre de Elena, y la ciudad olvidó la puerta."
 
 msgid "Elena went out by the conduit with the casket shut, and Zahra and Gonzalo after her. Under the stone, Álvar kept the Blood, and the city forgot the door."
 msgstr "Elena salió por el conducto con la arqueta cerrada, y Zahra y Gonzalo tras ella. Bajo la piedra, Álvar guardó la Sangre, y la ciudad olvidó la puerta."
@@ -473,7 +473,7 @@ msgid "Elena went out by the conduit with the casket shut, and Zahra after her. 
 msgstr "Elena salió por el conducto con la arqueta cerrada, y Zahra tras ella. Bajo la piedra, Álvar guardó sus oraciones, y la ciudad olvidó la puerta."
 
 msgid "Elena went out by the conduit with the casket shut, and Zahra after her. Under the stone, Álvar kept her name, and the city forgot the door."
-msgstr "Elena salió por el conducto con la arqueta cerrada, y Zahra tras ella. Bajo la piedra, Álvar guardó su nombre, y la ciudad olvidó la puerta."
+msgstr "Elena salió por el conducto con la arqueta cerrada, y Zahra tras ella. Bajo la piedra, Álvar guardó el nombre de Elena, y la ciudad olvidó la puerta."
 
 msgid "Elena went out by the conduit with the casket shut, and Zahra after her. Under the stone, Álvar kept the Blood, and the city forgot the door."
 msgstr "Elena salió por el conducto con la arqueta cerrada, y Zahra tras ella. Bajo la piedra, Álvar guardó la Sangre, y la ciudad olvidó la puerta."

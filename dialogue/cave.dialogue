@@ -227,7 +227,7 @@ if has_flag("told_elena_to_run")
 else
 	Elena: I stayed behind you, as you said. Then I asked you to forgive me, and left you lying at the gate. [ID:cave_9a0103]
 Álvar: You got out. [ID:cave_9a0104]
-Elena: Not here. Come down, all of you, and quickly. [ID:cave_9a0105]
+Elena: Not here, in the door. Come through, all of you, and quickly. [ID:cave_9a0105]
 do follow("elena")
 do fade_out(1.0)
 => END
