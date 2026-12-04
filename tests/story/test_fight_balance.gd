@@ -850,8 +850,36 @@ func test_below_a_plain_clicker_wins_each_fight_within_three_falls() -> void:
 #   restart (`Main.reload_checkpoint()`: the guard tires from the first fall, `Room.tires_from_fall`)
 #   until he wins, or `MOST_FALLS`. His first-try wins are recorded, not barred.
 #
-# Bars (the brief's): the answerer wins at least 7 of 10 in L1-L3 and 6 in L4; the plain clicker is
-# through within three falls (`FALLS_BAR`) in at least 9 of 10. Tables: below, by the file's rule.
+# Bars by the file's rule (one win looser than the worse of two measured ten-run passes, never looser
+# than the target): the target is the answerer winning at least 7 of 10 in L1-L3 and 6 in L4, and the
+# plain clicker through within three falls (`FALLS_BAR`) in at least 9 of 10.
+#
+#   row  bar (of 10)                      measured, seeds 1000 / 1010              target
+#   L1a  answerer wins >= 9               10 / 10 (all by her fall, 51 / 50 s)     >= 7
+#   L2a  answerer wins >= 9               10 / 10 (all by her fall, 54 / 53 s)     >= 7
+#   L3a  answerer wins >= 9               10 / 10 (all by the clock)               >= 7
+#   L4a  answerer wins >= 9               10 / 10 (all by the clock)               >= 6
+#   L1f  clicker within 3 falls >= 9      10 / 10 (falls 2 2 2 2 2 2 1 1 2 2 /     >= 9
+#                                                  1 1 1 1 1 1 1 2 1 1)
+#   L2f  clicker within 3 falls >= 9      10 / 10 (2 1 2 2 2 2 1 2 2 2 /           >= 9
+#                                                  2 2 2 1 2 1 1 2 2 2)
+#   L3f  clicker within 3 falls >= 9      10 / 10 (3 in every run, both passes)    >= 9
+#   L4f  clicker within 3 falls >= 9      10 / 10 (3 in every run, both passes)    >= 9
+#
+# Not bars, measured: the plain clicker's first try wins 0 of 10 in every state, both passes (the
+# answerer's 10); he wins by her fall once the guard has tired (L1, L2 at 0.8 or 0.6; L3, L4 only at the
+# floor, 0.4, with 40-87 health to spare). The answerer with Gonzalo fells her (a party of three cuts
+# her down in about 50 s of the helper's clock); without him he holds until the seal closes. The clock's
+# 75 s reads 64.3 s on the helper's clock (`VaultFight.clock()`, which counts six physics ticks a look
+# while seven pass). The answerer's runs differ little from seed to seed (the party's jitter is the only
+# variation; the fight then plays alike): five seeds sit on every bar here, so every row plays the full
+# ten in the suite.
+#
+# The numbers so measured: Doña Sancha (`scenes/units/sancha.tscn`) 2000 health, a meal only at a
+# twentieth of it (`Unit.feed_below`), a blow of 20 every 3 s wound up for 0.9 s with her feet planted
+# (`MeleeAttack.plants`: a step back half a second after the swing is seen escapes it), Iron Sinew x1.6
+# for 6 s every 15 s, the Baleful Eye 4 s every 12 s; her men 40 health and a blow of 3 (`Room.spawn_health`,
+# `Room.spawn_blow`); a feed below worth 10 Blood (the Cave's); the seal's clock 75 s.
 
 ## The fight's four states, each a row group: Gonzalo with them (told to choose) or standing out (told to
 ## obey); the letter kept (Sancha comes with two Blood-Forged) or handed over (with four).
@@ -866,8 +894,8 @@ const LOCK_STATES: Dictionary = {
 ## the Cave left them. Their health is whole: they catch their breath as Sancha's talk begins
 ## (`LastLock`).
 const AT_THE_WELL: Dictionary = {&"alvar": 10, &"zahra": 10, &"gonzalo": 30}
-## The answerer's share of wins, at least, by state.
-const LOCK_BARS: Dictionary = {"L1": 0.7, "L2": 0.7, "L3": 0.7, "L4": 0.6}
+## The answerer's share of wins, at least, by state (the table above).
+const LOCK_BARS: Dictionary = {"L1": 0.9, "L2": 0.9, "L3": 0.9, "L4": 0.9}
 
 ## The game time of the talk to the fight: the door's moment, Elena's talk and Sancha's, at most.
 const LOCK_TALK_LIMIT: float = 240.0
