@@ -185,6 +185,16 @@ func toughen(health: int) -> void:
 	_tuned_max_health = stats.max_health
 
 
+## Gives the unit's melee `damage` as its tuned blow in place of its kind's (`Room.spawn_blow`), before it
+## enters the tree; a later `tire()` scales from it.
+func strike_with(damage: int) -> void:
+	var melee := get_node_or_null(^"Melee") as MeleeAttack
+	if melee == null:
+		return
+	melee.damage = maxi(damage, 1)
+	_tuned_blow = melee.damage
+
+
 ## Weakens this unit, before it enters the tree, to `share` of its tuned strength, as a guard tired by
 ## Álvar's falls (`Encounter.guard_strength`): its maximum health and its melee blow are both scaled by
 ## `share`, rounded and never under 1. The scene's numbers are left as they are. Each call derives from

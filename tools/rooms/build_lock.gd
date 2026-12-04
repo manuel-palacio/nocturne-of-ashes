@@ -51,6 +51,11 @@ const CONDUIT_LENGTHS: int = 8
 const STAIR_LENGTHS: int = 3
 ## The fight's clock, in seconds (the plan's 90; Task 4 tunes it between 75 and 105).
 const FIGHT_CLOCK: float = 90.0
+## The Blood-Forged here are the ambush's, mortal now to a vampire's blade: ordinary enemies, not the
+## prologue's unbeatable ones (their scene's health).
+const FORGED_HEALTH: int = 40
+## Their blow, the same: an ordinary man's (the scene's 7 is the prologue's, against a mortal).
+const FORGED_BLOW: int = 3
 const SEAL_COLOUR := Color(1.0, 0.82, 0.5)
 ## Where Elena kneels at the ninth seal, inside the ring: beside it, to its north-west, so the camera
 ## from the south sees the seal's sign fill in front of her, not hidden by her, and her face as she works.
@@ -128,6 +133,10 @@ func _first_lock() -> void:
 	room.set("staged_spawns", staged)
 	room.set("spawn_kinds", {&"EnemySpawnSancha": &"sancha", &"EnemySpawnForged1": &"blood_forged",
 			&"EnemySpawnForged2": &"blood_forged", &"EnemySpawnForged3": &"blood_forged", &"EnemySpawnForged4": &"blood_forged"})
+	room.set("spawn_health", {&"EnemySpawnForged1": FORGED_HEALTH, &"EnemySpawnForged2": FORGED_HEALTH,
+			&"EnemySpawnForged3": FORGED_HEALTH, &"EnemySpawnForged4": FORGED_HEALTH})
+	room.set("spawn_blow", {&"EnemySpawnForged1": FORGED_BLOW, &"EnemySpawnForged2": FORGED_BLOW,
+			&"EnemySpawnForged3": FORGED_BLOW, &"EnemySpawnForged4": FORGED_BLOW})
 	room.set("spawn_dresses", {&"EnemySpawnForged2": load(DRESS % "blood_forged_shorn"),
 			&"EnemySpawnForged4": load(DRESS % "blood_forged_shorn")})
 	var floor_node := _group(region, "Floor")

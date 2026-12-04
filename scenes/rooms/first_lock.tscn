@@ -117,6 +117,18 @@ spawn_kinds = {
 &"EnemySpawnForged4": &"blood_forged",
 &"EnemySpawnSancha": &"sancha"
 }
+spawn_health = {
+&"EnemySpawnForged1": 40,
+&"EnemySpawnForged2": 40,
+&"EnemySpawnForged3": 40,
+&"EnemySpawnForged4": 40
+}
+spawn_blow = {
+&"EnemySpawnForged1": 3,
+&"EnemySpawnForged2": 3,
+&"EnemySpawnForged3": 3,
+&"EnemySpawnForged4": 3
+}
 spawn_dresses = {
 &"EnemySpawnForged2": ExtResource("e2"),
 &"EnemySpawnForged4": ExtResource("e2")

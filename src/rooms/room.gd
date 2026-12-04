@@ -26,6 +26,10 @@ const BESIDE_NPC: float = 2.0
 ## sturdier where a room's fight asks it (the gallery's men-at-arms, under the crossbows). A tired guard
 ## tires from it (`Unit.tire()`).
 @export var spawn_health: Dictionary = {}  # StringName marker -> int
+## The melee blow of the enemy spawned at a marker, by marker name, in place of its kind's: lighter where a
+## kind is met again as something less (the first lock's Blood-Forged, mortal now, not the prologue's).
+## A tired guard tires from it (`Unit.tire()`).
+@export var spawn_blow: Dictionary = {}  # StringName marker -> int
 ## What the enemy at a marker wears in place of its kind's own dress, by marker name.
 @export var spawn_dresses: Dictionary = {}  # StringName marker -> Dress
 ## The enemy markers whose enemies wait for the story to start their fight (`Encounter.wake()`), by

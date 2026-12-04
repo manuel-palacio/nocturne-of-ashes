@@ -171,6 +171,8 @@ func begin(room: Room, state: GameState, parent: Node) -> void:
 		enemy.set_meta(&"marker", StringName(marker.name))
 		if room.spawn_health.has(StringName(marker.name)):
 			enemy.toughen(int(room.spawn_health[StringName(marker.name)]))
+		if room.spawn_blow.has(StringName(marker.name)):
+			enemy.strike_with(int(room.spawn_blow[StringName(marker.name)]))
 		if guard_strength < 1.0:
 			enemy.tire(guard_strength)
 		parent.add_child(enemy)

@@ -330,3 +330,25 @@ func test_the_gallerys_men_have_their_rooms_health_and_tire_from_it() -> void:
 	await wait_physics_frames(3)
 	man = _encounter().enemy_named(&"EnemySpawnMan1")
 	assert_eq(man.stats.max_health, 68, "tired from 170")
+
+
+## Booting the first lock, its Blood-Forged are the ambush's men, mortal now: the room's health and blow
+## (`Room.spawn_health`, `Room.spawn_blow`), not their scene's (the prologue's, a fight that cannot be
+## won), and a tired guard is tired from those.
+func test_the_first_locks_blood_forged_have_their_rooms_health_and_blow_and_tire_from_them() -> void:
+	await _boot_in(&"first_lock")
+	var room: Room = main.room
+	for marker: StringName in LastLock.FORGED:
+		var man: Unit = _encounter().enemy_named(marker)
+		assert_eq(man.stats.max_health, int(room.spawn_health[marker]), "%s: the room's health" % marker)
+		assert_eq((man.get_node("Melee") as MeleeAttack).damage, int(room.spawn_blow[marker]), "%s: the room's blow" % marker)
+		assert_lt(man.stats.max_health, 1500, "%s: mortal, not the prologue's" % marker)
+	var falls: Dictionary = main.get(&"_falls")
+	while main.guard_strength() > Main.TIRING_FLOOR:
+		falls[main.room.room_id] = int(falls.get(main.room.room_id, 0)) + 1
+	main.reload_checkpoint()
+	await wait_physics_frames(3)
+	var first: Unit = _encounter().enemy_named(LastLock.FORGED[0])
+	assert_eq(first.stats.max_health, roundi(int(main.room.spawn_health[LastLock.FORGED[0]]) * Main.TIRING_FLOOR), "tired health")
+	assert_eq((first.get_node("Melee") as MeleeAttack).damage,
+			maxi(roundi(int(main.room.spawn_blow[LastLock.FORGED[0]]) * Main.TIRING_FLOOR), 1), "tired blow")
