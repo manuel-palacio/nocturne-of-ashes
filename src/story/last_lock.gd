@@ -74,11 +74,15 @@ func setup(for_chapter: StringName, context: ChapterContext) -> void:
 
 
 func begin_room(room: Room, state: GameState) -> void:
+	var through_the_door: bool = _sent_through
 	super(room, state)
 	_entering.clear()
 	_sent_through = false
 	if room.room_id != FIRST_LOCK:
 		return
+	# Come through the door, whose moment ended dark: the room begins dark and Elena's talk fades it in.
+	if through_the_door and _scene != null:
+		_scene.darken()
 	_declare_lock_hints()
 	_keep_the_stair_unseen()
 

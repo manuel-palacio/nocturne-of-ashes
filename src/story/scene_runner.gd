@@ -311,6 +311,14 @@ func next_frame() -> void:
 	await _drawn
 
 
+## Holds the screen black at once, as a room is entered from a scene that went dark in the room before
+## (the first lock, through the last door): it is lifted by the next scene's `fade_in()`, or as any
+## conversation ends.
+func darken() -> void:
+	_fade_token += 1
+	_hud.set_fade(1.0)
+
+
 ## Fades the screen to black over `seconds`.
 func fade_out(seconds: float) -> void:
 	await _fade_to(1.0, seconds)

@@ -985,10 +985,12 @@ func _seals_bar_in(language: String) -> void:
 	assert_true(marks.seal_bar_shown(), "%s: the seal's bar shown in the fight" % language)
 	assert_eq(marks.seal_name(), "Elena", language)
 	var elena: Unit = _scene().figure("elena")
-	var over: Vector2 = main.rig.camera().unproject_position(elena.global_position)
-	assert_lt(marks.seal_bar_rect().get_center().distance_to(over + Vector2(0, -marks.seal_bar_rect().size.y)), 120.0,
-			"%s: over her kneeling figure" % language)
-	assert_lt(marks.seal_bar_rect().end.y, over.y, "%s: above her" % language)
+	var feet: Vector2 = main.rig.camera().unproject_position(elena.global_position)
+	var head: Vector2 = main.rig.camera().unproject_position(elena.global_position + Vector3.UP * 1.3)
+	var bar: Rect2 = marks.seal_bar_rect()
+	assert_lt(absf(bar.get_center().x - feet.x), 40.0, "%s: over her kneeling figure (%s, feet %s)" % [language, bar, feet])
+	assert_lt(bar.end.y, feet.y, "%s: above her" % language)
+	assert_gt(bar.end.y, head.y - 3.0 * (feet.y - head.y), "%s: near her head, not far above" % language)
 	var hint := main.find_child("HintLabel", true, false) as Label
 	var said: Array[String] = []
 	var near_text: String = "The seal is almost shut." if language == "en" else "El sello está a punto de cerrarse."
@@ -1024,3 +1026,64 @@ func test_a_fight_without_a_clock_shows_no_seals_bar() -> void:
 	for step: int in 30:
 		await wait_physics_frames(1)
 		assert_false(marks.seal_bar_shown())
+
+
+# --- The door and the arrival (fix round 1: S6) ---
+
+## Through the opened door the first lock is not cut to from black: it begins dark and fades in, over
+## at least half a second, before Elena's first word.
+func test_the_first_lock_fades_in_on_arrival() -> void:
+	await _boot(LockWay.at_the_door({"gate": "run", "letter": "kept"}, 7))
+	var seen: Dictionary = {"first": -1.0, "rise": 0, "before_word": -1.0}
+	var watch := func() -> void:
+		if main.room == null or main.room.room_id != LastLock.FIRST_LOCK or seen.before_word >= 0.0:
+			return
+		if seen.first < 0.0:
+			seen.first = main.hud.fade()
+		seen.rise += 1 if main.hud.fade() < 0.99 and main.hud.fade() > 0.01 else 0
+		if main.is_talking() and not main.dialogue.line_text().is_empty():
+			seen.before_word = main.hud.fade()
+	get_tree().physics_frame.connect(watch)
+	await LockWay.new(main, LockWay.End.NONE).play(self, 60.0, func(w: LockWay) -> bool: return seen.before_word >= 0.0)
+	get_tree().physics_frame.disconnect(watch)
+	assert_gt(seen.first, 0.99, "the room's first frame is dark")
+	assert_gte(seen.rise, 25, "it fades in over frames, not at once")
+	assert_eq(seen.before_word, 0.0, "lit before her first word")
+
+
+## The door's leaves swing open clear of Elena standing in the doorway: no leaf comes within her body
+## as it turns.
+func test_the_doors_leaves_swing_clear_of_elena() -> void:
+	await _boot(LockWay.at_the_door({"gate": "run", "letter": "kept"}, 7))
+	var nearest: Array[float] = [INF]
+	# Looked up each frame: the hall and her figure there go as the party goes through.
+	var watch := func() -> void:
+		if main.room == null or main.room.room_id != CaveDescent.HALL_OF_LOCKS:
+			return
+		var elena := main.room.find_child("ElenaInTheDoorway", true, false) as Node3D
+		if elena == null or not elena.visible:
+			return
+		var her := Vector2(elena.global_position.x, elena.global_position.z)
+		for leaf_name: String in ["LastDoorLeafWest", "LastDoorLeafEast"]:
+			var leaf := main.room.find_child(leaf_name, true, false) as Node3D
+			for node: Node in leaf.find_children("*", "MeshInstance3D", true, false):
+				var mesh := node as MeshInstance3D
+				var box: AABB = mesh.get_aabb()
+				# The leaf's footprint: its box's four corners on the floor, as it stands turned now.
+				var corners: PackedVector2Array = []
+				for corner: Vector3 in [box.position, box.position + Vector3(box.size.x, 0, 0),
+						box.position + Vector3(box.size.x, 0, box.size.z), box.position + Vector3(0, 0, box.size.z)]:
+					var at: Vector3 = mesh.global_transform * corner
+					corners.append(Vector2(at.x, at.z))
+				var distance: float = 0.0
+				if not Geometry2D.is_point_in_polygon(her, corners):
+					distance = INF
+					for k: int in 4:
+						var closest: Vector2 = Geometry2D.get_closest_point_to_segment(her, corners[k], corners[(k + 1) % 4])
+						distance = minf(distance, closest.distance_to(her))
+				nearest[0] = minf(nearest[0], distance)
+	get_tree().physics_frame.connect(watch)
+	await LockWay.new(main, LockWay.End.NONE).play(self, 60.0, func(w: LockWay) -> bool: return w.main.room.room_id == LastLock.FIRST_LOCK)
+	get_tree().physics_frame.disconnect(watch)
+	assert_lt(nearest[0], INF, "the leaves seen with her there")
+	assert_gt(nearest[0], 0.3, "no leaf within her body as it swings (nearest %.2f m)" % nearest[0])

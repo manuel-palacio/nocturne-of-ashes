@@ -627,7 +627,9 @@ func _hall() -> void:
 	# the party (`Npc.show_by()`); nothing to say to her there.
 	var elena := (load(NPC) as PackedScene).instantiate() as Node3D
 	elena.name = "ElenaInTheDoorway"
-	elena.position = Vector3(0, 0, -APOTHEM - 0.7)
+	# On the stair's third tread, back from where the leaves' free edges pass as they swing (1.5 m about
+	# their hinges): clear of them by more than her body.
+	elena.position = Vector3(0, -0.6, -APOTHEM - 1.8)
 	elena.set("dress", load(DRESS % "elena"))
 	elena.set("label", "Elena")
 	elena.set("shown_if", &"last_door_open")

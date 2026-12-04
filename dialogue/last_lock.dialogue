@@ -1,5 +1,6 @@
 ~ well
 do shift_view(0, 2.5)
+do fade_in(1.0)
 do walk("elena", "Mark_Talk3")
 do walk("alvar", "elena")
 do walk("zahra", "alvar")
