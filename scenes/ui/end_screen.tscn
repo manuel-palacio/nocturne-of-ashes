@@ -84,6 +84,14 @@ mouse_filter = 2
 horizontal_alignment = 1
 autowrap_mode = 3
 
+[node name="KeptLabel" type="Label" parent="Column"]
+auto_translate_mode = 2
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="Gap" type="Control" parent="Column"]
 custom_minimum_size = Vector2(0, 18)
 layout_mode = 2

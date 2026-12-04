@@ -96,6 +96,39 @@ func has_finished(chapter: StringName) -> bool:
 	return _finished().has(String(chapter))
 
 
+## Where a copy of the state after the end is kept: beside the save, as the record of the chapters
+## finished is, so that a new game, which replaces the save, keeps the ending's choices for what comes
+## later.
+func ending_path() -> String:
+	return path.get_basename() + "_ending.json"
+
+
+## Keeps a copy of `state`, the state after the end (`ending_path()`); false when it cannot be written.
+func record_ending(state: GameState) -> bool:
+	var file := FileAccess.open(ending_path(), FileAccess.WRITE)
+	if file == null:
+		return false
+	var written: bool = file.store_string(JSON.stringify(state.to_dict()))
+	file.close()
+	return written
+
+
+## The copy of the state after the end (`record_ending()`); null when there is none or it is unusable.
+func load_ending() -> GameState:
+	if not FileAccess.file_exists(ending_path()):
+		return null
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(ending_path())) != OK:
+		return null
+	return GameState.from_dict(json.data)
+
+
+## Removes the copy of the state after the end, as a browser's site data cleared would.
+func forget_ending() -> void:
+	if FileAccess.file_exists(ending_path()):
+		DirAccess.remove_absolute(ending_path())
+
+
 ## Removes the record of the chapters finished, as a browser's site data cleared would.
 func forget_finished() -> void:
 	if FileAccess.file_exists(finished_path()):

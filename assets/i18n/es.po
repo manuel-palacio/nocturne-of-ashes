@@ -427,6 +427,12 @@ msgstr "Gracias por jugar."
 msgid "Begin again"
 msgstr "Volver a empezar"
 
+msgid "Your game is saved: the ending you reached is kept."
+msgstr "Tu partida está guardada: se conserva el final al que has llegado."
+
+msgid "This browser is not keeping saves: this ending lasts until the page is closed."
+msgstr "Este navegador no guarda las partidas: este final dura hasta que se cierre la página."
+
 msgid "The Long Sleep."
 msgstr "El largo sueño."
 

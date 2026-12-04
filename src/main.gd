@@ -16,7 +16,9 @@ extends Node3D
 ## New game offers both beginnings.
 ## The story's first part ends when a conversation asks for it (`end_story()`): the state rests "after
 ## the end" (`GameState.after_the_end`, saved), the end is recorded beside the save as the prologue's is
-## (`Chapters.STORY_END`), and the closing screen (`EndScreen`) shows, holding the world and the input.
+## (`Chapters.STORY_END`), with a copy of that state (`SaveStore.record_ending()`, which a new game's
+## save does not replace), and the closing screen (`EndScreen`) shows, holding the world and the input,
+## saying whether the ending is kept.
 ## Continue on a save after the end shows that screen, not a room; its Begin again gives way to the
 ## title, offering the two beginnings at once.
 ##
@@ -494,18 +496,22 @@ func end_story() -> void:
 		return
 	state.after_the_end = true
 	checkpoint()
+	var kept: bool = false
 	if store != null:
 		store.record_finished(Chapters.STORY_END)
-	_open_end()
+		var copied: bool = store.record_ending(state)
+		kept = not _last_write_failed and copied and store.keeps_saves()
+	_open_end(kept)
 
 
-## Shows the closing screen, holding the world and the input until Begin again.
-func _open_end() -> void:
+## Shows the closing screen, holding the world and the input until Begin again; it says the ending is
+## kept when `kept`, else that this browser keeps no saves.
+func _open_end(kept: bool = true) -> void:
 	hud.hide_story_card()
 	input.cancel_targeting()
 	input.enabled = false
 	_world_hold.set_held(END_HOLD, true)
-	_end_screen.open()
+	_end_screen.open(kept)
 
 
 ## Begin again, on the closing screen: the title, offering the two beginnings at once. Escape takes
@@ -622,7 +628,8 @@ func _play(from: GameState) -> void:
 	# A save that rests after the end shows the closing screen, held as the title held the world.
 	if from.after_the_end and boot == Boot.STORY and _end_screen != null:
 		state = from
-		_open_end()
+		# A save read after the end is one kept.
+		_open_end(true)
 		if is_title_open():
 			_title.close()
 			_world_hold.set_held(&"title", false)

@@ -27,3 +27,4 @@ static func finish(main: Variant) -> void:
 	if is_instance_valid(main) and (main as Main).store != null:
 		main.store.clear()
 		main.store.forget_finished()
+		main.store.forget_ending()
