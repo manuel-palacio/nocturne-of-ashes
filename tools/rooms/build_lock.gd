@@ -332,7 +332,14 @@ func _first_lock() -> void:
 	# Álvar holds the arch (at its south foot: whichever way he comes, he stands 1.5 m or more from where
 	# its stones land), and where they are gone (beyond every view).
 	_marker(room, "Mark_Conduit", Vector3(0, 0, -8.3))
-	_facing_marker("Mark_Arch", Vector3(0, 0, -8.5), Vector3(0, 0, 1))
+	# Where Alvar holds the arch: in its opening against its east jamb, bracing it (walked to closely).
+	_facing_marker("Mark_Arch", Vector3(0.45, 0, -9.2), Vector3(0, 0, 1))
+	# Where Elena waits as the others go out, west of the conduit's mouth on the room's side; then where
+	# she stands in the mouth beyond him, turned back, for their last words (gone before the arch falls).
+	_facing_marker("Mark_ElenaWait", Vector3(-1.4, 0, -7.8), Vector3(0, 0, 1))
+	_facing_marker("Mark_ElenaBack", Vector3(-0.3, 0, -9.75), Vector3(0, 0, 1))
+	# The arch's east jamb, which he braces against (`face`).
+	_marker(room, "Mark_ArchJamb", Vector3(1.0, 0, -9.25))
 	_marker(room, "Mark_Out", Vector3(0, 0, -24.0))
 	# Where a companion stands out of the fight: in the recess, off its ground and every path.
 	_facing_marker("Mark_GonzaloAside", aside * (WALL_LINE + 1.4), -aside)
@@ -357,7 +364,8 @@ func _first_lock() -> void:
 	for k: int in 5:
 		var landing := Marker3D.new()
 		landing.name = "Landing_ArchStone%d" % (k + 1)
-		landing.position = Vector3(-0.6 + 0.3 * k, 0.2, -10.6 - 0.25 * (k % 2))
+		# Into the conduit behind the man holding the arch, more than 1.5 m from him, once Elena has gone.
+		landing.position = Vector3(-0.6 + 0.3 * k, 0.2, -10.95 - 0.25 * (k % 2))
 		_own(landing, room)
 	for spec: Array in [["Dust_Kerb", Vector3(0, 0.62, -1.05)], ["Dust_Vault", Vector3(0, 0.3, -6.0)], ["Dust_Arch", Vector3(0, 0.3, -9.3)]]:
 		var source := Marker3D.new()

@@ -802,3 +802,109 @@ func test_nothing_of_the_end_leaks_back() -> void:
 		Story.finish(main)
 		main.queue_free()
 		await wait_process_frames(2)
+
+
+# --- The collapse, staged (fix round 1: S1, S2) ---
+
+## The win is seen before anything goes dark: with the party near the seal as the fight ends (L1, ended
+## by the clock), no fade from the win to "Novem. It is shut."; the camera at the default turn; Sancha
+## seen withdrawing; and at her line the ninth seal in view, full, with Elena risen from it.
+func test_the_win_is_seen_before_any_fade() -> void:
+	await _to_the_fight({"gonzalo": "choose", "letter": "kept"})
+	var scene: SceneRunner = _scene()
+	_encounter()._clock_run = _encounter().room_clock()
+	var seen: Dictionary = {"dark": 0.0, "sancha": false, "novem": false}
+	# Her word, checked as it is shown (the scripted reader may go on past it within one of its steps).
+	var shown := func(_speaker: String, text: String, _choices: Array[String]) -> void:
+		if text != "Novem. It is shut." or seen.novem:
+			return
+		seen.novem = true
+		seen.dark = maxf(seen.dark, main.hud.fade())
+		var seal := main.room.find_child("Seal9", true, false) as Node3D
+		assert_true(scene.in_view(seal.global_position), "the ninth seal in view at her word")
+		assert_almost_eq(main.rig.rotation.y, 0.0, 0.001, "at the default turn")
+		assert_eq(_encounter().clock_progress(), 1.0, "the seal full")
+		assert_false(scene.is_kept("elena"), "Elena risen")
+		assert_true(scene.in_view(scene.figure("elena").global_position), "Elena in view")
+	main.dialogue.line_shown.connect(shown)
+	var way := LockWay.new(main, LockWay.End.NONE)
+	# Each figure is looked up at each step: one gone from the room is never held here.
+	way.each_step = func(_w: LockWay) -> void:
+		if seen.novem:
+			return
+		seen.dark = maxf(seen.dark, main.hud.fade())
+		var sancha: Variant = _encounter().centre()
+		var her_figure: Node3D = (sancha as Unit).get_node_or_null(^"Visual") as Node3D if is_instance_valid(sancha) else null
+		if her_figure != null and her_figure.visible and scene.in_view((sancha as Unit).global_position):
+			seen.sancha = true
+	VaultFight.speed_up()
+	await way.play(self, 200.0, func(_w: LockWay) -> bool: return seen.novem)
+	VaultFight.slow_down()
+	main.dialogue.line_shown.disconnect(shown)
+	assert_true(seen.novem, "her word said")
+	assert_eq(seen.dark, 0.0, "nothing went dark between the win and her word")
+	assert_true(seen.sancha, "Sancha seen going")
+
+
+## Álvar holds the arch: in its opening against its jamb, braced, the camera nearer; Elena in the conduit's
+## mouth beyond him, turned back to him, in view, for their words; she goes before the arch's stones
+## fall; and no stone of the collapse lands within 1.5 m of anyone standing in the room (L1 and L4).
+func test_alvar_holds_the_arch_and_no_stone_lands_by_anyone() -> void:
+	for answers: Dictionary in [{"gonzalo": "choose", "letter": "kept"}, {"gonzalo": "obey", "letter": "handed"}]:
+		await _to_the_fight(answers)
+		var scene: SceneRunner = _scene()
+		_encounter()._clock_run = _encounter().room_clock()
+		var arch: Vector3 = (main.room.find_child("Mark_Arch", true, false) as Node3D).global_position
+		var seen: Dictionary = {"held": false, "nearest": INF, "elena_at_stones": false, "drops": {}}
+		# Every physics frame: each stone falling, and how near its landing anyone standing is.
+		var watch := func() -> void:
+			var elena: Variant = scene.figure("elena")
+			for piece: Node3D in scene._landings:
+				(seen.drops as Dictionary)[piece.name] = true
+				var landing: Vector3 = (scene._landings[piece] as Transform3D).origin
+				for unit: Node in get_tree().get_nodes_in_group(&"units"):
+					var body := unit as Unit
+					var figure := body.get_node_or_null(^"Visual") as Node3D if body != null else null
+					if figure == null or not body.is_alive() or not figure.visible:
+						continue
+					seen.nearest = minf(seen.nearest, SceneRunner.flat(body.global_position, landing))
+				var her: Node3D = (elena as Unit).get_node_or_null(^"Visual") as Node3D if is_instance_valid(elena) else null
+				if String(piece.name).begins_with("ArchStone") and her != null and her.visible:
+					seen.elena_at_stones = true
+		get_tree().physics_frame.connect(watch)
+		# His words at the arch, checked as they are shown.
+		var shown := func(_speaker: String, text: String, _choices: Array[String]) -> void:
+			if seen.held or not text.begins_with("Elena. The arch is going"):
+				return
+			seen.held = true
+			var alvar: Unit = main.player
+			var elena: Unit = scene.figure("elena")
+			# The opening: 1.6 m wide between its jambs (x ±0.8), the wall from z -9 to -9.5: he stands in it
+			# against the east jamb, not on the open floor before it.
+			assert_lt(SceneRunner.flat(alvar.global_position, arch), 0.3, "%s: Álvar at the arch (%s)" % [answers, alvar.global_position])
+			assert_lt(alvar.global_position.z, -8.9, "%s: in the opening, not before it" % answers)
+			assert_lt(0.8 - alvar.global_position.x, 0.5, "%s: against its east jamb" % answers)
+			assert_eq((alvar.get_node(^"Visual") as UnitVisual).clip(), &"brace", "braced against the jamb")
+			assert_lt(main.rig.distance, 24.0, "the camera nearer")
+			assert_not_null(elena, "Elena still here")
+			if elena != null:
+				assert_lt(elena.global_position.z, alvar.global_position.z - 0.3, "Elena beyond him, in the conduit's mouth")
+				assert_lt(SceneRunner.flat(elena.global_position, alvar.global_position), 1.5, "near enough to speak")
+				assert_true(scene.in_view(elena.global_position), "Elena in view")
+				var to_him: Vector3 = alvar.global_position - elena.global_position
+				var facing: Vector3 = -elena.global_transform.basis.z
+				assert_gt(Vector2(facing.x, facing.z).normalized().dot(Vector2(to_him.x, to_him.z).normalized()), 0.8, "turned back to him")
+		main.dialogue.line_shown.connect(shown)
+		VaultFight.speed_up()
+		var why: String = await LockWay.new(main, LockWay.End.NONE).play(self, 300.0)
+		VaultFight.slow_down()
+		get_tree().physics_frame.disconnect(watch)
+		main.dialogue.line_shown.disconnect(shown)
+		assert_eq(why, "ended", "%s: to the end" % answers)
+		assert_true(seen.held, "%s: his words at the arch" % answers)
+		assert_eq((seen.drops as Dictionary).size(), 9, "%s: every piece the collapse drops seen falling" % answers)
+		assert_gt(seen.nearest, 1.5, "%s: every stone lands more than 1.5 m from anyone standing" % answers)
+		assert_false(seen.elena_at_stones, "%s: Elena gone before the arch falls" % answers)
+		Story.finish(main)
+		main.queue_free()
+		await wait_process_frames(2)

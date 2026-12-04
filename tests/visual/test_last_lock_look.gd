@@ -27,11 +27,14 @@ const PLACE: String = "Place_Seal"
 
 ## Markers on the floor one walks, each reached from the way in.
 const WALKED: Array[String] = ["Entry_start", "Entry_start/Companion1", "Entry_start/Companion2", "Entry_start/Follower",
-	"Mark_Talk1", "Mark_Talk2", "Mark_Talk3", "Mark_Conduit", "Mark_Arch", "Mark_GonzaloAside", "EnemySpawnSancha",
+	"Mark_Talk1", "Mark_Talk2", "Mark_Talk3", "Mark_Conduit", "Mark_Arch", "Mark_ElenaWait", "Mark_ElenaBack",
+	"Mark_GonzaloAside", "EnemySpawnSancha",
 	"EnemySpawnForged1", "EnemySpawnForged2", "EnemySpawnForged3", "EnemySpawnForged4", "BackDoor"]
+## Walked markers in the conduit's first length, beyond the arch (Elena turned back to Álvar there).
+const IN_THE_CONDUIT: Array[String] = ["Mark_ElenaBack"]
 ## Markers inside the ring (Elena's, the casket's on the kerb) and beyond every view (the conduit's far
 ## end, the stair's top): off the floor one walks.
-const OFF_THE_FLOOR: Array[String] = ["Mark_Elena", "Mark_Casket", "Mark_Out", "Mark_StairOut"]
+const OFF_THE_FLOOR: Array[String] = ["Mark_Elena", "Mark_Casket", "Mark_Out", "Mark_StairOut", "Mark_ArchJamb"]
 const ENEMIES: Array[String] = ["EnemySpawnSancha", "EnemySpawnForged1", "EnemySpawnForged2", "EnemySpawnForged3", "EnemySpawnForged4"]
 ## The named pieces of the collapse, each with its landing or twin, and the dust's sources.
 const FALLS: int = 6
@@ -193,7 +196,9 @@ func test_every_walked_marker_is_on_the_floor_and_reached_from_the_way_in() -> v
 		if node == null:
 			node = room.find_child(path, true, false) as Node3D
 		var stand: Vector3 = _stand_point(node)
-		assert_true(room.floor_rect.has_point(_flat(stand)), "%s inside the floor" % path)
+		# The conduit's first length, beyond the arch, is walked but lies past the floor the camera keeps to.
+		if not IN_THE_CONDUIT.has(path):
+			assert_true(room.floor_rect.has_point(_flat(stand)), "%s inside the floor" % path)
 		assert_true(_on_mesh(room, stand), "%s on the navmesh" % path)
 		var route: PackedVector3Array = _path(room, start, stand)
 		assert_gt(route.size(), 1, "a path to %s" % path)
