@@ -54,6 +54,9 @@ const STAIR_LENGTHS: int = 3
 const FIGHT_CLOCK: float = 75.0
 ## The Blood-Forged here are the ambush's, mortal now to a vampire's blade: ordinary enemies, not the
 ## prologue's unbeatable ones (their scene's health).
+## Each fall here takes this share of the guard's strength (the game's is a fifth): a party of two that
+## falls to Doña Sancha is through at the second fall, not only at the tiring floor (balance rows L3, L4).
+const TIRING_STEP: float = 0.3
 const FORGED_HEALTH: int = 40
 ## Their blow, the same: an ordinary man's (the scene's 7 is the prologue's, against a mortal).
 const FORGED_BLOW: int = 3
@@ -127,6 +130,7 @@ func _first_lock() -> void:
 	room.set("remembers_fallen", false)
 	room.set("fight_clock", FIGHT_CLOCK)
 	room.set("fight_centre", &"EnemySpawnSancha")
+	room.set("tiring_step", TIRING_STEP)
 	# A companion standing out of the fight stands in the recess off the south-west, again after a fall.
 	room.set("aside_mark", &"Mark_GonzaloAside")
 	var staged: Array[StringName] = [&"EnemySpawnSancha", &"EnemySpawnForged1", &"EnemySpawnForged2", &"EnemySpawnForged3",

@@ -268,3 +268,23 @@ func test_a_guard_that_closes_ranks_outside_the_vault_is_named_plainly() -> void
 	await wait_physics_frames(3)
 	assert_eq(main.hud.notice(), Main.REGROUPED_NOTICE_ELSEWHERE)
 	assert_eq(Main.REGROUPED_NOTICE, "The vault's guard has closed ranks again.", "the vault's own line is as it was")
+
+
+## A room may tire its guard by a larger step a fall (`Room.tiring_step`, the first lock's 0.3), down to
+## the same floor; a room that says nothing tires by the game's fifth.
+func test_a_room_can_tire_its_guard_a_step_faster() -> void:
+	await _boot()
+	main.room.tiring_step = 0.3
+	main.room.tires_from_fall = 1
+	var expected: Array[int] = [70, 40, 40]
+	for fall: int in expected.size():
+		await _fall_and_get_up()
+		main.room.tiring_step = 0.3
+		main.room.tires_from_fall = 1
+		assert_almost_eq(main.guard_strength(), expected[fall] / 100.0, 0.001, "after fall %d" % (fall + 1))
+	var lock: Room = Main.room_scene(&"first_lock").instantiate()
+	assert_almost_eq(lock.tiring_step, 0.3, 0.001, "the first lock's guard tires by 0.3 a fall")
+	lock.free()
+	var vault: Room = Main.room_scene(&"vault").instantiate()
+	assert_eq(vault.tiring_step, 0.0, "the vault's by the game's own step")
+	vault.free()

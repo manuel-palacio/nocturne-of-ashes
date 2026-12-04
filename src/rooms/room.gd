@@ -61,6 +61,10 @@ const BESIDE_NPC: float = 2.0
 ## From this fall of Álvar's here on, its guard comes back tired (`Main.guard_strength()`); 0 for the
 ## game's own, `Main.TIRING_FROM_FALL` (the second). The Cave's rooms tire from the first.
 @export_range(0, 9) var tires_from_fall: int = 0
+## The share of its strength the guard here loses at each tiring fall; 0 for the game's own,
+## `Main.TIRING_STEP` (a fifth). The first lock's tires faster (balance rows L3, L4: a party of two
+## that falls is through at the second fall).
+@export_range(0.0, 0.6) var tiring_step: float = 0.0
 ## The notice after a fall here, once its enemies come back tired; empty for the game's own
 ## ("The guard is tiring.", `Main.TIRING_NOTICE`). English source text, translated when shown.
 @export var tiring_notice: String = ""

@@ -575,8 +575,8 @@ func enemies_alive() -> int:
 
 ## The share of its tuned strength, health and blow alike (`Unit.tire()`), the guard of the current room
 ## comes back with after Álvar's falls there: whole for the falls before the room's first tiring one
-## (`Room.tires_from_fall`, else `TIRING_FROM_FALL`), then `TIRING_STEP` of it less for each, never
-## below `TIRING_FLOOR`.
+## (`Room.tires_from_fall`, else `TIRING_FROM_FALL`), then `Room.tiring_step` (else `TIRING_STEP`) of it
+## less for each, never below `TIRING_FLOOR`.
 func guard_strength() -> float:
 	if room == null:
 		return 1.0
@@ -584,7 +584,8 @@ func guard_strength() -> float:
 	var from: int = room.tires_from_fall if room.tires_from_fall > 0 else TIRING_FROM_FALL
 	if falls < from:
 		return 1.0
-	return maxf(1.0 - TIRING_STEP * (falls - from + 1), TIRING_FLOOR)
+	var step: float = room.tiring_step if room.tiring_step > 0.0 else TIRING_STEP
+	return maxf(1.0 - step * (falls - from + 1), TIRING_FLOOR)
 
 
 ## Off the web, the window losing focus hides the game. On the web the engine sends no application

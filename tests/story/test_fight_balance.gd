@@ -60,6 +60,8 @@ const LIMIT: float = 180.0
 ## Rows already played in this run of the file, by label: row C is held against row B. A member, not a
 ## static: GUT runs every test of the file on one instance, and a static left the instance orphaned.
 var _played: Dictionary = {}
+## The last lock's fight starts played so far, by state (`_lock_start()`).
+var _lock_starts: Dictionary = {}
 
 var main: Main
 
@@ -940,23 +942,15 @@ func _lock_fight(label: String, kind: VaultFight.Kind, seed_value: int, falls_on
 		Story.finish(main)
 		main.queue_free()
 		await wait_physics_frames(2)
+	var start: Dictionary = await _lock_start(label)
 	seed(seed_value)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	main = Story.boot(self, _lock_state(label))
+	# The fight's start as its checkpoint holds it, booted as a reload there brings it.
+	main = Story.boot(self, GameState.from_dict(start))
 	main.set_paused(true)
 	await wait_physics_frames(3)
 	await VaultFight.settle(self, main)
-	VaultFight.speed_up()
-	var way := LockWay.new(main, LockWay.End.NONE)
-	var arrived: Array[bool] = [false]
-	way.each_step = func(w: LockWay) -> void:
-		if not arrived[0] and w.main.room.room_id == LastLock.FIRST_LOCK:
-			arrived[0] = true
-			_as_the_descent_leaves_them(w.main)
-	await way.play(self, LOCK_TALK_LIMIT, func(w: LockWay) -> bool: return (w.main.state.has_flag(LastLock.SANCHA_SPOKE)
-			and not w.main.is_talking() and w._encounter().enemies_awake() > 0))
-	VaultFight.slow_down()
 	var by: Array[StringName] = [&""]
 	var encounter := main.find_child("Encounter") as Encounter
 	encounter.fight_won.connect(func(reason: StringName) -> void: by[0] = reason)
@@ -985,6 +979,33 @@ func _lock_fight(label: String, kind: VaultFight.Kind, seed_value: int, falls_on
 		await VaultFight.settle(self, main)
 		_jitter_the_party(main, rng)
 	return {}
+
+
+## The fight's start in state `label`, as the checkpoint at the end of Sancha's talk holds it: played once
+## per state from the last door (`LockWay`, `End.NONE`, the party's Blood set as the descent leaves it on
+## entering the first lock), kept for every run after.
+func _lock_start(label: String) -> Dictionary:
+	if _lock_starts.has(label):
+		return _lock_starts[label]
+	main = Story.boot(self, _lock_state(label))
+	main.set_paused(true)
+	await wait_physics_frames(3)
+	await VaultFight.settle(self, main)
+	VaultFight.speed_up()
+	var way := LockWay.new(main, LockWay.End.NONE)
+	var arrived: Array[bool] = [false]
+	way.each_step = func(w: LockWay) -> void:
+		if not arrived[0] and w.main.room.room_id == LastLock.FIRST_LOCK:
+			arrived[0] = true
+			_as_the_descent_leaves_them(w.main)
+	await way.play(self, LOCK_TALK_LIMIT, func(w: LockWay) -> bool: return (w.main.state.has_flag(LastLock.SANCHA_SPOKE)
+			and not w.main.is_talking() and w._encounter().enemies_awake() > 0))
+	VaultFight.slow_down()
+	_lock_starts[label] = (main.get(&"_last_checkpoint") as Dictionary).duplicate(true)
+	Story.finish(main)
+	main.queue_free()
+	await wait_physics_frames(2)
+	return _lock_starts[label]
 
 
 static func _lock_line(label: String, runs: Array[Dictionary]) -> String:

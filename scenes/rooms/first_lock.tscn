@@ -139,6 +139,7 @@ camera_far_fraction = 0.3
 camera_distance = 38.0
 camera_look_ahead = 2.0
 tires_from_fall = 1
+tiring_step = 0.3
 enemy_feed_value = 10
 fight_clock = 75.0
 fight_centre = &"EnemySpawnSancha"
