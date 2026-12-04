@@ -7,7 +7,8 @@ extends SceneTree
 ## the casket open on the kerb, at two turns and from nearer (`lock-cast-kneel-<turn>`,
 ## `lock-cast-kneel-near`); the ninth seal's sign at nothing, half and full of the clock, at two turns
 ## (`lock-cast-seal-<share>-<turn>`); Elena with the shut casket by the conduit's arch
-## (`lock-cast-arch`); and the hall's last door shut, as the hall's look tests see it
+## (`lock-cast-arch`); Gonzalo standing aside in his recess at the default turn and the opposite one
+## (`lock-cast-aside-<turn>`); and the hall's last door shut, as the hall's look tests see it
 ## (`lock-cast-door-shut`). It draws, so it needs a window (not `--headless`):
 ##
 ##     godot --path . -s tools/rooms/lock_cast_frames.gd
@@ -29,6 +30,9 @@ func _run() -> void:
 	state.follow(&"elena")
 	state.room = &"first_lock"
 	state.entry = &"start"
+	# Elena's talk and Sancha's said: the room's story stands still, and nobody is walked into a talk.
+	state.set_flag(LastLock.WELL_SPOKEN)
+	state.set_flag(LastLock.SANCHA_SPOKE)
 	await _boot(state)
 	var runner := _main.find_child("SceneRunner", true, false) as SceneRunner
 	var encounter := _main.find_child("Encounter", true, false) as Encounter
@@ -84,6 +88,21 @@ func _run() -> void:
 		_main.rig.snap_to_target()
 		await _frames(20)
 		await _save("lock-cast-fight-%d" % turn)
+	_main.rig.rotation.y = 0.0
+	_main.rig.snap_to_target()
+	# Gonzalo standing aside in his recess during the fight, at the default turn and the opposite one.
+	var gonzalo: Unit = _main.party[2]
+	var aside_place: Vector3 = _mark("Mark_GonzaloAside")
+	gonzalo.global_position = aside_place
+	gonzalo.face(Vector3(0, 0, 0))
+	runner.stand_out("gonzalo", true)
+	for turn: int in [0, 2]:
+		_main.rig.rotation.y = turn * PI / 2
+		_main.rig.snap_to_target()
+		await _frames(20)
+		await _save("lock-cast-aside-%d" % turn)
+	runner.stand_out("gonzalo", false)
+	gonzalo.global_position = places[2]
 	_main.rig.rotation.y = 0.0
 	_main.rig.snap_to_target()
 	# Her tell: the Baleful Eye announced at Zahra.
