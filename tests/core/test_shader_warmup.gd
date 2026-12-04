@@ -92,6 +92,57 @@ func test_a_room_is_warmed_with_the_party_and_its_kinds_standing_in_its_light() 
 			"the party, the hall's captain, men-at-arms and wardens, and Elena in its last door")
 
 
+## A room whose scenes raise dust (it names dust sources, `Dust_*`: the first lock's collapse) has a puff
+## of it drawn in its warm-up, emitting, at the air step, under its own lights: its first sight in
+## Firefox held the collapse's frames under 30 a second. A room with none has no puff.
+func test_a_room_that_raises_dust_is_warmed_with_a_puff_of_it() -> void:
+	for case: Array in [["res://scenes/rooms/first_lock.tscn", true], ["res://scenes/rooms/hall_of_locks.tscn", false]]:
+		var warmup: ShaderWarmup = add_child_autofree(ShaderWarmup.new())
+		warmup.start([load(case[0])])
+		var seen: Dictionary = {"puffs": 0, "drawn": false}
+		var record := func() -> void:
+			var view: SubViewport = warmup.view()
+			if view == null:
+				return
+			var puffs: Array[Node] = view.get_child(0).find_children("*", "DustPuff", true, false)
+			seen.puffs = maxi(int(seen.puffs), puffs.size())
+			for puff: Node in puffs:
+				if (puff as DustPuff).visible and (puff as DustPuff).emitting:
+					seen.drawn = true
+		get_tree().process_frame.connect(record)
+		await wait_until(func() -> bool: return not warmup.is_warming(), 3.0)
+		get_tree().process_frame.disconnect(record)
+		if case[1]:
+			assert_eq(seen.puffs, 1, "%s: a puff of its dust" % case[0])
+			assert_true(seen.drawn, "%s: drawn, emitting" % case[0])
+		else:
+			assert_eq(seen.puffs, 0, "%s: no dust, no puff" % case[0])
+
+
+## What a room hides until a scene's moment (the first lock's cracked kerb stones, its open casket) is
+## drawn in its warm-up too, in its place under its lights: its first sight held a frame in Firefox
+## as the second kerb cracked.
+func test_what_a_room_shows_only_at_a_moment_is_drawn_in_its_warm_up() -> void:
+	var warmup: ShaderWarmup = add_child_autofree(ShaderWarmup.new())
+	warmup.start([load("res://scenes/rooms/first_lock.tscn")])
+	var drawn: Dictionary = {}
+	var record := func() -> void:
+		var view: SubViewport = warmup.view()
+		if view == null:
+			return
+		for name: String in ["Kerb4Cracked", "Kerb8Cracked", "CasketOpen"]:
+			var node := view.get_child(0).find_child(name, true, false) as Node3D
+			if node == null:
+				continue
+			for mesh: Node in node.find_children("*", "GeometryInstance3D", true, false):
+				if (mesh as GeometryInstance3D).is_visible_in_tree():
+					drawn[name] = true
+	get_tree().process_frame.connect(record)
+	await wait_until(func() -> bool: return not warmup.is_warming(), 3.0)
+	get_tree().process_frame.disconnect(record)
+	assert_eq(drawn.keys().size(), 3, "drawn: %s" % [drawn.keys()])
+
+
 func test_stop_frees_the_room_being_drawn() -> void:
 	var warmup: ShaderWarmup = add_child_autofree(ShaderWarmup.new())
 	warmup.start([HAVEN, VAULT])

@@ -9,7 +9,7 @@ extends Node
 ## Each room gets its own small `SubViewport` with a world of its own, seen from above, with a
 ## selection ring (the marks have their shader too). At first only the ring shows, then, a frame each,
 ## the room's built pieces (those with normal maps, the stone kit, then the rest, such as the flames),
-## its lights' shadows, its people, and its sparks and embers, each kind drawn with the shaders the
+## its lights' shadows, its people, and its sparks, embers and dust, each kind drawn with the shaders the
 ## kinds before it already compiled. A shader's first use still costs about two seconds in Firefox,
 ## one for each of the two programs the renderer links for it at once; that is the longest frame.
 ## The frame after the last kind, the view is freed and the next room's is added. `finished` is
@@ -240,10 +240,19 @@ func _fill(view: SubViewport, room: PackedScene) -> void:
 	for node: Node in instance.find_children("*", "Interactable", true, false):
 		node.remove_from_group(&"interactables")
 		node.process_mode = Node.PROCESS_MODE_DISABLED
+	# What it hides until a scene's moment (a stone's cracked twin, the casket set down open, someone in
+	# a doorway) is drawn too, in its place under its lights, and held so: its first sight in the game
+	# would link its programs then. Its lights stay as they are.
+	for node: Node in instance.find_children("*", "Node3D", true, false):
+		var hidden := node as Node3D
+		if not hidden.visible and not hidden is Light3D:
+			hidden.visible = true
+			hidden.process_mode = Node.PROCESS_MODE_DISABLED
 	# The kinds of enemy it puts on its floor are loaded now too, not on its first spawn.
 	if instance is Room:
 		Encounter.load_kinds(instance as Room)
 		_stand_in(instance as Room)
+		_dust_in(instance as Room)
 	_kit.clear()
 	_pieces.clear()
 	_people.clear()
@@ -309,6 +318,19 @@ func _stand_in(room: Room) -> void:
 		figure.dress = dresses[k]
 		figure.position = Vector3((k - (dresses.size() - 1) / 2.0) * STAND_IN_GAP, 0.0, 0.0)
 		room.add_child(figure)
+
+
+## A room whose scenes raise dust (it names dust sources, `Dust_*`, as the first lock's collapse does) gets
+## a puff of it (`DustPuff`) emitting in its middle, drawn at its air step under its own lights: made at a
+## scene's moment, the dust is otherwise first drawn then, and a room with no embers of its own links a
+## program for it on first sight (Firefox held the first lock's collapse under 30 frames a second).
+func _dust_in(room: Room) -> void:
+	if room.find_children("Dust_*", "Node3D", true, false).is_empty():
+		return
+	var puff := DustPuff.new()
+	puff.position = Vector3(0.0, 1.0, 0.0)
+	room.add_child(puff)
+	puff.emitting = true
 
 
 ## Whether `thing` belongs to a person's figure (under a `UnitVisual`) inside `room`.
