@@ -433,6 +433,9 @@ msgstr "El largo sueño."
 msgid "A companion stilled by her eye is freed when any of you strikes her."
 msgstr "Un compañero paralizado por su ojo queda libre en cuanto alguno de los tuyos la golpea."
 
+msgid "Her raised blow can be stepped out of."
+msgstr "De su golpe en alto puedes apartarte a tiempo."
+
 msgid "Hold until the ninth seal closes."
 msgstr "Resiste hasta que se cierre el noveno sello."
 

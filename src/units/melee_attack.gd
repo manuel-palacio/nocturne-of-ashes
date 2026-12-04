@@ -46,6 +46,11 @@ func is_winding() -> bool:
 	return _winding
 
 
+## Whom the blow being wound up is aimed at; null while none is.
+func winding_at() -> Unit:
+	return _winding_at if _winding and is_instance_valid(_winding_at) else null
+
+
 ## Drops the blow being wound up, if any: it never lands. Called when the striker's fight is over for
 ## good (a fight won, a figure sent away or staged), so nobody is struck after it.
 func cancel() -> void:

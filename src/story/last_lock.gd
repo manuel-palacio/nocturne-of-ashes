@@ -59,9 +59,12 @@ const LANDINGS: Array[StringName] = [&"Landing_Fall2", &"Landing_Fall5", &"Landi
 	&"Landing_ArchStone1", &"Landing_ArchStone2", &"Landing_ArchStone3", &"Landing_ArchStone4", &"Landing_ArchStone5"]
 ## How far from a landing a fallen body is moved, in metres: beyond `SceneRunner.DROP_CLEAR`.
 const LANDING_CLEAR: float = 1.5
-## The room's two hints (`Hints.declare()`), English source texts.
+## The room's hints (`Hints.declare()`), English source texts.
 const EYE_HINT: String = "A companion stilled by her eye is freed when any of you strikes her."
 const SEAL_HINT: String = "Hold until the ninth seal closes."
+## The one skill her fight is tuned around: her blow is wound up, seen coming, and lands only on one
+## still in reach.
+const BLOW_HINT: String = "Her raised blow can be stepped out of."
 const SEAL_NEAR_HINT: String = "The seal is almost shut."
 ## The share of the clock past which the seal's last stretch is said.
 const SEAL_NEAR: float = 0.75
@@ -252,13 +255,15 @@ func _clear_the_landings() -> void:
 			enemy.global_position = landing.global_position + away * LANDING_CLEAR
 
 
-## The first lock's hints, in its fight: how a companion stilled by Sancha's eye is freed, before
-## stone; holding until the ninth seal closes, first of all; and, past three quarters of the clock, that
+## The first lock's hints, in its fight: holding until the ninth seal closes, first of all; that her
+## raised blow can be stepped out of, while she winds one at a member of the party, after it; how a
+## companion stilled by Sancha's eye is freed, before stone; and, past three quarters of the clock, that
 ## the seal is almost shut.
 func _declare_lock_hints() -> void:
 	if _hints == null:
 		return
 	_hints.declare(HintRule.make(&"lock_seal", SEAL_HINT, _fight_live, &"move", false, true))
+	_hints.declare(HintRule.make(&"lock_blow", BLOW_HINT, _her_blow_raised, &"move", false, true))
 	_hints.declare(HintRule.make(&"lock_eye", EYE_HINT, _someone_stilled, &"stone", false, true))
 	_hints.declare(HintRule.make(&"lock_seal_near", SEAL_NEAR_HINT, _seal_nearly_shut, &"move", false, true))
 
@@ -270,6 +275,13 @@ func _fight_live() -> bool:
 ## Whether the fight is live with its clock past `SEAL_NEAR`.
 func _seal_nearly_shut() -> bool:
 	return _fight_live() and _encounter.clock_progress() > SEAL_NEAR
+
+
+## Whether Sancha, in the live fight, is winding a blow at a member of the party.
+func _her_blow_raised() -> bool:
+	var sancha: Unit = _encounter.centre()
+	var melee := sancha.get_node_or_null(^"Melee") as MeleeAttack if sancha != null else null
+	return _fight_live() and melee != null and sancha.is_alive() and _party.members.has(melee.winding_at())
 
 
 ## Whether Sancha holds a member of the party stilled by her eye.

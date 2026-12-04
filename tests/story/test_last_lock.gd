@@ -900,15 +900,25 @@ func _story_flags() -> Array:
 	return main.state.flags_with_prefix(&"").filter(func(f: StringName) -> bool: return not String(f).begins_with("hint_"))
 
 
-## The room's two hints, each once, at its moment: holding until the seal closes as the fight begins,
-## and how a companion stilled by her eye is freed once one is.
-func test_the_rooms_two_hints_once() -> void:
+## The room's hints, each once, at its moment: holding until the seal closes as the fight begins; that
+## her raised blow can be stepped out of, at a wind-up of hers at one of the party, after the seal's; and
+## how a companion stilled by her eye is freed once one is.
+func test_the_rooms_hints_once() -> void:
 	await _to_the_fight({"gonzalo": "choose", "letter": "kept"})
 	# On the sped-up clock: the same game time a physics tick, sooner.
 	VaultFight.speed_up()
 	main.player.health_floor = 1
 	await wait_until(func() -> bool: return main.state.has_flag(Hints.flag(&"lock_seal")), 15.0)
 	assert_true(main.state.has_flag(Hints.flag(&"lock_seal")), "the seal's hint")
+	var melee := _encounter().centre().get_node("Melee") as MeleeAttack
+	var at_her_wind_up: Array[bool] = []
+	(main.get_node("Hints") as Hints).shown.connect(func(id: StringName) -> void:
+		if id == &"lock_blow":
+			at_her_wind_up.append(melee.is_winding() and main.party.has(melee.winding_at())))
+	await wait_until(func() -> bool: return main.state.has_flag(Hints.flag(&"lock_blow")), 30.0)
+	assert_true(main.state.has_flag(Hints.flag(&"lock_blow")), "the blow's hint")
+	assert_eq(at_her_wind_up, [true] as Array[bool], "shown once, as her blow is raised at one of the party")
+	assert_eq((main.get_node("Hints") as Hints).text_of(&"lock_blow"), LastLock.BLOW_HINT)
 	# Her eye on Zahra, as she casts it (again, while the hints keep their gap), until the hint is taught.
 	var sancha: Unit = _encounter().centre()
 	var zahra: Unit = main.party[1]
@@ -928,8 +938,11 @@ func test_the_rooms_two_hints_once() -> void:
 	main.reload_checkpoint()
 	await wait_physics_frames(5)
 	VaultFight.slow_down()
-	assert_true(main.state.has_flag(Hints.flag(&"lock_seal")) and main.state.has_flag(Hints.flag(&"lock_eye")),
-			"kept seen through a fall: not taught again")
+	assert_true(main.state.has_flag(Hints.flag(&"lock_seal")) and main.state.has_flag(Hints.flag(&"lock_eye"))
+			and main.state.has_flag(Hints.flag(&"lock_blow")), "kept seen through a fall: not taught again")
+	TranslationServer.set_locale("es")
+	assert_eq(TranslationServer.translate(LastLock.BLOW_HINT), "De su golpe en alto puedes apartarte a tiempo.")
+	TranslationServer.set_locale("en")
 
 
 ## The stair up is refused before the fight (the talk holds the party), in it (every door), and after the
@@ -1543,7 +1556,7 @@ func test_nothing_of_the_lock_shows_in_the_prologue_or_the_fragua() -> void:
 		await wait_physics_frames(20)
 		var where: StringName = main.room.room_id
 		var hints := main.get_node("Hints") as Hints
-		for id: StringName in [&"lock_seal", &"lock_eye", &"lock_seal_near"]:
+		for id: StringName in [&"lock_seal", &"lock_eye", &"lock_seal_near", &"lock_blow"]:
 			assert_false(hints.order().has(id), "%s: no %s" % [where, id])
 		assert_eq(main.state.flags_with_prefix(&"lock_"), [] as Array[StringName], "%s: none of its flags" % where)
 		assert_eq(main.state.flags_with_prefix(&"kept:"), [] as Array[StringName], "%s: no one kept" % where)
