@@ -51,6 +51,10 @@ signal standing_out_changed
 @export var gives_blood: bool = true
 ## The Blood a feed on this unit gives the drinker; −1 for the drinker's own `feed_gain`.
 @export var feed_value: int = -1
+## The share of its maximum health at or below which this unit can be fed on, besides the drinker's own
+## `feed_threshold` (the lower of the two holds): a named enemy who holds out against the drinker until
+## she is nearly spent (Doña Sancha). 1 leaves it to the drinker.
+@export_range(0.0, 1.0) var feed_below: float = 1.0
 ## The share of a plain blow it takes, unless the striker has the effect `cut_through_by`: the wardens'
 ## stone turns most of a blow aside (Álvar's, a companion's, the Fury's), but not one struck with Iron
 ## Sinew, and never a Rite (`take_hit()`'s `rite`). 1 takes every blow whole.

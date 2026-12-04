@@ -25,6 +25,18 @@ func test_only_a_weakened_enemy_can_be_fed_on() -> void:
 	Arena.weaken(foe, alvar.feed_threshold)
 	assert_true(alvar.can_feed_on(foe))
 
+## A target that holds out against the drinker (`Unit.feed_below`: Doña Sancha) is a meal only at or below
+## the lower of its own share and the drinker's threshold.
+func test_a_target_that_holds_out_is_a_meal_only_lower() -> void:
+	foe.feed_below = 0.2
+	Arena.weaken(foe, alvar.feed_threshold)
+	assert_false(alvar.can_feed_on(foe), "not at the drinker's threshold")
+	Arena.weaken(foe, 0.21)
+	assert_false(alvar.can_feed_on(foe), "not above her own share")
+	Arena.weaken(foe, 0.2)
+	assert_true(alvar.can_feed_on(foe), "at her own share")
+
+
 func test_mortals_do_not_feed_and_friends_are_not_food() -> void:
 	alvar.take_hit(100)  # 20 of 120
 	assert_false(foe.can_feed_on(alvar))
