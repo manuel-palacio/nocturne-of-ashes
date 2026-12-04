@@ -38,6 +38,18 @@ else
 Zahra: I keep count. [ID:lock_1c0105]
 Elena: You keep count of him. [ID:lock_1c0106]
 Zahra: Somebody should. [ID:lock_1c0107]
+do release("elena")
+do view_on("Mark_Ring", 1.2, 2.5)
+do walk("elena", "Mark_Ring")
+do walk("alvar", "elena")
+do walk("zahra", "alvar")
+do walk("gonzalo", "alvar")
+do face("elena", "alvar")
+do face("alvar", "elena")
+do face("zahra", "elena")
+do face("gonzalo", "elena")
+do view_on("Mark_Ring", 1.2, 2.5)
+do pose("elena", "talk")
 Álvar: You were counting, behind the door. [ID:lock_1d0101]
 Elena: Seals. Nine round the well. I have come down night after night by the old conduit from the School's cellar, that the kings never knew, and closed eight. [ID:lock_1d0102]
 Zahra: The new line on the cistern's wall, in Hebrew. Scratched, not cut. Yours? [ID:lock_1d0103]
@@ -45,8 +57,12 @@ Elena: Mine, an hour ago, on my way down. "Nine. I have closed eight." For whoev
 Álvar: You barred the door from this side. [ID:lock_1d0105]
 Elena: Against whoever came down the stair. I heard fighting in the hall tonight, and stone walking. I did not think it would be you. [ID:lock_1d0106]
 Álvar: And the ninth? [ID:lock_1d0107]
+do release("elena")
+do face("elena", "Mark_Casket")
+do pose("elena", "talk")
 Elena: In the casket, in lead, against the night someone opened that door. [ID:lock_1d0108]
 Elena: The kings hung their locks on the door. The last lock is not iron: it is this, the ninth seal. It has been kept, never set. Tonight I set it. [ID:lock_1d0109]
+do face("elena", "alvar")
 Gonzalo: And what is under the well? [ID:lock_1d0110]
 Elena: Something the kings were right to lock. [ID:lock_1d0111]
 Álvar: You said what was in it should stay shut. [ID:lock_1d0112]

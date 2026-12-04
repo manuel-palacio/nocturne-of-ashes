@@ -288,11 +288,12 @@ func shift_view(x: float, z: float) -> void:
 	_scene.shift_view(x, z)
 
 
-## Centres the view on the mark `mark` while the scene lasts: `do view_on("Seal9")`.
-func view_on(mark: String) -> void:
+## Centres the view on the mark `mark` (or `x`, `z` metres off it) while the scene lasts:
+## `do view_on("Seal9")`, `do view_on("Mark_Talk3", 0, 1)`.
+func view_on(mark: String, x: float = 0.0, z: float = 0.0) -> void:
 	if not _stages():
 		return
-	_scene.view_on(mark)
+	_scene.view_on(mark, x, z)
 
 
 ## Turns `figure` to face the figure (or the mark) `toward`: `do face("elena", "alvar")`.

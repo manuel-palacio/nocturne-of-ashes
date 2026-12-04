@@ -908,3 +908,47 @@ func test_alvar_holds_the_arch_and_no_stone_lands_by_anyone() -> void:
 		Story.finish(main)
 		main.queue_free()
 		await wait_process_frames(2)
+
+# --- The well's talk, moved and framed (fix round 1: W12, S5) ---
+
+## Elena's talk moves: after "Somebody should." she walks to the ring and the party follows, so "You
+## were counting" is asked among the stones; at "In the casket" she turns to the kerb, where the casket
+## is opened. Every figure of the talk stands above the dialogue box at every line, and the view is not
+## one framing throughout (L1, the longest path).
+func test_the_wells_talk_moves_and_nobody_stands_under_the_box() -> void:
+	await _boot(LockWay.at_the_door({"gonzalo": "choose", "letter": "kept", "boy": "gate"}, 9))
+	var scene: SceneRunner = _scene()
+	var seen: Dictionary = {"lines": 0, "low": [], "shifts": {}, "ring": false, "kerb": false}
+	var shown := func(_speaker: String, text: String, _choices: Array[String]) -> void:
+		var hooks: StoryHooks = main.dialogue.get("_hooks")
+		if hooks == null or hooks.cue != "well":
+			return
+		seen.lines += 1
+		# Where the view is centred, to the metre.
+		(seen.shifts as Dictionary)[main.rig.focus_for(main.rig.target.global_position).snappedf(1.0)] = true
+		var camera: Camera3D = main.rig.camera()
+		var box_top: float = (main.find_child("DialogueBox") as Control).get_global_rect().position.y
+		for name: String in ["alvar", "zahra", "gonzalo", "elena"]:
+			var figure: Unit = scene.figure(name)
+			if figure != null and camera.unproject_position(figure.global_position + Vector3.UP * 0.1).y > box_top - 10.0:
+				(seen.low as Array).append("%s at \"%s\"" % [name, text.left(30)])
+		var elena: Unit = scene.figure("elena")
+		if text == "You were counting, behind the door.":
+			var ring := main.room.find_child("Mark_Ring", true, false) as Node3D
+			seen.ring = SceneRunner.flat(elena.global_position, ring.global_position) < 0.8 \
+					and SceneRunner.flat(main.player.global_position, elena.global_position) < 2.0
+		if text.begins_with("In the casket"):
+			var casket := main.room.find_child("Mark_Casket", true, false) as Node3D
+			var to_it: Vector3 = casket.global_position - elena.global_position
+			var facing: Vector3 = -elena.global_transform.basis.z
+			seen.kerb = Vector2(facing.x, facing.z).normalized().dot(Vector2(to_it.x, to_it.z).normalized()) > 0.8
+	main.dialogue.line_shown.connect(shown)
+	VaultFight.speed_up()
+	await LockWay.new(main, LockWay.End.NONE).play(self, 200.0, func(w: LockWay) -> bool: return w.main.state.has_flag(LastLock.WELL_SPOKEN))
+	VaultFight.slow_down()
+	main.dialogue.line_shown.disconnect(shown)
+	assert_gt(seen.lines, 25, "the talk said")
+	assert_true(seen.ring, "she asks among the stones, the party with her")
+	assert_true(seen.kerb, "she turns to the kerb for the casket")
+	assert_eq(seen.low, [], "nobody under the box")
+	assert_gt((seen.shifts as Dictionary).size(), 1, "more than one framing: %s" % [seen.shifts.keys()])

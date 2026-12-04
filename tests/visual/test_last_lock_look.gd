@@ -27,7 +27,7 @@ const PLACE: String = "Place_Seal"
 
 ## Markers on the floor one walks, each reached from the way in.
 const WALKED: Array[String] = ["Entry_start", "Entry_start/Companion1", "Entry_start/Companion2", "Entry_start/Follower",
-	"Mark_Talk1", "Mark_Talk2", "Mark_Talk3", "Mark_Conduit", "Mark_Arch", "Mark_ElenaWait", "Mark_ElenaBack",
+	"Mark_Talk1", "Mark_Talk2", "Mark_Talk3", "Mark_Ring", "Mark_Conduit", "Mark_Arch", "Mark_ElenaWait", "Mark_ElenaBack",
 	"Mark_GonzaloAside", "EnemySpawnSancha",
 	"EnemySpawnForged1", "EnemySpawnForged2", "EnemySpawnForged3", "EnemySpawnForged4", "BackDoor"]
 ## Walked markers in the conduit's first length, beyond the arch (Elena turned back to Álvar there).
@@ -479,7 +479,7 @@ func test_the_cameras_focus_stays_in_the_room_at_every_turn() -> void:
 	var bounds: Rect2 = main.room.floor_bounds()
 	var view := Rect2(Vector2.ZERO, main.get_viewport().get_visible_rect().size)
 	var places: Array[Vector3] = []
-	for path: String in ["Entry_start", "Mark_Talk1", "Mark_Talk2", "Mark_Talk3", "Mark_Conduit", "Mark_Arch", "Mark_GonzaloAside"]:
+	for path: String in ["Entry_start", "Mark_Talk1", "Mark_Talk2", "Mark_Talk3", "Mark_Ring", "Mark_Conduit", "Mark_Arch", "Mark_GonzaloAside"]:
 		places.append((main.room.find_child(path, true, false) as Node3D).global_position)
 	for turn: int in 4:
 		for place: Vector3 in places:

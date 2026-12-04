@@ -328,6 +328,8 @@ func _first_lock() -> void:
 	_marker(room, "Mark_Talk1", Vector3(1.3, 0, -4.4))
 	_marker(room, "Mark_Talk2", Vector3(-1.6, 0, -4.4))
 	_marker(room, "Mark_Talk3", Vector3(0, 0, 4.6))
+	# Where Elena stands among the stones for the middle of her talk, just outside the ring's hole.
+	_marker(room, "Mark_Ring", Vector3(-2.3, 0, 3.4))
 	# The conduit: where those who go by it make for (before its mouth, on the fight's ground), where
 	# Álvar holds the arch (at its south foot: whichever way he comes, he stands 1.5 m or more from where
 	# its stones land), and where they are gone (beyond every view).

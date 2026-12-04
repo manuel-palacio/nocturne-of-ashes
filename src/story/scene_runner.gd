@@ -620,15 +620,18 @@ func shift_view(x: float, z: float) -> void:
 ## Centres the view on the mark `mark_name` from where the one the camera follows stands now: the shift
 ## (`shift_view()`) that brings the focus there, the room's look-ahead counted, at the turn the camera
 ## has (hold one first with `turn_view()`). The shift stays as the one followed walks; call it again
-## after a walk to centre again. Put back as `shift_view()`'s is.
-func view_on(mark_name: String) -> void:
+## after a walk to centre again. `x` and `z` move the point centred off the mark, in metres (the world's
+## axes for the unturned camera, +z toward the screen's bottom), as a scene keeps a group standing south
+## of a mark clear of the dialogue box. Put back as `shift_view()`'s is.
+func view_on(mark_name: String, x: float = 0.0, z: float = 0.0) -> void:
 	var place: Node3D = mark(mark_name)
 	if rig == null or place == null or not is_instance_valid(rig.target):
 		push_error("A conversation asked to centre the view on %s: %s" % [mark_name,
 				"there is no camera" if rig == null else "there is no such mark" if place == null else "nobody is followed"])
 		return
 	var ahead := Vector3(-sin(rig.rotation.y), 0.0, -cos(rig.rotation.y)) * rig.look_ahead
-	var shift: Vector3 = place.global_position - rig.target.global_position - ahead
+	var shift: Vector3 = place.global_position + Vector3(x, 0.0, z).rotated(Vector3.UP, rig.rotation.y) \
+			- rig.target.global_position - ahead
 	shift.y = 0.0
 	shift_view(0.0, 0.0)
 	rig.focus_shift = shift.rotated(Vector3.UP, -rig.rotation.y)
