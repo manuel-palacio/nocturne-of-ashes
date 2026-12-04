@@ -595,7 +595,9 @@ func _place() -> void:
 func _place_seal(camera: Camera3D, width: float) -> void:
 	if _encounter.room_clock() <= 0.0 or _encounter.is_won():
 		return
-	var kept: Array[Unit] = InviolablePlace.keepers()
+	# Hers who goes with this party (a place of another game's room is no concern of this one's).
+	var kept: Array[Unit] = InviolablePlace.keepers().filter(func(unit: Unit) -> bool:
+		return _party.followers.has(unit) or _party.members.has(unit))
 	if kept.is_empty():
 		return
 	var keeper: Unit = kept[0]
