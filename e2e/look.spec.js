@@ -2,7 +2,7 @@
 // The browser budget: frame rate with everyone on screen, the time a first load takes, and the frames
 // the owner is shown (build/e2e/look-<frame>-<browser>.png, 1280 × 720 at twice the pixel density).
 const { test, expect } = require('@playwright/test');
-const { state, open, until, talkThrough, use, fightAsThePlayer, playTheNight, playTheDescent, savedText,
+const { state, open, until, talkThrough, use, fightAsThePlayer, playTheNight, playTheDescent, playTheLastLock, savedText,
   writeSave } = require('./helpers');
 const fs = require('fs');
 
@@ -403,6 +403,25 @@ test('after an immediate New game and the card dismissed at once, the first figh
   expect(errors).toEqual([]);
 });
 
+// The moments of the last lock framed for the owner, by the id of the line that opens each.
+const LOCK_MOMENTS = {
+  cave_9a0102: 'door', cave_9a0103: 'door', lock_1a0101: 'well', lock_1e0102: 'letter-kept',
+  lock_1e0106: 'letter-handed', lock_2b0101: 'sancha', lock_2c0101: 'gonzalo-with', lock_2c0102: 'gonzalo-aside',
+  lock_4a0101: 'collapse', lock_4b0101: 'arch',
+};
+
+// The English text of each line of the last lock's conversations, by its id.
+function lockLines() {
+  const ids = {};
+  for (const file of ['dialogue/last_lock.dialogue', 'dialogue/cave.dialogue']) {
+    for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+      const m = line.match(/^\s*[^:\s][^:]*: (.*) \[ID:([a-z0-9_]+)\]\s*$/);
+      if (m) ids[m[2]] = m[1];
+    }
+  }
+  return ids;
+}
+
 test.describe('the frames for the owner', () => {
   test.use({ deviceScaleFactor: 2 });
   fs.mkdirSync('build/e2e', { recursive: true });
@@ -572,6 +591,44 @@ test.describe('the frames for the owner', () => {
     expect(s.hover).toBe('Sergeant — attack');
     expect(errors).toEqual([]);
   });
+
+  // The last lock played from the last door to the closing screen at a clicking pace, the real fight
+  // fought as a person who answers Doña Sancha, in two states so that the moments that go two ways are
+  // seen both ways: from the last published build's save resting at the door (Gonzalo told to choose,
+  // the letter kept), and from the probe's start at the door (Gonzalo told to obey, the letter handed
+  // over). A frame at each moment, once (look-lock-<state>-<moment>-<browser>.png): the door opening
+  // (Elena's first words in it), Elena at the well, the letter, Sancha's entrance, Gonzalo's word, the
+  // fight with the seal half lit, the collapse ("Novem"), the arch, the card and the closing screen.
+  for (const [tag, wanted] of [['kept', ['letter-kept', 'gonzalo-with']], ['handed', ['letter-handed', 'gonzalo-aside']]]) {
+    test(`the last lock, the letter ${tag}: the door, the well, the letter, Sancha, Gonzalo, the fight, the collapse, the arch, the card, the end`, async ({ page }) => {
+      test.setTimeout(1200000);
+      let errors = await open(page, 'probe=1&fresh=1&at=last_door');
+      if (tag === 'kept') {
+        // The published build's own save at the door, written into the browser's storage over the one
+        // the page made, then a fresh page load: a returning player's.
+        await expect.poll(async () => (await savedText(page)) || '', { timeout: 15000 }).toContain('hall_of_locks');
+        await writeSave(page, fs.readFileSync('tests/fixtures/saves/last_door/after_the_closing_card.json', 'utf8'));
+        errors = await open(page, 'probe=1');
+      }
+      const byText = {};
+      for (const [id, text] of Object.entries(lockLines())) if (LOCK_MOMENTS[id]) byText[text] = LOCK_MOMENTS[id];
+      const taken = [];
+      const take = async (name, settle) => {
+        if (taken.includes(name)) return;
+        taken.push(name);
+        await page.waitForTimeout(settle);
+        await page.screenshot({ path: frame(`lock-${tag}-${name}`) });
+      };
+      await playTheLastLock(page, 'clicking', async (s) => {
+        if (s.talking && byText[s.line]) await take(byText[s.line], 700);
+        if (s.room === 'first_lock' && s.clock >= 0.5 && !s.won && s.foes.length > 0) await take('fight-seal-half', 0);
+        if (s.card) await take('card', 1800);
+        if (s.end) await take('end', 1500);
+      });
+      expect(taken.sort()).toEqual(['arch', 'card', 'collapse', 'door', 'end', 'fight-seal-half', 'sancha', 'well', ...wanted].sort());
+      expect(errors).toEqual([]);
+    });
+  }
 
   test('the vault mid-fight and a feed', async ({ page }) => {
     test.setTimeout(180000);
