@@ -19,8 +19,8 @@ extends CaveDescent
 ## (`CaveDescent._catch_breath()`: whole, its Blood as it is). Until her entrance Sancha and the Blood-Forged
 ## wait in the stair's passage undrawn (`_keep_the_stair_unseen()`): no idle enemy stands in view while
 ## Elena speaks, at any turn of the camera or width of the window. Once the fight is won (by the clock or
-## Sancha's fall) those still standing go back up the stair, Gonzalo, if he stood aside, follows them
-## with his line (`GONZALO_WENT_UP`, a checkpoint: the party is two), and the collapse plays and ends the
+## Sancha's fall) those still standing go back up the stair; once they are gone Gonzalo, if he stood
+## aside, follows them with his line (`GONZALO_WENT_UP`, a checkpoint: the party is two), and the collapse plays and ends the
 ## story (`COLLAPSED`, then the closing screen). A reload or a page closed after the win finds the room
 ## won (`Encounter.won_flag()`) and plays what follows the win again, whole.
 
@@ -129,6 +129,10 @@ func _first_lock(state: GameState) -> void:
 		state.follow(&"elena")
 		return
 	if _encounter.is_won():
+		# Those of hers still standing go back up the stair first (`_on_fight_won()`): the story goes on
+		# once they are gone, so nobody walks up the stair through them and the vault is the party's.
+		if _scene.anyone_leaving():
+			return
 		var gonzalo_here: bool = _party.members.any(func(member: Unit) -> bool: return member.member_id == &"gonzalo")
 		if gonzalo_here and not state.has_flag(TOLD_TO_CHOOSE) and not state.has_flag(GONZALO_WENT_UP):
 			_talk.call(lock_dialogue(), "stair")

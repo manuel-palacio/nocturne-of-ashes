@@ -1193,6 +1193,79 @@ func test_elena_and_gonzalo_aside_are_never_targets_through_a_whole_fight() -> v
 	assert_eq(gonzalo.stats.health, gonzalo_health, "Gonzalo never struck")
 
 
+## Won by Sancha's fall with Gonzalo aside and her four standing at the way in, where they withdraw up
+## the stair he must climb, the camera turned to look down it: her men are gone before he walks, and he
+## walks out up the stair to its end, never stalled or carried off short of it in view; once the story
+## says he has gone he is out of the room and the party is two.
+func test_gonzalo_walks_up_the_stair_clear_of_her_men_withdrawing() -> void:
+	await _to_the_fight({"gonzalo": "obey", "letter": "handed"})
+	var encounter: Encounter = _encounter()
+	var gonzalo_id: int = 0
+	for member: Unit in main.party:
+		if member.member_id == &"gonzalo":
+			gonzalo_id = member.get_instance_id()
+	assert_ne(gonzalo_id, 0, "Gonzalo aside")
+	# Her four at the way in and the stair's foot, between his recess and the stair; the camera turned to
+	# look south, down the stair's passage, where the browser saw them go.
+	var spots: Array[Vector3] = [Vector3(-0.6, 0, 8.2), Vector3(0.6, 0, 8.2), Vector3(-0.5, 0, 9.6), Vector3(0.5, 0, 9.6)]
+	var men: Array[int] = []
+	for index: int in LastLock.FORGED.size():
+		var man: Unit = encounter.enemy_named(LastLock.FORGED[index])
+		var spot: Vector3 = spots[index]
+		spot.y = man.global_position.y
+		man.global_position = spot
+		men.append(man.get_instance_id())
+	main.rig.rotation.y = PI
+	main.rig.snap_to_target()
+	await wait_physics_frames(2)
+	assert_eq(encounter.enemies_awake(), 5, "Sancha and her four")
+	encounter.centre().take_hit(Arena.LETHAL)
+	VaultFight.speed_up()
+	var way := LockWay.new(main, LockWay.End.NONE)
+	# Her men still in the room as his line shows; where he first stood still in view on his walk (a
+	# stall) or was first carried (moved off his own walking, as `SceneRunner.carry()` takes a figure on
+	# beyond the floor) short of the stair's end; where he was last seen in the room.
+	var seen: Dictionary = {"men_at_his_line": -1, "still": 0, "stalled_at": Vector3.INF, "carried_from": Vector3.INF,
+			"last": Vector3.INF, "gone_at": Vector3.INF}
+	way.each_step = func(w: LockWay) -> void:
+		if w.talked.is_empty() or w.talked.back() != "stair":
+			return
+		if int(seen.men_at_his_line) < 0:
+			var standing: int = 0
+			for id: int in men:
+				var man := instance_from_id(id) as Unit
+				if man != null and man.is_inside_tree() and man.is_alive():
+					standing += 1
+			seen.men_at_his_line = standing
+		var gonzalo := instance_from_id(gonzalo_id) as Unit
+		if gonzalo == null or not gonzalo.is_inside_tree():
+			return
+		var visual := gonzalo.get_node(^"Visual") as Node3D
+		var here: Vector3 = gonzalo.global_position
+		seen.gone_at = here
+		if not visual.visible:
+			return
+		if not w.main.dialogue.line_text().is_empty():
+			return
+		if not gonzalo.is_physics_processing() and here.z < 14.0 and seen.carried_from == Vector3.INF:
+			seen.carried_from = here
+		var last: Vector3 = seen.last
+		seen.still = int(seen.still) + 1 if last != Vector3.INF and SceneRunner.flat(here, last) < 0.01 else 0
+		if int(seen.still) >= 10 and seen.stalled_at == Vector3.INF:
+			seen.stalled_at = here
+		seen.last = here
+	var why: String = await way.play(self, 200.0, func(w: LockWay) -> bool: return (not w.talked.is_empty()
+			and w.talked.back() == "collapse"))
+	VaultFight.slow_down()
+	assert_eq(why, "done", "on to the collapse: %s" % [way.talked])
+	assert_eq(way.talked.slice(-2), ["stair", "collapse"] as Array[String])
+	assert_eq(seen.men_at_his_line, 0, "none of her men still in the room as he says he goes up")
+	assert_eq(seen.stalled_at, Vector3.INF, "he never stands stalled in view on his way up")
+	assert_eq(seen.carried_from, Vector3.INF, "nor is carried off short of the stair's end")
+	assert_gt((seen.gone_at as Vector3).z, 10.0, "out by the stair, beyond the way in: %s" % [seen.gone_at])
+	assert_eq(main.party.size(), 2, "and the party is two")
+
+
 ## Gonzalo aside in his recess never blocks a way: a body walks past the recess's mouth both ways along
 ## the fight's ground, by the navmesh, without coming to a stop.
 func test_gonzalo_aside_blocks_no_way() -> void:
