@@ -721,6 +721,50 @@ func test_a_party_of_two_after_gonzalo_goes_up() -> void:
 	_assert_the_end()
 
 
+## Zahra felled in the fight's last second, or as it is won (the calm that raises the fallen stops while
+## a conversation holds the world, so it is kept from coming here): she is on her feet before what
+## follows the win is said, and walks out by the conduit with the others.
+func test_a_companion_felled_at_the_win_rises_and_walks_out_by_the_conduit() -> void:
+	for when: String in ["last second", "at the win"]:
+		await _to_the_fight({"gonzalo": "obey", "letter": "kept"})
+		var encounter: Encounter = _encounter()
+		encounter.calm_time = 10000.0
+		var zahra: Unit = main.party.filter(func(u: Unit) -> bool: return u.member_id == &"zahra")[0]
+		if when == "last second":
+			encounter._clock_run = encounter.room_clock() - 0.5
+			await wait_until(func() -> bool: return encounter.clock_progress() > 0.99 or encounter.is_won(), 2.0)
+			zahra.take_hit(Arena.LETHAL)
+		else:
+			encounter._clock_run = encounter.room_clock()
+			await wait_until(func() -> bool: return encounter.is_won(), 1.0)
+			zahra.take_hit(Arena.LETHAL)
+		assert_false(zahra.is_alive(), "%s: Zahra felled" % when)
+		var conduit: Vector3 = (main.room.find_child("Mark_Conduit", true, false) as Node3D).global_position
+		var seen: Dictionary = {"up_at": {}, "nearest": INF}
+		VaultFight.speed_up()
+		var way := LockWay.new(main, LockWay.End.NONE)
+		var her: WeakRef = weakref(zahra)
+		way.each_step = func(w: LockWay) -> void:
+			var unit := her.get_ref() as Unit
+			if unit == null:
+				return
+			var cue: String = w._cue()
+			if not cue.is_empty() and not (seen["up_at"] as Dictionary).has(cue):
+				seen["up_at"][cue] = unit.is_alive()
+			if unit.is_alive():
+				seen["nearest"] = minf(seen["nearest"], SceneRunner.flat(unit.global_position, conduit))
+		var why: String = await way.play(self, 400.0)
+		VaultFight.slow_down()
+		assert_eq(why, "ended", "%s: played to the end" % when)
+		for cue: String in ["stair", "collapse"]:
+			assert_true(seen["up_at"].get(cue, false), "%s: Zahra standing as %s begins" % [when, cue])
+		assert_lt(seen["nearest"], 1.5, "%s: she walked to the conduit" % when)
+		_assert_the_end()
+		Story.finish(main)
+		main.queue_free()
+		await wait_process_frames(2)
+
+
 ## A save made by this build in the middle of the fight continues with the fight on, Elena at the seal
 ## and Gonzalo aside.
 func test_a_save_made_mid_fight_continues_in_the_fight() -> void:

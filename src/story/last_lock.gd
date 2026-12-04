@@ -133,6 +133,9 @@ func _first_lock(state: GameState) -> void:
 		# once they are gone, so nobody walks up the stair through them and the vault is the party's.
 		if _scene.anyone_leaving():
 			return
+		# Whoever lies fallen rises before a word of it: the calm that raises them stops while a
+		# conversation holds the world, and every walk of what follows is theirs too.
+		_party.revive_fallen()
 		var gonzalo_here: bool = _party.members.any(func(member: Unit) -> bool: return member.member_id == &"gonzalo")
 		if gonzalo_here and not state.has_flag(TOLD_TO_CHOOSE) and not state.has_flag(GONZALO_WENT_UP):
 			_talk.call(lock_dialogue(), "stair")
