@@ -112,9 +112,6 @@ msgstr "No con la guardia de la galería a tu espalda."
 msgid "Not yet. Someone in the bay is still waiting on you."
 msgstr "Aún no. Alguien en el recodo sigue esperándote."
 
-msgid "The bars are drawn. The door does not open."
-msgstr "Las barras están descorridas. La puerta no se abre."
-
 msgid "Crossbowmen hit hard from across the water. Still one with Baleful Eye, or close in on them: wading is slow."
 msgstr "Los ballesteros golpean fuerte desde el otro lado del agua. Paraliza a uno con el Ojo Funesto, o llega hasta ellos: vadear es lento."
 
@@ -151,8 +148,6 @@ msgstr "La última puerta"
 
 msgid "Barred, and hung with the locks of the kings who came after Roderic, and one older than all of them."
 msgstr "Una puerta atrancada, de la que cuelgan los candados de los reyes que vinieron después de Rodrigo, y uno más antiguo que todos ellos."
-
-
 
 msgid "Shooting"
 msgstr "Dispara"

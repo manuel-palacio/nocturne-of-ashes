@@ -636,8 +636,6 @@ func _hall() -> void:
 	_own(elena, room)
 	var door := _door("LastDoor", Vector3(0, 0, -APOTHEM + 0.1), door_piece, "The last door")
 	door.locked_text = "Barred, and hung with the locks of the kings who came after Roderic, and one older than all of them."
-	door.later_flag = &"last_door_heard"
-	door.later_text = "The bars are drawn. The door does not open."
 	door.shows_leaf = false
 	door.drawn_also = [bars, leaves[0], leaves[1]] as Array[Node3D]
 	# Through it, once the story has opened it (Task 4's scene), to the first lock; until then it stays
