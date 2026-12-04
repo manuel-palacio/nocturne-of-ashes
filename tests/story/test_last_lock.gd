@@ -217,33 +217,45 @@ func _read_the_beat(answers: Dictionary, alma: int, bled: bool) -> Dictionary:
 ## Every combination of the earlier answers read through, each with an Alma (they go round 0 to 10, so
 ## every Alma meets every answer of most kinds), and then every Alma from 0 to 10 with every answer the
 ## Alma's lines depend on (the gate, the letter, the sergeant, Gonzalo): each conversation's lines as the
-## flags have them.
+## flags have them. Combinations are read `READ_TOGETHER` at a time, side by side: each has its own state,
+## runners and log, so they cannot meet.
+const READ_TOGETHER: int = 16
+
+
 func test_every_earlier_answer_is_answered_rightly_in_every_combination() -> void:
 	var started: int = Time.get_ticks_msec()
-	var count: Array[int] = [0]
-	var read_one := func(answers: Dictionary, alma: int) -> void:
-		count[0] += 1
-		var bled: bool = count[0] % 2 == 0
-		var read: Dictionary = await _read_the_beat(answers, alma, bled)
-		var why: String = "%s, Alma %d%s" % [answers, alma, ", Sancha bled" if bled else ""]
-		assert_answered(read.said, answers, alma, bled, why)
-		_assert_the_beat_ends(read, answers, why)
+	var combinations: Array[Array] = []
 	for gate: String in GATES:
 		for boy: String in BOYS:
 			for letter: String in LETTERS:
 				for captive: String in CAPTIVES:
 					for sergeant: String in SERGEANTS:
 						for gonzalo: String in GONZALOS:
-							await read_one.call({"gate": gate, "boy": boy, "letter": letter, "captive": captive,
-								"sergeant": sergeant, "gonzalo": gonzalo}, count[0] % 11)
+							combinations.append([{"gate": gate, "boy": boy, "letter": letter, "captive": captive,
+								"sergeant": sergeant, "gonzalo": gonzalo}, combinations.size() % 11])
 	for alma: int in 11:
 		for gate: String in GATES:
 			for letter: String in LETTERS:
 				for sergeant: String in SERGEANTS:
 					for gonzalo: String in GONZALOS:
-						await read_one.call({"gate": gate, "boy": BOYS[alma % BOYS.size()], "letter": letter,
-							"captive": CAPTIVES[alma % CAPTIVES.size()], "sergeant": sergeant, "gonzalo": gonzalo}, alma)
-	gut.p("%d combinations read in %.1f s" % [count[0], (Time.get_ticks_msec() - started) / 1000.0])
+						combinations.append([{"gate": gate, "boy": BOYS[alma % BOYS.size()], "letter": letter,
+							"captive": CAPTIVES[alma % CAPTIVES.size()], "sergeant": sergeant, "gonzalo": gonzalo}, alma])
+	var done: Array[int] = [0]
+	var read_one := func(answers: Dictionary, alma: int, bled: bool) -> void:
+		var read: Dictionary = await _read_the_beat(answers, alma, bled)
+		var why: String = "%s, Alma %d%s" % [answers, alma, ", Sancha bled" if bled else ""]
+		assert_answered(read.said, answers, alma, bled, why)
+		_assert_the_beat_ends(read, answers, why)
+		done[0] += 1
+	for first: int in range(0, combinations.size(), READ_TOGETHER):
+		var last: int = mini(first + READ_TOGETHER, combinations.size())
+		for index: int in range(first, last):
+			# Sancha bled on every other one.
+			read_one.call(combinations[index][0], combinations[index][1], (index + 1) % 2 == 0)
+		while done[0] < last:
+			await wait_process_frames(1)
+	assert_eq(done[0], 552, "every combination read")
+	gut.p("%d combinations read in %.1f s" % [done[0], (Time.get_ticks_msec() - started) / 1000.0])
 
 
 ## The fight asked for and who stands aside, the card and the end, by the answers.
@@ -765,6 +777,8 @@ func _story_flags() -> Array:
 ## and how a companion stilled by her eye is freed once one is.
 func test_the_rooms_two_hints_once() -> void:
 	await _to_the_fight({"gonzalo": "choose", "letter": "kept"})
+	# On the sped-up clock: the same game time a physics tick, sooner.
+	VaultFight.speed_up()
 	main.player.health_floor = 1
 	await wait_until(func() -> bool: return main.state.has_flag(Hints.flag(&"lock_seal")), 15.0)
 	assert_true(main.state.has_flag(Hints.flag(&"lock_seal")), "the seal's hint")
@@ -786,6 +800,7 @@ func test_the_rooms_two_hints_once() -> void:
 	await wait_physics_frames(3)
 	main.reload_checkpoint()
 	await wait_physics_frames(5)
+	VaultFight.slow_down()
 	assert_true(main.state.has_flag(Hints.flag(&"lock_seal")) and main.state.has_flag(Hints.flag(&"lock_eye")),
 			"kept seen through a fall: not taught again")
 
@@ -1006,6 +1021,8 @@ func test_the_seals_bar_and_the_last_quarter_in_spanish() -> void:
 func _seals_bar_in(language: String) -> void:
 	Language.apply(language)
 	await _to_the_fight({"gonzalo": "obey", "letter": "kept"})
+	# On the sped-up clock: the same game time a physics tick, sooner.
+	VaultFight.speed_up()
 	var marks := main.find_child("FightMarks", true, false) as FightMarks
 	var encounter: Encounter = _encounter()
 	for enemy: Unit in encounter.enemies:
@@ -1033,7 +1050,8 @@ func _seals_bar_in(language: String) -> void:
 	var was_shown: bool = false
 	for share: float in [0.3, 0.6, 0.74, 0.8, 0.9]:
 		encounter._clock_run = encounter.room_clock() * share
-		await wait_physics_frames(2)
+		# The bar is drawn each frame: two drawn frames on (two ticks, at the game's own speed).
+		await wait_process_frames(2)
 		assert_almost_eq(marks.seal_bar_share(), share, 0.03, "%s: the bar at %.2f of the clock" % [language, share])
 		for step: int in 90:
 			await wait_physics_frames(1)
@@ -1045,7 +1063,9 @@ func _seals_bar_in(language: String) -> void:
 	assert_true(said.is_empty() or float(said[0]) > 0.75, "%s: past three quarters" % language)
 	encounter._clock_run = encounter.room_clock()
 	await wait_physics_frames(3)
+	await wait_process_frames(3)
 	assert_false(marks.seal_bar_shown(), "%s: gone once won" % language)
+	VaultFight.slow_down()
 	Language.apply("en")
 
 
