@@ -1,16 +1,18 @@
 // e2e/journey.spec.js
-// The story from New game to the last door and back by Continue: the burning quarter, the prologue
+// The story from New game to the closing screen: the burning quarter, the prologue
 // (the boy let run: Alma 8), then the waking, the smith, Malakor before
 // the party is gathered and the barred stair, the captive, Zahra and Gonzalo joining, Malakor's order
 // and the letter, the stair down, the vault fought to cleared, the last lock, the west door that is
 // now the stair further down, the descent below (the gallery, the wall, the sergeant given a drink,
 // the hall of the locks, the wheels, Gonzalo's word, the voice behind the last door), the door opened
 // from within and the party through to the first lock, then a reload and Continue, which comes back
-// there. (The last lock itself, to the closing screen, is `last_lock.spec.js`'s; the descent's real
-// fights are played by `cave.spec.js`.)
+// there; then on, at a clicking pace, through Elena's talk, Sancha's fight, the collapse and the card,
+// to the closing screen, and a reload that shows it again. Its time from New game is printed. (The last
+// lock's real fight is played by `last_lock.spec.js`, the descent's by `cave.spec.js`.)
 // `calm=1` keeps it deterministic: the crusaders stand still and fall to the party's blows and feeds.
 const { test, expect } = require('@playwright/test');
-const { state, open, until, talkThrough, use, fightAsThePlayer, playTheNight, playTheDescent, savedText } = require('./helpers');
+const { state, open, until, talkThrough, use, fightAsThePlayer, playTheNight, playTheDescent, playTheLastLock,
+  savedText } = require('./helpers');
 
 // Talks to `name`, taking choice `key` at each choice, and returns the lines spoken.
 async function talkTo(page, name, key) {
@@ -28,12 +30,13 @@ async function talkTo(page, name, key) {
 
 const talking = () => { window.nocturneProbe(); return window.nocturneState.talking; };
 
-test('the story from New game to the last door, and Continue after a reload', async ({ page }) => {
-  test.setTimeout(1200000);
+test('the story from New game to the closing screen, with Continue after a reload on the way', async ({ page }) => {
+  test.setTimeout(1800000);
   const errors = await open(page, 'probe=1&fresh=1&title=1&calm=1');
   expect((await state(page)).title).toBe(true);
 
   // New game: the burning quarter, played through as a mortal, then the waking.
+  const begun = Date.now();
   await page.keyboard.press('Enter');
   await until(page, () => { window.nocturneProbe(); return window.nocturneState.room === 'quarter_street'; }, null, 30000);
   const night = await playTheNight(page, 'clicking');
@@ -144,5 +147,21 @@ test('the story from New game to the last door, and Continue after a reload', as
   expect(s.flags).toEqual(expect.arrayContaining(['order_given', 'kept_letter', 'captive_spared', 'boy_spared', 'vault_cleared',
     'last_door_heard', 'last_door_open']));
   expect(s.closing).toBe(false);
+
+  // On to the end: Elena at the well, Sancha's fight (calm: her side stands), the collapse, the card,
+  // the closing screen; and after a reload, the closing screen again.
+  const lock = await playTheLastLock(page, 'clicking');
+  s = await state(page);
+  expect(s.end).toBe(true);
+  expect(lock.cards.length).toBe(1);
+  expect(lock.cards[0]).toContain('The Long Sleep.');
+  expect(s.flags).toEqual(expect.arrayContaining(['lock_well_spoken', 'lock_sancha_spoke', 'lock_collapsed']));
+  console.log(`[${test.info().project.name}] the journey from New game to the closing screen at a clicking pace (calm): `
+    + `${((Date.now() - begun) / 60000).toFixed(1)} min`);
+  await expect.poll(async () => (await savedText(page)) || '', { timeout: 15000 }).toContain('after_the_end');
+  await page.goto('/?probe=1');
+  await page.waitForFunction(() => window.nocturneStarted === true, null, { timeout: 60000 });
+  await until(page, () => { window.nocturneProbe(); return window.nocturneState.end; }, null, 30000);
+  expect((await state(page)).end).toBe(true);
   expect(errors).toEqual([]);
 });

@@ -150,6 +150,12 @@ func _write_state(_args: Array) -> void:
 		"wheels": _wheels(),
 		# The last frame's drawn primitives (triangles, after culling), for the triangle budget.
 		"drawn_primitives": _drawn_primitives(),
+		# The closing screen of the story on show (after the end).
+		"end": _main.is_end_open(),
+		# A fight's clock (the ninth seal's): its share run, 0 to 1, and whether the fight is won; -1 and
+		# false in a room without one.
+		"clock": _clock()[0],
+		"won": _clock()[1],
 	}
 	# The selected member's, under the names the single-character tests read.
 	if is_instance_valid(selected):
@@ -233,10 +239,22 @@ func _foe_details(view: Vector2) -> Array[Dictionary]:
 			"stunned": enemy.is_stunned(),
 			# Has just loosed a bolt: the fight's marks say "Shooting" under him.
 			"shooting": _has_just_shot(enemy),
-			# Winding up a heavy blow (a warden's), seen coming.
+			# Winding up a heavy blow (a warden's, Doña Sancha's), seen coming.
 			"winding": enemy.has_node(^"Melee") and (enemy.get_node(^"Melee") as MeleeAttack).is_winding(),
+			# The party member it is after (an index into `party`), -1 for none: whom a wound-up blow is for.
+			"target": _main.party.find(victim) if victim != null else -1,
+			# The word under its bar, as shown (a Rite it announces or bears: "Iron Sinew"); empty for none.
+			"word": _main.hud.fight_marks().word(enemy),
 		})
 	return details
+
+
+## The room's fight clock as `[share run, won]`: `[-1.0, false]` with none.
+func _clock() -> Array:
+	var encounter := _main.find_child("Encounter", false, false) as Encounter
+	if encounter == null or not encounter.has_clock():
+		return [-1.0, false]
+	return [encounter.clock_progress(), encounter.is_won()]
 
 
 ## Whether `enemy` shoots and has loosed a bolt within the time the fight's marks say so.

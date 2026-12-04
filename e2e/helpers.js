@@ -382,5 +382,112 @@ const savedText = (page) => page.evaluate(async (key) => {
   return entry && entry.contents ? new TextDecoder().decode(entry.contents) : null;
 }, SAVE_KEY);
 
+// The last lock as a person plays it, from wherever the story stands (the hall at the last door, or
+// the first lock) to the closing screen, at `pace` ('reading' or 'clicking'): each line read (or
+// gone on from) with Enter, a card closed once it answers, a fall answered with Enter once its prompt
+// does. Doña Sancha's fight is fought a round of 1.2 s at a time, looked at every 0.3 s, as a person
+// who answers her: Álvar kept selected (Tab, as a player does who sees the wrong ring); her wound-up
+// blow at him stepped out of half a second after it is seen (a click on the ground away from her, from
+// the middle of the view, where the camera holds him); Iron Sinew while he can pay for it; a marked
+// foe clicked, to feed, while his Blood is short; else one of her men, else her. `each(state)` is
+// awaited every look. Returns what it saw.
+async function playTheLastLock(page, pace, each = null) {
+  const seen = { lines: [], rooms: [], fell: 0, cards: [], won: null, wonAt: null, foesAtStart: 0 };
+  let lastLine = '';
+  let windSeen = 0;
+  let nextAct = 0;
+  let card = '';
+  for (let round = 0; round < 6000; round++) {
+    const s = await state(page);
+    if (each) await each(s);
+    if (s.end) return seen;
+    if (seen.rooms[seen.rooms.length - 1] !== s.room && s.room) seen.rooms.push(s.room);
+    if (s.won && seen.won === null) { seen.won = s.foe_details.some((f) => f.kind === 'doña sancha') ? 'clock' : 'centre'; }
+    if (s.fallen) {
+      seen.fell += 1;
+      await until(page, () => { window.nocturneProbe(); return window.nocturneState.fallen_ready; }, null, 30000);
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(1500);
+      continue;
+    }
+    if (s.card) {
+      if (card !== s.card_text) { card = s.card_text; seen.cards.push(s.card_text); }
+      await page.waitForTimeout(pace === 'reading' ? 9000 : 1700);
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(400);
+      continue;
+    }
+    if (s.talking) {
+      if (!s.line || s.line === lastLine) { await page.waitForTimeout(150); continue; }
+      lastLine = s.line;
+      seen.lines.push(s.line);
+      await page.waitForTimeout(pace === 'reading' ? readingTime(s.line) * 1000 : 350);
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(150);
+      continue;
+    }
+    lastLine = '';
+    const live = s.room === 'first_lock' && s.clock >= 0 && !s.won && s.foes.length > 0;
+    if (!live) { await page.waitForTimeout(300); continue; }
+    if (s.selected !== 0 && s.party.length > 1) {
+      await page.keyboard.press('Tab');
+      await page.waitForTimeout(250);
+      continue;
+    }
+    const now = Date.now();
+    const her = s.foe_details.find((f) => f.kind === 'doña sancha');
+    if (her && her.winding && her.target === 0) {
+      if (windSeen === 0) windSeen = now;
+      if (windSeen > 0 && now - windSeen >= 500) {
+        windSeen = -1;
+        const cx = s.view[0] / 2, cy = s.view[1] / 2;
+        const dx = cx - her.at[0], dy = cy - her.at[1];
+        const k = 150 / Math.max(Math.hypot(dx, dy), 1);
+        await clickTowards(page, [cx + dx * k, cy + dy * k]);
+        nextAct = now + 800;
+      }
+    } else {
+      windSeen = 0;
+    }
+    if (now < nextAct) { await page.waitForTimeout(300); continue; }
+    nextAct = now + 1200;
+    const alvar = s.party[0];
+    if (!alvar.fury && alvar.blood >= 30 && !alvar.effects.includes('iron_sinew')) {
+      await page.keyboard.press('1');
+    }
+    const reach = (f) => usable(f.at, s.view);
+    const meal = alvar.blood < 100 ? s.foe_details.find((f) => f.marked && reach(f)) : undefined;
+    const man = s.foe_details.find((f) => f.kind !== 'doña sancha' && !f.stunned && reach(f));
+    const foe = meal || man || s.foe_details.find(reach) || s.foe_details[0];
+    if (foe) await clickTowards(page, foe.at);
+    await page.waitForTimeout(300);
+  }
+  throw new Error('the last lock did not reach the closing screen');
+}
+
+// Writes `text` as the game's save in the browser's storage (the page must have written a save already,
+// so the entry is there), as a player's own save would be found on the next visit.
+const writeSave = (page, text) => page.evaluate(async ({ key, text }) => {
+  const db = await new Promise((resolve, reject) => {
+    const open = indexedDB.open('/userfs');
+    open.onsuccess = () => resolve(open.result);
+    open.onerror = () => reject(open.error);
+  });
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction('FILE_DATA', 'readwrite');
+    const store = tx.objectStore('FILE_DATA');
+    const get = store.get(key);
+    get.onsuccess = () => {
+      const entry = get.result;
+      entry.contents = new TextEncoder().encode(text);
+      entry.timestamp = new Date();
+      store.put(entry, key);
+    };
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+  db.close();
+}, { key: SAVE_KEY, text });
+
 module.exports = { state, open, until, talkThrough, usable, clickTowards, use, fightAsThePlayer, playTheNight, playTheDescent,
-  savedText };
+  playTheLastLock, savedText, writeSave, readingTime };

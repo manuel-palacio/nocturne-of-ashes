@@ -140,6 +140,31 @@ test.describe('the frame rate with everyone on screen', () => {
       expect(errors).toEqual([]);
     });
   }
+
+  // The first lock's fight at its fullest (`at=last_door`: Gonzalo told to obey, the letter handed over):
+  // the door's moment, Elena's talk and Sancha's said, then Sancha and her four on the fight's ground with
+  // the party, Elena kneeling at the seal, the ninth stone's glow and light coming.
+  test('the first lock holds 30 frames a second with Sancha and her four fighting', async ({ page }) => {
+    test.setTimeout(240000);
+    const errors = await open(page, 'probe=1&fresh=1&at=last_door');
+    for (let i = 0; i < 400; i++) {
+      const s = await state(page);
+      if (s.room === 'first_lock' && !s.talking && s.clock >= 0 && s.foes.length > 0) break;
+      if (s.talking && s.line) await page.keyboard.press('Enter');
+      await page.waitForTimeout(300);
+    }
+    await page.waitForTimeout(1000);
+    const primitives = [];
+    const seconds = await rates(page, 6, primitives);
+    const s = await state(page);
+    console.log(`first_lock, frames a second: ${seconds.join(' ')}; ${s.enemies} enemies, clock ${s.clock.toFixed(2)}, drawn primitives ${primitives.join(' ')}`);
+    await page.screenshot({ path: `build/e2e/budget-first_lock-${test.info().project.name}.png` });
+    expect(s.room).toBe('first_lock');
+    expect(s.enemies).toBeGreaterThanOrEqual(3);
+    expect(Math.min(...seconds)).toBeGreaterThanOrEqual(30);
+    expect(Math.max(...primitives)).toBeLessThanOrEqual(PRIMITIVES_CEILING);
+    expect(errors).toEqual([]);
+  });
 });
 
 // The moment, in the page's own clock (milliseconds since navigation), that `fn` first held there:
