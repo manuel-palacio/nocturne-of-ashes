@@ -633,6 +633,10 @@ func test_a_fall_mid_fight_restarts_it_with_what_was_said_kept() -> void:
 	assert_true(_scene().is_kept("elena"), "Elena kneeling")
 	assert_true(main.party.any(func(u: Unit) -> bool: return u.member_id == &"gonzalo" and u.standing_out), "Gonzalo aside")
 	assert_lt(main.guard_strength(), 1.0, "the guard tires from the first fall")
+	assert_eq(main.hud.notice(), "Doña Sancha's people are tiring.", "her people, in the room's words")
+	TranslationServer.set_locale("es")
+	assert_eq(TranslationServer.translate(main.room.tiring_notice), "La gente de doña Sancha se cansa.")
+	TranslationServer.set_locale("en")
 	assert_false(main.is_talking(), "nothing said again")
 	var way: LockWay = await _play_to_the_end()
 	assert_eq(way.talked, ["stair", "collapse"] as Array[String], "only what follows the win")
@@ -1540,7 +1544,8 @@ func test_the_stair_is_refused_in_the_fight_with_the_story_on() -> void:
 	await wait_physics_frames(2)
 	door.use(main.player)
 	await wait_physics_frames(3)
-	assert_eq(main.hud.notice(), Travel.CLOCK_TEXT)
+	assert_eq(main.hud.notice(), main.room.clock_text)
+	assert_eq(main.hud.notice(), "Not now. Elena is at the well.", "the room's words, not the vault's")
 	assert_eq(main.room.room_id, LastLock.FIRST_LOCK, "the party stays")
 
 

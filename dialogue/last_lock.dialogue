@@ -9,7 +9,7 @@ do face("elena", "alvar")
 do face("alvar", "elena")
 do pose("elena", "talk")
 Elena: There is no breath on you in this cold. And you came down with his people. [ID:lock_1a0101]
-Elena: I saw the men at the gate who did not bleed. So that is what he does with the dead. [ID:lock_1a0102]
+Elena: I saw the men at the gate, the ones blades barely marked. So that is what he does with the dead. [ID:lock_1a0102]
 Álvar: With some of them. [ID:lock_1a0103]
 Elena: You came into a burning street for a translator you had never seen. [ID:lock_1b0101]
 if has_flag("boy_cut_down")

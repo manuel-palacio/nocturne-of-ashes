@@ -1048,8 +1048,8 @@ msgstr "Con este frío no te sale el aliento. Y has bajado con su gente."
 
 #. Elena
 msgctxt "lock_1a0102"
-msgid "I saw the men at the gate who did not bleed. So that is what he does with the dead."
-msgstr "En la puerta vi a los hombres que no sangraban. Así que eso hace con los muertos."
+msgid "I saw the men at the gate, the ones blades barely marked. So that is what he does with the dead."
+msgstr "En la puerta del Tajo vi a los hombres a los que las hojas apenas marcaban. Así que eso hace con los muertos."
 
 #. Álvar
 msgctxt "lock_1a0103"
@@ -1229,7 +1229,7 @@ msgstr "Entonces me fío del hombre que la ha traído, lleve dentro lo que lleve
 #. Elena
 msgctxt "lock_1e0105"
 msgid "My letter. You had it at the gate."
-msgstr "Mi carta. La tenías en la puerta."
+msgstr "Mi carta. La tenías en la puerta del Tajo."
 
 #. Álvar
 msgctxt "lock_1e0106"

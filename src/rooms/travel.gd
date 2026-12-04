@@ -5,8 +5,8 @@ extends Node
 ## feeds or walks to a feed shows a notice (in the Fury with no enemy standing, as in the Fragua, one
 ## naming the Fury); a use of a barred door shows its `Door.locked_text_for()` the state; any other use
 ## takes the whole party through, wherever its members stand, a fight under way included: the party can
-## always break away once nobody is upon Álvar, but for a fight with a clock (`CLOCK_TEXT`), held until
-## it is won. A companion's feed does not hold the party: it is called
+## always break away once nobody is upon Álvar, but for a fight with a clock, held until it is won (the
+## room's own words, `Room.clock_text`). A companion's feed does not hold the party: it is called
 ## off as they go. Doors are his alone, so the distance is his, whoever is selected.
 ##
 ## Doors are used from a unit's physics step, and changing room removes every unit and the room at once,
@@ -28,9 +28,6 @@ const BITE_TEXT: String = "The lock bites. Every wheel turns back."
 const BREAK_AWAY: float = 3.0
 ## In the Fury where no enemy lives, as in the Fragua, nobody is upon him: the Fury is named.
 const FURY_TEXT: String = "Not while the Fury has you."
-## While a fight with a clock is on (`Encounter.has_clock()`, woken, not won), no door leads away: the
-## room is held until the clock runs out or its centre falls.
-const CLOCK_TEXT: String = "Not now: the vault must be held."
 ## In a scripted fight no door opens: the scene plays to its end.
 const NO_WAY_TEXT: String = "There is no way past them."
 
@@ -43,6 +40,8 @@ var _go: Callable
 ## Keeps a change to the state at once, as `Main.keep()`.
 var _keep: Callable
 var _state: GameState
+## The room begun here: a door refused in its clock fight says its words (`Room.clock_text`).
+var _room: Room
 
 
 ## Called once by `Main`, before any room.
@@ -60,6 +59,7 @@ func setup(input: PlayerInput, party: Party, encounter: Encounter, hud: Hud, go:
 ## each room start of a story, as `Main` may hold a new state object then.
 func begin_room(room: Room, state: GameState) -> void:
 	_state = state
+	_room = room
 	for door: Node in room.find_children("*", "Door", true, false):
 		_take(door as Door)
 	var keep: Callable = _keep if _keep.is_valid() else func(change: Callable) -> void: change.call(state)
@@ -86,8 +86,10 @@ func _take(door: Door) -> void:
 func _refusal(door: Door) -> String:
 	if _encounter.is_scripted_fight_on():
 		return NO_WAY_TEXT
+	# While a fight with a clock is on (woken, not won), no door leads away until the clock runs out or its
+	# centre falls: the room says why.
 	if _encounter.has_clock() and not _encounter.is_won() and _encounter.enemies_awake() > 0:
-		return CLOCK_TEXT
+		return _room.clock_text if is_instance_valid(_room) and not _room.clock_text.is_empty() else FIGHT_TEXT
 	if _encounter.enemy_within(_party.leader.global_position, BREAK_AWAY):
 		return FIGHT_TEXT
 	if _party.leader_in_fury() and _encounter.enemies_alive() == 0:

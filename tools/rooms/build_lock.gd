@@ -131,6 +131,9 @@ func _first_lock() -> void:
 	room.set("fight_clock", FIGHT_CLOCK)
 	room.set("fight_centre", &"EnemySpawnSancha")
 	room.set("tiring_step", TIRING_STEP)
+	# After a fall to her, it is her people who tire; and a door refused in her fight says why.
+	room.set("tiring_notice", "Doña Sancha's people are tiring.")
+	room.set("clock_text", "Not now. Elena is at the well.")
 	# A companion standing out of the fight stands in the recess off the south-west, again after a fall.
 	room.set("aside_mark", &"Mark_GonzaloAside")
 	var staged: Array[StringName] = [&"EnemySpawnSancha", &"EnemySpawnForged1", &"EnemySpawnForged2", &"EnemySpawnForged3",

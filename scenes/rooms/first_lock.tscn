@@ -144,9 +144,11 @@ camera_distance = 38.0
 camera_look_ahead = 2.0
 tires_from_fall = 1
 tiring_step = 0.3
+tiring_notice = "Doña Sancha's people are tiring."
 enemy_feed_value = 10
 fight_clock = 75.0
 fight_centre = &"EnemySpawnSancha"
+clock_text = "Not now. Elena is at the well."
 aside_mark = &"Mark_GonzaloAside"
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=838552302]

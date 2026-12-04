@@ -28,7 +28,7 @@ const BROKEN_CARD: String = "(unreadable card) "
 const SAME_IN_BOTH: Array[String] = ["Alma", "No", "No.", "Ah.", "Malakor", "Zahra", "Elena", "Elena.", "Gonzalo", "Íñigo", "Álvar", "Doña Sancha", "%s — %s",
 	"...quinque, sex, septem, octo..."]
 ## Exported properties of scenes and resources whose text reaches `tr()` in code.
-const TEXT_PROPERTIES: Array[String] = ["display_name", "locked_text", "later_text", "tiring_notice", "cleared_notice",
+const TEXT_PROPERTIES: Array[String] = ["display_name", "locked_text", "later_text", "tiring_notice", "cleared_notice", "clock_text",
 	"then_display_name"]
 ## Node properties the engine translates by itself while the node's automatic translation is on.
 const NODE_TEXT_PROPERTIES: Array[String] = ["text", "tooltip_text", "placeholder_text"]

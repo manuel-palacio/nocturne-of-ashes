@@ -535,7 +535,7 @@ func test_the_words_are_in_spanish() -> void:
 	sergeant.add_effect(stun)
 	Language.apply("es")
 	await wait_process_frames(2)
-	assert_eq(marks.word(sergeant), "Paralizado")
+	assert_eq(marks.word(sergeant), "Inmóvil", "no gender: the same word for anyone stilled")
 	assert_eq(marks.shown_name(sergeant), "Sargento")
 
 

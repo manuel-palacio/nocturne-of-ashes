@@ -37,6 +37,9 @@ msgstr "La guardia ha vuelto a cerrar filas."
 msgid "The guard is tiring."
 msgstr "La guardia se cansa."
 
+msgid "Doña Sancha's people are tiring."
+msgstr "La gente de doña Sancha se cansa."
+
 msgid "A stair leads down beyond the west door."
 msgstr "Tras la puerta oeste, una escalera baja."
 
@@ -57,7 +60,7 @@ msgid "Feeding"
 msgstr "Alimentándose"
 
 msgid "Stilled"
-msgstr "Paralizado"
+msgstr "Inmóvil"
 
 # The pointer's label in a fight and by people and doors
 # A Rite and its target: the same in both languages.
@@ -188,9 +191,6 @@ msgstr "Forjado en Sangre"
 
 msgid "Doña Sancha"
 msgstr "Doña Sancha"
-
-msgid "Not now: the vault must be held."
-msgstr "Ahora no: hay que defender la bóveda."
 
 msgid "Boy"
 msgstr "Muchacho"
