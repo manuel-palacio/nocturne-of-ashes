@@ -217,17 +217,67 @@ Each ruling taken while the plan was built, and each deviation from it: what cha
   seven rooms' warm-up ends at about 19.7 s, and the first lock entered after it holds no frame over
   51 ms.
 
+- **The final fix wave** (after the whole-branch review, F1-F13):
+  - A blow Doña Sancha has wound up is dropped when the fight is won, and when a figure is sent away or
+    staged (`MeleeAttack.cancel()`): nobody falls after the seal has closed.
+  - The party's fallen rise before anything that follows the win is said, so a companion felled at the
+    win walks out by the conduit with the others.
+  - Whether Sancha fell is kept (`sancha_fell`: dead at the win, or cut down as she withdraws, when she
+    also bled), and the save after the end carries it.
+  - A collapse that goes wrong is played again from the win's checkpoint at most twice in a session;
+    then a plain ending (the dark, Álvar's last line by his Alma, what the collapse sets, the card); were
+    that to go wrong too, the story ends without words. No chapter moment starts while a failed
+    conversation's reload is due.
+  - A stone may fall on a fallen body: only the standing are an error under a landing.
+  - With the letter kept the two Blood-Forged who never come are not spawned (a spawn condition in the
+    room's generator): unseen in the stair's passage, they held the stair after the win.
+  - A third hint, once, while she winds a blow at one of the party, after the seal's: "Her raised blow
+    can be stepped out of." A slow answerer (0.8 s to react, stepping out only for Álvar, Iron Sinew and
+    feeding, as the browser's player plays) is recorded, unbarred, per state. At her 0.9 s wind-up he won
+    L1 on a first try 2 and 0 times in 10; by the ruling her wind-up is now 1.1 s, where he wins it 8 and
+    7 times (L2-L4: 0, through at the second or third try). The whole balance file, played alone at ten
+    runs on both seed sets, held every bar.
+  - How the answerer's fight ends is a bar per state by the file's rule (L1 9, L2 7, L3 9, L4 9 of 10),
+    held under the row's replay.
+  - Words: "Inmóvil" under any stilled figure; "la puerta del Tajo" where Elena means it; her line on the
+    Blood-Forged says blades barely marked them (the party feeds on them); after a fall the first lock
+    says "Doña Sancha's people are tiring."; a door refused in its clock fight says the room's words
+    ("Not now. Elena is at the well."), not the vault's.
+  - The closing screen says whether the ending is kept, and a copy of the state after the end is kept
+    beside the save, so Begin again's new game does not destroy the ending's choices.
+  - The unused `ChapterScript.room_begins_won()` is gone: the chapter's tick plays what follows a win.
+  - The first lock is warmed next while the door's talk holds the world, and a room entered before its
+    turn with pieces shown only later stays queued behind the game (warmed in the well's talk).
+    Measured: Continue into the hall at once, the door's talk clicked through, the last lock played at a
+    clicking pace: the longest frame from the well to the card 40 ms in Firefox, 21 ms in Chromium.
+  - Measured after the wave: the unit suite 1,470 tests in 19.3 minutes; the browser tests 107 passed,
+    6 skipped, none failed, the last lock's spec clean twice in both browsers; the public build
+    66,322,873 bytes; Firefox's title answers at 3.1-3.3 s, New game reaches the street at 12.7 s,
+    Continue into the hall at 16.8 s and into the first lock at 18.6 s.
+
 ## Carried forward
 
-- **The plain clicker never wins a first try against Sancha:** 0 of 10 in every state. He gets
-  through by the tiring guard, within two falls with Gonzalo or without. The owner's call.
+- **The plain clicker never wins a first try against Sancha:** 0 of 10 in every state, at 1.1 s as at
+  0.9. He gets through by the tiring guard, within two falls with Gonzalo or without. The owner's call.
+- **A decent newcomer's odds (the slow answerer, recorded in the balance file):** a first try won 8 and
+  7 of 10 in L1, 0 in L2-L4, where he is through at the second (L2) or third (L3, L4) try, by her fall
+  on the tired guard. The owner's call whether L2-L4 should be kinder still.
 - **The beat runs about five minutes** at a reading pace, against the design's eight to ten.
+- **Balance drift of about one run between measurements** (L2a's end by her fall 7 / 8 at 0.9 s, 9 / 8 at
+  1.1 s; C2a, C3c, C3d each within a run of their records); the bars allow it.
+- **"Forged" names both the Blood-Forged and the turned** ("the first he forged", "the friar he forged").
+- **`LastLock` and `QuarterNight` each hide staged figures by their own code.**
+- **Spanish tenses** of the last lock are for the owner's read.
+- **Safari and touch** are untested.
 - **What the full game must now honour:** Malakor alive, and told by Gonzalo "all of it" if Gonzalo
   obeyed and went back up the stair; Elena out by the conduit with the casket shut and the ninth seal
   set, Zahra with her, and Gonzalo with her if he chose; Doña Sancha felled (her blood on the stone) or
   withdrawn up the stair with her men when the seal closed; what is under the well unnamed ("Something
   the kings were right to lock."); Álvar under the stone, keeping his prayers (Alma 8 and over), her name
-  (5 to 7) or the Blood (4 and under), and the city forgetting the door.
+  (5 to 7) or the Blood (4 and under), and the city forgetting the door. The present-day half of the
+  story, not yet written, inherits these obligations; what it can read of them is the state after the
+  end, kept beside the save (`SaveStore.load_ending()`), with `sancha_fell`, `sancha_bled`,
+  `gonzalo_went_up`, the Alma and every earlier answer.
 - **The sergeant in his bay** is spoken of by Zahra but never met again: alive or drained, his fate
   after the collapse is unsaid.
 - **The sergeant's drink is wasted on a party that arrives with full Blood;** Zahra (80) can fall to
@@ -238,7 +288,7 @@ Each ruling taken while the plan was built, and each deviation from it: what cha
   head stays in the lamp's half-light; the crossbowman aims one-handed.
 - **The look of the last lock:** the ninth seal in the open casket is about six pixels across at the
   game's camera; Sancha's lining band is broad and reads from far off as a pale cape with dark sides; at
-  the default turn Gonzalo aside stands in the dark with no floor drawn under him; the hall's wheel glows
+  the default turn Gonzalo aside is drawn in the dark with no floor under him; the hall's wheel glows
   are not warmed (a first turn may hold a frame in Firefox: not measured).
 - **Balance:** the rows are sensitive to what is loaded with a room: in this task's first run the
   doorway's C2a read 9 of 10 at seeds 1000–1009 against its recorded 10 (bar 7), with no change of
@@ -267,6 +317,7 @@ Each ruling taken while the plan was built, and each deviation from it: what cha
   before the Turning; the browser page's own failure messages are in English only.
 - **Tests:** no test hides the page in a browser; `tests/units/test_separation.gd` has a wall-clock wait
   that failed once under shard load; with six shards a frame-timed conversation test failed, so the
-  suite runs five. The unit suite takes about nineteen minutes (five shards of about five and a half,
-  then the balance file alone, about thirteen and a half).
+  suite runs five. The unit suite takes about nineteen minutes (19.3 in the final fix wave), within
+  about a minute of the twenty it is held to; the slow answerer's rows are played only when `FIGHT_SLOW`
+  is set, to keep it so.
 - **Sound** is the next milestone.
