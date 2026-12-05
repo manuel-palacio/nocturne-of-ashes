@@ -81,11 +81,16 @@ it is not a requirement, and nothing with words is used.
 - The Firefox start no slower: nothing of the audio but the title's piece and the interface clicks
   loads before the first room; a room's sounds load with the room.
 - At least 30 frames a second everywhere, as now.
-- Sources: CC0 (public domain dedication) only, each downloaded once, kept in the repository in
-  its edited form with its source address, author and licence recorded in `CREDITS.md` and in a
-  machine-readable list a test checks against the files. No material whose licence asks for
-  attribution-with-restrictions, non-commercial use, or forbids redistribution; nothing from any
-  game's soundtrack. Editing (trimming, loudness, loops) is done by a pinned, repeatable tool.
+- Sources (amended 2026-12-05, by the owner's later decisions): the music is generated with
+  ACE-Step 1.5 run locally (code and model under the MIT licence; its model card allows commercial
+  use of the output; the owner listened to three takes for each of the five moments and found
+  them all good); effects and ambience are recorded CC0 (public domain dedication) material, and
+  generated effects from a paid service (ElevenLabs, on the owner's account) where no recording
+  fits. Every file is kept in the repository in its edited form with its source (address and
+  author, or the generator, model, prompt and seed) and licence recorded in `CREDITS.md` and in a
+  machine-readable list a test checks against the files. Generated material whose terms do not
+  clearly allow publishing the files stays out of the public repository until they do. Nothing
+  from any game's soundtrack. Editing (trimming, loudness, loops) is done by a repeatable tool.
 - Every existing test keeps passing; the game with sound off behaves exactly as today.
 - English and Spanish for every new text (the settings' labels).
 
