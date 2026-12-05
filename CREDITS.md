@@ -17,3 +17,12 @@ components built into it.
 | Rusty Metal 04, `assets/textures/iron_*.jpg` | Amal Kumar (Poly Haven) | CC0 1.0 (`assets/textures/LICENSE-polyhaven-cc0.txt`) | https://polyhaven.com/a/rusty_metal_04 |
 | Alegreya, `assets/ui/alegreya-medium.ttf` and `assets/ui/alegreya-bold.ttf` (cut down to the characters the game shows by `tools/make_ui.py`) | The Alegreya Project Authors (Juan Pablo del Peral, Huerta Tipográfica) | SIL Open Font License 1.1 (`assets/ui/LICENSE-OFL-alegreya-pirata-one.txt`) | https://github.com/huertatipografica/Alegreya, https://fonts.google.com/specimen/Alegreya |
 | Pirata One, `assets/ui/pirata-one.ttf` (unchanged) | Rodrigo Fuenzalida, Nicolas Massi | SIL Open Font License 1.1 (`assets/ui/LICENSE-OFL-alegreya-pirata-one.txt`) | https://fonts.google.com/specimen/Pirata+One |
+
+## Sound
+
+Every sound file of the game, where it came from, its licence and how it was made from its source, as
+`assets/audio/manifest.json` lists them.
+
+<!-- audio credits: written from assets/audio/manifest.json by tests/audio/test_audio_manifest.gd -->
+No sound files yet.
+<!-- end of audio credits -->
