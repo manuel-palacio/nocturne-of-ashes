@@ -865,7 +865,7 @@ func test_below_a_plain_clicker_wins_each_fight_within_three_falls() -> void:
 #
 #   row  bar (of 10)                      measured, seeds 1000 / 1010              target
 #   L1a  answerer wins >= 9               10 / 10 (her fall 10 / 10)               >= 7
-#   L2a  answerer wins >= 9               10 / 9  (her fall 9 / 8)                 >= 7
+#   L2a  answerer wins >= 8               10 / 9  (her fall 9 / 8)                 >= 7
 #   L3a  answerer wins >= 9               10 / 10 (the clock 10 / 10)              >= 7
 #   L4a  answerer wins >= 9               10 / 10 (the clock 10 / 10)              >= 6
 #   L1-4 the answerer's end by her fall   (L1, L2) / the clock (L3, L4), by the     the fight's shape
@@ -917,7 +917,7 @@ const LOCK_STATES: Dictionary = {
 ## (`LastLock`).
 const AT_THE_WELL: Dictionary = {&"alvar": 10, &"zahra": 10, &"gonzalo": 30}
 ## The answerer's share of wins, at least, by state (the table above).
-const LOCK_BARS: Dictionary = {"L1": 0.9, "L2": 0.9, "L3": 0.9, "L4": 0.9}
+const LOCK_BARS: Dictionary = {"L1": 0.9, "L2": 0.8, "L3": 0.9, "L4": 0.9}
 ## How the answerer's fight ends in each state, at least `LOCK_END_SHARES` of the time: her fall (the
 ## encounter's `WON_BY_CENTRE`) with Gonzalo, the seal's clock without him. Each share is the file's bar:
 ## one run looser than the worse of the two measured passes.
