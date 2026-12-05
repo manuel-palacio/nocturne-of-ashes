@@ -11,6 +11,9 @@ extends Node
 signal hit(target: Unit, amount: int)
 ## A wound-up blow was begun at `target`.
 signal swung(target: Unit)
+## A blow came down at `target`, landing or not: at once for a plain blow, after its wind-up for a
+## heavy one (not when its striker was stilled or fell meanwhile, who strikes nothing). For its sound.
+signal struck(target: Unit)
 
 ## How much further than `attack_range`, flat, in metres, a wound-up blow still catches its target.
 const WINDUP_REACH: float = 0.3
@@ -95,16 +98,21 @@ func _land() -> void:
 	var target: Unit = _winding_at
 	_winding_at = null
 	_cooldown_left = cooldown
-	if not _unit.is_alive() or _unit.is_stunned() or not is_instance_valid(target) or not target.is_alive():
+	if not _unit.is_alive() or _unit.is_stunned():
+		return
+	if not is_instance_valid(target) or not target.is_alive():
+		struck.emit(null)
 		return
 	var offset: Vector3 = target.global_position - _unit.global_position
 	if Vector2(offset.x, offset.z).length() > attack_range + WINDUP_REACH:
+		struck.emit(target)
 		return
 	_strike(target)
 	_cooldown_left = cooldown
 
 
 func _strike(target: Unit) -> void:
+	struck.emit(target)
 	var dealt: int = target.take_hit(roundi(damage * _unit.damage_dealt_multiplier()), _unit)
 	_cooldown_left = cooldown
 	hit.emit(target, dealt)

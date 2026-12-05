@@ -28,3 +28,4 @@ static func finish(main: Variant) -> void:
 		main.store.clear()
 		main.store.forget_finished()
 		main.store.forget_ending()
+		main.store.forget_sound()

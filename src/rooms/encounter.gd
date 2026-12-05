@@ -36,6 +36,8 @@ signal scripted_fight_ended
 ## The fight with a clock or a centre was won, `reason` `WON_BY_CLOCK` or `WON_BY_CENTRE`; emitted once,
 ## before `cleared`.
 signal fight_won(reason: StringName)
+## Staged enemies were woken into the fight (`wake()`): those woken, at least one. For their sound.
+signal woke(units: Array[Unit])
 
 ## Why a fight with a clock or a centre was won (`fight_won`).
 const WON_BY_CLOCK: StringName = &"clock"
@@ -322,6 +324,8 @@ func wake(names: Array[StringName], alert: bool = true) -> Array[Unit]:
 		_cleared = false
 		_alerted = false
 		_since_first_blow = -1.0
+	if not woken.is_empty():
+		woke.emit(woken)
 	return woken
 
 

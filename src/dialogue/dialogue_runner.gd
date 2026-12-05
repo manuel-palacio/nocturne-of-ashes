@@ -29,6 +29,8 @@ signal line_shown(speaker: String, text: String, choices: Array[String])
 signal line_retold(speaker: String, text: String, choices: Array[String])
 ## The conversation ended: it ran out, went wrong, or `stop()` was called.
 signal finished
+## A choice of the line on show was taken, at `index` of its open choices: for its sound.
+signal chose(index: int)
 ## The hooks began staging part of a scene, between two lines, or are done with it.
 signal staging(on: bool)
 
@@ -117,6 +119,7 @@ func advance() -> void:
 func choose(index: int) -> void:
 	if _line == null or index < 0 or index >= _choices.size():
 		return
+	chose.emit(index)
 	_fetch(_choices[index].next_id)
 
 

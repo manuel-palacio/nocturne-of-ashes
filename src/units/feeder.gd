@@ -10,6 +10,8 @@ extends Node
 signal finished(target: Unit)
 ## A feed in progress was given up, with no Blood gained.
 signal broken
+## The drinking from `target` began (`start_drinking()`), the walk there done. For its sound.
+signal began(target: Unit)
 
 ## The stunning effect the target carries while it is drunk from.
 const FED_ON: StringName = &"fed_on"
@@ -82,6 +84,7 @@ func start_drinking() -> void:
 	hold.stuns = true
 	hold.duration = _unit.feed_time + _HOLD_MARGIN
 	_target.add_effect(hold)
+	began.emit(_target)
 
 
 ## Whether `unit` is held by a feed in progress.

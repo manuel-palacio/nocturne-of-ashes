@@ -154,12 +154,21 @@ func _write_state(_args: Array) -> void:
 		# false in a room without one.
 		"clock": _clock()[0],
 		"won": _clock()[1],
+		# The sound (`AudioLayer.probe_state()`): whether it has started (the first input), the last sounds
+		# asked for, the buses' levels; empty without the layer.
+		"sound": sound_state(),
 	}
 	# The selected member's, under the names the single-character tests read.
 	if is_instance_valid(selected):
 		state["pos"] = [selected.global_position.x, selected.global_position.z]
 		state["health"] = selected.stats.health
 	JavaScriptBridge.eval("window.nocturneState = %s;" % JSON.stringify(state))
+
+
+## The audio layer's state for the probe (`AudioLayer.probe_state()`); empty without it.
+func sound_state() -> Dictionary:
+	var audio := get_node_or_null(^"/root/Audio") as AudioLayer
+	return audio.probe_state() if audio != null else {}
 
 
 func _member_state(member: Unit) -> Dictionary:

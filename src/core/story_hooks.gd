@@ -9,7 +9,7 @@ extends RefCounted
 ## The staging calls take time, and the conversation waits for each before its next line, its box
 ## hidden meanwhile: `walk`, `linger`, `fade_out`, `fade_in`, `card`, `bring`, `swing`, `slide`,
 ## `run_off`, `walk_out`, `step_away`, `keep_in_place`, `drop`; `shake`, `leave` and `withdraw_remaining` send figures away without waiting for
-## them, and `pose`, `release`, `release_place`, `face`, `fall`, `fell_remaining`, `disarm`, `sheathe`, `shift_view`, `close_view` and `end_scene` act at once. While one runs the hooks
+## them, and `pose`, `release`, `release_place`, `face`, `fall`, `fell_remaining`, `disarm`, `sheathe`, `shift_view`, `close_view`, `end_scene`, `music`, `music_stop` and `sound` act at once. While one runs the hooks
 ## are busy (`is_busy()`), and the runner's watchdog waits with them. If the conversation is stopped
 ## or goes wrong meanwhile, the call returns at once and nothing it began is left (`SceneRunner`).
 ## `fight`, `scripted_fight` and `end_chapter` take effect when the conversation has ended. Never use
@@ -349,6 +349,29 @@ func crack(piece: String) -> void:
 	if not _stages():
 		return
 	_scene.crack(piece)
+
+
+## Plays the music cue `cue`, fading in over `fade_in` seconds (the cue's own when negative), the cue
+## before fading out: `do music("gate")`.
+func music(cue: String, fade_in: float = -1.0) -> void:
+	if not _stages():
+		return
+	_scene.music(cue, fade_in)
+
+
+## Fades the music out over `fade_out` seconds (the cue's own when negative): `do music_stop(3.0)`.
+func music_stop(fade_out: float = -1.0) -> void:
+	if not _stages():
+		return
+	_scene.music_stop(fade_out)
+
+
+## Plays the sound `sound_name` at the room's mark or figure `at`, or with no place:
+## `do sound("bell", "Mark_Bell")`.
+func sound(sound_name: String, at: String = "") -> void:
+	if not _stages():
+		return
+	_scene.sound(sound_name, at)
 
 
 ## A puff of dust at the room's mark `mark`: `do dust("Dust_Vault")`.

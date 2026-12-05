@@ -18,9 +18,13 @@ const DIALOGUE_FOLDER: String = "res://dialogue"
 ## The message context the add-on and the dialogue box give a speaker's name.
 const SPEAKER_CONTEXT: String = "dialogue"
 ## String constants in `src/` that are not shown to a player: name parts, cue names, file suffixes,
-## feature names, locale codes, the portraits' keys, developer errors and the starts of story flags.
+## feature names, locale codes, the portraits' keys, developer errors and the starts of story flags; the
+## sound table's keys, the audio manifest's folders, file kinds and credits markers, and an environment
+## variable's name.
 const NOT_TEXT: Array[String] = ["ENTRY_PREFIX", "ENEMY_PREFIX", "OPENING_CUE", "_ONLY_HOOKS",
-	"TEMP_SUFFIX", "PROBE_SUFFIX", "PUBLIC_FEATURE", "SUPPORTED", "BY_NAME", "SPEAKERS", "ASIDE_PREFIX", "KEPT_PREFIX"]
+	"TEMP_SUFFIX", "PROBE_SUFFIX", "PUBLIC_FEATURE", "SUPPORTED", "BY_NAME", "SPEAKERS", "ASIDE_PREFIX", "KEPT_PREFIX",
+	"EFFECT", "BED", "CUE", "PRIVATE_DIR", "NOT_GAME_FILES", "EXTENSIONS", "CREDITS_BEGIN", "CREDITS_END",
+	"TEST_SOUND_ENV"]
 ## The key under which a story card that cannot be read is listed: it has no Spanish, so it fails.
 const BROKEN_CARD: String = "(unreadable card) "
 ## Texts that read the same in Spanish: names, "Alma", "No" (with its stop or without), the pattern

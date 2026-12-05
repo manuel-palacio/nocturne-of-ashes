@@ -45,6 +45,10 @@ extends Node3D
 ## floor while it is the selected member. The unit says when to show it; a fallen unit shows none. (That
 ## it can be fed on is drawn in the interface, by `FightMarks`.)
 
+## A foot came down in the walk or the run (`FOOTFALLS`), the figure drawn: for its sound. Not at ease,
+## nor while its unit is held, which does not process.
+signal stepped
+
 const HUMAN: PackedScene = preload("res://assets/characters/human/human.glb")
 ## The colours of every piece that is not cloth: steel, wood, leather.
 const GEAR_PALETTE: Texture2D = preload("res://assets/gear/palette-gear.png")
@@ -88,6 +92,9 @@ const LIFT_FLOOR: Color = Color(0.3, 0.34, 0.46)
 const SELECTED_RADIUS: float = 0.55
 const SELECTED_WIDTH: float = 0.035
 const SELECTED_COLOUR: Color = Color(0.95, 0.74, 0.22)
+## Where in the walk and the run a foot comes down, as shares of the clip: measured from the clips'
+## foot bones (each foot's lowest point).
+const FOOTFALLS: Dictionary = {&"walk": [0.0, 0.5], &"run": [0.03, 0.53]}
 ## Clips in which the legs barely move, so cloth settled in one stays settled.
 const STILL_CLIPS: Array[StringName] = [&"idle", &"talk", &"sit", &"sit_talk", &"death"]
 ## Clips in which the figure sits, its skirt over its lap.
@@ -193,6 +200,8 @@ var _toppled: float = 0.0
 var _lean_offset: Vector3 = Vector3.ZERO
 ## The material's own colour, which the Fury's tint leaves and gives back.
 var _albedo: Color
+## How far through the walk or the run the clip was last frame, as a share of it; -1 in any other clip.
+var _stride_phase: float = -1.0
 
 
 func _ready() -> void:
@@ -232,6 +241,7 @@ func _process(delta: float) -> void:
 	_rising_left = maxf(_rising_left - delta, 0.0)
 	_span_left = maxf(_span_left - delta, 0.0)
 	_show(_choose(), _is_rising())
+	_count_footfalls()
 	if _unit != null:
 		_lean_towards_victim(delta)
 		if falls_stiff:
@@ -590,6 +600,25 @@ func _start_one_shot(clip_name: StringName) -> void:
 	var shown: StringName = _choose()
 	# The one-shot starts again from its start; anything a higher rule shows carries on as it was.
 	_show(shown, _is_rising(), shown == clip_name)
+
+
+## Emits `stepped` as the walk or the run passes a footfall (`FOOTFALLS`): the steps keep the clip's own
+## cadence, whatever the speed it plays at. Only a unit's figure that is drawn steps.
+func _count_footfalls() -> void:
+	if _unit == null or not FOOTFALLS.has(_clip) or _rising or not is_visible_in_tree():
+		_stride_phase = -1.0
+		return
+	var length: float = _player.current_animation_length
+	if length <= 0.0:
+		return
+	var phase: float = fposmod(_player.current_animation_position / length, 1.0)
+	if _stride_phase >= 0.0:
+		for fall: float in FOOTFALLS[_clip]:
+			var passed: bool = (_stride_phase < fall and fall <= phase) if phase >= _stride_phase \
+					else (fall > _stride_phase or fall <= phase)
+			if passed:
+				stepped.emit()
+	_stride_phase = phase
 
 
 ## A bolt loosed: the crossbow levelled (`cast`), then, once that has shown, the stoop to span it again.

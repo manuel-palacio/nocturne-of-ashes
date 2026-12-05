@@ -1,0 +1,234 @@
+{
+ "effects": {
+  "bar_draw": {
+   "files": [],
+   "priority": 8
+  },
+  "blow_hit_flesh": {
+   "files": [],
+   "priority": 5
+  },
+  "blow_hit_mail": {
+   "files": [],
+   "priority": 5
+  },
+  "blow_hit_stone": {
+   "files": [],
+   "priority": 5
+  },
+  "blow_swing": {
+   "files": [],
+   "priority": 4
+  },
+  "blow_turned": {
+   "files": [],
+   "priority": 5
+  },
+  "blow_windup": {
+   "files": [],
+   "priority": 6
+  },
+  "bolt_hit": {
+   "files": [],
+   "priority": 5
+  },
+  "bolt_loose": {
+   "files": [],
+   "priority": 5
+  },
+  "bolt_miss": {
+   "files": [],
+   "priority": 3
+  },
+  "door": {
+   "files": [],
+   "priority": 8,
+   "positional": false
+  },
+  "door_swing": {
+   "files": [],
+   "priority": 8
+  },
+  "dust": {
+   "files": [],
+   "priority": 3
+  },
+  "fall": {
+   "files": [],
+   "priority": 7
+  },
+  "feed": {
+   "files": [],
+   "priority": 6
+  },
+  "fury_end": {
+   "files": [],
+   "priority": 6
+  },
+  "fury_start": {
+   "files": [],
+   "priority": 8
+  },
+  "kerb_crack": {
+   "files": [],
+   "priority": 9
+  },
+  "lock_bite": {
+   "files": [],
+   "priority": 8
+  },
+  "lock_open": {
+   "files": [],
+   "priority": 9
+  },
+  "rite_baleful_eye_cast": {
+   "files": [],
+   "priority": 7
+  },
+  "rite_baleful_eye_land": {
+   "files": [],
+   "priority": 7
+  },
+  "rite_blood_lance_cast": {
+   "files": [],
+   "priority": 7
+  },
+  "rite_blood_lance_land": {
+   "files": [],
+   "priority": 7
+  },
+  "rite_hammerfall_cast": {
+   "files": [],
+   "priority": 7
+  },
+  "rite_hammerfall_land": {
+   "files": [],
+   "priority": 7
+  },
+  "rite_iron_sinew_cast": {
+   "files": [],
+   "priority": 7
+  },
+  "rite_iron_sinew_land": {
+   "files": [],
+   "priority": 7
+  },
+  "rite_mend_flesh_cast": {
+   "files": [],
+   "priority": 7
+  },
+  "rite_mend_flesh_land": {
+   "files": [],
+   "priority": 7
+  },
+  "rite_stone_hide_cast": {
+   "files": [],
+   "priority": 7
+  },
+  "rite_stone_hide_land": {
+   "files": [],
+   "priority": 7
+  },
+  "seal_close": {
+   "files": [],
+   "priority": 9,
+   "positional": false
+  },
+  "step_stone": {
+   "files": [],
+   "priority": 0,
+   "volume_spread_db": 3.0,
+   "pitch_spread": 0.08
+  },
+  "step_water": {
+   "files": [],
+   "priority": 0,
+   "volume_spread_db": 3.0,
+   "pitch_spread": 0.08
+  },
+  "stone_fall": {
+   "files": [],
+   "priority": 8
+  },
+  "stone_land": {
+   "files": [],
+   "priority": 9
+  },
+  "ui_card": {
+   "files": [],
+   "priority": 10,
+   "positional": false,
+   "load": "start",
+   "pitch_spread": 0.02,
+   "volume_spread_db": 0.5
+  },
+  "ui_choice": {
+   "files": [],
+   "priority": 10,
+   "positional": false,
+   "load": "start",
+   "pitch_spread": 0.02,
+   "volume_spread_db": 0.5
+  },
+  "ui_click": {
+   "files": [],
+   "priority": 10,
+   "positional": false,
+   "load": "start",
+   "pitch_spread": 0.02,
+   "volume_spread_db": 0.5
+  },
+  "ui_fall_prompt": {
+   "files": [],
+   "priority": 10,
+   "positional": false,
+   "load": "start",
+   "pitch_spread": 0.02,
+   "volume_spread_db": 0.5
+  },
+  "ui_hint": {
+   "files": [],
+   "priority": 10,
+   "positional": false,
+   "load": "start",
+   "pitch_spread": 0.02,
+   "volume_spread_db": 0.5
+  },
+  "warden_wake": {
+   "files": [],
+   "priority": 8
+  },
+  "wheel_turn": {
+   "files": [],
+   "priority": 8
+  }
+ },
+ "beds": {},
+ "music": {
+  "title": {
+   "files": [],
+   "loop": true,
+   "during": "title",
+   "load": "start",
+   "fade_in": 2.0,
+   "fade_out": 1.5
+  },
+  "gate": {
+   "files": []
+  },
+  "door": {
+   "files": []
+  },
+  "fight": {
+   "files": [],
+   "layer": "",
+   "loop": true,
+   "driven_by": "fight_clock",
+   "during": "fight:first_lock"
+  },
+  "sleep": {
+   "files": [],
+   "fade_out": 4.0
+  }
+ }
+}

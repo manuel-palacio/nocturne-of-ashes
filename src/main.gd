@@ -38,6 +38,9 @@ signal party_changed
 signal pause_changed(paused: bool)
 ## Emitted when `checkpoint()` has saved the state.
 signal checkpoint_saved
+## Emitted when play starts again from what was kept: the last checkpoint reloaded (a fall, a
+## conversation gone wrong, Continue) or a new game; before its room is entered.
+signal restarted
 ## Emitted when a new game, or the end of the chapter before, begins `chapter` (one of
 ## `Chapters.ORDER`), before its first room is entered; also for a chapter not written yet, which hands
 ## straight over to the next.
@@ -273,6 +276,10 @@ func _ready() -> void:
 		state = GameState.fragua_beginning() if boot == Boot.STORY else GameState.skirmish()
 	input.rig = rig
 	_watch_page_visibility()
+	# The sound listens from here on (`AudioLayer`), its settings beside the save.
+	var audio := get_node_or_null(^"/root/Audio") as AudioLayer
+	if audio != null:
+		audio.watch(self)
 	if boot == Boot.STORY and show_title and _title != null:
 		_open_title()
 	else:
@@ -404,6 +411,7 @@ func _keep_replay() -> void:
 ## store's save, else from where a new game begins (`Chapters.first()`). In a skirmish, with no save,
 ## it restarts the room.
 func reload_checkpoint() -> void:
+	restarted.emit()
 	if store == null:
 		start_room()
 		return
@@ -426,6 +434,7 @@ func new_game(chapter: StringName = Chapters.first()) -> void:
 	_falls.clear()
 	for script: ChapterScript in _scripts.values():
 		script.new_game()
+	restarted.emit()
 	_begin_chapter(Chapters.beginning(chapter))
 
 

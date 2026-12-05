@@ -97,6 +97,10 @@ const BESIDE_NPC: float = 2.0
 ## The marker where a party member standing out of the room's fight stands (`SceneRunner.stand_out()`):
 ## a fall or a reload mid-fight sets him there again, aside; empty for where the entry puts him.
 @export var aside_mark: StringName = &""
+## The room's ambience: a bed of the sound table (`SoundTable`, "beds") looping while the party is here,
+## crossfaded at a room change (`AudioLayer.set_bed()`); empty for none. Its sounds at places are its
+## `SoundPoint` children.
+@export var ambience: StringName = &""
 ## What the HUD says once the room's fight is over; empty for the game's own ("The vault is quiet",
 ## `Hud.VAULT_QUIET`). English source text, translated when shown.
 @export var cleared_notice: String = ""

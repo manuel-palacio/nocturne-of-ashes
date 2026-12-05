@@ -76,6 +76,8 @@ tests/story/test_hints.gd 19
 tests/story/test_mortal.gd 19
 tests/dialogue/test_conversations.gd 19
 tests/visual/test_loose_ends.gd 19
+tests/audio/test_sound_events.gd 18
+tests/audio/test_audio_layer.gd 15
 tests/rooms/test_doors.gd 15
 tests/ui/test_party_hud.gd 15
 tests/story/test_collapse_calls.gd 14

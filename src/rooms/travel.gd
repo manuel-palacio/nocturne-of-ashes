@@ -19,6 +19,9 @@ extends Node
 ## the room (`Encounter.fight_is_on()`); a refusal is a notice, and so is a wrong turn's bite
 ## (`BITE_TEXT`).
 
+## The party goes through `door`, the travel asked for: for its sound.
+signal went_through(door: Door)
+
 const FIGHT_TEXT: String = "Not while they are upon you"
 ## A wheel turned while a fight is on in the room, further off.
 const WHEEL_FIGHT_TEXT: String = "Not while the fight goes on"
@@ -133,4 +136,5 @@ func _go_through(door: Door) -> void:
 		return
 	_party.call_off_feeds()
 	var leads_to: Array[StringName] = door.destination(_state)
+	went_through.emit(door)
 	_go.call(leads_to[0], leads_to[1])

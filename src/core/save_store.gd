@@ -3,8 +3,8 @@ extends RefCounted
 ## Keeps one `GameState` in one JSON file. A file that exists but cannot be used is reported with a
 ## warning and treated as no save. `keeps_saves()` tells whether saves will last. Beside the save, a
 ## small record of the chapters finished on this browser (`finished_path()`), which outlives `clear()`
-## and so a new game: once the prologue has been played, the title offers both beginnings. Where
-## storage is refused the record is simply absent.
+## and so a new game: once the prologue has been played, the title offers both beginnings; and the
+## player's sound settings (`sound_path()`). Where storage is refused the record is simply absent.
 
 ## Appended to `path` for the file a save is written to before it replaces the old one.
 const TEMP_SUFFIX: String = ".tmp"
@@ -121,6 +121,18 @@ func load_ending() -> GameState:
 	if json.parse(FileAccess.get_file_as_string(ending_path())) != OK:
 		return null
 	return GameState.from_dict(json.data)
+
+
+## Where the player's sound settings are kept (`SoundSettings`): beside the save, never in it, so a new
+## game keeps them.
+func sound_path() -> String:
+	return path.get_basename() + "_sound.json"
+
+
+## Removes the sound settings, as a browser's site data cleared would.
+func forget_sound() -> void:
+	if FileAccess.file_exists(sound_path()):
+		DirAccess.remove_absolute(sound_path())
 
 
 ## Removes the copy of the state after the end, as a browser's site data cleared would.

@@ -83,6 +83,10 @@ const DROP_TURN: float = 0.5
 
 ## A scripted fight ended and the conversation that follows it has been asked for.
 signal scene_resumed
+## The scene did something the room is heard doing, at `at`: `crack` (a piece cracked), `drop` (a piece
+## begins to fall), `land` (it lands), `dust`, `slide` (a bar drawn), `swing` (a leaf swung). For its
+## sound (`SoundEvents`).
+signal acted(what: StringName, at: Vector3)
 ## Each frame and each physics tick, for the waits: a wait on the runner's own signal simply ends with
 ## the runner, where one on the tree's would resume on a freed runner.
 signal _drawn
@@ -785,6 +789,7 @@ func swing(mark_name: String, degrees: float, seconds: float) -> void:
 	var generation: int = _generation
 	var from: float = node.rotation_degrees.y
 	var start: float = _clock
+	acted.emit(&"swing", node.global_position)
 	var span: float = maxf(seconds, 0.0)
 	while generation == _generation and is_instance_valid(node):
 		var done: float = 1.0 if span <= 0.0 else clampf((_clock - start) / span, 0.0, 1.0)
@@ -804,6 +809,7 @@ func slide(mark_name: String, x: float, seconds: float) -> void:
 	var generation: int = _generation
 	var from: float = node.position.x
 	var start: float = _clock
+	acted.emit(&"slide", node.global_position)
 	var span: float = maxf(seconds, 0.0)
 	while generation == _generation and is_instance_valid(node):
 		var done: float = 1.0 if span <= 0.0 else clampf((_clock - start) / span, 0.0, 1.0)
@@ -1046,6 +1052,7 @@ func drop(piece_name: String, landing_name: String, seconds: float) -> void:
 	var axis: Vector3 = Vector3(1.0, 0.0, 0.6).normalized()
 	var to := Transform3D(from.basis.rotated(axis, DROP_TURN), landing.global_position)
 	_landings[piece] = to
+	acted.emit(&"drop", from.origin)
 	var generation: int = _generation
 	var start: float = _clock
 	var span: float = maxf(seconds, 0.01)
@@ -1060,6 +1067,7 @@ func drop(piece_name: String, landing_name: String, seconds: float) -> void:
 	if generation != _generation or not is_instance_valid(piece):
 		return
 	_landings.erase(piece)
+	acted.emit(&"land", landing.global_position)
 	DustPuff.burst(_room.call(), landing.global_position + Vector3.UP * 0.2)
 
 
@@ -1090,6 +1098,7 @@ func crack(piece_name: String) -> void:
 	var middle := Vector3.ZERO
 	for each: Node3D in twins:
 		middle += _middle_of(each) / twins.size()
+	acted.emit(&"crack", middle)
 	DustPuff.burst(_room.call(), middle + Vector3.UP * 0.2, true)
 
 
@@ -1114,6 +1123,7 @@ func dust(mark_name: String) -> void:
 	if place == null:
 		push_error("A conversation asked for dust at %s: there is no such mark" % mark_name)
 		return
+	acted.emit(&"dust", place.global_position)
 	DustPuff.burst(_room.call(), place.global_position + Vector3.UP * 0.2)
 
 
@@ -1138,6 +1148,46 @@ func _land_all() -> void:
 			(piece as Node3D).global_transform = _landings[piece]
 	_landings.clear()
 	_dropped.clear()
+
+
+# --- Sound: the story's own calls to the audio layer (`AudioLayer`), acting at once. ---
+
+## Plays the music cue `cue` of the sound table, fading in over `fade_in` seconds (the table's when
+## negative), the cue before fading out (`AudioLayer.music()`): `do music("gate")`. A reload stops it;
+## played again with its moment.
+func music(cue: String, fade_in: float = -1.0) -> void:
+	var audio: AudioLayer = _audio()
+	if audio != null:
+		audio.music(StringName(cue), fade_in)
+
+
+## Fades the music out over `fade_out` seconds (the cue's own when negative): `do music_stop(3.0)`.
+func music_stop(fade_out: float = -1.0) -> void:
+	var audio: AudioLayer = _audio()
+	if audio != null:
+		audio.music_stop(fade_out)
+
+
+## Plays the effect `sound_name` of the sound table at the room's mark or figure `at`, or with no place
+## when `at` is empty: `do sound("bell", "Mark_Bell")`. A name of no mark or figure is an error, as for
+## any call.
+func sound(sound_name: String, at: String = "") -> void:
+	var place: Variant = null
+	if not at.is_empty():
+		var node: Node3D = mark(at)
+		if node == null:
+			node = figure(at)
+		if node == null:
+			push_error("A conversation asked for the sound %s at %s: there is no such mark" % [sound_name, at])
+			return
+		place = node.global_position
+	var audio: AudioLayer = _audio()
+	if audio != null:
+		audio.play(StringName(sound_name), place)
+
+
+func _audio() -> AudioLayer:
+	return get_node_or_null(^"/root/Audio") as AudioLayer
 
 
 ## Lets the figure `figure_name` go from its pose.
