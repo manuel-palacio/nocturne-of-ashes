@@ -415,7 +415,8 @@ func reload_checkpoint() -> void:
 	_play(saved)
 
 
-## Forgets the save and the last checkpoint and starts a new game at the beginning of `chapter`, by
+## Forgets the save, the last checkpoint and what the chapters' scripts counted in this session
+## (`ChapterScript.new_game()`), and starts a new game at the beginning of `chapter`, by
 ## default the first (`Chapters`): the burning quarter, the prologue.
 func new_game(chapter: StringName = Chapters.first()) -> void:
 	_continue_into = null
@@ -423,6 +424,8 @@ func new_game(chapter: StringName = Chapters.first()) -> void:
 		store.clear()
 	_last_checkpoint = {}
 	_falls.clear()
+	for script: ChapterScript in _scripts.values():
+		script.new_game()
 	_begin_chapter(Chapters.beginning(chapter))
 
 

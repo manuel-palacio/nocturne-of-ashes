@@ -192,6 +192,9 @@ func test_continue_after_the_end_shows_the_closing_screen_not_a_room() -> void:
 
 func test_begin_again_offers_the_beginnings_and_one_starts_a_new_game() -> void:
 	await _boot_with_title(_after_the_end())
+	# The collapse went wrong in this tab before its end: a new game owes it nothing.
+	var lock := main._scripts[Chapters.FRAGUA] as LastLock
+	lock._collapse_failures = LastLock.COLLAPSE_TRIES
 	_title().continue_chosen.emit()
 	await wait_until(func() -> bool: return _end().is_open(), 15.0)
 	var button: Button = _end().find_child("BeginAgainButton")
@@ -211,6 +214,7 @@ func test_begin_again_offers_the_beginnings_and_one_starts_a_new_game() -> void:
 	assert_false(main.state.after_the_end, "a new game")
 	assert_false(main.store.load_state().after_the_end)
 	assert_false(_held())
+	assert_eq(lock._collapse_failures, 0, "the collapse's failures forgotten with the game")
 
 
 func test_escape_from_the_beginnings_goes_back_to_continue() -> void:

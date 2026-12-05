@@ -74,7 +74,7 @@ var _entering: Array[StringName] = []
 ## Whether the party has been sent on through the open last door in this visit to the hall.
 var _sent_through: bool = false
 var _lock_dialogue: Resource
-## How many times the collapse, or its plain ending, has gone wrong in this session.
+## How many times the collapse, or its plain ending, has gone wrong in this session; a new game forgets it.
 var _collapse_failures: int = 0
 
 
@@ -188,6 +188,11 @@ func _first_lock(state: GameState) -> void:
 func conversation_failed(resource: Resource, cue: String) -> void:
 	if resource == _lock_dialogue and StringName(cue) in [COLLAPSE, COLLAPSE_PLAIN]:
 		_collapse_failures += 1
+
+
+## A new game owes nothing to the collapse of the game before, in the same tab.
+func new_game() -> void:
+	_collapse_failures = 0
 
 
 ## Even the plain ending went wrong: the story ends without a word, with what the collapse sets (the

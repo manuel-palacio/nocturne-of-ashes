@@ -90,6 +90,12 @@ func conversation_failed(_resource: Resource, _cue: String) -> void:
 	pass
 
 
+## A new game begins (`Main.new_game()`): what this script counted in the session for the game before
+## is forgotten. Nothing by default.
+func new_game() -> void:
+	pass
+
+
 ## Whether the chapter's opening is still to come in the room the party is in: nothing may be taught
 ## (`Hints`) before it.
 func opening_due() -> bool:
