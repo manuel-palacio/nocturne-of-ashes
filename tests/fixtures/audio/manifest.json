@@ -1,0 +1,39 @@
+{
+ "version": 1,
+ "files": [
+  {
+   "file": "tests/fixtures/audio/files/tone_a.wav",
+   "bus": "Effects",
+   "title": "Test tone 440 Hz",
+   "source": {
+    "kind": "generated",
+    "path": "tone_a.wav",
+    "generator": "Python wave module",
+    "prompt": "",
+    "seed": 440
+   },
+   "licence": "CC0-1.0",
+   "recipe": {
+    "channels": 1
+   },
+   "sha256": "bb63927a65243db02d4b98df9105227b0c3d7208d626c65576c6e802051c83af"
+  },
+  {
+   "file": "tests/fixtures/audio/files/tone_b.wav",
+   "bus": "Effects",
+   "title": "Test tone 660 Hz",
+   "source": {
+    "kind": "generated",
+    "path": "tone_b.wav",
+    "generator": "Python wave module",
+    "prompt": "",
+    "seed": 660
+   },
+   "licence": "CC0-1.0",
+   "recipe": {
+    "channels": 1
+   },
+   "sha256": "0f0fc823ce1d05c87ffb4ca5b1c199815daf4416d7a964af23765fb24f87beaf"
+  }
+ ]
+}
