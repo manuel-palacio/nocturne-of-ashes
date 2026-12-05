@@ -934,13 +934,16 @@ func keep_in_place(figure_name: String, place_name: String, clip_name: String) -
 
 
 ## Ends the task of the figure `figure_name` kept in an inviolable place (`keep_in_place()`): her pose
-## lifted, her brain as it was. She is the place's keeper until she has left it.
+## lifted, her brain as it was. She is the place's keeper until she has left it. What the state keeps of
+## her task is forgotten even when she was not set at it in this room's visit (a room entered after its
+## fight was won restores nobody to a place, `restore()`).
 func release_place(figure_name: String) -> void:
 	var unit: Unit = figure(figure_name)
-	if unit == null or not _kept.has(unit):
+	if unit == null:
 		return
 	_forget_kept_in_state(unit)
-	_let_go_kept(unit, false)
+	if _kept.has(unit):
+		_let_go_kept(unit, false)
 
 
 ## Clears every flag that keeps `unit` in a place (`GameState.kept_flag()`).

@@ -347,6 +347,10 @@ func _assert_the_end() -> void:
 	assert_eq(main.state.joined(), [GameState.LEADER] as Array[StringName], "Zahra and Gonzalo gone")
 	assert_eq(main.state.following(), [] as Array[StringName], "Elena gone")
 	assert_true(main.state.has_flag(LastLock.COLLAPSED))
+	assert_eq(main.state.flags_with_prefix(GameState.KEPT_PREFIX), [] as Array[StringName],
+			"nobody kept at a task after the end")
+	assert_eq(main.store.load_state().flags_with_prefix(GameState.KEPT_PREFIX), [] as Array[StringName],
+			"nor in the save")
 
 
 ## The saves the last build left at the last door (the card open, and closed after): each goes on through

@@ -191,8 +191,9 @@ func conversation_failed(resource: Resource, cue: String) -> void:
 
 
 ## Even the plain ending went wrong: the story ends without a word, with what the collapse sets (the
-## party Álvar alone, Elena gone, the vault fallen).
+## party Álvar alone, Elena gone from her task at the seal and the party, the vault fallen).
 func _end_without_words(state: GameState) -> void:
+	_scene.release_place("elena")
 	state.leave(&"zahra")
 	state.leave(&"gonzalo")
 	state.unfollow(&"elena")
