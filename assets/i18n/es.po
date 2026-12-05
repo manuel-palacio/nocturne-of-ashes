@@ -468,3 +468,18 @@ msgstr "Elena salió por el conducto con la arqueta cerrada, y Zahra tras ella. 
 
 msgid "Elena went out by the conduit with the casket shut, and Zahra after her. Under the stone, Álvar kept the Blood, and the city forgot the door."
 msgstr "Elena salió por el conducto con la arqueta cerrada, y Zahra tras ella. Bajo la piedra, Álvar guardó la Sangre, y la ciudad olvidó la puerta."
+
+msgid "Sound"
+msgstr "Sonido"
+
+msgid "Music"
+msgstr "Música"
+
+msgid "Ambience"
+msgstr "Ambiente"
+
+msgid "Effects"
+msgstr "Efectos"
+
+msgid "Mute (M)"
+msgstr "Silenciar (M)"

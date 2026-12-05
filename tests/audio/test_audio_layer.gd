@@ -495,3 +495,32 @@ func test_the_title_plays_its_cue_after_the_first_input_and_it_fades_at_new_game
 	await wait_process_frames(2)
 	assert_eq(audio.cue(), &"", "it fades at New game")
 
+
+# --- The settings on the controls card ---
+
+func test_the_controls_card_sets_the_levels_and_the_mute_in_both_languages() -> void:
+	await _boot()
+	var card := main.hud.find_child("ControlsCard") as ControlsCard
+	var panel := card.find_child("SoundPanel") as SoundPanel
+	card.open()
+	await wait_process_frames(2)
+	assert_true(panel.is_visible_in_tree())
+	assert_eq(panel.slider(&"Music").value, 1.0, "the settings shown")
+	panel.slider(&"Music").value = 0.4
+	panel.slider(&"Ambience").value = 0.0
+	assert_almost_eq(audio.settings.level(&"Music"), 0.4, 0.001)
+	assert_eq(audio.settings.level(&"Ambience"), 0.0)
+	assert_almost_eq(SoundSettings.load_from(main.store.sound_path()).level(&"Music"), 0.4, 0.001, "kept")
+	panel.mute_box().button_pressed = true
+	assert_true(audio.settings.muted)
+	assert_true(AudioServer.is_bus_mute(0))
+	audio.toggle_mute()
+	assert_false(panel.mute_box().button_pressed, "the M key shows on the card")
+	assert_eq(panel.slider(&"Music").focus_mode, Control.FOCUS_NONE, "no keyboard focus taken")
+	assert_eq(panel.text(), "Sound\nMusic\nAmbience\nEffects\nMute (M)")
+	Language.apply("es")
+	await wait_process_frames(2)
+	assert_eq(panel.text(), "Sonido\nMúsica\nAmbiente\nEfectos\nSilenciar (M)")
+	Language.apply("en")
+	await wait_process_frames(2)
+	card.close()

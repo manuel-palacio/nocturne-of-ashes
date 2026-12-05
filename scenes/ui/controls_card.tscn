@@ -1,6 +1,7 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://src/ui/controls_card.gd" id="1_card"]
+[ext_resource type="Script" path="res://src/ui/sound_panel.gd" id="2_sound"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_hint"]
 font_size = 16
@@ -34,9 +35,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -380.0
-offset_top = -250.0
+offset_top = -300.0
 offset_right = 380.0
-offset_bottom = 250.0
+offset_bottom = 300.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -70,6 +71,11 @@ mouse_filter = 2
 theme_override_constants/h_separation = 20
 theme_override_constants/v_separation = 6
 columns = 2
+
+[node name="SoundPanel" type="GridContainer" parent="Card/Margin/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2_sound")
 
 [node name="Hint" type="Label" parent="Card/Margin/Lines"]
 auto_translate_mode = 2
